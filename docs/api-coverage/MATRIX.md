@@ -9,9 +9,9 @@
 
 | 列 | bridged | local-shim | capability-gated | not-portable | denied | pending |
 |---|---:|---:|---:|---:|---:|---:|
-| Node main | 2051 | 369 | 0 | 1910 | 0 | 19 |
-| Node Worker | 2051 | 366 | 0 | 1913 | 0 | 19 |
-| Bun | 0 | 377 | 2040 | 1913 | 0 | 19 |
+| Node main | 2067 | 369 | 0 | 1910 | 0 | 3 |
+| Node Worker | 2067 | 366 | 0 | 1913 | 0 | 3 |
+| Bun | 0 | 377 | 2056 | 1913 | 0 | 3 |
 
 | 列 | 取值 |
 |---|---|
@@ -56,7 +56,7 @@
 
 | 规则 | minApi | 匹配 | Node main | Node Worker | Bun | 理由 |
 |---|---:|---|---:|---:|---:|---|
-| bun-plugin-min-sdk | 33 | `*` | 0 | 0 | 2417 | Bun 插件 minSdk 33: 官方二进制调用 close_range, Android 12L 及更早系统的应用 seccomp 以 SIGSYS 结束进程, API 28 实测 INSTALL_FAILED_OLDER_SDK |
+| bun-plugin-min-sdk | 33 | `*` | 0 | 0 | 2433 | Bun 插件 minSdk 33: 官方二进制调用 close_range, Android 12L 及更早系统的应用 seccomp 以 SIGSYS 结束进程, API 28 实测 INSTALL_FAILED_OLDER_SDK |
 
 ## 按模块汇总
 
@@ -120,7 +120,7 @@
 | ScreenCaptureOptions# | 7 | 7 | 7 | - | 0 | 0 / 7 / 0 | 0 / 7 / 0 | 0 / 7 / 0 |
 | ScriptEngine# | 16 | 16 | 16 | - | 0 | 0 / 16 / 0 | 0 / 16 / 0 | 0 / 16 / 0 |
 | ScriptExecution# | 12 | 12 | 12 | - | 0 | 0 / 12 / 0 | 0 / 12 / 0 | 0 / 12 / 0 |
-| Sheet# | 74 | 64 | 64 | - | 64 | 64 / 0 / 10 | 64 / 0 / 10 | 64 / 0 / 10 |
+| Sheet# | 74 | 64 | 64 | - | 64 | 74 / 0 / 0 | 74 / 0 / 0 | 74 / 0 / 0 |
 | SheetViewSession# | 19 | 19 | 19 | - | 17 | 19 / 0 / 0 | 19 / 0 / 0 | 19 / 0 / 0 |
 | ShellProcess# | 25 | 12 | 25 | - | 25 | 25 / 0 / 0 | 25 / 0 / 0 | 25 / 0 / 0 |
 | ShellResult# | 5 | 5 | 5 | - | 5 | 0 / 5 / 0 | 0 / 5 / 0 | 0 / 5 / 0 |
@@ -135,7 +135,7 @@
 | WebSocket# | 24 | 24 | 24 | - | 0 | 24 / 0 / 0 | 24 / 0 / 0 | 24 / 0 / 0 |
 | Workbook# | 30 | 30 | 30 | - | 30 | 30 / 0 / 0 | 30 / 0 / 0 | 30 / 0 / 0 |
 | WrappedBarcode# | 22 | 22 | 22 | - | 22 | 0 / 22 / 0 | 0 / 22 / 0 | 0 / 22 / 0 |
-| Writer# | 15 | 13 | 13 | - | 13 | 13 / 0 / 2 | 13 / 0 / 2 | 13 / 0 / 2 |
+| Writer# | 15 | 13 | 13 | - | 13 | 15 / 0 / 0 | 15 / 0 / 0 | 15 / 0 / 0 |
 | YoloDetector# | 2 | 2 | 2 | - | 2 | 2 / 0 / 0 | 2 / 0 / 0 | 2 / 0 / 0 |
 | Zip# | 21 | 21 | 21 | - | 21 | 21 / 0 / 0 | 21 / 0 / 0 | 21 / 0 / 0 |
 | ai | 6 | 6 | 6 | 5 / 5 | 6 | 6 / 0 / 0 | 6 / 0 / 0 | 6 / 0 / 0 |
@@ -229,7 +229,7 @@
 | video.subtitles | 4 | 4 | 4 | - | 4 | 4 / 0 / 0 | 4 / 0 / 0 | 4 / 0 / 0 |
 | web | 4 | 4 | 4 | 3 / 3 | 4 | 4 / 0 / 0 | 4 / 0 / 0 | 4 / 0 / 0 |
 | workManager | 11 | 11 | 11 | 9 / 9 | 11 | 11 / 0 / 0 | 11 / 0 / 0 | 11 / 0 / 0 |
-| xlsx | 46 | 42 | 42 | - | 42 | 42 / 0 / 4 | 42 / 0 / 4 | 42 / 0 / 4 |
+| xlsx | 46 | 42 | 42 | - | 42 | 46 / 0 / 0 | 46 / 0 / 0 | 46 / 0 / 0 |
 | yolo | 1 | 1 | 1 | 1 / 1 | 1 | 1 / 0 / 0 | 1 / 0 / 0 | 1 / 0 / 0 |
 | zip | 5 | 5 | 5 | 5 / 5 | 5 | 5 / 0 / 0 | 5 / 0 / 0 | 5 / 0 / 0 |
 
@@ -1127,21 +1127,6 @@
 | `ScriptExecution#isFinished` | not-portable: java-prototype (java-prototype-objects) | not-portable: java-prototype (java-prototype-objects) | not-portable: java-prototype (java-prototype-objects) |
 | `ScriptExecution#setAgentResult` | not-portable: java-prototype (java-prototype-objects) | not-portable: java-prototype (java-prototype-objects) | not-portable: java-prototype (java-prototype-objects) |
 
-### Sheet#
-
-| 行 id | Node main | Node Worker | Bun |
-|---|---|---|---|
-| `Sheet#addChart` | pending | pending | pending |
-| `Sheet#addChartAsync` | pending | pending | pending |
-| `Sheet#charts` | pending | pending | pending |
-| `Sheet#chartsAsync` | pending | pending | pending |
-| `Sheet#removeChart` | pending | pending | pending |
-| `Sheet#removeChartAsync` | pending | pending | pending |
-| `Sheet#renderImage` | pending | pending | pending |
-| `Sheet#renderImageAsync` | pending | pending | pending |
-| `Sheet#updateChart` | pending | pending | pending |
-| `Sheet#updateChartAsync` | pending | pending | pending |
-
 ### ShellResult#
 
 | 行 id | Node main | Node Worker | Bun |
@@ -1678,13 +1663,6 @@
 | `WrappedBarcode#getValueTypeName` | not-portable: java-prototype (java-prototype-objects) | not-portable: java-prototype (java-prototype-objects) | not-portable: java-prototype (java-prototype-objects) |
 | `WrappedBarcode#getWifi` | not-portable: java-prototype (java-prototype-objects) | not-portable: java-prototype (java-prototype-objects) | not-portable: java-prototype (java-prototype-objects) |
 | `WrappedBarcode#value` | not-portable: java-prototype (java-prototype-objects) | not-portable: java-prototype (java-prototype-objects) | not-portable: java-prototype (java-prototype-objects) |
-
-### Writer#
-
-| 行 id | Node main | Node Worker | Bun |
-|---|---|---|---|
-| `Writer#addChart` | pending | pending | pending |
-| `Writer#addChartAsync` | pending | pending | pending |
 
 ### alarms
 
@@ -2479,12 +2457,3 @@
 | `util.toRegularAndApply` | not-portable: obsoleted (obsoleted-functions) | not-portable: obsoleted (obsoleted-functions) | not-portable: obsoleted (obsoleted-functions) |
 | `util.toRegularAndCall` | not-portable: obsoleted (obsoleted-functions) | not-portable: obsoleted (obsoleted-functions) | not-portable: obsoleted (obsoleted-functions) |
 | `util.unwrapJavaObject` | not-portable: java-prototype (java-prototype) | not-portable: java-prototype (java-prototype) | not-portable: java-prototype (java-prototype) |
-
-### xlsx
-
-| 行 id | Node main | Node Worker | Bun |
-|---|---|---|---|
-| `xlsx.fill` | pending | pending | pending |
-| `xlsx.fillAsync` | pending | pending | pending |
-| `xlsx.renderImage` | pending | pending | pending |
-| `xlsx.renderImageAsync` | pending | pending | pending |
