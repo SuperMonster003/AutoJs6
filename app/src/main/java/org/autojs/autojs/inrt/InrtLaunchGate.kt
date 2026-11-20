@@ -8,6 +8,7 @@ import android.os.Bundle
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.view.ContextThemeWrapper
 import androidx.core.os.bundleOf
 import androidx.fragment.app.DialogFragment
 import org.autojs.autojs.project.LaunchConfig
@@ -96,7 +97,11 @@ class InrtLaunchGate(
     }
 
     class StorageDialog : DialogFragment() {
-        override fun onCreateDialog(savedInstanceState: Bundle?): Dialog = AlertDialog.Builder(requireContext())
+        // The splash page theme (AppTheme.Splash) derives from a platform theme and has no alertDialogTheme, so the AppCompat
+        // dialog is built on the app theme; it looks the same as without the splash page (docs/inrt-slim/ROADMAP.md D32, Q64).
+        // zh-CN: 启动页主题 (AppTheme.Splash) 继承平台主题, 没有 alertDialogTheme, 所以 AppCompat 对话框改在应用主题上构建;
+        // zh-CN: 外观与不显示启动页时相同 (docs/inrt-slim/ROADMAP.md D32, Q64).
+        override fun onCreateDialog(savedInstanceState: Bundle?): Dialog = AlertDialog.Builder(ContextThemeWrapper(requireContext(), R.style.AppTheme))
             .setTitle(R.string.text_launch_requires_shared_storage)
             .setMessage(requireArguments().getString("message"))
             .setNegativeButton(R.string.text_cancel) { _, _ -> result(false) }

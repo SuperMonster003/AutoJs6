@@ -126,7 +126,8 @@
         "打包應用在 Android 11 及以上看不到其他應用, app.launch / launchPackage / launchApp 對已安裝的應用返回 false 且不打開界面, app.isInstalled 與 app.getPackageName 等也按未安裝處理的問題 (打包時未勾選 QUERY_ALL_PACKAGES 權限時出現); 現在打包應用可以看到有桌面圖標的應用, 操作沒有桌面圖標的應用時仍需勾選該權限; 已打包的應用需用 6.8.1 或更高版本的 APK Builder Template 插件重新打包",
         "app.launchApp 在同一名稱對應多個應用且第一個應用沒有啓動入口時 (如 MIUI 英文界面下的 \"Settings\") 返回 false, 不啓動有啓動入口的應用的問題; 現在優先啓動有啓動入口的應用, app.getPackageName 仍返回第一個匹配的包名 (參閲 項目文檔 > [app.launchApp](https://docs.autojs6.com/#/app?id=app-launchapp-appname))",
         "打包應用的無障礙服務未開啓時, auto() 等打開無障礙設置頁後提示選擇 AutoJs6, 而需要開啓的是打包應用自己的服務 (在列表中顯示為打包應用的名稱) 的問題; 現在提示使用當前應用的名稱, 已打包的應用需用 6.8.1 或更高版本的 APK Builder Template 插件重新打包; 簡體中文與繁體中文的 \"無障礙服務未啓用\" 報錯同時補上 \"腳本已停止\" (參閲 項目文檔 > [auto.waitFor](https://docs.autojs6.com/#/automator?id=auto-waitfor))",
-        "打包應用不讀取 project.json 的 useFeatures, 應用中的腳本無法使用 continuation (continuation.enabled 為 false, await 拋出異常) 的問題; 已打包的應用需用 6.8.1 或更高版本的 APK Builder Template 插件重新打包"
+        "打包應用不讀取 project.json 的 useFeatures, 應用中的腳本無法使用 continuation (continuation.enabled 為 false, await 拋出異常) 的問題; 已打包的應用需用 6.8.1 或更高版本的 APK Builder Template 插件重新打包",
+        "打包應用開啓 \"啟動需要共用儲存空間存取\" (project.json 中 launchConfig 的 requiresSharedStorage) 且尚未獲得儲存權限時, 如果啓動時顯示啓動頁, 應用一彈出儲存授權對話框就閃退的問題; 已打包的應用需用 6.8.1 或更高版本的 APK Builder Template 插件重新打包"
       ],
       "improvement": [
         "腳本使用由官方插件提供的 Java 類而該插件未安裝, 未獲授權, 已停用或版本不支援匯出時, 錯誤訊息之後附帶對應的安裝或啟用指引",

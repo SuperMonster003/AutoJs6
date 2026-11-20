@@ -3,6 +3,9 @@
     <application>
         <activity android:name="org.autojs.autojs.ui.accessibility.RestrictedSettingsProbeActivity"
             android:exported="false" android:theme="@style/AppTheme" />
+        <!-- The theme of the packaged app's splash page, for InrtStorageDialogDeviceTest (docs/inrt-slim/ROADMAP.md D32). -->
+        <activity android:name="org.autojs.autojs.inrt.InrtSplashThemeProbeActivity"
+            android:exported="false" android:theme="@style/AppTheme.Splash" />
         <activity
             android:name="org.autojs.autojs.engine.RuntimeCaptureFixtureActivity"
             android:exported="false"

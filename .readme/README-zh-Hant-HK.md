@@ -323,6 +323,7 @@ AutoJs4 同時是 AutoJs6 的行為基準: 除少數特定情況外, 能在 Auto
 * `修復` app.launchApp 在同一名稱對應多個應用且第一個應用沒有啓動入口時 (如 MIUI 英文界面下的 "Settings") 返回 false, 不啓動有啓動入口的應用的問題; 現在優先啓動有啓動入口的應用, app.getPackageName 仍返回第一個匹配的包名 (參閲 項目文檔 > [app.launchApp](https://docs.autojs6.com/#/app?id=app-launchapp-appname))
 * `修復` 打包應用的無障礙服務未開啓時, auto() 等打開無障礙設置頁後提示選擇 AutoJs6, 而需要開啓的是打包應用自己的服務 (在列表中顯示為打包應用的名稱) 的問題; 現在提示使用當前應用的名稱, 已打包的應用需用 6.8.1 或更高版本的 APK Builder Template 插件重新打包; 簡體中文與繁體中文的 "無障礙服務未啓用" 報錯同時補上 "腳本已停止" (參閲 項目文檔 > [auto.waitFor](https://docs.autojs6.com/#/automator?id=auto-waitfor))
 * `修復` 打包應用不讀取 project.json 的 useFeatures, 應用中的腳本無法使用 continuation (continuation.enabled 為 false, await 拋出異常) 的問題; 已打包的應用需用 6.8.1 或更高版本的 APK Builder Template 插件重新打包
+* `修復` 打包應用開啓 "啟動需要共用儲存空間存取" (project.json 中 launchConfig 的 requiresSharedStorage) 且尚未獲得儲存權限時, 如果啓動時顯示啓動頁, 應用一彈出儲存授權對話框就閃退的問題; 已打包的應用需用 6.8.1 或更高版本的 APK Builder Template 插件重新打包
 * `優化` 腳本使用由官方插件提供的 Java 類而該插件未安裝, 未獲授權, 已停用或版本不支援匯出時, 錯誤訊息之後附帶對應的安裝或啟用指引
 * `優化` 腳本使用 6.8.0 起不再內置的 Java 程式庫 (如 JavaMail, OpenCC, ML Kit, Jieba Analysis, ICU4J) 中的類時, 錯誤訊息之後說明該程式庫已不再內置, 有替代模組時一併列出模組與所需插件
 * `優化` runtime.loadDex / loadJar / loadAar 載入檔案後, Java 套件名稱查找不再為每個未找到的名稱列印異常堆疊, 首次存取 Java 套件與類的耗時明顯降低
