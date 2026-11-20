@@ -747,6 +747,8 @@ Q212 (9.5) 定下的批量操作: 启用 / 停用, 更新, 安装, 卸载; 追�
 - T130 适用性: 每项操作的按钮在没有适用插件时置灰; 执行结束后提示处理与跳过的个数 (例如 "启用: 已处理 3 个, 跳过 2 个"), 不适用的插件计入跳过; 有失败时改为汇总框列出失败的插件 (Q226).
 - T131 批量执行: `PluginCenterBatchRun` 逐个串行执行, 每个插件的步骤结束 (完成, 跳过或失败) 后才开始下一个, 提示不会叠在一起; 开始时退出选择 (Q223); 执行期间再次进入选择时工具栏按钮置灰; 页面离开时停止尚未开始的插件.
 - T132 提示的取消回调: 启用前与安装前的各个提示 (授权, 本地网络权限, 宿主版本, 16 KB 对齐, ABI, 降级重装) 增加可选的取消回调 (默认什么都不做), 单个操作的行为不变, 批量操作借此在取消时跳过该插件.
+- T133 夜间标志随启动同步 (P25.9 反馈): `ViewUtils.isNightModeEnabled` 是持久化的标志, 只在应用运行期间随配置变化更新; 应用未运行时切换过系统主题, 标志就会过时, 插件图标 (变体与缓存键), 图标背景与分类栏按它取另一主题的样式 (平板截图第二次开机所见: 亮色界面上的夜间图标). 跟随系统时 `App.setUpDefaultNightMode` 启动即按当前配置改写标志.
+- T134 关闭的插件图标的透明度 (P25.9 反馈): 灰度后再乘 alpha 0.5, 亮色背景上对比度约 2.6:1 (暗色约 4.6:1), 显得过浅; 亮色主题改为 0.75 (约 4.8:1), 暗色保持 0.5. 由 `PluginCenterItemViewHolder.offIconAlpha` 按界面实际的夜间配置取值, 列表各列宽与插件信息对话框共用.
 
 ### 10.4 阶段任务
 
@@ -761,6 +763,7 @@ Q212 (9.5) 定下的批量操作: 启用 / 停用, 更新, 安装, 卸载; 追�
 - [x] P25.7 三个开关的批量设置: 启动器图标, 隐藏插件, 自动检查更新 (Q222). 验收: 设备测试 (只作用于适用插件, 全局开关关闭时自动检查不可用).
 - [x] P25.8 测试, 文案, changelog 与证据: 新设备测试类与回归 (10.6), 单测, 文案 11 个目录, changelog v6.8.1 写全 10 种语言, 检查脚本, 证据 `docs/plugin-center/evidence/P25-*`.
 - [ ] P25.9 维护者用中 / 英, 亮 / 暗截图确认最终效果 (手机单列与 2 列, 平板竖屏 2 列与横屏 4 列).
+- [ ] P25.10 按 P25.9 的反馈修正 (2026-11-20 01:37): 亮色模式下关闭的插件图标过浅 (T134), 过时的夜间标志 (T133), 批量卸载与批量隐藏的确认框支持 "不再提示" (Q224, Q225). 验收: 单测 (`DialogStateKeysTest`, 设置登记与分类), 设备测试 (勾选 "不再提示" 后该操作不再询问, 另一操作仍询问) 与回归, 中 / 英, 亮 / 暗重拍后维护者确认 (P25.9).
 
 ### 10.5 待决事项与拍板结果 (Q220 - Q239)
 
@@ -768,9 +771,9 @@ Q212 (9.5) 定下的批量操作: 启用 / 停用, 更新, 安装, 卸载; 追�
 - Q221 [已决 (2026-11-20 00:15, 维护者选 A, 推荐项, 已实施)] "全选" 放在哪里 | 选项: **A 计数行末尾 (推荐; 下行按钮不变)** / B 下行第一个按钮 (把 "安装" 挤进 "更多") | 影响: P25.3 | 结果: 原型的 B (按钮行中的 "全选" 与其图标) 已删除.
 - Q222 [已决 (2026-11-20 00:15, 维护者选 A, 推荐项, 已实施)] 三个开关的批量设置入口 | 选项: **A "更多" 中成对的菜单项 (显示 / 隐藏启动器图标, 隐藏插件, 打开 / 关闭自动检查更新) (推荐)** / B "更多" 中一项 "批量设置", 打开带三个三态开关的对话框 / C 每个开关一项, 点按后再选打开或关闭 | 影响: P25.7.
 - Q223 [已决 (2026-11-20 00:15, 维护者选 A, 推荐项, 已实施)] 批量操作执行后 | 选项: **A 退出选择 (推荐; 同文件管理器)** / B 保持选择 | 影响: P25.4 - P25.7.
-- Q224 [按推荐先行] 批量卸载前是否先由宿主确认一次 | 选项: **A 宿主确认框列出将卸载的 N 个插件, 确认后依次弹出系统卸载框 (推荐, 先行; 同单个卸载先确认)** / B 直接依次弹出系统卸载框 | 影响: P25.6 | 改选返工: 去掉确认框与 1 条文案, 约 0.5 小时.
-- Q225 [按推荐先行] 批量隐藏插件前是否确认 | 选项: **A 确认框写明个数与取消隐藏的位置 (插件中心设置) (推荐, 先行)** / B 直接隐藏 | 影响: P25.7 | 改选返工: 约 0.5 小时.
-- Q226 [按推荐先行] 批量启用中某个插件启用失败时 | 选项: **A 不逐个弹出失败对话框, 结束后在汇总中列出失败的插件, 点按可看原因 (推荐, 先行)** / B 每个失败都像单个启用一样弹框, 关闭后继续下一个 | 影响: P25.4 | 改选返工: 约 1 小时.
+- Q224 [已决 (2026-11-20 01:37, 维护者选 A 并要求支持 "不再提示", 已实施)] 批量卸载前是否先由宿主确认一次 | 选项: **A 宿主确认框列出将卸载的 N 个插件, 确认后依次弹出系统卸载框 (推荐; 同单个卸载先确认)** / B 直接依次弹出系统卸载框 | 影响: P25.6, P25.10 | 结果: 确认框加 "不再提示" 复选框 (`NotAskAgainDialog`, 键 `DialogStateKeys.PLUGIN_BATCH_UNINSTALL_CONFIRM_PROMPT`), 勾选后批量卸载直接依次弹出系统卸载框.
+- Q225 [已决 (2026-11-20 01:37, 维护者选 A 并要求支持 "不再提示", 已实施)] 批量隐藏插件前是否确认 | 选项: **A 确认框写明个数与取消隐藏的位置 (插件中心设置) (推荐)** / B 直接隐藏 | 影响: P25.7, P25.10 | 结果: 确认框加 "不再提示" 复选框 (键 `DialogStateKeys.PLUGIN_BATCH_HIDE_CONFIRM_PROMPT`, 与批量卸载的键分开, 也与单个隐藏的 `PLUGIN_HIDE_CONFIRM_PROMPT` 分开).
+- Q226 [已决 (2026-11-20 01:37, 维护者选 "保持现状", 推荐项, 已实施)] 批量启用中某个插件启用失败时 | 选项: **A 不逐个弹出失败对话框, 结束后在汇总中列出失败的插件, 点按可看原因 (推荐)** / B 每个失败都像单个启用一样弹框, 关闭后继续下一个 | 影响: P25.4.
 
 ### 10.6 设备与数字
 
@@ -782,15 +785,22 @@ Q212 (9.5) 定下的批量操作: 启用 / 停用, 更新, 安装, 卸载; 追�
 - 截图: 手机单列与固定 2 列, 平板竖屏 2 列与横屏 4 列, 各有中文浅色与英文深色, 插件中心与主页 "插件" 标签各一组 (选择前, 选择中, "更多" 菜单), 共 48 张; 6 张入库, 拼图在共享笔记目录 `side-session-notes/local_e00e7a34-ebed-4c5d-8968-dfa4253fb5cd/pc2-ms-final-*.png`.
 - 检查脚本: `check_translations.py` `CHANGELOG_TRANSLATIONS_OK languages=10`; `generate_markdown.py --check` `MARKDOWN_OK languages=10 artifacts=22`; `ascii_punctuation_check.py` PASS (0 处非 ASCII 标点).
 - 证据: `docs/plugin-center/evidence/P25-tmp_pc2ms_33-6642-20261120.md`.
+- P25.10 (2026-11-20): 隔离克隆基于共享 master `77d99290d` (inrt-slim P4.3 搬迁之后) 重新构建; 测试包用 `:app:compileAppDebugAndroidTestKotlin --rerun` 重编 (增量编译漏掉了 6 个搬到 `androidTestApp` 的测试类, 见 10.7). 关闭的插件图标 alpha: 亮色 0.75 (对比度约 4.8:1, 原 0.5 约 2.6:1), 暗色 0.5 (约 4.6:1). 单测 `DialogStateKeysTest` 18 个键与设置登记 / 分类检查通过. 设备测试 (手机 AVD): `PluginCenterMultiSelectDeviceTest` 10 例 (新增 1 例) 与回归 RowPolish 6, Columns 6, RowState 6, UpdateEntries 4, DeferredPage 6, ActionPosition 5, Presentation 6, Category 8, UpdateAll 4, PluginIconGesture 10, PluginInfoDialogIcon 2 合计 73 例通过, 4 例按设计跳过, 0 失败. `p24_row_polish_check.py SERIAL nightsync` (T133) 5 轮全部 PASS. 手机与平板重拍 (中文浅色, 英文深色), 证据中的 6 张截图换成新构建的, 拼图在共享笔记目录 `pc2-ms-p2510-*.png`.
 
 ### 10.7 后续 (不在本节实施)
 
 - 插件中心与文件管理器的选择工具栏外观相同但各自实现 (T120); inrt-slim P4.3 搬迁与 ui-theme 新风格之后, 再决定是否合并为一个共享组件.
+- `NotAskAgainDialog` 在勾选 "不再提示" 的同时就写入键, 用户随后点取消也不再询问 (单个隐藏与 P25.10 的两个批量确认都是如此); 是否改为确认时才记住, 由维护者决定.
+- inrt-slim P4.3 (`77d99290d`) 搬迁后, 搬迁前做过增量构建的克隆或工作区里, Kotlin 增量编译可能漏掉搬到 `androidTestApp` 的测试类 (测试包缺类, 运行时报 "Failed loading specified test class"); 本节的克隆用 `:app:compileAppDebugAndroidTestKotlin --rerun` 恢复.
+- 英文主页标签 "DOCUMENTS" 在 360dp 宽度下折成两行 (原有现象).
 
 ### 10.8 changelog (v6.8.1, 10 种语言)
 
 - 新条目, v6.8.1 `feature` 第 6 条 (紧接 "全部更新" 的条目), 10 种语言同时写入 `.changelog/lang_*.json`, 并经 `generate_markdown.py` 生成 README 与应用内 CHANGELOG (22 个产物), `check_translations.py --record-sync` 记录基线. 简体中文原文:
 - `功能` 插件中心与主页插件标签页的插件列表支持长按多选 (单列与多列均可): 长按列表项进入选择, 点按切换所选, 可全选, 按返回键或点 "退出" 结束选择; 底部工具栏可对所选插件批量启用, 禁用, 更新, 安装与卸载, "更多" 菜单中还可批量显示或隐藏启动器图标, 隐藏插件, 开启或关闭自动检查更新; 每项操作只作用于所选插件中适用的那些, 没有适用的插件时按钮置灰, 完成后提示处理与跳过的个数, 有失败时列出失败的插件; 批量更新打开 "全部更新" 的清单并只勾选所选插件, 批量安装逐个加入后台下载, 批量卸载先确认一次, 再依次弹出系统的卸载确认 (长按插件图标仍打开插件的启动页; "暂缓的插件" 页面不支持多选)
+- P25.10 (2026-11-20): 上一条的批量卸载一句之后补写 ", 批量隐藏插件也先确认一次 (两种确认均可勾选 "不再提示", 分别记忆)"; 另加两条, 同样 10 种语言, 位置与简体中文对应:
+- `修复` (v6.8.1 `fix` 第 4 条, 紧接 "亮色主题下工具栏右上角菜单..." 一条) 夜间模式设为 "跟随系统" 时, 在 AutoJs6 未运行期间切换系统深浅主题后再打开 AutoJs6, 插件中心等界面的部分图标与颜色仍按切换前的主题显示的问题
+- `优化` (v6.8.1 `improvement` 第 25 条, 紧接 "插件中心列表项不再另占一行..." 一条) 插件中心与主页插件标签页的插件列表及插件详情中, 已停用的插件的图标在亮色主题下颜色加深, 与背景的对比度更高
 
 ### 10.9 文件地图
 
@@ -801,6 +811,8 @@ Q212 (9.5) 定下的批量操作: 启用 / 停用, 更新, 安装, 卸载; 追�
 - 资源: `res/layout/plugin_center_selection_toolbar.xml`, `plugin_center_selection_action.xml`, `fragment_plugin_center.xml`; 图标 `ic_plugin_batch_{enable,disable,update,install,uninstall,launcher_icon,hide,auto_check}.xml`, `ic_plugin_selection_{checked,unchecked}.xml`; 文案 11 个 `values*` 目录各 11 条 (`text_plugin_batch_*`, `prompt_plugin_batch_*`).
 - 测试: 单测 `app/src/test/.../selection/PluginCenterSelectionTest`, `PluginCenterBatchActionsTest`, `PluginCenterBatchRunTest` 与 `update/PluginUpdateAllSelectionTest`; 设备测试 `app/src/androidTest/.../PluginCenterMultiSelectDeviceTest` (新), `PluginCenterRowPolishDeviceTest` (选择截图); 驱动 `tools/plugin-center/p24_row_polish_check.py` (`shots --select / --select-more`, `tests` 含新类).
 - 证据: `docs/plugin-center/evidence/P25-tmp_pc2ms_33-6642-20261120.md` (与 6 张截图).
+- inrt-slim P4.3 (`77d99290d`) 搬迁后的实际位置: 设备测试在 `app/src/androidTestApp/.../core/plugin/center/` (`PluginCenterMultiSelectDeviceTest`, `PluginCenterRowPolishDeviceTest`), 单测仍在 `app/src/test/.../selection/` 与 `update/`, 其余主代码仍在 `app/src/main`.
+- P25.10 (按 P25.9 反馈修正): `App.kt` (`setUpDefaultNightMode` 在跟随系统时按实际配置同步夜间标志, T133); `PluginCenterItemViewHolder` (`OFF_ICON_ALPHA_DAY` 0.75 / `OFF_ICON_ALPHA_NIGHT` 0.5 与 `offIconAlpha`, T134) 与 `PluginInfoDialogManager` (插件详情的图标共用 `offIconAlpha`); `PluginCenterFragment.confirmBatch` 改用 `NotAskAgainDialog` (Q224, Q225); `core/pref/keys/DialogStateKeys` 两个新键 `PLUGIN_BATCH_UNINSTALL_CONFIRM_PROMPT` / `PLUGIN_BATCH_HIDE_CONFIRM_PROMPT` 及 `app/src/testApp/.../DialogStateKeysTest`, `tools/settings/classification.json`, `docs/settings/inventory.md`; 设备测试 `PluginCenterMultiSelectDeviceTest.aTickedDoNotShowAgainSkipsTheConfirmationOfThatActionOnly`; 驱动 `p24_row_polish_check.py SERIAL nightsync` (T133 的冷启动检查).
 
 ## 附录 A 待决事项与拍板结果
 
