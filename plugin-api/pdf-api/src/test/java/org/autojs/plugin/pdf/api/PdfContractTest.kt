@@ -95,6 +95,8 @@ class PdfContractTest {
                 "formFieldCount", "xfa",
                 "ignoreMissing", "force", "imageDpi", "imageQuality", "removeMetadata", "objectStreams", "imageCount", "hasFont",
                 "filled", "layerPages", "skippedPages", "lines", "sourceBytes", "imagesTotal", "imagesRecompressed", "imagesSkipped",
+                // Version 2: warning codes and arguments (Q264 (b), Q300).
+                "warningCodes", "warningArgs",
             ).sorted(),
             keys.values.sorted(),
         )
@@ -444,6 +446,66 @@ class PdfContractTest {
         }
         val failure = runCatching { PdfErrorCodes.encode("NOT_A_CODE", "x") }.exceptionOrNull()
         assertTrue(failure is IllegalArgumentException)
+    }
+
+    @Test
+    fun warningCodesAreStableAndMatchTheProtocolDocument() {
+        assertEquals("warningCodes", PdfContract.KEY_WARNING_CODES)
+        assertEquals("warningArgs", PdfContract.KEY_WARNING_ARGS)
+        // The code table of the protocol document ("Warning codes"), in its order. zh-CN: 协议文档代码表, 顺序一致.
+        val table = linkedMapOf(
+            "IMAGES_UNDECODABLE" to listOf("count"),
+            "IMAGES_TOO_LARGE" to listOf("count"),
+            "OBJECT_STREAMS_NOT_USED" to listOf("reason"),
+            "OUTPUT_NOT_SMALLER" to listOf("sizeBytes", "sourceBytes"),
+            "OUTLINE_DAMAGED" to emptyList(),
+            "OUTLINE_NOT_ADJUSTED" to listOf("reason"),
+            "OWNER_PASSWORD_RANDOM" to emptyList(),
+            "USER_PASSWORD_IS_OWNER" to emptyList(),
+            "NOT_ENCRYPTED" to emptyList(),
+            "FIELDS_IGNORED" to listOf("count", "names", "more"),
+            "FORM_SCRIPTS_NOT_RUN" to emptyList(),
+            "SIGNATURES_INVALIDATED" to listOf("count"),
+            "XFA_REMOVED" to emptyList(),
+            "REMOTE_RESOURCES_BLOCKED" to listOf("count"),
+            "FIT_PAGE_SIZE_USED_A4" to listOf("op"),
+            "IMAGE_DOWNSAMPLED" to listOf("image", "width", "height", "decodedWidth", "decodedHeight", "maxPixels"),
+            "XMP_REMOVED" to emptyList(),
+            "CHARACTERS_REPLACED" to listOf("count", "limit"),
+        )
+        assertEquals(table.entries.toList(), PdfWarningCodes.ARGS.entries.toList())
+        assertEquals(table.keys.toList(), PdfWarningCodes.ALL)
+        val declared = constantsOf(PdfWarningCodes::class.java, "")
+        val codes = declared.filterKeys { !it.startsWith("ARG_") }
+        assertEquals(codes.keys, codes.values.toSet())
+        assertEquals(codes.values.toSet(), PdfWarningCodes.ALL.toSet())
+        val args = declared.filterKeys { it.startsWith("ARG_") }.values
+        assertEquals(args.size, args.toSet().size)
+        assertEquals(args.toSet(), PdfWarningCodes.ARGS.values.flatten().toSet())
+        assertTrue(args.containsAll(PdfWarningCodes.STRING_ARGS))
+        assertEquals(setOf("reason", "names", "op"), PdfWarningCodes.STRING_ARGS)
+        PdfWarningCodes.ALL.forEach { code ->
+            assertTrue(code, PdfWarningCodes.isKnown(code))
+            assertTrue(code, PdfWarningCodes.isWellFormed(code))
+        }
+        assertFalse(PdfWarningCodes.isKnown(null))
+        assertFalse(PdfWarningCodes.isKnown("NEWER_PLUGIN_CODE"))
+        assertTrue(PdfWarningCodes.isWellFormed("NEWER_PLUGIN_CODE"))
+        listOf(null, "", "images_undecodable", "1CODE", "_CODE", "CODE-2", "CODE 2", "CÓDIGO", "A".repeat(PdfWarningCodes.MAX_CODE_LENGTH + 1)).forEach {
+            assertFalse(it.toString(), PdfWarningCodes.isWellFormed(it))
+        }
+        assertTrue(PdfWarningCodes.isWellFormed("A".repeat(PdfWarningCodes.MAX_CODE_LENGTH)))
+    }
+
+    @Test
+    fun warningCodesAlignWithTheWarningsOrFallBack() {
+        val codes = arrayOf<String?>(PdfWarningCodes.NOT_ENCRYPTED, "", null, "NEWER_PLUGIN_CODE", "not a code")
+        assertEquals(listOf(PdfWarningCodes.NOT_ENCRYPTED, null, null, "NEWER_PLUGIN_CODE", null), PdfWarningCodes.align(codes, 5))
+        // Plugin 1.0.x (no codes) and arrays of another length: every warning without code. zh-CN: 1.0.x 与长度不符时全部没有代码.
+        assertEquals(listOf(null, null), PdfWarningCodes.align(null, 2))
+        assertEquals(listOf(null, null, null), PdfWarningCodes.align(arrayOf(PdfWarningCodes.XMP_REMOVED), 3))
+        assertEquals(emptyList<String?>(), PdfWarningCodes.align(arrayOf(PdfWarningCodes.XMP_REMOVED), 0))
+        assertEquals(emptyList<String?>(), PdfWarningCodes.align(null, 0))
     }
 
     private fun constants(prefix: String): Map<String, String> = constantsOf(PdfContract::class.java, prefix)

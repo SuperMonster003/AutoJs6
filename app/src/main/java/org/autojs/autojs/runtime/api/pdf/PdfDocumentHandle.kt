@@ -195,7 +195,7 @@ class PdfDocumentHandle internal constructor(
             withContext(Dispatchers.IO) { outputs.forEach { sinks += it.open() } }
             val answer = service.awaitOperation(progress) { listener -> io { client.split(bundle(split.request), sinks.toTypedArray(), listener) } }
             outputs.forEach { it.commit() }
-            return PdfScriptValues.paths(outputs.map { it.target.path }, answer.strings(PdfContract.KEY_WARNINGS).orEmpty())
+            return PdfScriptValues.paths(outputs.map { it.target.path }, answer)
         } catch (t: Throwable) {
             outputs.forEach { it.abort() }
             throw t

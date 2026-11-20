@@ -24,6 +24,7 @@ import org.autojs.plugin.pdf.api.IPdfPlugin
 import org.autojs.plugin.pdf.api.PdfContract
 import org.autojs.plugin.pdf.api.PdfErrorCodes
 import org.autojs.plugin.pdf.api.PdfOps
+import org.autojs.plugin.pdf.api.PdfWarningCodes
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -140,7 +141,7 @@ class PdfEditServiceTest {
     fun theResultsCarryTheCompletionKeysOfEachOperation() {
         runner.answers[PdfOps.FILL_FORM] = mapOf(PdfContract.KEY_PAGE_COUNT to 2, PdfContract.KEY_SIZE_BYTES to 900L, PdfContract.KEY_FILLED to 3)
         assertEquals(
-            mapOf("path" to File(root, "o.pdf").path, "pageCount" to 2, "sizeBytes" to 900, "warnings" to emptyList<String>(), "filled" to 3),
+            mapOf("path" to File(root, "o.pdf").path, "pageCount" to 2, "sizeBytes" to 900, "warnings" to emptyList<String>(), "warningCodes" to emptyList<String?>(), "filled" to 3),
             call("fillForm", """["a.pdf", "o.pdf", {}]"""),
         )
         runner.answers[PdfOps.ADD_TEXT_LAYER] = mapOf(
@@ -157,17 +158,20 @@ class PdfEditServiceTest {
             PdfContract.KEY_IMAGES_SKIPPED to 2,
             PdfContract.KEY_OBJECT_STREAMS to true,
             PdfContract.KEY_WARNINGS to arrayOf("the output is not smaller than the source"),
+            PdfContract.KEY_WARNING_CODES to arrayOf(PdfWarningCodes.OUTPUT_NOT_SMALLER),
+            PdfContract.KEY_WARNING_ARGS to arrayOf("""{"sizeBytes":5000000000,"sourceBytes":4000}"""),
         )
         // D57: a larger output is a result with a warning, not an error. zh-CN: D57: 输出更大时照样返回结果并带警告, 不报错.
         assertEquals(
             mapOf(
                 "path" to File(root, "o.pdf").path, "pageCount" to 3, "sizeBytes" to 5.0E9, "warnings" to listOf("the output is not smaller than the source"),
+                "warningCodes" to listOf("OUTPUT_NOT_SMALLER"),
                 "sourceBytes" to 4000, "images" to mapOf("total" to 5, "recompressed" to 3, "skipped" to 2), "objectStreams" to true,
             ),
             call("compress", """["a.pdf", "o.pdf"]"""),
         )
         runner.answers[PdfOps.SET_INFO] = mapOf(PdfContract.KEY_PAGE_COUNT to 1, PdfContract.KEY_SIZE_BYTES to 7L)
-        assertEquals(setOf("path", "pageCount", "sizeBytes", "warnings"), call("setInfo", """["a.pdf", "o.pdf", { "title": null }]""").keys)
+        assertEquals(setOf("path", "pageCount", "sizeBytes", "warnings", "warningCodes"), call("setInfo", """["a.pdf", "o.pdf", { "title": null }]""").keys)
     }
 
     @Test

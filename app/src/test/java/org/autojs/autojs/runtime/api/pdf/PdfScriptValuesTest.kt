@@ -5,6 +5,8 @@ import org.autojs.autojs.core.plugin.pdf.PdfProgress
 import org.autojs.autojs.core.plugin.pdf.PdfViewerState
 import org.autojs.plugin.pdf.api.PdfContract
 import org.autojs.plugin.pdf.api.PdfErrorCodes
+import org.autojs.plugin.pdf.api.PdfOps
+import org.autojs.plugin.pdf.api.PdfWarningCodes
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.fail
@@ -130,10 +132,36 @@ class PdfScriptValuesTest {
     }
 
     @Test
+    fun warningCodesFollowTheWarningsAndFallBackToNull() {
+        val warnings = arrayOf("the input is not encrypted; it was copied unchanged", "a note of a newer plugin", "a note without code", "a malformed code")
+        val codes = arrayOf(PdfWarningCodes.NOT_ENCRYPTED, "NEWER_PLUGIN_CODE", "", "not a code")
+        val answer = PdfAnswer.of(mapOf(PdfContract.KEY_WARNINGS to warnings, PdfContract.KEY_WARNING_CODES to codes, PdfContract.KEY_WARNING_ARGS to arrayOf("{}", "{}", "{}", "{}")))
+        val result = PdfScriptValues.result("/out/a.pdf", answer)
+        assertEquals(warnings.toList(), result["warnings"])
+        // Well-formed codes pass, unknown ones included (Q302); the arguments stay with the plugin. zh-CN: 格式正确的代码 (含未知的) 通过; 参数不给脚本.
+        assertEquals(listOf("NOT_ENCRYPTED", "NEWER_PLUGIN_CODE", null, null), result["warningCodes"])
+        // 3-Paper PDF 1.0.x sends no codes; a code array of another length counts as none. zh-CN: 1.0.x 不发代码; 长度不符视为没有.
+        val legacy = PdfScriptValues.result("/out/a.pdf", PdfAnswer.of(mapOf(PdfContract.KEY_WARNINGS to arrayOf("w1", "w2"))))
+        assertEquals(listOf(null, null), legacy["warningCodes"])
+        val misaligned = PdfAnswer.of(mapOf(PdfContract.KEY_WARNINGS to arrayOf("w1", "w2"), PdfContract.KEY_WARNING_CODES to arrayOf(PdfWarningCodes.XMP_REMOVED)))
+        assertEquals(listOf(null, null), PdfScriptValues.result("/out/a.pdf", misaligned)["warningCodes"])
+        assertEquals(emptyList<String?>(), PdfScriptValues.result("/out/a.pdf", PdfAnswer.of(emptyMap<String, Any?>()))["warningCodes"])
+        // Version-2 results keep the order `warnings`, `warningCodes`, then their own members. zh-CN: 版本 2 结果保持该顺序.
+        val compressed = PdfScriptValues.edited(PdfOps.COMPRESS, "/out/c.pdf", PdfAnswer.of(mapOf(PdfContract.KEY_WARNINGS to arrayOf("w"), PdfContract.KEY_WARNING_CODES to listOf(PdfWarningCodes.OUTPUT_NOT_SMALLER))))
+        assertEquals(listOf("OUTPUT_NOT_SMALLER"), compressed["warningCodes"])
+        assertEquals(listOf("path", "pageCount", "sizeBytes", "warnings", "warningCodes", "sourceBytes", "images", "objectStreams"), compressed.keys.toList())
+        // split answers its warnings with codes; extractImages has none. zh-CN: split 带警告与代码; extractImages 没有.
+        val split = PdfScriptValues.paths(listOf("/out/a-1.pdf"), PdfAnswer.of(mapOf(PdfContract.KEY_WARNINGS to arrayOf("w"), PdfContract.KEY_WARNING_CODES to arrayOf(PdfWarningCodes.OUTLINE_DAMAGED))))
+        assertEquals(mapOf("paths" to listOf("/out/a-1.pdf"), "warnings" to listOf("w"), "warningCodes" to listOf("OUTLINE_DAMAGED")), split)
+        assertEquals(mapOf("paths" to listOf("/out/p1.png"), "warnings" to emptyList<String>(), "warningCodes" to emptyList<String?>()), PdfScriptValues.paths(listOf("/out/p1.png")))
+        assertEquals(listOf(null), PdfScriptValues.paths(emptyList(), listOf("w"))["warningCodes"])
+    }
+
+    @Test
     fun resultsAndProgressHaveTheirFieldsInOrder() {
         val result = PdfScriptValues.result("/out/a.pdf", PdfAnswer.of(mapOf(PdfContract.KEY_PAGE_COUNT to 3, PdfContract.KEY_SIZE_BYTES to 1024L, PdfContract.KEY_WARNINGS to arrayOf("font substituted"))))
-        assertEquals(mapOf("path" to "/out/a.pdf", "pageCount" to 3, "sizeBytes" to 1024, "warnings" to listOf("font substituted")), result)
-        assertEquals(listOf("path", "pageCount", "sizeBytes", "warnings"), result.keys.toList())
+        assertEquals(mapOf("path" to "/out/a.pdf", "pageCount" to 3, "sizeBytes" to 1024, "warnings" to listOf("font substituted"), "warningCodes" to listOf(null)), result)
+        assertEquals(listOf("path", "pageCount", "sizeBytes", "warnings", "warningCodes"), result.keys.toList())
         assertEquals(
             listOf("opId", "percent", "stage", "current", "total"),
             PdfScriptValues.progress(4, PdfProgress("merge", 50, "writing", 2, 4)).keys.toList(),

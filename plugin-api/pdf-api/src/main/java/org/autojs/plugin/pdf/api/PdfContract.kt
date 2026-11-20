@@ -62,8 +62,30 @@ object PdfContract {
     /** String: human-readable detail of [KEY_ERROR_CODE] (at most [MAX_ERROR_MESSAGE_BYTES]). */
     const val KEY_ERROR_MESSAGE = "errorMessage"
 
-    /** String array: non-fatal notes of a finished operation (skipped resources, replaced fonts). */
+    /**
+     * String array: non-fatal notes of a finished operation (skipped resources, replaced fonts), in English; since
+     * version 2 [KEY_WARNING_CODES] and [KEY_WARNING_ARGS] may accompany them.
+     */
     const val KEY_WARNINGS = "warnings"
+
+    /**
+     * String array, version 2 completions: the [PdfWarningCodes] code of each [KEY_WARNINGS] entry, same length and order
+     * (an empty string for an entry without code). The plugin writes it with [KEY_WARNINGS] when the request carries
+     * version 2; a reader takes the codes through [PdfWarningCodes.align] and shows the English entry for any warning
+     * without a code it knows (plugin roadmap Q264 (b), Q300).
+     * zh-CN: 字符串数组, 版本 2 完成包: [KEY_WARNINGS] 每一项的 [PdfWarningCodes] 代码, 长度与顺序相同 (没有代码的项为空字符串). 请求为
+     * 版本 2 时插件与 [KEY_WARNINGS] 一起写出; 读方经 [PdfWarningCodes.align] 取代码, 没有可识别代码的警告显示英文条目.
+     */
+    const val KEY_WARNING_CODES = "warningCodes"
+
+    /**
+     * String array, version 2 completions, next to [KEY_WARNING_CODES]: for each [KEY_WARNINGS] entry a JSON object with
+     * the named arguments of its code ([PdfWarningCodes.ARGS]; strings or integers, `{}` without arguments), same length
+     * and order. Readers ignore fields they do not know; a reader that misses an argument shows the English entry (Q301).
+     * zh-CN: 字符串数组, 版本 2 完成包, 与 [KEY_WARNING_CODES] 并列: [KEY_WARNINGS] 每一项对应一个 JSON 对象, 含其代码的命名参数
+     * ([PdfWarningCodes.ARGS]; 字符串或整数, 无参数为 `{}`), 长度与顺序相同. 读方忽略不认识的字段; 缺少参数时显示英文条目.
+     */
+    const val KEY_WARNING_ARGS = "warningArgs"
 
     // Opening.
 

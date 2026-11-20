@@ -109,7 +109,7 @@ class PdfSearchableTest {
         }
         assertEquals(
             mapOf(
-                "path" to File(root, "o.pdf").path, "pageCount" to 4, "sizeBytes" to 900, "warnings" to emptyList<String>(),
+                "path" to File(root, "o.pdf").path, "pageCount" to 4, "sizeBytes" to 900, "warnings" to emptyList<String>(), "warningCodes" to emptyList<String?>(),
                 "ocrPages" to 2, "layerPages" to 2, "skippedPages" to 2, "lines" to 4,
             ),
             result,

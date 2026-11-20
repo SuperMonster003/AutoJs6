@@ -26,6 +26,7 @@ import org.autojs.autojs.runtime.api.pdf.PdfProgressSink
 import org.autojs.autojs.runtime.api.pdf.PdfRequest
 import org.autojs.autojs.runtime.api.pdf.PdfRunner
 import org.autojs.plugin.pdf.api.PdfOps
+import org.autojs.plugin.pdf.api.PdfWarningCodes
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -271,7 +272,13 @@ class RuntimePdfBridgeTest {
         assertEquals(JsonParser.parseString("""{ "items": [], "truncated": false }"""), encode(RuntimePdfBridge.plain(PdfOutline(emptyList(), false))))
         val result = PdfScriptValues.result("/sdcard/Documents/3-Paper PDF/a-merge.pdf", PdfAnswer.of(mapOf(PdfContract.KEY_PAGE_COUNT to 3)))
         assertSame(result, RuntimePdfBridge.plain(result))
-        assertEquals(JsonParser.parseString("""{ "path": "/sdcard/Documents/3-Paper PDF/a-merge.pdf", "pageCount": 3 }"""), encode(result).asJsonObject.apply { remove("sizeBytes"); remove("warnings") })
+        assertEquals(JsonParser.parseString("""{ "path": "/sdcard/Documents/3-Paper PDF/a-merge.pdf", "pageCount": 3 }"""), encode(result).asJsonObject.apply { remove("sizeBytes"); remove("warnings"); remove("warningCodes") })
+        // Q302: codes travel to Node.js and Bun with null for a warning without code. zh-CN: 代码传给 Node.js 与 Bun, 没有代码的警告为 null.
+        val warned = PdfScriptValues.result(
+            "/sdcard/a.pdf",
+            PdfAnswer.of(mapOf(PdfContract.KEY_WARNINGS to arrayOf("copied", "newer"), PdfContract.KEY_WARNING_CODES to arrayOf(PdfWarningCodes.NOT_ENCRYPTED, ""))),
+        )
+        assertEquals(JsonParser.parseString("""{ "warnings": ["copied", "newer"], "warningCodes": ["NOT_ENCRYPTED", null] }"""), encode(RuntimePdfBridge.plain(warned)).asJsonObject.apply { listOf("path", "pageCount", "sizeBytes").forEach(::remove) })
         assertEquals(JsonParser.parseString("""[{ "title": "One", "page": 1 }]"""), encode(listOf(mapOf("title" to "One", "page" to 1))))
     }
 

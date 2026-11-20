@@ -352,6 +352,8 @@ version 2 adds no error code, no `pdfFeatures` value and no capability key.
 - Request keys `ignoreMissing`, `force`, `imageDpi`, `imageQuality`, `removeMetadata`, `objectStreams`, `imageCount`,
   `hasFont`; completion keys `filled`, `layerPages`, `skippedPages`, `lines`, `sourceBytes`, `imagesTotal`,
   `imagesRecompressed`, `imagesSkipped`, `objectStreams`. Absent Boolean keys mean false unless a default is named.
+- Completion keys `warningCodes` and `warningArgs` next to `warnings`, on every completion of a version-2 request
+  that carries warnings, version-1 operations included (see "Warning codes").
 - `PdfContract.CONTRACT_VERSION_1` (1), `CONTRACT_VERSION_2` (2); `MAX_CONTRACT_VERSION` is 2, `MIN_CONTRACT_VERSION`
   and the baseline `CONTRACT_VERSION` stay 1.
 
@@ -413,12 +415,12 @@ password that opens it may be read. Each entry (`FIELD_*` names, roadmap D62):
 | `setOutline` | source PDF, payload | `password` | `{ "items": [...] }` | - |
 
 Every completion also carries `pageCount`, `sizeBytes` and, when something was skipped or substituted, `warnings`, as
-in version 1. All six are cancellable and report `opening`, `processing` and `writing` (and, for `compress`,
-`verifying`), with `current` / `total` counting pages. Their outputs are unencrypted: an encrypted source must be
-opened with its owner password, else the operation ends with `PERMISSION_DENIED` (appendix D Q30); use `encrypt` on
-the result to protect it again. The host helper `PdfPluginHost.startPayloadRun` lays out the inputs of the payload
-operations in this order and writes `imageCount` and `hasFont` for `stamp`; `compress` goes through `startRun` with
-its source alone.
+in version 1, with `warningCodes` and `warningArgs` (see "Warning codes"). All six are cancellable and report
+`opening`, `processing` and `writing` (and, for `compress`, `verifying`), with `current` / `total` counting pages.
+Their outputs are unencrypted: an encrypted source must be opened with its owner password, else the operation ends
+with `PERMISSION_DENIED` (appendix D Q30); use `encrypt` on the result to protect it again. The host helper
+`PdfPluginHost.startPayloadRun` lays out the inputs of the payload operations in this order and writes `imageCount`
+and `hasFont` for `stamp`; `compress` goes through `startRun` with its source alone.
 
 - `fillForm` (D56, D62): fills the named fields, then flattens the fields `flatten` names. A name the form does not
   have is `INVALID_ARGUMENT` listing at most `MAX_LISTED_UNKNOWN_FIELDS` (5) unknown names; with `ignoreMissing` they
@@ -559,6 +561,83 @@ about 100 copies.
 page shows `start`; `{ "type": "text", "text": "{page}", "pages": "3-", "pageOffset": -2 }` shows 1 on page 3, 2 on
 page 4 and so on.
 
+### Warning codes
+
+`warnings` keeps the English text of version 1; version 2 gives each entry a stable code, so a reader can show its
+own text (plugin roadmap appendix D Q264 (b), Q300 - Q304). Both keys are String arrays of the length and order of
+`warnings`:
+
+- `warningCodes` (`PdfContract.KEY_WARNING_CODES`): the code of each entry, one of `PdfWarningCodes.ALL`, or an empty
+  string for an entry without code.
+- `warningArgs` (`KEY_WARNING_ARGS`): for each entry one compact JSON object with the named arguments of its code
+  (`PdfWarningCodes.ARGS`), `{}` for a code without arguments. Values are JSON strings (`reason`, `names`, `op`:
+  `PdfWarningCodes.STRING_ARGS`) or integers (every other argument).
+
+Writing. A version-2 plugin writes both keys with every `warnings` array of a completion whose request carries
+version 2, the version-1 operations included (`save`, `split`, `encrypt`, `decrypt`, `fromText`, `fromHtml`,
+`fromImages`); never without `warnings` and never for a version-1 request. When it drops duplicate warnings
+(`fromImages` keeps one entry per distinct text) it drops their codes and arguments with them, so the three arrays
+stay aligned. Each English entry keeps the wording and numbers of version 1. Completions stay below
+`MAX_EVENT_BYTES`: when the arrays would take a completion above it, the plugin leaves out `warningArgs` first, then
+`warningCodes` (Q304), and readers show the English entries.
+
+Reading. Readers ignore Bundle keys they do not know, so a version-1 host reads `warnings` alone. A version-2 reader:
+
+- takes the codes through `PdfWarningCodes.align(codes, warnings.size)`: an absent `warningCodes` (3-Paper PDF 1.0.x,
+  a version-1 request) or an array of another length leaves every warning without code; an empty entry or one that
+  is not well formed (upper-case ASCII letters, digits and underscores starting with a letter, at most
+  `PdfWarningCodes.MAX_CODE_LENGTH` 64 characters) leaves that warning without code;
+- shows its own text only for a code it knows (`PdfWarningCodes.isKnown`) whose arguments are all present with the
+  right type, and the English entry for every other warning. An absent `warningArgs`, an array of another length or
+  an entry that is not a JSON object counts as missing arguments; fields a reader does not know are ignored;
+- may pass on well-formed codes it does not know (the host gives them to scripts): later plugin versions may append
+  codes to this table. A code never changes its meaning and is never reused.
+
+The host gives scripts the aligned codes as the result member `warningCodes` (a code or null per warning, next to
+`warnings`) and shows no warnings itself (Q302, Q303); the tool screens of the plugin show their own text by code
+(Q301).
+
+| Code | Operations | Arguments | Meaning |
+| --- | --- | --- | --- |
+| `IMAGES_UNDECODABLE` | `compress` | `count` | images that cannot be decoded (JPEG 2000, a damaged stream) were kept as they were |
+| `IMAGES_TOO_LARGE` | `compress` | `count` | images too large to decode on the device were kept as they were |
+| `OBJECT_STREAMS_NOT_USED` | `compress` | `reason` | object streams were not used (a check of `verifying` failed or the writer failed); the output has a classic cross-reference table and `objectStreams` is false |
+| `OUTPUT_NOT_SMALLER` | `compress` | `sizeBytes`, `sourceBytes` | the output is not smaller than the source; it was written anyway |
+| `OUTLINE_DAMAGED` | `save`, `split` | - | the outline of the source is damaged and was dropped |
+| `OUTLINE_NOT_ADJUSTED` | `save`, `split` | `reason` | the outline could not be adjusted to the new pages and was dropped |
+| `OWNER_PASSWORD_RANDOM` | `encrypt` | - | no `ownerPassword` was given; a random owner password keeps the permissions in force, so they cannot be lifted and `decrypt` cannot remove the security later |
+| `USER_PASSWORD_IS_OWNER` | `encrypt` | - | `userPassword` equals `ownerPassword`; the user password opens as owner, so the permissions are not in force |
+| `NOT_ENCRYPTED` | `decrypt` | - | the input is not encrypted; it was copied unchanged |
+| `FIELDS_IGNORED` | `fillForm` | `count`, `names`, `more` | with `ignoreMissing`, names that match no form field were ignored |
+| `FORM_SCRIPTS_NOT_RUN` | `fillForm` | - | the form has JavaScript actions (format, validation, calculation) that were not run; values they would compute or reformat stay as they are |
+| `SIGNATURES_INVALIDATED` | `fillForm` | `count` | the filled copy is rewritten, so its signed signature fields no longer validate |
+| `XFA_REMOVED` | `fillForm` | - | the static XFA form data was removed, so readers show the AcroForm values |
+| `REMOTE_RESOURCES_BLOCKED` | `fromHtml` | `count` | remote resources were not loaded (D8) |
+| `FIT_PAGE_SIZE_USED_A4` | `fromText`, `fromHtml` | `op` | `pageSize` `fit` has no image to fit, A4 was used (Q33) |
+| `IMAGE_DOWNSAMPLED` | `fromImages` | `image`, `width`, `height`, `decodedWidth`, `decodedHeight`, `maxPixels` | an image above `MAX_RENDER_PIXELS` was decoded at a lower size; one warning per image |
+| `XMP_REMOVED` | `setInfo` | - | the XMP metadata could not be parsed and was removed, so readers do not show its old values |
+| `CHARACTERS_REPLACED` | `addTextLayer` | `count`, `limit` | distinct characters outside the Basic Multilingual Plane beyond the first `limit` (2048) were written as U+FFFD |
+
+| Argument | Type | Value |
+| --- | --- | --- |
+| `count` | integer | how many items the warning concerns (`FIELDS_IGNORED`: every unknown name, listed or not) |
+| `reason` | string | English diagnostic of the plugin, not localized, possibly empty |
+| `sizeBytes`, `sourceBytes` | integer | sizes of the output and of the source in bytes |
+| `names` | string | the first `MAX_LISTED_UNKNOWN_FIELDS` (5) names, each in single quotes, joined by `, ` |
+| `more` | integer | names beyond the listed ones, 0 when every name is listed |
+| `op` | string | the operation name |
+| `image` | integer | position of the image among the inputs, counted from 1 |
+| `width`, `height` | integer | size of the image in pixels |
+| `decodedWidth`, `decodedHeight` | integer | size the image was decoded at |
+| `maxPixels` | integer | the ceiling that was exceeded (`MAX_RENDER_PIXELS`) |
+| `limit` | integer | the ceiling the count lies beyond |
+
+```text
+warnings     = ["2 images cannot be decoded (for example JPEG 2000 or a damaged stream) and were kept as they were"]
+warningCodes = ["IMAGES_UNDECODABLE"]
+warningArgs  = ["{\"count\":2}"]
+```
+
 ### Version 2 ceilings
 
 | Constant | Value | Enforced by |
@@ -594,6 +673,9 @@ page 4 and so on.
 - Added after P6.1, before the plugin published version 2 (plugin roadmap appendix D Q211 = A, 2026-11-19): the stamp
   item field `pageOffset` and `MAX_PAGE_OFFSET`, so the script option `pageNumbers.start` (and the start number of the
   toolbox page numbers) can be expressed; `pdf-api` stays 1.1.0 and the contract version stays 2.
+- Added after P6.1, before the plugin published version 2 (plugin roadmap appendix D Q264 (b), Q300 - Q304,
+  2026-11-20): the completion keys `warningCodes` and `warningArgs` with the code table `PdfWarningCodes`, so readers
+  can show their own text for the English `warnings`; `pdf-api` stays 1.1.0 and the contract version stays 2.
 - The draft's "at most 500 form fields per answer" is `MAX_FORM_FIELD_ITEMS`; the other initial ceilings were kept as
   drafted. Stamp items and images beyond their ceilings are `LIMIT_EXCEEDED`, as every count ceiling of version 1,
   `addTextLayer` and `setOutline` (plugin roadmap appendix D Q185 records that P6.3 drafted `INVALID_ARGUMENT`).

@@ -13,6 +13,7 @@ import org.autojs.autojs.core.plugin.pdf.PdfViewerState
 import org.autojs.plugin.pdf.api.PdfContract
 import org.autojs.plugin.pdf.api.PdfErrorCodes
 import org.autojs.plugin.pdf.api.PdfOps
+import org.autojs.plugin.pdf.api.PdfWarningCodes
 
 /**
  * Read access to one plugin answer (3-Paper PDF roadmap P1.3): a `Bundle` on the device, a map in the JVM tests. Number
@@ -205,13 +206,27 @@ object PdfScriptValues {
 
     class SplitPart(val index: Int, val pages: String, val pageCount: Int)
 
-    /** `PdfResult` of a written file: `{ path, pageCount, sizeBytes, warnings }`. zh-CN: 已写文件的 `PdfResult`. */
-    fun result(path: String, answer: PdfAnswer): Map<String, Any?> = linkedMapOf(
-        "path" to path,
-        "pageCount" to answer.int(PdfContract.KEY_PAGE_COUNT),
-        "sizeBytes" to answer.long(PdfContract.KEY_SIZE_BYTES)?.let(::number),
-        "warnings" to answer.strings(PdfContract.KEY_WARNINGS).orEmpty(),
-    )
+    /** `PdfResult` of a written file: `{ path, pageCount, sizeBytes, warnings, warningCodes }`. zh-CN: 已写文件的 `PdfResult`. */
+    fun result(path: String, answer: PdfAnswer): Map<String, Any?> {
+        val warnings = answer.strings(PdfContract.KEY_WARNINGS).orEmpty()
+        return linkedMapOf(
+            "path" to path,
+            "pageCount" to answer.int(PdfContract.KEY_PAGE_COUNT),
+            "sizeBytes" to answer.long(PdfContract.KEY_SIZE_BYTES)?.let(::number),
+            "warnings" to warnings,
+            "warningCodes" to warningCodes(answer, warnings.size),
+        )
+    }
+
+    /**
+     * The `warningCodes` of a result (plugin roadmap Q264 (b), Q302): one entry per warning, the [PdfWarningCodes] code the
+     * plugin sent or null (3-Paper PDF 1.0.x sends none; an array of another length or a malformed entry counts as none).
+     * Well-formed codes this host does not list pass, so scripts see the codes of newer plugins.
+     * zh-CN: 结果的 `warningCodes` (插件路线图 Q264 (b), Q302): 每条警告一项, 为插件发来的 [PdfWarningCodes] 代码或 null (3-Paper PDF 1.0.x
+     * 不发; 长度不符或格式不对的项视为没有). 本宿主未列出但格式正确的代码照样通过, 让脚本看到较新插件的代码.
+     */
+    fun warningCodes(answer: PdfAnswer, warningCount: Int): List<String?> =
+        PdfWarningCodes.align(answer.strings(PdfContract.KEY_WARNING_CODES)?.toTypedArray(), warningCount)
 
     /**
      * `PdfResult` of a version-2 write operation (appendix B.6): `fillForm` adds `filled`, `addTextLayer` adds
@@ -308,11 +323,18 @@ object PdfScriptValues {
         "sizeBytes" to answer.long(PdfContract.KEY_SIZE_BYTES)?.let(::number),
     )
 
-    /** `split` / `extractImages`: `{ paths, warnings }`. zh-CN: `split` / `extractImages` 的结果. */
-    fun paths(paths: List<String>, warnings: List<String> = emptyList()): Map<String, Any?> = linkedMapOf(
+    /** `split` / `extractImages`: `{ paths, warnings, warningCodes }`. zh-CN: `split` / `extractImages` 的结果. */
+    fun paths(paths: List<String>, warnings: List<String> = emptyList(), warningCodes: List<String?> = List(warnings.size) { null }): Map<String, Any?> = linkedMapOf(
         "paths" to paths,
         "warnings" to warnings,
+        "warningCodes" to warningCodes,
     )
+
+    /** `split`: the paths with the warnings of [answer] and their codes. zh-CN: `split`: 路径加 [answer] 的警告及其代码. */
+    fun paths(paths: List<String>, answer: PdfAnswer): Map<String, Any?> {
+        val warnings = answer.strings(PdfContract.KEY_WARNINGS).orEmpty()
+        return paths(paths, warnings, warningCodes(answer, warnings.size))
+    }
 
     /** The progress object `{ opId, percent, stage, current, total }`; host-side steps (OCR, image export) have `opId` 0. zh-CN: 进度对象; 宿主侧步骤 (OCR, 图片导出) 的 `opId` 为 0. */
     fun progress(opId: Int, progress: PdfProgress): Map<String, Any?> = linkedMapOf(
