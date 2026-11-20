@@ -1,6 +1,6 @@
 # 打包应用精简路线图 (inrt-slim)
 
-更新日期: 2026-11-20 (第 2 节加 D31, 即 2026-11-20 01:07 对 Q54 的拍板; 2026-11-19 第 2 节加 D23 - D30, 即 2026-11-19 20:51 / 20:59 两轮拍板; 2026-11-18 P0.1 - P0.4 完成, 第 1 节 1.2 - 1.4 按 HEAD 重测回填; 立项 2026-11-14, 维护者三轮选择题的结果见附录 A)
+更新日期: 2026-11-20 (第 2 节加 D32, 即 2026-11-20 10:34 对 Q64 的拍板, 修复见 slim-q64-fix 的证据; 第 2 节加 D31, 即 2026-11-20 01:07 对 Q54 的拍板; 2026-11-19 第 2 节加 D23 - D30, 即 2026-11-19 20:51 / 20:59 两轮拍板; 2026-11-18 P0.1 - P0.4 完成, 第 1 节 1.2 - 1.4 按 HEAD 重测回填; 立项 2026-11-14, 维护者三轮选择题的结果见附录 A)
 
 本文是 "精简 AutoJs6 打包应用" 的可执行状态表. 打包应用的 APK 由官方插件 AutoJs6-Plugin-APK-Builder-Template 在宿主 `inrt` 风味构建出的模板上改写而成; 模板目前与完整宿主共用 `app/src/main` 的全部代码, 资源与清单, 因此带着打包应用用不到的清单组件 (桌面小组件, Tasker 插件入口, 宿主界面活动等), 代码 (R8 编译器, 宿主界面) 与资源 (宿主界面文案). 本路线图把它们移出模板, 或改为打包时可选.
 
@@ -103,6 +103,7 @@ R8 合计约 5.40 MiB (DEX 里的 R8 归属 6.59 原始 MiB 折合约 2.47, 加 
 | D29 | P4.3 搬迁的时机 (调度层面的排期) | 不约固定时段: 维护者在其他主题的宿主批次间隙对调度会话说 "现在搬" 后再发 P4.3 卡片; 仍按 D22 排在 ui-theme 批次 2 之前. 附录 B Q52, 2026-11-19. |
 | D30 | 第二步 P6 评估卡的时机 (调度层面的排期) | 不提前, 按原排期在第一步收口 (P5) 之后发出. 附录 B Q53, 2026-11-19. |
 | D31 | 脚本 API `ApkBuilder` 与 D14 / D21 的提示 | 保持现状, 脚本 API 不扩大: `ApkBuilder` 打包成功时不给出 D14 / D21 的两项 (被忽略的保留语言, 缺运行时 DEX 编译附加件), 失败时的异常信息不变 (插件 errors 与 warnings 的英文句子). D27 的结构化字段只由打包页的成功对话框使用. 不需要代码改动. 附录 B Q54, 2026-11-20. |
+| D32 | 打包应用共享存储申请对话框的崩溃 (Q64, 既有缺陷, 自 7f949d7d3 2026-09-14, 已在 v6.8.0) | P4.5 不改 `InrtLaunchGate`, 设备验收里这一页记为改动前后一致的既有缺陷, 另开修复卡 (slim-q64-fix). 修法: `InrtLaunchGate.StorageDialog` 用 AppCompat 应用主题 (`AppTheme`) 包装的上下文构建 `AlertDialog`; 显示启动页时 Activity 主题是继承平台主题的 `AppTheme.Splash`, 没有 `alertDialogTheme`, 此前以 `Resources$NotFoundException: Resource ID #0x0` 崩溃. 启动页主题不变, 对话框外观与不显示启动页时一致. 回归测试 `InrtStorageDialogDeviceTest` (debug 探针 `InrtSplashThemeProbeActivity` 用 `AppTheme.Splash`); 6.8.1 changelog fix 10 种语言; 宿主 `5c0b68d90`, 证据 `evidence/q64-storage-dialog-20261120.md`. 附录 B Q64, 2026-11-20. |
 
 ---
 
@@ -224,7 +225,7 @@ R8 合计约 5.40 MiB (DEX 里的 R8 归属 6.59 原始 MiB 折合约 2.47, 加 
 ### P5 第一步收口 (宿主 + 插件)
 
 - [ ] P5.1 配对产物. 用 6.8.1 发布候选生成 Runtime Kit; 模板插件更新 `runtime-kit/`, `compat-matrix.json`, 版本号, changelog, 契约文档; 插件 `:app:assembleDebug :app:testDebugUnitTest` 与仓库检查通过. Runtime Kit 发布到 AutoJs6-Runtime-Kits 与插件发版是维护者待办.
-- [ ] P5.2 回归矩阵. P0.4 冒烟全套 x 设备 (API 24 AVD, API 28 / 31 / 33 真机, API 35 16 KB AVD, API 37 AVD, 一台 ColorOS 或 HyperOS) x 选项组合 (默认; 取消两个服务; 只留中文与英文; 勾选运行时 DEX 编译; 全部最小). 验收: 矩阵表入库 evidence, 失败项逐条有处置.
+- [ ] P5.2 回归矩阵. P0.4 冒烟全套 x 设备 (API 24 AVD, API 28 / 31 / 33 真机, API 35 16 KB AVD, API 37 AVD, 一台 ColorOS 或 HyperOS) x 选项组合 (默认; 取消两个服务; 只留中文与英文; 勾选运行时 DEX 编译; 全部最小); 含共享存储申请对话框 (Q64 / D32) 的三语言检查 (`tools/inrt-slim/packaged_texts_check.py --storage-app`). 验收: 矩阵表入库 evidence, 失败项逐条有处置.
 - [x] P5.3 文档与声明. 文档站: `app.startActivity` 在打包应用里的行为, 打包页三个新选项, `runtime.loadJar` / `loadAar` 在打包应用里的说明, 打包应用里不可用的宿主类; 按 AGENTS.md 流程生成并同步离线文档; d.ts 有变化时发布. 验收: 生成脚本与检查通过, 提交 hash.
   - 结果 (2026-11-20, slim-p5-docs, 逐项对照当前代码核实): 文档站 projectConfig.md "打包内容" 一节写明 6.8.1 模板约小 11 MiB (universal 38.6 -> 27.6 MiB, 其中 DEX 编译器约 6.4 MiB, 只供 AutoJs6 用的界面代码, 资源与文字约 4.8 MiB), 已有项目重新打包后的结果, 三个选项 (系统服务, 保留语言, 运行时 DEX 编译) 的默认值, project.json 字段与体积影响, 插件早于 1.3.0 时选项无效, 运行时缺 DEX 编译器时的提示; locales 体积表按 P4.5 后的模板重测 (每种语言 0.11 - 0.26 MiB, 只留 zh-Hans 与 en 约少 1.5 MiB), 未经对话框修改的值按原文打包, 未知语言忽略并在成功对话框列出, `zh_TW` / `zh-rTW` 打包失败. qa.md 新增 "打包应用中没有的 AutoJs6 页面与类" (按类名引用得到 Java 包对象, typeof 判断, 替代做法, 链到 app.startActivity 的两组简称). runtime.md 写明 loadDex 在打包应用中照常可用, loadJarWithR8 不可用 (loadJar / loadAar 的说明此前已有); console.md 写明 console.launch 在打包应用中无效, 改用 `app.startActivity('console')`. app.md 的简称说明 (D6) 与 sendBroadcast 的 "生成代码" (D23) 已由此前条目入库 (文档站 `9a28a4d7`, `07665081`), 本条核实后未改. 文档站 changelog 6.8.0 加 3 条 (10 种语言), progress 加一条. d.ts 无变化, 未发布.
   - 宿主 6.8.1 changelog (10 种语言): improvement 新增 "不再包含只供 AutoJs6 使用的界面代码, 资源与文字, 约小 5 MB, 连同 DEX 编译器约小 11 MB" 一条 (链到 qa 新节), "保留语言" 一条的每种语言体积改为 0.1 - 0.3 MB; 三个选项, startActivity 简称, 生成代码, DEX 编译器的条目此前已有.
@@ -286,8 +287,9 @@ R8 合计约 5.40 MiB (DEX 里的 R8 归属 6.59 原始 MiB 折合约 2.47, 加 
 | 10 | Q48 RTL 系统语言下设置页分类标题靠左 (2026-11-19 20:59) | A 标题加 `textAlignment="viewStart"` (推荐项, 已实施) | D28 |
 | 10 | Q53 等 P4.3 期间是否提前发第二步 P6 的评估卡 (2026-11-19 20:59) | A 先不发, 按原排期 (推荐项) | D30 |
 | 11 | Q54 脚本 API `ApkBuilder` 打包成功时是否也给出 D14 / D21 的两项 (2026-11-20 01:07) | A 保持现状, 脚本 API 不扩大 (推荐项, 已先行, 无需改动) | D31 |
+| 12 | Q64 打包应用的共享存储申请对话框一弹就崩溃, 怎么处理 (2026-11-20 10:34) | A P4.5 不改这个文件, 另开卡片修 (推荐项, 已先行) | D32 |
 
-第 1 - 8 轮与第 11 轮全部为推荐项; 第 9 / 10 轮的 Q42 与 Q47 是维护者选的非推荐项 (不要建议改回), 其余为推荐项.
+第 1 - 8 轮, 第 11 轮与第 12 轮全部为推荐项; 第 9 / 10 轮的 Q42 与 Q47 是维护者选的非推荐项 (不要建议改回), 其余为推荐项.
 
 ## 附录 B. 待决事项
 
@@ -318,6 +320,7 @@ R8 合计约 5.40 MiB (DEX 里的 R8 归属 6.59 原始 MiB 折合约 2.47, 加 
 | Q52 | P4.3 搬迁 (源文件约 493 + 共用测试 217 个 `git mv`) 什么时候做? (D22 的后续; 出题时 plugin-center 有 5 个子会话在跑, 3-paper 与 jetbrains 的调度在活动, 近 4 天其他主题改过簇内 74 个文件) | A (推荐) 不约固定时段, 等维护者在其他主题的宿主批次间隙对调度会话说 "现在搬" 再发 P4.3 卡片 / 其余选项未选 (原题在调度会话的选择题里) | P4.3 - P4.5, ui-theme 批次 2 | 无 (只是排期) | 已决 (2026-11-19 20:51, A, 推荐项, 记为 D29; 调度会话出的题) |
 | Q53 | 等 P4.3 期间是否提前发第二步 P6 的评估卡? | A (推荐) 先不发, 按原排期在第一步收口之后 / 其余选项未选 | P6.1 - P6.8 | 无 (只是排期) | 已决 (2026-11-19 20:59, A, 推荐项, 记为 D30; 调度会话出的题) |
 | Q54 | 脚本 API `ApkBuilder` 打包成功时是否也给出 D14 / D21 的两项 (被忽略的保留语言, 运行时 DEX 编译附加件缺失)? (D27 只改了打包页的成功对话框; 现在 `ApkBuilder` 成功时不给出插件的任何提示, 失败时把 errors 与 warnings 的英文句子写进异常信息) | A (推荐, 已先行) 保持现状, 脚本 API 不扩大 / B `ApkBuilder` 加只读的结果访问 (例如 `getIgnoredLocales()` 与 `isDexCompilerAddonMissing()`, 读结构化字段), 文档站与 d.ts 同步, 写全各语言 | `ApkBuilder` 脚本 API, 文档站, d.ts | B 宿主加两个方法与单测, 文档与 d.ts 各语言, 约半天 | 已决 (2026-11-20 01:07, A, 推荐项, 已先行 (不需要任何改动), 记为 D31; 2026-11-19 批次 5 slim-q42-q47 登记) |
+| Q64 | 打包应用的共享存储申请对话框一弹就崩溃 (既有缺陷, 自 7f949d7d3 2026-09-14, 已在 v6.8.0; slim-p4-res 在 P4.4 / P4.5 的设备验收中复现): 启动页主题 `AppTheme.Splash` 继承 `@android:style/Theme.NoTitleBar.Fullscreen` (非 AppCompat), `InrtLaunchGate.StorageDialog` 用 androidx `AlertDialog`, 解析不到 `alertDialogTheme`, 以 `Resources$NotFoundException: Resource ID #0x0` 崩溃. 怎么处理? | A (推荐, 已先行) P4.5 不改这个文件, 设备验收里这一页记为改动前后一致的既有缺陷, 修复另开卡片 (对话框改用 AppCompat 主题包装的上下文, 或给启动页换 AppCompat 主题) / B 在 P4.5 里顺带修 (多一轮宿主与模板构建和设备复测) / C 不修 | P4.5 设备验收的权限申请页; 所有带 `requiresSharedStorage` 且显示启动页的打包应用在无权限时启动即崩溃 | B 改 1 个文件 + 一轮构建与复测, 不影响已搬的字符串 | 已决 (2026-11-20 10:34, A, 推荐项, 记为 D32; slim-p4-res 登记; slim-q64-fix 已修复, 宿主 `5c0b68d90`) |
 
 维护者待办 (操作类, 不出题):
 
