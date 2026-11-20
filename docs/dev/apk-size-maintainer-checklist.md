@@ -1,6 +1,6 @@
 # APK 体积维护者清单
 
-更新日期: 2026-09-18. 对应 [APK 体积 Roadmap](apk-size-reduction-roadmap.md) P7.1, 阶段汇总见 [apk-size-summary-20260918.md](evidence/apk-size-summary-20260918.md). 与 [16 KB 维护者收尾清单](page-size-16kb-maintainer-checklist.md) 并列: 前者管原生库对齐, 本文管安装包体积.
+更新日期: 2026-09-18 (第 5 节打包应用模板为 2026-11-20). 对应 [APK 体积 Roadmap](apk-size-reduction-roadmap.md) P7.1, 阶段汇总见 [apk-size-summary-20260918.md](evidence/apk-size-summary-20260918.md). 与 [16 KB 维护者收尾清单](page-size-16kb-maintainer-checklist.md) 并列: 前者管原生库对齐, 本文管安装包体积.
 
 ## 1. 发版前检查 (每次发布必做)
 
@@ -43,3 +43,24 @@
 - 基线 [apk-size-baseline-20260917.{json,md}](evidence/apk-size-baseline-20260917.md); 各阶段报告 `evidence/apk-size-p*-2026091{7,8}.{json,md}` 与说明文档 `evidence/apk-size-p*-<主题>-<日期>.md`.
 - 设备验证脚本 (未纳入仓库) 位于 `build/tmp-size/`; 复现方法写在各阶段证据的 "验证" 一节.
 - `:app:lintAppDebug` 需要更大的守护进程堆: `./gradlew :app:lintAppDebug --offline --no-daemon "-Dorg.gradle.jvmargs=-Xms1g -Xmx10g -Dfile.encoding=UTF-8 -XX:+UseParallelGC"` 约 10 分钟; 默认 4 GB 堆会在约 60 分钟后守护进程消失 (2026-09-18 实测). 报告 `app/build/reports/lint-results-appDebug.xml` 的 `UnusedResources` 只是候选集, 处理规则见第 2 节.
+
+## 5. 打包应用模板 (inrt)
+
+对应 [inrt-slim Roadmap](../inrt-slim/ROADMAP.md) P5.4 与 D33, 各阶段体积见 [inrt 体积汇总](../inrt-slim/evidence/size-summary-20261120.md). 打包应用的体积主要由 Runtime Kit 里的 `template.apk` (inrtRelease) 决定; 模板插件只附加打包选项选中的部分 (运行时 DEX 编译附加件), 再按选项裁剪 (ABI, 保留语言, 服务声明).
+
+1. 发版前, 生成正式 Runtime Kit 时 (`:app:generateRuntimeKit`, 它依赖 inrtRelease 的组装; 不要在同一条命令里显式请求 `:app:assembleInrtRelease`, 那会关掉 ABI 分包, Runtime Kit 缺 arm64-v8a 模板):
+   - 清单审计: `py -3.12 -I tools/size/inrt_manifest_audit.py app/build/runtime-kit/autojs6-runtime-kit-v<ver>+<build>-universal/template.apk`, 退出码 0 (名单 `tools/size/inrt-manifest-allowlist.txt` 之外没有组件). 新组件确属打包应用时写进名单, 提交说明写明理由; 宿主专用的组件改声明在 `src/app/AndroidManifest.xml` (AGENTS.md "源集布局").
+   - 体积对比:
+
+     ```bash
+     py -3.12 -I tools/size/inrt_size_baseline.py \
+         --template app/build/runtime-kit/autojs6-runtime-kit-v<ver>+<build>-arm64-v8a/template.apk \
+         --template app/build/runtime-kit/autojs6-runtime-kit-v<ver>+<build>-universal/template.apk \
+         --source "host <hash> (<ver>, VERSION_BUILD <build>) Runtime Kit template.apk" \
+         --compare docs/inrt-slim/evidence/size-<上一次>.json \
+         --json docs/inrt-slim/evidence/size-release-<ver>.json --markdown docs/inrt-slim/evidence/size-release-<ver>.md
+     ```
+
+     首次用 `docs/inrt-slim/evidence/size-p5-20261120.json` 作 `--compare` 输入. 模板 (universal 或 arm64-v8a) 比上一次大 5% 以上时, 在提交说明里写明原因 (新的共用代码, 资源, 依赖或原生库), 并引用报告中对应的 DEX 包行或 arsc 语言行; 不接受 "未知". 宿主专用的代码或资源误入共用源集时先修再发. 提交报告, 下一次以它为 `--compare` 输入.
+2. 配对 (D33): 6.8.1 的 Runtime Kit 与模板插件 1.3.0 是用发布前的 HEAD 预配对的. 发布候选出来后, 用它重新生成 Runtime Kit, 模板插件更新 `runtime-kit/` (插件仓库 `scripts/sync_version_from_runtime_kit.py runtime-kit`) 并构建, 在至少一台设备上重跑冒烟 (`tools/inrt-slim/smoke/smoke_check.py`, 或 `tools/inrt-slim/smoke/matrix.py --combos default`) 与三语言检查 (`tools/inrt-slim/packaged_texts_check.py --storage-app`), 然后把 Runtime Kit 发布到 AutoJs6-Runtime-Kits, 插件按其发布流程发版.
+3. 日常: 改了共用源集 (`src/main`, `src/debug`, `src/release`), app 风味源集, 名单 `tools/size/inrt-host-ui-cluster.txt` 或任何 `values*` 字符串之后, 运行 `py -3.12 -I tools/size/inrt_move_list.py --gate` 与 `py -3.12 -I tools/size/inrt_string_owner.py --check`, 两者退出码都为 0; 改了资源再加 `py -3.12 -I tools/size/inrt_res_owner.py --gate`. 新的界面类, 资源与字符串放在哪里见 AGENTS.md "源集布局".
