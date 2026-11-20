@@ -15,8 +15,10 @@ import java.io.File
 class PdfRuntimeMessagesTest {
 
     private fun read(directory: File): Map<String, String> {
-        val text = File(directory, FILE).readText()
-        return ENTRY.findAll(text).associate { it.groupValues[1] to it.groupValues[2].replace("\\'", "'") }
+        // P4.5 moved the strings only the app flavor uses to the same file under src/app/res; each file stays sorted by name.
+        val files = listOf(directory, File(APP_RES, directory.name)).map { File(it, FILE) }.filter { it.isFile }
+        files.forEach { file -> ENTRY.findAll(file.readText()).map { it.groupValues[1] }.toList().let { assertEquals("$file", it.sorted(), it) } }
+        return files.flatMap { ENTRY.findAll(it.readText()).toList() }.sortedBy { it.groupValues[1] }.associate { it.groupValues[1] to it.groupValues[2].replace("\\'", "'") }
     }
 
     @Test
@@ -53,6 +55,7 @@ class PdfRuntimeMessagesTest {
 
     private companion object {
         const val RES = "src/main/res"
+        const val APP_RES = "src/app/res"
         const val FILE = "strings_runtime_pdf.xml"
         const val HINT = "error_pdf_plugin_version_required"
         val ENTRY = Regex("""<string name="([a-z0-9_]+)">(.*?)</string>""")

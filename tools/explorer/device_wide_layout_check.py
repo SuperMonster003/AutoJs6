@@ -50,11 +50,13 @@ import device_path_menu_check as base  # noqa: E402
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
 RES = REPO / "app" / "src" / "main" / "res"
+APP_RES = REPO / "app" / "src" / "app" / "res"
 TOLERANCE = 3
 
 
 def text(values, name):
-    xml = (RES / values / "strings.xml").read_text(encoding="utf-8")
+    files = [res / values / "strings.xml" for res in (RES, APP_RES)]
+    xml = "".join(path.read_text(encoding="utf-8") for path in files if path.is_file())
     match = re.search(r'<string name="' + re.escape(name) + r'"[^>]*>(.*?)</string>', xml, re.S)
     if not match:
         raise SystemExit(f"string {name} not found in {values}")

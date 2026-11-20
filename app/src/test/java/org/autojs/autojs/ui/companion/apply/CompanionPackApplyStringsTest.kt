@@ -16,7 +16,7 @@ import java.io.File
  */
 class CompanionPackApplyStringsTest {
 
-    private val res = File("src/main/res")
+    private val res = File("src/app/res")
 
     @Test
     fun everyLanguageHasEveryTextWithAsciiPunctuation() {

@@ -28,6 +28,7 @@ PACKAGE = "org.autojs.autojs6"
 LAUNCH_ACTIVITY = "org.autojs.autojs.launcher.AdaptiveIconAlias"
 TAB_STRING = "text_plugins"
 RES = Path(__file__).resolve().parents[2] / "app" / "src" / "main" / "res"
+APP_RES = RES.parents[1] / "app" / "res"
 DUMP_FILE = "/sdcard/aj6-plugin-center-heap-check.xml"
 
 
@@ -43,7 +44,7 @@ def shell(serial, command, timeout=60):
 def tab_labels():
     """Every translation of the PLUGINS tab title, compared case-insensitively (tabs may show them in upper case)."""
     labels = set()
-    for strings in RES.glob("values*/strings.xml"):
+    for strings in [*RES.glob("values*/strings.xml"), *APP_RES.glob("values*/strings.xml")]:
         for node in ET.parse(strings).getroot().iter("string"):
             if node.get("name") == TAB_STRING and node.text:
                 labels.add(node.text.strip().strip('"').casefold())

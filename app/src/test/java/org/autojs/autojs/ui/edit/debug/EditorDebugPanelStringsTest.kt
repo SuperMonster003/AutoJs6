@@ -21,7 +21,7 @@ class EditorDebugPanelStringsTest {
     private val fullWidth = Regex("[\\u3000-\\u303F\\uFF01-\\uFF0F\\uFF1A-\\uFF20\\uFF3B-\\uFF40\\uFF5B-\\uFF65\\u2018\\u2019\\u201C\\u201D\\u2026\\u060C\\u061B\\u061F]")
 
     private fun read(directory: String): Map<String, String> {
-        val file = File("src/main/res/$directory/strings_editor_debug_panel.xml")
+        val file = File("src/app/res/$directory/strings_editor_debug_panel.xml")
         assertTrue("$file", file.isFile)
         val document = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file)
         val nodes = document.getElementsByTagName("string")

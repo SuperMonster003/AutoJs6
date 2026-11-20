@@ -6,7 +6,7 @@ appendix B Q1 / Q3 / Q7).
 
 Preconditions:
   - an emulator or a test device whose system language is English (the expected texts come from
-    app/src/main/res/values/strings.xml), with no Shizuku and no Root granted to AutoJs6;
+    app/src/{main,app}/res/values/strings.xml), with no Shizuku and no Root granted to AutoJs6;
   - a debug build of AutoJs6 (run-as reads the stored lists), installed or passed with --apk (install -r);
   - the working directory /sdcard/Scripts holds nothing of value: the app data is cleared and the directory is
     removed, which the check refuses unless --wipe-working-dir is given.
@@ -53,6 +53,7 @@ import xml.etree.ElementTree as ElementTree
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
 STRINGS = REPO / "app" / "src" / "main" / "res" / "values" / "strings.xml"
+APP_STRINGS = REPO / "app" / "src" / "app" / "res" / "values" / "strings.xml"
 DUMP = "/data/local/tmp/explorer_path_menu_dump.xml"
 SHOT = "/data/local/tmp/explorer_path_menu_shot.png"
 BOUNDS = re.compile(r"\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]")
@@ -75,7 +76,7 @@ def report(name, passed, detail=""):
 
 
 def text_of(name, *args):
-    text = STRINGS.read_text(encoding="utf-8")
+    text = "".join(path.read_text(encoding="utf-8") for path in (STRINGS, APP_STRINGS) if path.is_file())
     match = re.search(r'<string name="' + re.escape(name) + r'"[^>]*>(.*?)</string>', text, re.S)
     if not match:
         raise SystemExit(f"string {name} not found in {STRINGS}")

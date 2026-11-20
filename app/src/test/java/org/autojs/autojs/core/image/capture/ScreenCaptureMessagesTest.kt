@@ -74,7 +74,7 @@ class ScreenCaptureMessagesTest {
 
     @Test
     fun fallbacksMatchTheDefaultResources() {
-        val default = resources(File(res, "values/strings.xml"))
+        val default = stringsOf("values")
         val calls = RESOURCE_CALL.findAll(File(SOURCE).readText()).map { it.groupValues[1] to unescapeKotlin(it.groupValues[2]) }.toList()
         assertEquals(calls.toString(), NEW.count { it.startsWith("text_screen_capture_session_") } + 2, calls.size)
         val wrong = calls.filter { (name, fallback) -> default[name] != fallback }
@@ -85,9 +85,9 @@ class ScreenCaptureMessagesTest {
 
     @Test
     fun newMessagesExistInEveryLanguage() {
-        val default = resources(File(res, "values/strings.xml"))
+        val default = stringsOf("values")
         val problems = LANGUAGES.flatMap { dir ->
-            val strings = resources(File(res, "$dir/strings.xml"))
+            val strings = stringsOf(dir)
             NEW.mapNotNull { name ->
                 val text = strings[name] ?: return@mapNotNull "$dir: $name is missing"
                 when {
@@ -143,6 +143,13 @@ class ScreenCaptureMessagesTest {
     private fun placeholders(text: String) = Regex("%(\\d+\\$)?[sd]").findAll(text).map { it.value }.toList().sorted()
 
     /** `<string name="x">...</string>` entries of one file, with the Android escapes resolved. */
+    /**
+     * The strings of [dir] in the shared and the app resources (P4.5 moved the strings only the app flavor uses to src/app/res).
+     * zh-CN: [dir] 在共用与 app 资源中的字符串 (P4.5 把只有 app 风味用到的字符串移到了 src/app/res).
+     */
+    private fun stringsOf(dir: String): Map<String, String> =
+        listOf(res, File("src/app/res")).map { File(it, "$dir/strings.xml") }.filter { it.isFile }.fold(emptyMap()) { all, file -> all + resources(file) }
+
     private fun resources(file: File): Map<String, String> =
         Regex("<string name=\"([^\"]+)\"[^>]*>(.*?)</string>", RegexOption.DOT_MATCHES_ALL).findAll(file.readText()).associate { it.groupValues[1] to unescape(it.groupValues[2]) }
 

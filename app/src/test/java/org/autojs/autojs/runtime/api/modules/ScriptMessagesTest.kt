@@ -40,8 +40,8 @@ class ScriptMessagesTest {
 
     @Test
     fun fallbacksMatchTheDefaultResources() {
-        val strings = resources(File(res, "values/strings.xml"))
-        val plurals = plurals(File(res, "values/plurals.xml"))
+        val strings = stringsOf("values")
+        val plurals = pluralsOf("values")
         val expected = mapOf(
             strings.getValue("error_failed_to_call_method_with_cause") to ScriptMessages.FAILED_TO_CALL,
             strings.getValue("error_method_only_accepts_a_number_of_arguments_in_the_range_n_to_m") to ScriptMessages.IN_RANGE,
@@ -76,7 +76,7 @@ class ScriptMessagesTest {
      */
     @Test
     fun resourceFallbacksInModulesMatchTheDefaultResources() {
-        val default = resources(File(res, "values/strings.xml"))
+        val default = stringsOf("values")
         // ScriptMessages.kt itself only shows the form in its documentation. SettlementLatch (Promise.prototype.wait, appendix C Q26)
         // lives with the loopers but raises its error through the same messages.
         val sources = File("src/main/java/org/autojs/autojs/runtime/api/modules").walkTopDown().filter { it.isFile && it.extension == "kt" && it.name != "ScriptMessages.kt" } +
@@ -120,8 +120,8 @@ class ScriptMessagesTest {
         val problems = mutableListOf<String>()
         var checked = 0
         languages.forEach { (dir, locale) ->
-            val strings = resources(File(res, "$dir/strings.xml"))
-            val plurals = if (File(res, "$dir/plurals.xml").exists()) plurals(File(res, "$dir/plurals.xml")) else emptyMap()
+            val strings = stringsOf(dir)
+            val plurals = pluralsOf(dir)
             val patterns = MESSAGE_STRINGS.mapNotNull { strings[it] } + plurals.filterKeys { key -> MESSAGE_PLURALS.any { key.startsWith("$it/") } }.values
             patterns.forEach { pattern ->
                 listOf(arrayOf<Any?>("base64.encode", 2, "x"), arrayOf<Any?>("f", 1234567, "-"), arrayOf<Any?>(-12, -3, 0)).forEach { sample ->
@@ -165,10 +165,10 @@ class ScriptMessagesTest {
     }
 
     private fun checkEveryLanguage(vararg names: String) {
-        val default = resources(File(res, "values/strings.xml"))
+        val default = stringsOf("values")
         val languages = listOf("values", "values-en", "values-ar", "values-es", "values-fr", "values-ja", "values-ko", "values-ru", "values-zh", "values-zh-rHK", "values-zh-rTW")
         val problems = languages.flatMap { dir ->
-            val strings = resources(File(res, "$dir/strings.xml"))
+            val strings = stringsOf(dir)
             names.mapNotNull { name ->
                 val text = strings[name] ?: return@mapNotNull "$dir: $name is missing"
                 when {
@@ -205,6 +205,17 @@ class ScriptMessagesTest {
     private fun placeholders(text: String) = Regex("%(\\d+\\$)?[sd]").findAll(text).map { it.value }.toList().sorted()
 
     /** `<string name="x">...</string>` entries of one file, with the Android escapes resolved. */
+    /**
+     * The strings and plurals of [dir] in the shared and the app resources (P4.5 moved the ones only the app flavor uses to
+     * src/app/res). zh-CN: [dir] 在共用与 app 资源中的字符串与复数 (P4.5 把只有 app 风味用到的移到了 src/app/res).
+     */
+    private fun stringsOf(dir: String): Map<String, String> = both(dir, "strings.xml") { resources(it) }
+
+    private fun pluralsOf(dir: String): Map<String, String> = both(dir, "plurals.xml") { plurals(it) }
+
+    private fun both(dir: String, name: String, read: (File) -> Map<String, String>): Map<String, String> =
+        listOf(res, File("src/app/res")).map { File(it, "$dir/$name") }.filter { it.isFile }.fold(emptyMap()) { all, file -> all + read(file) }
+
     private fun resources(file: File): Map<String, String> =
         Regex("<string name=\"([^\"]+)\"[^>]*>(.*?)</string>", RegexOption.DOT_MATCHES_ALL).findAll(file.readText()).associate { it.groupValues[1] to unescape(it.groupValues[2]) }
 

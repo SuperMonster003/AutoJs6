@@ -45,6 +45,7 @@ BARE_CANDIDATES = ["opencv", "offlinedocs", "dexcompiler", "mlkit.barcode", "ima
 KEYS = ["text_plugin_open_settings_page", "text_plugin_jump_to_launch_page", "summary_plugin_jump_to_launch_page",
         "summary_plugin_no_launch_page", "summary_plugin_settings_page_default"] + [c[2] for c in CASES.values()]
 RES = pathlib.Path(__file__).resolve().parents[2] / "app" / "src" / "main" / "res"
+APP_RES = RES.parents[1] / "app" / "res"
 
 FACTS_SCRIPT = """
 var ctx = org.autojs.autojs.app.GlobalAppContext.get();
@@ -99,7 +100,7 @@ def md5(path):
 def load_texts():
     """Key -> set of texts of the key in every values directory (Android escapes undone)."""
     texts = {key: set() for key in KEYS}
-    for directory in sorted(RES.glob("values*")):
+    for directory in sorted(RES.glob("values*")) + sorted(APP_RES.glob("values*")):
         path = directory / "strings.xml"
         if not path.is_file():
             continue

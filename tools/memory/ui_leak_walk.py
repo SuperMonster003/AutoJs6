@@ -4,7 +4,7 @@ Usage: py -3.12 -I -u tools/memory/ui_leak_walk.py -s SERIAL [--pages drawer,exp
     [--evidence DIR] [--shots] [--analysis-wait 300] [--no-cold-start] [--keep-dump-setting] [--list]
 
 The walk drives the host through adb only: `am start` for the exported entry points, `input tap / keyevent / swipe` on the
-controls found in `uiautomator dump`. Labels are matched against every translation in app/src/main/res/values*/strings.xml,
+controls found in `uiautomator dump`. Labels are matched against every translation in app/src/{main,app}/res/values*/strings.xml,
 so the walk does not depend on the language of the app. Each page is entered and left --reps times; then the script forces
 two garbage collections in the app process (`run-as <package> kill -USR1 <pid>`, which makes ART collect) and reads the
 LeakCanary log (tag LeakCanary): the objects it watched (destroyed activities, fragments, views, root views, services and
@@ -38,6 +38,7 @@ import xml.etree.ElementTree as ElementTree
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 RES = ROOT / "app" / "src" / "main" / "res"
+APP_RES = ROOT / "app" / "src" / "app" / "res"
 PACKAGE = "org.autojs.autojs6"
 MAIN_ACTIVITY = "org.autojs.autojs.ui.main.MainActivity"
 RUN_ACTIVITY = "org.autojs.autojs.external.open.RunIntentActivity"
@@ -281,7 +282,7 @@ _STRINGS = {}
 def _load_strings():
     if _STRINGS:
         return
-    for values in sorted(RES.glob("values*/strings.xml")):
+    for values in sorted(RES.glob("values*/strings.xml")) + sorted(APP_RES.glob("values*/strings.xml")):
         try:
             root = ElementTree.parse(values).getroot()
         except ElementTree.ParseError:

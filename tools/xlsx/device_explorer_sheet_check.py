@@ -62,6 +62,7 @@ PLUGIN = "io.github.supermonster003.autojs6.plugin.three.tally.sheet"
 VIEWER = PLUGIN + "/.viewer.ThreeTallySheetViewerActivity"
 VIEWER_FULL = PLUGIN + "/" + PLUGIN + ".viewer.ThreeTallySheetViewerActivity"
 RES = base.REPO / "app" / "src" / "main" / "res"
+APP_RES = base.REPO / "app" / "src" / "app" / "res"
 CHECK_DIR = "p15check"
 
 # Row -> the MIME type the host starts the viewer with (roadmap 5.5; xlsm in lower case, D51).
@@ -79,7 +80,7 @@ FLAG_GRANT_WRITE = 0x2
 def text(values, name):
     """The string [name] of the resource directory [values], looked up in every XML file of it (the plugin name lives
     in strings_runtime_xlsx.xml)."""
-    for path in sorted((RES / values).glob("*.xml")):
+    for path in sorted((RES / values).glob("*.xml")) + sorted((APP_RES / values).glob("*.xml")):
         xml = path.read_text(encoding="utf-8")
         match = re.search(r'<string name="' + re.escape(name) + r'"[^>]*>(.*?)</string>', xml, re.S)
         if match:

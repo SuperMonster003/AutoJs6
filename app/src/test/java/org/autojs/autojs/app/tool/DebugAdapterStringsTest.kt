@@ -17,7 +17,9 @@ class DebugAdapterStringsTest {
     private val res = File("src/main/res")
 
     private fun strings(dir: String): Map<String, String> =
-        STRING.findAll(File(res, "$dir/strings_debug_adapter.xml").readText()).associate { it.groupValues[1] to it.groupValues[2] }
+        // P4.5 moved the strings only the app flavor uses to the same file under src/app/res.
+        listOf(res, File("src/app/res")).map { File(it, "$dir/strings_debug_adapter.xml") }.filter { it.isFile }
+            .flatMap { STRING.findAll(it.readText()).toList() }.associate { it.groupValues[1] to it.groupValues[2] }
 
     @Test
     fun everyLanguageHasTheSameEntries() {
