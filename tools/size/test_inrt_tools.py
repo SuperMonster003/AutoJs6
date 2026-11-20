@@ -8,13 +8,18 @@ inrt_size_baseline.py (a synthetic table with a default and a French configurati
 inrt_move_list.py (a synthetic source tree: moved sources, manifest, tests, test helpers, host-only declarations already
 in the app flavor, --check, --gate and mixed files) and the P4.4 resource owners of inrt_res_owner.py (a synthetic resource tree: references from
 code, ViewBinding, XML, assets, reflection and shared tests, the closure over what stays, @+id declarations, --check,
---apply, --gate and --overrides).
+--apply, --gate and --overrides) and the P4.5 string owners of inrt_string_owner.py (a synthetic values tree: references
+from code, other strings, string arrays, samples, uses by name, shared layouts and tests, the closure over what stays,
+--check, --apply with sorted insertion, whole-file moves and the staging that leaves uncommitted edits of others alone,
+and --overrides).
 
 zh-CN: inrt-slim 体积工具的自测. 覆盖可达性报告 (合成的 jdeps 输出, 以及找到 JDK 时用 javac + jdeps 端到端), 清单审计
 (审计, 条件声明, --compare), inrt_size_baseline.py 的 resources.arsc 按语言解析 (含默认与法语配置的合成表), 以及
 inrt_move_list.py 的 P4.3 搬迁清单 (合成源码树: 搬迁的源文件, 清单, 测试, 测试辅助类, app 风味中已有的宿主专用声明, --check,
 --gate 与声明分属两边的文件), 以及 inrt_res_owner.py 的 P4.4 资源归属 (合成资源树: 代码, ViewBinding, XML, assets, 反射与
-共用测试的引用, 留下资源的闭包, @+id 声明, --check, --apply, --gate 与 --overrides).
+共用测试的引用, 留下资源的闭包, @+id 声明, --check, --apply, --gate 与 --overrides), 以及 inrt_string_owner.py 的 P4.5 字符串归属
+(合成 values 树: 代码, 其他字符串, 字符串数组, 示例, 按名字取, 共用布局与测试的引用, 留下字符串的闭包, --check, 按名字有序插入的
+--apply, 整个文件搬迁, 不暂存他人未提交改动的暂存方式, 以及 --overrides).
 """
 from __future__ import annotations
 
@@ -38,6 +43,7 @@ import inrt_move_list as moves  # noqa: E402
 import inrt_reach_report as reach  # noqa: E402
 import inrt_res_owner as owner  # noqa: E402
 import inrt_size_baseline as baseline  # noqa: E402
+import inrt_string_owner as strings  # noqa: E402
 
 P = "org.autojs.autojs."
 
@@ -661,6 +667,206 @@ class ResOwnerTest(unittest.TestCase):
         code = owner.strip_code(source)
         self.assertEqual([match.group(2) for match in owner.CODE_REF.finditer(code)], ["a", "f", "g", "i", "j"])
         self.assertIn(" b ", code)
+
+
+class StringOwnerTest(unittest.TestCase):
+
+    HEAD = "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<resources>\n"
+    PLURALS = ("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<resources>\n\n"
+               "    <plurals name=\"host_count\">\n        <item quantity=\"one\">%d host</item>\n"
+               "        <item quantity=\"other\">%d hosts</item>\n    </plurals>\n\n"
+               "    <plurals name=\"shared_count\">\n        <item quantity=\"other\">%d</item>\n    </plurals>\n\n</resources>\n")
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        self.src = self.root / "app" / "src"
+        self.keep = self.root / "keep.txt"
+        self.keep.write_text("string/key_*  # setting keys\nstring/text_doc  # documentation\n", encoding="utf-8")
+        pkg = "java/org/autojs/autojs/"
+        files = {
+            # Moves: named by the app flavor only, directly or through another string (an alias, a string array); the
+            # comment line right above an element goes with it. Stays: the keep list, shared code, a sample, a use by name,
+            # a shared layout, a shared test, what a staying string names, nothing at all.
+            # zh-CN: 搬迁: 只有 app 风味直接或经其他字符串 (别名, 字符串数组) 用到; 紧贴元素的注释行随元素走. 留下: 保留清单, 共用代码,
+            # 示例, 按名字取, 共用布局, 共用测试, 留下的字符串用到的, 什么都没用到的.
+            "main/res/values/strings.xml": self.HEAD +
+                "    <string name=\"key_host_setting\">host_setting</string>\n"
+                "    <string name=\"text_by_name\">By name</string>\n"
+                "    <string name=\"text_doc\">Documented</string>\n"
+                "    <string name=\"text_entry_a\">Entry A</string>\n"
+                "    <!-- The title of the host page. -->\n"
+                "    <string name=\"text_host\">Host</string>\n"
+                "    <string name=\"text_host_alias\">@string/text_nested</string>\n"
+                "    <string name=\"text_needed\">Needed</string>\n"
+                "    <string name=\"text_nested\">Nested</string>\n"
+                "    <string name=\"text_sample\">Sample</string>\n"
+                "    <string name=\"text_shared\">Shared</string>\n"
+                "    <string name=\"text_shared_alias\">@string/text_shared_target</string>\n"
+                "    <string name=\"text_shared_target\">Target</string>\n"
+                "    <string name=\"text_stand_in\">Stand-in</string>\n"
+                "    <string name=\"text_test_only\">Test only</string>\n"
+                "    <string name=\"text_unused\">Unused</string>\n"
+                "</resources>\n",
+            "main/res/values-zh/strings.xml": self.HEAD +
+                "    <string name=\"text_host\">Host zh</string>\n"
+                "    <string name=\"text_nested\">Nested zh</string>\n"
+                "    <string name=\"text_shared\">Shared zh</string>\n"
+                "    <string name=\"text_unused\">Unused zh</string>\n"
+                "</resources>\n",
+            "main/res/values/plurals.xml": self.PLURALS,
+            "main/res/values/arrays.xml": self.HEAD +
+                "    <string-array name=\"app_entries\">\n        <item>@string/text_entry_a</item>\n    </string-array>\n"
+                "</resources>\n",
+            "main/res/layout/shared.xml": "<TextView android:text=\"@string/text_needed\" />\n",
+            "main/assets/sample/strings.js": "toast(context.getString(R.strings.text_sample));\n",
+            "debug/res/values/strings_debug.xml": self.HEAD + "    <string name=\"debug_label\">Debug</string>\n</resources>\n",
+            "app/res/values/strings.xml": self.HEAD +
+                "    <string name=\"text_aaa\">A</string>\n    <string name=\"text_zzz\">Z</string>\n</resources>\n",
+            "app/" + pkg + "ui/HostActivity.kt":
+                "package org.autojs.autojs.ui\n\nimport org.autojs.autojs6.R\n\nclass HostActivity {\n"
+                "    val ids = listOf(R.string.text_host, R.string.text_host_alias, R.string.key_host_setting, R.string.text_doc,\n"
+                "        R.string.text_needed, R.string.text_stand_in, R.plurals.host_count, R.array.app_entries, R.string.text_aaa)\n"
+                "    fun byName(r: android.content.res.Resources) = r.getIdentifier(\"text_by_name\", \"string\", \"org.autojs.autojs6\")\n}\n",
+            "appDebug/" + pkg + "ui/DebugLabel.kt": "package org.autojs.autojs.ui\n\nval label = org.autojs.autojs6.R.string.debug_label\n",
+            "main/" + pkg + "core/Shared.kt":
+                "package org.autojs.autojs.core\n\nimport org.autojs.autojs6.R\n\n// R.string.text_unused\n"
+                "val ids = listOf(R.string.text_shared, R.string.text_shared_alias, R.plurals.shared_count, R.layout.shared)\n",
+            "test/" + pkg + "core/StringsTest.kt":
+                "package org.autojs.autojs.core\n\nclass StringsTest {\n    val t = R.string.text_test_only\n"
+                "    val s = value(\"string\", \"text_stand_in\")\n}\n",
+        }
+        for name, text in files.items():
+            path = self.src / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(text.encode("utf-8"))
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def generate(self, *extra):
+        return quiet(strings.main, ["--src", str(self.src), "--keep", str(self.keep), "--tree", "test"] + list(extra))
+
+    def sections(self, out):
+        moved, stay, section = {}, {}, None
+        for line in out.splitlines():
+            if line.startswith("["):
+                section = line.split("]")[0][1:]
+            elif section == "move" and line.strip():
+                key, files, count = line.split("  ")
+                moved[key] = (files, int(count))
+            elif section == "stay" and "  # " in line:
+                key, reason = line.split("  # ", 1)
+                stay[key] = reason
+        return moved, stay
+
+    def names(self, name):
+        return [e.name for e in strings.parse_elements((self.src / name).read_text(encoding="utf-8"))]
+
+    def test_move_and_stay(self):
+        status, out = self.generate()
+        self.assertEqual(status, 0, out)
+        moved, stay = self.sections(out)
+        self.assertEqual(moved, {
+            "array/app_entries": ("main/res/values*/arrays.xml", 1),
+            "plurals/host_count": ("main/res/values*/plurals.xml", 1),
+            "string/debug_label": ("debug/res/values*/strings_debug.xml", 1),
+            "string/text_entry_a": ("main/res/values*/strings.xml", 1),
+            "string/text_host": ("main/res/values*/strings.xml", 2),
+            "string/text_host_alias": ("main/res/values*/strings.xml", 1),
+            "string/text_nested": ("main/res/values*/strings.xml", 2),
+        })
+        self.assertIn("[move] 7 resources, 9 elements", out)
+        self.assertIn("string: 16 / 5 / 7", out)
+        self.assertTrue(stay["string/key_host_setting"].startswith("keep list string/key_*"), stay)
+        self.assertTrue(stay["string/text_doc"].startswith("keep list string/text_doc"), stay)
+        self.assertTrue(stay["string/text_shared"].startswith("named by app/src/main/"), stay)
+        self.assertIn("(assets)", stay["string/text_sample"])
+        self.assertIn("(getIdentifier)", stay["string/text_by_name"])
+        self.assertIn("(by name)", stay["string/text_stand_in"])
+        self.assertTrue(stay["string/text_needed"].startswith("needed by layout/shared"), stay)
+        self.assertTrue(stay["string/text_test_only"].endswith("(shared tests only)"), stay)
+        self.assertTrue(stay["string/text_shared_target"].startswith("needed by string/text_shared_alias"), stay)
+        self.assertEqual(stay["string/text_unused"], "unreferenced")
+        self.assertEqual(stay["plurals/shared_count"][:8], "named by")
+
+    def test_check_apply_and_staging(self):
+        listed = self.root / "strings.txt"
+        self.assertEqual(self.generate("--out", str(listed))[0], 0)
+        self.assertEqual(self.generate("--check", str(listed))[0], 0)
+        status, out = self.generate("--check")
+        self.assertEqual(status, 1, out)
+        self.assertIn("string resource only the app flavor needs in the shared source sets: string/text_host", out)
+        git = ["git", "-C", str(self.root), "-c", "user.name=t", "-c", "user.email=t@t"]
+        subprocess.run(git[:3] + ["init", "-q"], check=True)
+        subprocess.run(git[:3] + ["config", "core.autocrlf", "true"], check=True)
+        subprocess.run(git + ["add", "-A"], check=True)
+        subprocess.run(git + ["commit", "-q", "-m", "tree"], check=True)
+        # Working copies with CRLF line endings (core.autocrlf, blobs with LF) and an uncommitted edit of another session
+        # in a file that the move rewrites: the line endings of each file stay, the edit stays unstaged.
+        # zh-CN: 工作区是 CRLF 换行 (core.autocrlf, blob 是 LF), 他人在被改写文件里有未提交的改动: 各文件的换行不变, 改动保持未暂存.
+        for name in ("main/res/values/strings.xml", "main/res/values-zh/strings.xml"):
+            path = self.src / name
+            text = path.read_bytes().decode("utf-8")
+            if "-zh" in name:
+                text = text.replace("</resources>", "    <string name=\"text_other\">Other zh</string>\n</resources>")
+            path.write_bytes(text.replace("\n", "\r\n").encode("utf-8"))
+        status, out = self.generate("--apply")
+        self.assertEqual(status, 0, out)
+        self.assertIn("moved 9 elements of 7 resources in 5 files", out)
+        for name in ("main/res/values/strings.xml", "main/res/values-zh/strings.xml", "app/res/values-zh/strings.xml"):
+            raw = (self.src / name).read_bytes()
+            self.assertEqual(raw.count(b"\n"), raw.count(b"\r\n"), name)
+        self.assertNotIn(b"\r", (self.src / "app/res/values/strings.xml").read_bytes())
+        self.assertEqual(self.names("app/res/values/strings.xml"),
+                         ["text_aaa", "text_entry_a", "text_host", "text_host_alias", "text_nested", "text_zzz"])
+        app_text = (self.src / "app/res/values/strings.xml").read_text(encoding="utf-8")
+        self.assertIn("    <string name=\"text_entry_a\">Entry A</string>\n    <!-- The title of the host page. -->\n"
+                      "    <string name=\"text_host\">Host</string>\n", app_text)
+        self.assertNotIn("host page", (self.src / "main/res/values/strings.xml").read_text(encoding="utf-8"))
+        self.assertEqual(self.names("app/res/values-zh/strings.xml"), ["text_host", "text_nested"])
+        self.assertEqual(self.names("main/res/values-zh/strings.xml"), ["text_shared", "text_unused", "text_other"])
+        self.assertEqual((self.src / "main/res/values/plurals.xml").read_text(encoding="utf-8"),
+                         self.PLURALS.replace(self.PLURALS[self.PLURALS.index("    <plurals name=\"host_count\">"):
+                                                           self.PLURALS.index("    <plurals name=\"shared_count\">")], ""))
+        self.assertEqual((self.src / "app/res/values/plurals.xml").read_text(encoding="utf-8"),
+                         self.PLURALS[:self.PLURALS.index("    <plurals name=\"shared_count\">")] + "</resources>\n")
+        self.assertFalse((self.src / "main/res/values/arrays.xml").exists())
+        self.assertFalse((self.src / "debug/res/values/strings_debug.xml").exists())
+        self.assertTrue((self.src / "appDebug/res/values/strings_debug.xml").exists())
+        staged = subprocess.run(git + ["diff", "--cached", "--name-status", "-M"], capture_output=True, text=True, check=True).stdout
+        self.assertEqual(sorted(line.split("\t")[0] for line in staged.splitlines()), ["A", "A", "M", "M", "M", "M", "R100", "R100"], staged)
+        unstaged = subprocess.run(git + ["diff", "-U0"], capture_output=True, text=True, check=True).stdout
+        self.assertEqual([line for line in unstaged.splitlines() if line[:1] in "+-" and line[:3] not in ("+++", "---")],
+                         ["+    <string name=\"text_other\">Other zh</string>"], unstaged)
+        # Rerunnable: nothing left to move; the old list no longer matches.
+        # zh-CN: 可重跑: 没有可搬的了; 旧清单不再一致.
+        self.assertIn("moved 0 elements of 0 resources in 0 files", self.generate("--apply")[1])
+        self.assertEqual(self.generate("--check", str(listed))[0], 1)
+        status, out = self.generate("--check")
+        self.assertEqual(status, 0, out)
+        self.assertIn("check: 0 string resources to move, 0 references to app-only resources from the shared side", out)
+        # Shared code naming a string that only the app flavor declares now: the inrt flavor would not compile.
+        # zh-CN: 共用代码用到现在只在 app 风味声明的字符串: inrt 风味编译不过.
+        shared = self.src / "main/java/org/autojs/autojs/core/Shared.kt"
+        shared.write_text(shared.read_text(encoding="utf-8").replace("R.string.text_shared,", "R.string.text_host,"), encoding="utf-8")
+        status, out = self.generate("--check")
+        self.assertEqual(status, 1, out)
+        self.assertIn("app-only resource named by the shared side: string/text_host in ", out)
+
+    def test_overrides(self):
+        library = self.root / "library" / "res" / "values"
+        library.mkdir(parents=True)
+        (library / "values.xml").write_text(self.HEAD + "    <string name=\"text_host\">Library</string>\n"
+                                            "    <string name=\"library_only\">Library</string>\n</resources>\n", encoding="utf-8")
+        merger = self.root / "merger.xml"
+        merger.write_text(
+            "<merger version=\"3\"><dataSet config=\"lib:widgets:1.0\" from-dependency=\"true\"><source path=\"%s\">"
+            "</source></dataSet><dataSet config=\"main$Generated\"><source path=\"%s\"/></dataSet></merger>\n"
+            % (library.parent, self.src / "main" / "res"), encoding="utf-8")
+        status, out = self.generate("--overrides", str(merger))
+        self.assertEqual(status, 0, out)
+        self.assertEqual(out.strip().splitlines(), ["string/text_host  # overrides lib:widgets:1.0"])
 
 
 if __name__ == "__main__":

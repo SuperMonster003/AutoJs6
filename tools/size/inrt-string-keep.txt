@@ -1,0 +1,30 @@
+# Keep list of tools/size/inrt_string_owner.py (docs/inrt-slim/ROADMAP.md P4.5): string resources (string / plurals / array)
+# that stay in the shared source sets (main / debug / release) although only the app flavor names them in code. One
+# `type/name pattern  # reason` per line, fnmatch patterns. Scripts name strings by their name (autojs.R.strings / R.string,
+# "@string/..." in "ui" XML), and a packaged app runs scripts in the inrt flavor: what the samples and the documentation name
+# stays, the internal strings of the host are no script contract (D5). The samples are scanned by the tool itself (assets).
+# zh-CN: tools/size/inrt_string_owner.py 的保留清单: 虽然只有 app 风味在代码里用到, 仍留在共用源集的字符串资源 (string / plurals /
+# array), 每行 `类型/名字模式  # 原因` (fnmatch 模式). 脚本按名字取字符串, 打包应用在 inrt 风味里运行脚本: 示例与文档写明的留下, 宿主
+# 内部字符串不是脚本契约 (D5). 示例作为 assets 由工具自行扫描.
+
+# Names of the documentation (AutoJs6-Documentation api/*.md).
+# zh-CN: 文档站写明的名字.
+string/app_name  # api/global.md
+string/text_app_name_autojspro  # api/glossaries.md
+string/text_app_name_powerpoint  # api/glossaries.md
+string/text_pinch_to_zoom  # api/global.md
+string/default_script_notification_title  # api/noticePresetConfigurationType.md
+string/default_script_notification_content  # api/noticePresetConfigurationType.md
+plurals/text_already_stop_n_scripts  # api/global.md
+array/values_editor_pinch_to_zoom_strategy  # api/global.md
+
+# Setting keys: the JVM tests resolve the keys of the settings layer from app/src/main/res/values (SettingsTestResources),
+# and the settings inventory (tools/settings) lists them by key; a key is the name of a stored value, not text.
+# zh-CN: 设置键: JVM 测试从 app/src/main/res/values 解析设置层的键 (SettingsTestResources), 设置清单 (tools/settings) 按键列出; 键是存储值的名字, 不是文案.
+string/key_*  # setting keys
+
+# Overrides of dependency strings (same type and name in a dependency; `inrt_string_owner.py --overrides` on the merger.xml
+# of mergeAppReleaseResources / mergeAppDebugResources): moving them would give the inrt flavor the dependency version.
+# zh-CN: 依赖库同名字符串的覆盖项 (`inrt_string_owner.py --overrides` 读 merger.xml): 搬走会让 inrt 风味改用依赖库的版本.
+string/com_twofortyfouram_log_tag  # overrides :libs:android-spackle-9_0_0
+string/leak_canary_test_class_name  # overrides com.squareup.leakcanary:leakcanary-android-core (debug)
