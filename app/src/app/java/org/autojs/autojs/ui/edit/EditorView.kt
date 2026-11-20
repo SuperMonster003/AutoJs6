@@ -702,7 +702,15 @@ class EditorView : LinearLayout, OnHintClickListener, ClickCallback, ToolbarFrag
     private var mAceSessionInvalidated = false
 
     private var mLastAcePluginState: AceEditorPluginStateMonitor.State? = null
-    private var mLastAcePluginChangeId: Long = 0L
+
+    // The latest plugin change when the engine of this view was created (it is created above, on this thread): only a
+    // later change can make its Ace session stale. Starting from 0 took the last change before the editor opened for a
+    // new one, so once the plugin had been updated or reinstalled while AutoJs6 was running, every editor opened
+    // afterwards threw its fresh session away and loaded Ace a second time, until the process ended.
+    // zh-CN: 本视图的引擎创建时 (在上方, 同一线程) 最新的插件变更: 只有之后的变更才会让它的 Ace 会话过期. 以 0 为起点时,
+    // 编辑器打开之前的最后一次变更会被当成新变更, 于是只要 AutoJs6 运行期间更新或重装过插件, 此后每次打开编辑器都会丢弃
+    // 刚建好的会话并第二次加载 Ace, 直到进程结束.
+    private var mLastAcePluginChangeId: Long = AceEditorPluginStateMonitor.latestChange(context).id
     private val mAcePluginStateListener: (AceEditorPluginStateMonitor.Change) -> Unit = { change ->
         post { handleAcePluginStateChange(change) }
     }
@@ -4492,6 +4500,7 @@ class EditorView : LinearLayout, OnHintClickListener, ClickCallback, ToolbarFrag
             breakpointModelStore.onEditorChanged()
             post { mBreakpointGutter.apply() }
             mViewportPolicy = EditorViewportPolicyFactory.create(editor, this)
+            applyCurrentEditorThemeIfImmediatelyAvailable()
             attachEditorEngineView()
             setUpEditor(resetInitialState = false)
             setUpInputMethodEnhancedBar()
@@ -5484,8 +5493,25 @@ class EditorView : LinearLayout, OnHintClickListener, ClickCallback, ToolbarFrag
         showPendingFullscreenHint()
     }
 
+    /**
+     * Applies the current theme at once when it needs no IO (always for Ace), and tells whether it did. The view of an
+     * engine shows colors of its own until it is told the theme (an Ace plugin view follows the night mode of the
+     * system, not the theme of the editor), so the theme has to be there before the view is attached or, for a view
+     * already attached, before the next frame: one frame of the other colors is a flash, a light one over a dark theme.
+     *
+     * zh-CN: 主题无需 IO 时 (Ace 始终如此) 立即应用, 并返回是否已应用. 引擎的视图在被告知主题之前显示它自己的颜色 (Ace 插件视图
+     * 跟随系统的夜间模式, 而非编辑器主题), 所以主题要在视图挂载之前就位, 对已挂载的视图则要在下一帧之前就位: 哪怕只有一帧别的颜色
+     * 也是一次闪烁, 在深色主题上就是一次白闪.
+     */
+    private fun applyCurrentEditorThemeIfImmediatelyAvailable(): Boolean {
+        val theme = themeFontService.loadCurrentThemeImmediatelyAvailable() ?: return false
+        setTheme(theme)
+        return true
+    }
+
     @SuppressLint("CheckResult")
     private fun applyCurrentEditorThemePreference() {
+        if (applyCurrentEditorThemeIfImmediatelyAvailable()) return
         themeFontService.loadCurrentTheme()
             .subscribeOn(Schedulers.io())
             .observeOn(AndroidSchedulers.mainThread())
@@ -6745,6 +6771,7 @@ class EditorView : LinearLayout, OnHintClickListener, ClickCallback, ToolbarFrag
         breakpointModelStore.onEditorChanged()
         post { mBreakpointGutter.apply() }
         mViewportPolicy = EditorViewportPolicyFactory.create(editor, this)
+        applyCurrentEditorThemeIfImmediatelyAvailable()
         attachEditorEngineView()
         setUpEditor(resetInitialState = false)
         setUpInputMethodEnhancedBar()

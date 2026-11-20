@@ -150,6 +150,9 @@ CLAUDE.md
 !/tools/debug/
 !/tools/debug/**
 /tools/debug/__pycache__/
+!/tools/editor/
+!/tools/editor/**
+/tools/editor/__pycache__/
 
 /gradle/wrappers/backup/
 
