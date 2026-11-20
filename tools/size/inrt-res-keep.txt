@@ -1,0 +1,33 @@
+# Keep list of tools/size/inrt_res_owner.py (docs/inrt-slim/ROADMAP.md P4.4): file resources that stay in the shared source
+# sets (main / debug / release) although only the app flavor names them in code. One `type/name pattern  # reason` per
+# line, fnmatch patterns. Scripts name resources by their name (autojs.R / R, "@drawable/..." in "ui" XML and Compose),
+# and a packaged app runs scripts in the inrt flavor: what the samples and the documentation name stays, the internal
+# resources of the host are no script contract (D5). The samples (app/src/main/assets-app/sample) are scanned by the tool
+# itself; this list adds the icon sets and the names of the documentation (AutoJs6-Documentation api/*.md).
+# zh-CN: tools/size/inrt_res_owner.py 的保留清单: 虽然只有 app 风味在代码里用到, 仍留在共用源集的文件类资源, 每行
+# `类型/名字模式  # 原因` (fnmatch 模式). 脚本按名字取资源, 打包应用在 inrt 风味里运行脚本: 示例与文档写明的资源留下, 宿主内部资源
+# 不是脚本契约 (D5). 示例由工具自行扫描, 本清单补上图标集与文档站写明的名字.
+
+# Drawable icon sets that scripts name by their name: the sample "内置图标查看器" lists every *_black_48dp (old roadmap
+# P6.6 / D15 kept the icon sets as a script catalog). Gray variants and the ali series belong to the same catalog.
+# zh-CN: 脚本按名字取的 drawable 图标集 (示例 "内置图标查看器" 列出全部 *_black_48dp; 旧 roadmap P6.6 / D15 作为脚本目录保留).
+drawable/*_black_*dp  # Material icon set
+drawable/*_white_*dp  # Material icon set
+drawable/*_gray*_*dp  # icon set, gray variants
+drawable/*_grey*_*dp  # icon set, gray variants
+drawable/ic_ali_*  # icon set of the ali series (ic_ali_notification is in the documentation)
+
+# Names of the documentation (AutoJs6-Documentation api/*.md).
+# zh-CN: 文档站写明的名字.
+drawable/autojs6_material  # api/notice.md
+layout/activity_log  # api/global.md: activity.setContentView(R.layout.activity_log) in "ui" mode
+menu/menu_script_options  # api/global.md: R.menu.menu_script_options
+
+# Overrides of dependency resources (same type and name in a dependency; `inrt_res_owner.py --overrides` on the merger.xml
+# of mergeAppReleaseResources): moving them would give the inrt flavor the dependency version.
+# zh-CN: 依赖库同名资源的覆盖项 (`inrt_res_owner.py --overrides` 读 mergeAppReleaseResources 的 merger.xml): 搬走会让 inrt 风味改用依赖库的版本.
+drawable/btn_radio_off_mtrl  # overrides androidx.appcompat:appcompat
+drawable/btn_radio_on_mtrl  # overrides androidx.appcompat:appcompat
+drawable/ic_menu_close_clear_cancel  # overrides :libs:jackpal-androidterm
+raw/mpl_20_full  # overrides de.psdev.licensesdialog:licensesdialog
+raw/mpl_20_summary  # overrides de.psdev.licensesdialog:licensesdialog

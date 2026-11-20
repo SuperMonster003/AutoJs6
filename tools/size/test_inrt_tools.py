@@ -6,12 +6,15 @@ Covers inrt_reach_report.py (graph on a synthetic jdeps output, and end to end w
 inrt_manifest_audit.py (audit, conditional declarations, --compare), the resources.arsc locale parser of
 inrt_size_baseline.py (a synthetic table with a default and a French configuration) and the P4.3 move list of
 inrt_move_list.py (a synthetic source tree: moved sources, manifest, tests, test helpers, host-only declarations already
-in the app flavor, --check, --gate and mixed files).
+in the app flavor, --check, --gate and mixed files) and the P4.4 resource owners of inrt_res_owner.py (a synthetic resource tree: references from
+code, ViewBinding, XML, assets, reflection and shared tests, the closure over what stays, @+id declarations, --check,
+--apply, --gate and --overrides).
 
 zh-CN: inrt-slim 体积工具的自测. 覆盖可达性报告 (合成的 jdeps 输出, 以及找到 JDK 时用 javac + jdeps 端到端), 清单审计
 (审计, 条件声明, --compare), inrt_size_baseline.py 的 resources.arsc 按语言解析 (含默认与法语配置的合成表), 以及
 inrt_move_list.py 的 P4.3 搬迁清单 (合成源码树: 搬迁的源文件, 清单, 测试, 测试辅助类, app 风味中已有的宿主专用声明, --check,
---gate 与声明分属两边的文件).
+--gate 与声明分属两边的文件), 以及 inrt_res_owner.py 的 P4.4 资源归属 (合成资源树: 代码, ViewBinding, XML, assets, 反射与
+共用测试的引用, 留下资源的闭包, @+id 声明, --check, --apply, --gate 与 --overrides).
 """
 from __future__ import annotations
 
@@ -33,6 +36,7 @@ sys.path.insert(0, str(HERE))
 import inrt_manifest_audit as audit  # noqa: E402
 import inrt_move_list as moves  # noqa: E402
 import inrt_reach_report as reach  # noqa: E402
+import inrt_res_owner as owner  # noqa: E402
 import inrt_size_baseline as baseline  # noqa: E402
 
 P = "org.autojs.autojs."
@@ -489,6 +493,164 @@ class MoveListTest(unittest.TestCase):
         self.assertEqual(status, 1, out)
         self.assertIn("shared test to move: ", out)
         self.assertIn("FixtureUserTest.kt -> app/src/testApp/java  # other.ScreenFixture", out)
+
+
+class ResOwnerTest(unittest.TestCase):
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        self.src = self.root / "app" / "src"
+        self.keep = self.root / "keep.txt"
+        self.keep.write_text("# icon set\ndrawable/*_black_*dp  # Material icon set\n", encoding="utf-8")
+        pkg = "java/org/autojs/autojs/"
+        files = {
+            # Reached from the app side only: the layout (by its ViewBinding class), what it includes and names, the night
+            # variant of a drawable; a tools: attribute and a comment name nothing.
+            # zh-CN: 只从 app 侧可达: 布局 (经 ViewBinding 类), 它 include 与用到的资源, drawable 的夜间变体; tools: 属性与注释不算引用.
+            "main/res/layout/screen_host.xml":
+                "<LinearLayout xmlns:tools=\"http://schemas.android.com/tools\"><!-- @drawable/tools_only -->\n"
+                "<include layout=\"@layout/row_host\" /><ImageView android:id=\"@+id/host_title\" android:src=\"@drawable/host_badge\""
+                " tools:src=\"@drawable/tools_only\" /></LinearLayout>\n",
+            "main/res/layout/row_host.xml": "<ImageView android:src=\"@drawable/ic_star_black_48dp\" />\n",
+            "main/res/drawable/host_badge.xml": "<shape><solid android:color=\"@color/accent\" /></shape>\n",
+            "main/res/drawable-night/host_badge.xml": "<shape />\n",
+            "main/res/drawable/ic_star_black_48dp.xml": "<vector />\n",
+            "main/res/drawable/tools_only.xml": "<shape />\n",
+            "main/res/drawable/app_only_icon.xml": "<shape />\n",
+            "main/res/drawable/comment_code.xml": "<shape />\n",
+            "main/res/menu/menu_host.xml": "<menu><item android:title=\"@string/text_host\" /></menu>\n",
+            "main/res/xml/host_prefs.xml": "<PreferenceScreen />\n",
+            # Stays: named by shared code (ViewBinding) and what it names, a values resource names it, a shared test names it
+            # (also by reflection), a sample names it, it declares an id that shared code needs.
+            # zh-CN: 留下: 被共用代码 (ViewBinding) 用到及其用到的资源, 被值资源用到, 被共用测试用到 (含反射), 被示例用到, 声明了共用代码需要的 id.
+            "main/res/layout/shared_screen.xml": "<FrameLayout android:background=\"@drawable/shared_bg\" />\n",
+            "main/res/drawable/shared_bg.xml": "<shape />\n",
+            "main/res/drawable/needed_by_value.xml": "<shape />\n",
+            "main/res/drawable/reflected.xml": "<shape />\n",
+            "main/res/menu/menu_shared_test.xml": "<menu />\n",
+            "main/res/raw/sample_clip.mp4": "clip",
+            "main/res/layout/id_holder.xml": "<View android:id=\"@+id/shared_id\" />\n",
+            "main/res/values/styles.xml":
+                "<resources><color name=\"accent\">#fff</color><string name=\"text_host\">Host</string>"
+                "<style name=\"Host.Page\"><item name=\"android:background\">@drawable/needed_by_value</item></style></resources>\n",
+            "main/assets/sample/clip.js": "ui.videoView.setSource('@raw/sample_clip');\n",
+            "debug/res/raw/debug_key.der": "key",
+            "app/res/layout/app_page.xml": "<ImageView android:src=\"@drawable/app_only_icon\" />\n",
+            "app/" + pkg + "ui/HostActivity.kt":
+                "package org.autojs.autojs.ui\n\nimport org.autojs.autojs6.R\nimport org.autojs.autojs6.databinding.ScreenHostBinding\n\n"
+                "class HostActivity { val b: ScreenHostBinding? = null\n"
+                "    val ids = listOf(R.menu.menu_host, R.layout.id_holder, R.raw.sample_clip, R.layout.app_page, R.drawable.comment_code,\n"
+                "        R.drawable.reflected, R.menu.menu_shared_test, R.layout.shared_screen) }\n",
+            "app/" + pkg + "ui/Prefs.kt": "package org.autojs.autojs.ui\n\nimport org.autojs.autojs6.R.xml.host_prefs\n\nval prefs = host_prefs\n",
+            "appDebug/" + pkg + "ui/DebugKey.kt": "package org.autojs.autojs.ui\n\nval key = org.autojs.autojs6.R.raw.debug_key\n",
+            "main/" + pkg + "core/Shared.kt":
+                "package org.autojs.autojs.core\n\nimport org.autojs.autojs6.R\nimport org.autojs.autojs6.databinding.SharedScreenBinding\n\n"
+                "// R.drawable.comment_code\nclass Shared { val b: SharedScreenBinding? = null; val id = R.id.shared_id\n"
+                "    val framework = android.R.drawable.host_badge }\n",
+            "androidTest/" + pkg + "core/MenuTest.kt": "package org.autojs.autojs.core\n\nclass MenuTest { val m = R.menu.menu_shared_test }\n",
+            "test/" + pkg + "core/ReflectTest.kt":
+                "package org.autojs.autojs.core\n\nclass ReflectTest { val f = R.drawable::class.java.getDeclaredField(\"reflected\") }\n",
+        }
+        for name, text in files.items():
+            path = self.src / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8")
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def generate(self, *extra):
+        return quiet(owner.main, ["--src", str(self.src), "--keep", str(self.keep), "--tree", "test"] + list(extra))
+
+    def sections(self, out):
+        moved, stay, section = [], {}, None
+        for line in out.splitlines():
+            if line.startswith("["):
+                section = line.split("]")[0][1:]
+            elif section == "move" and " -> " in line:
+                moved.append(tuple(part.split("/app/src/")[-1] if "/app/src/" in part else part.replace("app/src/", "", 1)
+                                   for part in line.split(" -> ")))
+            elif section == "stay" and "  # " in line:
+                key, reason = line.split("  # ", 1)
+                stay[key] = reason
+        return moved, stay
+
+    def test_move_and_stay(self):
+        status, out = self.generate()
+        self.assertEqual(status, 0, out)
+        moved, stay = self.sections(out)
+        self.assertEqual(sorted(moved), sorted([
+            ("debug/res/raw/debug_key.der", "appDebug/res/raw/debug_key.der"),
+            ("main/res/drawable-night/host_badge.xml", "app/res/drawable-night/host_badge.xml"),
+            ("main/res/drawable/app_only_icon.xml", "app/res/drawable/app_only_icon.xml"),
+            ("main/res/drawable/comment_code.xml", "app/res/drawable/comment_code.xml"),
+            ("main/res/drawable/host_badge.xml", "app/res/drawable/host_badge.xml"),
+            ("main/res/layout/row_host.xml", "app/res/layout/row_host.xml"),
+            ("main/res/layout/screen_host.xml", "app/res/layout/screen_host.xml"),
+            ("main/res/menu/menu_host.xml", "app/res/menu/menu_host.xml"),
+            ("main/res/xml/host_prefs.xml", "app/res/xml/host_prefs.xml"),
+        ]))
+        self.assertIn("[move] 8 resources, 9 files", out)
+        self.assertTrue(stay["drawable/ic_star_black_48dp"].startswith("keep list drawable/*_black_*dp"), stay)
+        self.assertEqual(stay["drawable/tools_only"], "unreferenced")
+        self.assertIn("(ViewBinding)", stay["layout/shared_screen"])
+        self.assertTrue(stay["drawable/shared_bg"].startswith("needed by layout/shared_screen"), stay)
+        self.assertTrue(stay["drawable/needed_by_value"].startswith("needed by values/styles"), stay)
+        self.assertTrue(stay["menu/menu_shared_test"].endswith("(shared tests only)"), stay)
+        self.assertIn("(reflection)", stay["drawable/reflected"])
+        self.assertIn("(assets)", stay["raw/sample_clip"])
+        self.assertTrue(stay["layout/id_holder"].startswith("declares @+id/shared_id"), stay)
+
+    def test_check_apply_and_gate(self):
+        listed = self.root / "res.txt"
+        status, out = self.generate("--out", str(listed))
+        self.assertEqual(status, 0, out)
+        self.assertEqual(self.generate("--check", str(listed))[0], 0)
+        status, out = self.generate("--gate")
+        self.assertEqual(status, 1, out)
+        self.assertIn("resource only the app flavor needs in the shared source sets: layout/screen_host", out)
+        git = ["git", "-C", str(self.root), "-c", "user.name=t", "-c", "user.email=t@t", "-c", "core.autocrlf=false"]
+        subprocess.run(git[:3] + ["init", "-q"], check=True)
+        subprocess.run(git + ["add", "-A"], check=True)
+        subprocess.run(git + ["commit", "-q", "-m", "tree"], check=True)
+        status, out = self.generate("--apply")
+        self.assertEqual(status, 0, out)
+        self.assertIn("moved 9 files of 8 resources", out)
+        self.assertTrue((self.src / "app/res/drawable-night/host_badge.xml").exists())
+        self.assertFalse((self.src / "main/res/layout/screen_host.xml").exists())
+        staged = subprocess.run(git + ["diff", "--cached", "--name-status", "-M"], capture_output=True, text=True, check=True).stdout
+        self.assertEqual(sum(1 for line in staged.splitlines() if line.startswith("R100")), 9, staged)
+        # Rerunnable: nothing left to move; the old list no longer matches.
+        # zh-CN: 可重跑: 没有可搬的了; 旧清单不再一致.
+        status, out = self.generate("--apply")
+        self.assertIn("moved 0 files of 0 resources", out)
+        self.assertEqual(self.generate("--check", str(listed))[0], 1)
+        status, out = self.generate("--gate")
+        self.assertEqual(status, 0, out)
+        self.assertIn("gate: 0 references to app-only resources from the shared side, 0 movable candidates", out)
+        # Shared code naming a resource that only the app flavor declares now: the inrt flavor would not compile.
+        # zh-CN: 共用代码用到现在只在 app 风味声明的资源: inrt 风味编译不过.
+        shared = self.src / "main/java/org/autojs/autojs/core/Shared.kt"
+        shared.write_text(shared.read_text(encoding="utf-8").replace("R.id.shared_id", "R.drawable.host_badge"), encoding="utf-8")
+        status, out = self.generate("--gate")
+        self.assertEqual(status, 1, out)
+        self.assertIn("app-only resource named by the shared side: drawable/host_badge in ", out)
+
+    def test_overrides(self):
+        library = self.root / "library" / "res"
+        (library / "drawable").mkdir(parents=True)
+        (library / "drawable" / "host_badge.png").write_bytes(b"png")
+        (library / "layout").mkdir()
+        (library / "layout" / "library_only.xml").write_text("<View />", encoding="utf-8")
+        merger = self.root / "merger.xml"
+        merger.write_text(
+            "<merger version=\"3\"><dataSet config=\"lib:widgets:1.0\" from-dependency=\"true\"><source path=\"%s\">"
+            "</source></dataSet><dataSet config=\"main$Generated\"><source path=\"%s\"/></dataSet></merger>\n"
+            % (library, self.src / "main" / "res"), encoding="utf-8")
+        status, out = self.generate("--overrides", str(merger))
+        self.assertEqual(status, 0, out)
+        self.assertEqual(out.strip().splitlines(), ["drawable/host_badge  # overrides lib:widgets:1.0"])
 
 
 if __name__ == "__main__":
