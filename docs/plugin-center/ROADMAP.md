@@ -350,6 +350,8 @@ T18 - T20 的实际情况与出入 (P10 完成, 由 P11 回填):
 
 ## 7. 第三期: 插件设置页, 使用说明, 发行历史, 关于页, 设置页桥接 (2026-11-17 立项)
 
+第三期已完成 (2026-11-21, P15 - P22 全部勾选): 28 个插件已发布并登记索引, 31 个仓库只提交, 59 份使用说明通过生成检查; 未推送的提交见看板 plugin-center 的 "子会话结果" 与 `.claude/boards/notes/plugin-center/p22-unpushed.md`.
+
 第 1 - 6 节与各附录继续有效, 本节的编号接着排: 决策 D28 起, 派生决策 T50 起, 阶段 P15 起, 待决 Q100 起 (T42 - T49 与 Q75 - Q95 留给第二期的批次 8 / 9). 本节自带待决, 数字, changelog 草稿与文件地图 (7.7 - 7.10), 第三期的写者只改第 7 节, 不改第 6 节与附录 A - D (第二期的 P14 与 pc2-q65-signer 在改它们), 提交时只暂存自己的 hunk. 每条的验收同样包含第 5 节开头的四条; 改到插件仓库的条目另按该仓库的检查 (单测, `generate_markdown.py --check`, `prepush_check.py`) 与多语言集合. 目标版本: 宿主 6.8.1.
 
 一句话: 插件的通用设置页理顺分区并补上 "发行历史" 与 "关于插件与开发者"; 使用说明页可以分别复制内容, Markdown 与代码, 59 份使用说明按 "功能与用法" 重写; 发行历史保留两套界面并各自统一 (宿主的经典页, 插件自带的 M3 页); 有自定义设置页的三个插件与通用设置页互相可达.
@@ -493,9 +495,9 @@ P19 补充 (Q115 A): P21.3 - P21.8 的各仓库与 P21.9 的 3-Stone AI 都要�
 ### P22 收口 (最后一批, 依赖 P17, P20, P21; 本节唯一写者, 回填 P20, P21 的勾选; 设备: Redmi 22120RN86C + 63751f63, 点按由维护者完成)
 
 - [x] P22.1 changelog 合并校对: v6.8.1 中第三期的条目按最终行为合并, 10 种语言一致, 重新生成并通过检查 (与第二期 P14.1 的结果不冲突). 完成 (pc3-p22-closing, 2026-11-21): 第三期的 9 条 (feature 3 条: 发行历史选项, 关于插件与开发者, 设置页桥接; fix 1 条: 菜单禁用项颜色 (Q107); improvement 5 条: 设置页分区与启动器图标, 高级保护, 使用说明的复制菜单, 发行历史页的标题) 与 7.9 的定稿一致, 10 种语言条目数相同 (feature 61 / fix 63 / improvement 78) 且位置对应, 同组相邻; 按最终行为只改一处: 桥接一条的 "需要对应插件的新版本" 改为 P21.8 发布的版本 (MCP Server 1.3.1, 3-Shell Terminal 1.2.0, 3-Stove Agent 1.4.1), 10 种语言; 未改第二期 P14.1 合并的条目; 重新生成 README 与 CHANGELOG (22 个生成文件各 1 行), `check_translations.py --record-sync` (基线此前与 HEAD 一致, 只差这一处), `generate_markdown.py --check` MARKDOWN_OK, `.python` 的 markdown 单测 24 例通过
-- [ ] P22.2 真机走查与截图: 通用设置页 (四种插件), 使用说明页的三种复制, 经典发行历史页, 关于页, 三个插件的双向跳转, 抽查 6 个插件的 M3 发行历史页.
-- [ ] P22.3 核对清单: 28 个插件的版本都已发布并登记索引; 31 个只提交的仓库的提交清单; 59 份使用说明都通过各自的生成检查; 两份规范文件在工作区根.
-- [ ] P22.4 清理与交接: 临时 AVD 与设备上的测试文件清理; 未推送提交清单 (宿主, 文档站, 31 个插件仓库) 写入看板; 本节头部写明第三期完成.
+- [x] P22.2 真机走查与截图: 通用设置页 (四种插件), 使用说明页的三种复制, 经典发行历史页, 关于页, 三个插件的双向跳转, 抽查 6 个插件的 M3 发行历史页. 完成 (pc3-p22-closing, 2026-11-21, Redmi 22120RN86C, 宿主 debug 6642 = `960711212`, 10 个插件为已发布版本; 平板按 Q174 A 不补拍): 通用设置页 Pinyin (无启动器), 3-Adapt A11y (变体), MCP Server (自定义页), Bun Runtime (能力开关); 使用说明菜单 复制内容 / 复制 Markdown / 复制代码 (代码对话框与提示); 经典发行历史 (标题 "发行历史", 子标题插件名); 关于页; 双向跳转 MCP Server / 3-Shell Terminal / 3-Stove Agent 3 / 3, 返回同一个插件页, 活动记录 (插件页, 通用页) 由 (1, 1) 变为 (1, 0), 再返回离开插件页; M3 发行历史 3-Hanzi CC, 3-Amber Player, 3-Stone AI, 3-Setup Installer, 3-Shell Terminal, MCP Server 6 / 6 (最新一版展开, 其余收起显示日期与类别数, 顶栏展开 / 收起全部); 第 8 节 "暂缓的插件 (6)" (菜单位置, 说明行, 锁定行, 只读详情); 第 9 节与 Q92 (竖屏固定 2 列 = 180dp 窄单元格, 之后改回 "自动"); 第 10 节长按多选 (窄 / 宽, 底部工具栏与 "更多", 两次返回). 没做: 圆环 ("更新" 先弹确认框, 不代点, 以 P24 的 AVD 证据为准), COMPACT 一档 (这台手机要横屏). 截图 57 张与说明表在 `.claude/boards/notes/plugin-center/shots-p22/`, 工具 `notes/plugin-center/tools/p22_walk.py`.
+- [x] P22.3 核对清单: 28 个插件的版本都已发布并登记索引; 31 个只提交的仓库的提交清单; 59 份使用说明都通过各自的生成检查; 两份规范文件在工作区根. 完成 (pc3-p22-closing, 2026-11-21): 25 个已发布版本的远端 tag, GitHub Release 资产与索引 origin/main `2f525bc` 逐个一致 (0 处不符; 3-Shell Terminal 已由 T81 的 1.2.1 取代 1.2.0), 另 3 个 (3-Tally Sheet, 3-Paper PDF, 3-Probe Debugger) 只本地, 随各自主题发版; 31 个只提交仓库的 P20 提交都在 HEAD 且未推送 (清单在 `p22-unpushed.md`); 59 / 59 通过 `generate_markdown.py --check` (Offline Docs 按 Q129 同步后通过, 文档站 `0570c716` 给同步流程补了这一步); `AUTOJS6_PLUGIN_INSTRUCTION_AGENTS.md` 与 `AUTOJS6_PLUGIN_RELEASE_HISTORY_AGENTS.md` 在工作区根.
+- [x] P22.4 清理与交接: 临时 AVD 与设备上的测试文件清理; 未推送提交清单 (宿主, 文档站, 31 个插件仓库) 写入看板; 本节头部写明第三期完成. 完成 (pc3-p22-closing, 2026-11-21): 本卡没有建临时 AVD; Redmi 装回原宿主 (md5 与备份一致), 列数改回, 设备上的 dump 文件已删; 未推送清单写入看板与 `p22-unpushed.md` (宿主共 787 笔未推送, 其中 plugin-center 95 笔; 文档站 231 笔, 本卡 4 笔; 离线文档 20 笔; 31 个只提交仓库与 Java / Kotlin Runtime 的 README (Q175 A 不推送); 卡片 A pc3-plugin-followups 已暂停, 以它的结果行为准); 本节头部已写明第三期完成.
 
 ### 7.7 第三期的待决事项与拍板结果 (Q100 起; 都不阻塞, 子会话按推荐项先行, 带截图请维护者确认)
 
@@ -528,7 +530,9 @@ P19 补充 (Q115 A): P21.3 - P21.8 的各仓库与 P21.9 的 3-Stone AI 都要�
 - Q168 [已决 A, 维护者 2026-11-20 23:1x 在调度会话, 推荐项] Q160 A 的链接渲染在其余 7 个已用 Compose 模板页且 changelog 有链接的仓库 (3-Adapt A11y 6 条, 3-Chime Alarm 4, 3-Probe Debugger 3, 3-Slate Studio 2, 3-Prism Camera 1, 3-Setup Installer 1, 3-Tally Sheet 1, 共 18 条) 怎么做 | 选项: **A (推荐) 只提交代码与单测, 不发版, 随各插件下次发版** / B 5 个仓库各发补丁版 (Probe 与 Tally 只提交) / C 暂缓 | 结果: 由 pc3-plugin-followups 实施, 提交见 `q160-link-rendering.md` 的清单表 | 影响: 7 个插件仓库的发行历史页 | 改选返工: B 是 5 次发版 (发行构建, 设备测试, 16 KB 冒烟, 索引) | 来源: 调度会话登记.
 - Q169 [已决 A, 维护者 2026-11-20 23:1x 在调度会话, 推荐项] `q137-tab-focus-pattern.md` "未加固的仓库" 清单里 10 个仓库的发行历史页 Tab 用例 (3-Chime Alarm, 3-Paper PDF, 3-Prism Camera, 3-Tally Sheet, 3-Amber Player, 3-Terra Player, 3-Folio EPUB, MCP Server, 3-Shell Terminal, 3-Stove Agent) 与 3-Maple Image 设置页的 Tab 用例要不要加固 | 选项: **A (推荐) 并入插件收尾小卡一次改齐** / B 只改小卡本来要动的 3 个 / C 不改, 保留清单 | 结果: 由 pc3-plugin-followups 实施 (只改测试, 不发版) | 影响: 11 个仓库的 androidTest | 改选返工: 无 | 来源: 调度会话登记.
 - 不属于第三期但在本主题登记的: Q166 A / Q167 A (构建闸门的 wrapper 判断, 维护者 2026-11-20 14:05 选保持现状, 小卡 gate-wrapper-count, 无仓库提交).
-- 未用的编号: Q103 - Q106 (P15), Q109 - Q110 (P16), Q111 - Q114 (P18), Q118 (P19), Q121 - Q122 (P17), Q123 - Q128 与 Q131 (P20), Q134 - Q135 (P21.1), Q139 (Q137 小卡), Q140 - Q143 (P21.4), Q146 - Q147 (P21.8), Q150 - Q151 (P21.5), Q152 - Q155 (P21.6), Q156 - Q159 (P21.7), Q161 - Q163 (P21.2), Q164 - Q165 (Q138 小卡); Q170 - Q173 (与 Q190 起) 改给插件收尾小卡 pc3-plugin-followups, 它的待决以看板为准; P22 从 Q174 起.
+- Q174 [已决 A, 维护者 2026-11-21, 推荐项] P22.2 卡片写的平板 63751f63 与小米平板 968e9f18 都被其他卡占着等维护者手测 E4 | 选项: **A (推荐) 以 Redmi 为准, 平板不补拍 (平板的多列 / 紧凑档 / M3 页已有 P17, P19, P24, P25 的证据)** / B E4 后在 63751f63 补拍 / C 用平板 AVD 补拍 | 影响: P22.2 | 来源: pc3-p22-closing.
+- Q175 [已决 A, 维护者 2026-11-21, 推荐项] Java Runtime `7b367ce` 与 Kotlin Runtime `ff711e2` 的 README 启用说明 (去掉 "实验开关" 写法) 是否推送 | 选项: **A (推荐) 不推送, 与其余只提交仓库 (D32) 一样随下次发版** / B 现在推送 | 影响: P22.4 | 来源: pc3-p22-closing.
+- 未用的编号: Q103 - Q106 (P15), Q109 - Q110 (P16), Q111 - Q114 (P18), Q118 (P19), Q121 - Q122 (P17), Q123 - Q128 与 Q131 (P20), Q134 - Q135 (P21.1), Q139 (Q137 小卡), Q140 - Q143 (P21.4), Q146 - Q147 (P21.8), Q150 - Q151 (P21.5), Q152 - Q155 (P21.6), Q156 - Q159 (P21.7), Q161 - Q163 (P21.2), Q164 - Q165 (Q138 小卡); Q170 - Q173 (与 Q190 起) 改给插件收尾小卡 pc3-plugin-followups, 它的待决以看板为准; P22 用了 Q174 - Q175.
 
 ### 7.8 设备与数字 (各阶段回填)
 
@@ -539,6 +543,7 @@ P19 补充 (Q115 A): P21.3 - P21.8 的各仓库与 P21.9 的 3-Stone AI 都要�
 - P18: 简体中文篇幅 3-Stove Agent 10583 -> 6011 B, 3-Paper PDF 2418 -> 4166 B, Paddle OCR PP-OCRv5 663 -> 1665 B; 铺开清单 59 行 (A 26 / A2 2 / B 1 / C 7 / D 16 / E 7). 不需要设备.
 - P19: 临时 AVD `pc3_p19_phone` (API 33 google_apis x86_64, pixel_5 1080 x 2340) 与 `pc3_p19_tablet` (API 33, pixel_tablet 2560 x 1600), 已删除; Maple JVM 414 例, 仪器测试 `ReleaseHistoryPageInstrumentationTest` 4 例, `SettingsKeyboardInstrumentationTest` 4 例, `AppSettingsComposeInstrumentationTest` 通过; Maple 2.1.0 只接入 Compose 依赖时 release +212,906 B (参考值); 截图在共享笔记目录 `pc3-p19-maple-{phone,tablet}-r2.png`.
 - P17 (构建 6642, debug x86_64 与 arm64-v8a, 变基到 `4d4a05b07`): 临时 AVD `pc3_p17_api35` (google_apis x86_64 API 35, pixel_5 1080 x 2340, 端口 5842, 中 / 英, 亮 / 暗, 已删除) 与真机 63751f63 (OnePlus OPD2413, ColorOS 15, Android 15, 英 / 亮, 维护者选定); 插件 MCP Server 1.3.0 (有自定义页), Pinyin (没有自定义页与启动器入口), 真机上另用 Ace Editor; 设备测试 `PluginSettingsBridgeDeviceTest` 8 例与 `PopupOverlayDisabledItemsDeviceTest` 5 例每种组合全过, P15 类 10 / 10; 单测 544 例 0 失败; 截图 4 张拼图: `evidence/P17-pc3_p17_api35-6642-20261118-{pages, rows, q107}.png`, `evidence/P17-opd2413-6642-20261118-walkthrough.png`.
+- P22 (构建 6642 debug arm64-v8a, 共享工作区 `960711212`, 本机构建): 真机 Redmi 22120RN86C (bek749scrwv4wo8h, API 33, 720 x 1650, 简体中文 / 暗色主题), 10 个插件升到已发布版本 (Pinyin 1.0.5, 3-Adapt A11y 1.4.3, MCP Server 1.3.1, 3-Shell Terminal 1.2.1, 3-Stove Agent 1.4.1, 3-Hanzi CC 2.1.1, 3-Amber Player 4.0.3, 3-Setup Installer 1.2.3, APK Inspector 1.2.6, 3-Stone AI 1.7.2), 走查后装回原宿主; 截图 57 张约 11 MB (`notes/plugin-center/shots-p22/redmi-zh/` 与说明表); 平板未补拍 (Q174 A). Q129 的同步步骤: 文档站 `0570c716` 让离线同步重新生成并检查 Offline Docs 的 README, 首次同步 `7b76e788` / `107192c4` (versionCode 261), 离线文档 `cf0fd3a` (VERSION_BUILD 335).
 - (其余阶段的设备, 构建号, 截图清单与发布版本号在此回填.)
 
 ### 7.9 changelog 草稿 (v6.8.1, 简体中文; 各阶段写入时按 `AGENTS.md` 更新日志规范定稿并同时写全 10 种语言)
