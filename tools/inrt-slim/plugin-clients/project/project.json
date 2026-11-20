@@ -1,0 +1,10 @@
+{
+  "name": "inrt-slim p621",
+  "packageName": "org.autojs.autojs6.inrtslim.p621",
+  "versionName": "1.0.0",
+  "versionCode": 1,
+  "main": "main.js",
+  "type": "rhino",
+  "abis": ["x86_64", "arm64-v8a"],
+  "libs": []
+}
