@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="summary_debug_adapter_auto_start">Démarrer le service de débogage à l\'établissement d\'une connexion de développement, sauf si vous l\'avez arrêté. Fonctionne uniquement si 3-Probe Debugger est installé et activé</string>
+    <string name="text_debug_adapter_auto_start">Démarrer le service de débogage avec les connexions de développement</string>
+</resources>

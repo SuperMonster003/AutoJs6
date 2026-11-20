@@ -9,6 +9,4 @@
     <string name="text_debug_run_timed_out">等待逾時, 沒有除錯器附加. 指令碼已照常執行, 不除錯.</string>
     <string name="text_debug_run_engine_unavailable">只有在 Rhino 引擎上執行的指令碼可以除錯執行.</string>
     <string name="text_debug_run_failed">除錯執行失敗: %1$s</string>
-    <string name="text_editor_debug_remote_controlled">此指令碼正由 \"%1$s\" 除錯. 在編輯器內除錯會另外啟動一次執行, 中斷點互相獨立. 是否繼續?</string>
-    <string name="text_editor_debug_ui_thread_continued">UI 執行緒在 %1$s 第 %2$d 行停下, 已自動繼續: 編輯器本身就在 UI 執行緒上執行, 無法在這裡檢視變數. 除錯 UI 執行緒上的程式碼請使用遠端除錯器 (3-Probe Debugger).</string>
 </resources>

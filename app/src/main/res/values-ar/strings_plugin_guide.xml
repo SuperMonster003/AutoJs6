@@ -8,6 +8,5 @@
     <string name="text_missing_plugin_guide_content">يحتاج السكربت إلى الإضافات التالية, لكن لم يتم العثور على نسخة قابلة للاستخدام (غير مثبتة, أو معطلة في مركز الإضافات):\n\n%1$s\n\nبدءا من AutoJs6 6.8.0, أصبحت ميزات مثل OpenCV و OCR و Node.js متاحة عبر إضافات. اضغط على \"تثبيت\" لفتح معالج تثبيت الإضافات مع تحديد هذه الإضافات مسبقا.</string>
     <string name="text_missing_plugin_guide_notification_content">%1$s غير متاح. اضغط لفتح معالج تثبيت الإضافات</string>
     <string name="text_missing_plugin_guide_title">إضافة مطلوبة</string>
-    <string name="text_plugin_install_wizard_preselection_unavailable">الإضافات المطلوبة مثبتة بالفعل (وقد تكون معطلة) أو غير مدرجة في فهرس الإضافات, لذا تم الاختيار وفقا لملف الإعداد الحالي</string>
     <string name="text_upgrade_guide_6_7_to_6_8">الترقية من 6.7 إلى 6.8</string>
 </resources>

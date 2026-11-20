@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="text_plugin_install_wizard_preselection_unavailable">必要なプラグインは既にインストールされている (無効になっている可能性があります) か, プラグインインデックスに掲載されていないため, 現在のプロファイルに従って選択しました</string>
+</resources>

@@ -27,7 +27,5 @@
     <string name="prompt_debug_adapter_install">プラグインインストールウィザードで 3-Probe Debugger をインストールし, 有効にしてから使用してください.</string>
     <string name="prompt_debug_adapter_keep_running">画面がオフのときやプラグインがバックグラウンドにあるとき, Android はデバッグサービスを停止することがあります. 動作を続けるには, \"設定\" で 3-Probe Debugger のバックグラウンド実行を許可してください (例: 電池の使用を \"制限なし\" にする). 各システムの手順は 3-Probe Debugger のホーム画面の \"動作を続けるには\" にあります.</string>
     <string name="prompt_debug_adapter_stopped_by_system">3-Probe Debugger は強制停止されました (システムがバックグラウンドアプリや最近のタスクを消去したときなど). AutoJs6 は自動で復帰させられませんでした. 有効化して AutoJs6 の接続を許可します. 実行を維持するには, システム設定で 3-Probe Debugger と AutoJs6 の自動起動とバックグラウンド実行を許可してください.</string>
-    <string name="summary_debug_adapter_auto_start">開発接続の確立時にデバッグサービスを開始します. 手動で停止した場合は開始しません. 3-Probe Debugger がインストールされ有効な場合のみ動作します</string>
     <string name="text_debug_adapter">デバッグサービス</string>
-    <string name="text_debug_adapter_auto_start">開発接続でデバッグサービスを自動開始</string>
 </resources>

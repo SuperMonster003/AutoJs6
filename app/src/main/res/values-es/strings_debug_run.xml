@@ -9,6 +9,4 @@
     <string name="text_debug_run_timed_out">No se conectó ningún depurador a tiempo. El script se ejecuta sin depuración.</string>
     <string name="text_debug_run_engine_unavailable">Solo los scripts que se ejecutan con el motor Rhino pueden ejecutarse con depuración.</string>
     <string name="text_debug_run_failed">Error al ejecutar con depuración: %1$s</string>
-    <string name="text_editor_debug_remote_controlled">Este script se está depurando en \"%1$s\". Depurarlo en el editor inicia otra ejecución, con sus propios puntos de interrupción. Continuar?</string>
-    <string name="text_editor_debug_ui_thread_continued">El hilo de la interfaz de usuario se detuvo en %1$s, línea %2$d, y continuó automáticamente: el propio editor se ejecuta en ese hilo, así que aquí no se pueden ver las variables. Para depurar el código del hilo de la interfaz de usuario, use un depurador remoto (3-Probe Debugger).</string>
 </resources>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="text_editor_debug_remote_controlled">Este script se está depurando en \"%1$s\". Depurarlo en el editor inicia otra ejecución, con sus propios puntos de interrupción. Continuar?</string>
+    <string name="text_editor_debug_ui_thread_continued">El hilo de la interfaz de usuario se detuvo en %1$s, línea %2$d, y continuó automáticamente: el propio editor se ejecuta en ese hilo, así que aquí no se pueden ver las variables. Para depurar el código del hilo de la interfaz de usuario, use un depurador remoto (3-Probe Debugger).</string>
+</resources>

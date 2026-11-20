@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="error_xlsx_plugin_unavailable">El plugin 3-Tally Sheet no está disponible. Instálelo, actívelo o actualícelo en el Centro de plugins y vuelva a intentarlo.</string>
-    <string name="plugin_three_tally_sheet_name">3-Tally Sheet</string>
     <string name="summary_bun_xlsx_control_grant">Permitir lectura y escritura de hojas de cálculo, conversión, procesamiento por lotes y control del visor mediante el complemento de hojas de cálculo.</string>
     <string name="text_bun_xlsx_control_grant">Hojas de cálculo y visor de Bun</string>
 </resources>

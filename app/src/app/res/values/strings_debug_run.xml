@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="text_editor_debug_remote_controlled">This script is being debugged by \"%1$s\". Debugging it in the editor starts a separate run with its own breakpoints. Continue?</string>
+    <string name="text_editor_debug_ui_thread_continued">The UI thread stopped at %1$s line %2$d and went on automatically: the editor itself runs on the UI thread, so variables cannot be viewed here. To debug code on the UI thread, use a remote debugger (3-Probe Debugger).</string>
+</resources>

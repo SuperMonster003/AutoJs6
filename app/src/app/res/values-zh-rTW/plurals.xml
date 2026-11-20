@@ -1,0 +1,51 @@
+<resources>
+
+    <plurals name="settings_transfer_category_entries">
+        <item quantity="other">%d 項</item>
+    </plurals>
+
+    <plurals name="text_items_total_sum">
+        <item quantity="other">共計 %d 項</item>
+    </plurals>
+
+    <plurals name="text_n_color_libraries_exported">
+        <item quantity="other">已匯出 %d 個顏色庫</item>
+    </plurals>
+
+    <plurals name="text_n_color_libraries_imported">
+        <item quantity="other">已匯入 %d 個顏色庫</item>
+    </plurals>
+
+    <plurals name="text_n_colors">
+        <item quantity="other">%d 色</item>
+    </plurals>
+
+    <plurals name="text_n_colors_added">
+        <item quantity="other">已加入 %d 個顏色</item>
+    </plurals>
+
+    <plurals name="text_n_invalid_values_skipped">
+        <item quantity="other">%d 個無效值將被略過</item>
+    </plurals>
+
+    <plurals name="text_n_similar_colors_merged">
+        <item quantity="other">+%d 相似</item>
+    </plurals>
+
+    <plurals name="text_n_unknown_libraries_skipped">
+        <item quantity="other">%d 個未知類型的顏色庫將被略過</item>
+    </plurals>
+
+    <plurals name="text_rename_history_batches">
+        <item quantity="other">%d 批</item>
+    </plurals>
+
+    <plurals name="text_rename_history_items">
+        <item quantity="other">%d 項</item>
+    </plurals>
+
+    <plurals name="text_used_n_times">
+        <item quantity="other">使用 %d 次</item>
+    </plurals>
+
+</resources>

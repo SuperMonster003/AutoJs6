@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="summary_debug_adapter_auto_start">Запускать службу отладки при установлении подключения для разработки, если вы не остановили ее вручную. Работает, только если 3-Probe Debugger установлен и включен</string>
+    <string name="text_debug_adapter_auto_start">Запускать службу отладки с подключениями для разработки</string>
+</resources>

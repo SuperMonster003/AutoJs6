@@ -2,7 +2,6 @@
 <resources>
     <string name="error_pdf_plugin_unavailable">3-Paper PDF 插件不可用. 请在插件中心安装, 启用或更新后重试.</string>
     <string name="error_pdf_plugin_version_required">需要 3-Paper PDF %1$s 或更高版本. 请在插件中心更新后重试.</string>
-    <string name="plugin_three_paper_pdf_name">3-Paper PDF</string>
     <string name="summary_bun_pdf_control_grant">允许通过 PDF 插件读取文档, 渲染页面, 编辑页面, 转换格式及控制查看器.</string>
     <string name="text_bun_pdf_control_grant">Bun PDF 文档与查看器</string>
 </resources>

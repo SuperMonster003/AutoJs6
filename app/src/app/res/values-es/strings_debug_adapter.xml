@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="summary_debug_adapter_auto_start">Iniciar el servicio de depuración al establecer una conexión de desarrollo, salvo que lo hayas detenido. Solo funciona si 3-Probe Debugger está instalado y habilitado</string>
+    <string name="text_debug_adapter_auto_start">Iniciar el servicio de depuración con las conexiones de desarrollo</string>
+</resources>

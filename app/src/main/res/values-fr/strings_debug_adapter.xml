@@ -27,7 +27,5 @@
     <string name="prompt_debug_adapter_install">Installez 3-Probe Debugger avec l\'assistant d\'installation des plugins, puis activez-le pour utiliser ce bouton.</string>
     <string name="prompt_debug_adapter_keep_running">Android peut arrêter le service de débogage lorsque l\'écran est éteint ou que le plugin est en arrière-plan. Pour qu\'il reste actif, autorisez 3-Probe Debugger à s\'exécuter en arrière-plan dans les \"Paramètres\" (par exemple, réglez l\'utilisation de la batterie sur \"Non restreinte\"). La section \"Le garder actif\" de la page d\'accueil de 3-Probe Debugger explique les réglages de chaque système.</string>
     <string name="prompt_debug_adapter_stopped_by_system">3-Probe Debugger a été arrêté de force (par exemple lorsque le système a nettoyé les applications en arrière-plan ou les tâches récentes) et AutoJs6 n\'a pas pu le relancer automatiquement. Activez-le pour permettre la connexion d\'AutoJs6. Pour qu\'il reste actif, autorisez 3-Probe Debugger et AutoJs6 à démarrer automatiquement et à s\'exécuter en arrière-plan dans les paramètres système.</string>
-    <string name="summary_debug_adapter_auto_start">Démarrer le service de débogage à l\'établissement d\'une connexion de développement, sauf si vous l\'avez arrêté. Fonctionne uniquement si 3-Probe Debugger est installé et activé</string>
     <string name="text_debug_adapter">Service de débogage</string>
-    <string name="text_debug_adapter_auto_start">Démarrer le service de débogage avec les connexions de développement</string>
 </resources>

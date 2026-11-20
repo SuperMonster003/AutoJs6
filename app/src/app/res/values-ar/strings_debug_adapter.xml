@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="summary_debug_adapter_auto_start">بدء خدمة التصحيح عند إنشاء اتصال تطوير, ما لم توقفها يدويا. يعمل فقط عند تثبيت ⁨3-Probe Debugger⁩ وتفعيله</string>
+    <string name="text_debug_adapter_auto_start">بدء خدمة التصحيح تلقائيا مع اتصالات التطوير</string>
+</resources>

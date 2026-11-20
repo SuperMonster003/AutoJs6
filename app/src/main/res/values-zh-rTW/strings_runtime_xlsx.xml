@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="error_xlsx_plugin_unavailable">3-Tally Sheet 外掛不可用. 請在外掛中心安裝, 啟用或更新後再試一次.</string>
-    <string name="plugin_three_tally_sheet_name">3-Tally Sheet</string>
     <string name="summary_bun_xlsx_control_grant">允許透過試算表外掛讀寫試算表, 轉換格式, 批次處理及控制檢視器.</string>
     <string name="text_bun_xlsx_control_grant">Bun 試算表與檢視器</string>
 </resources>

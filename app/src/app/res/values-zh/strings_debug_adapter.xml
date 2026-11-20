@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="summary_debug_adapter_auto_start">建立开发连接时开启调试服务, 除非你曾手动停止它. 仅在已安装并启用 3-Probe Debugger 时生效</string>
+    <string name="text_debug_adapter_auto_start">随开发连接自动开启调试服务</string>
+</resources>

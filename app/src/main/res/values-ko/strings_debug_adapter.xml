@@ -27,7 +27,5 @@
     <string name="prompt_debug_adapter_install">플러그인 설치 마법사로 3-Probe Debugger를 설치하고 활성화한 뒤 이 스위치를 사용하세요.</string>
     <string name="prompt_debug_adapter_keep_running">화면이 꺼져 있거나 플러그인이 백그라운드에 있을 때 Android가 디버그 서비스를 중지할 수 있습니다. 계속 실행하려면 \"설정\"에서 3-Probe Debugger의 백그라운드 실행을 허용하세요 (예: 배터리 사용을 \"제한 없음\"으로 설정). 시스템별 설정은 3-Probe Debugger 홈 화면의 \"계속 실행되게 하기\" 항목에 있습니다.</string>
     <string name="prompt_debug_adapter_stopped_by_system">3-Probe Debugger가 강제 중지되었고 (예: 시스템이 백그라운드 앱이나 최근 작업을 정리할 때) AutoJs6가 자동으로 복구하지 못했습니다. AutoJs6 연결을 허용하려면 지금 활성화하세요. 계속 실행하려면 시스템 설정에서 3-Probe Debugger와 AutoJs6의 자동 시작과 백그라운드 실행을 허용하세요.</string>
-    <string name="summary_debug_adapter_auto_start">개발 연결이 성립되면 디버그 서비스를 시작합니다. 직접 중지한 경우에는 시작하지 않습니다. 3-Probe Debugger가 설치되고 활성화된 경우에만 동작합니다</string>
     <string name="text_debug_adapter">디버그 서비스</string>
-    <string name="text_debug_adapter_auto_start">개발 연결 시 디버그 서비스 자동 시작</string>
 </resources>

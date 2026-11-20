@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="text_plugin_install_wizard_preselection_unavailable">所需插件已安裝 (可能已關閉) 或未列於插件索引, 已按目前設定檔選取</string>
+</resources>

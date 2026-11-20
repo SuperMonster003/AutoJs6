@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="summary_debug_adapter_auto_start">開発接続の確立時にデバッグサービスを開始します. 手動で停止した場合は開始しません. 3-Probe Debugger がインストールされ有効な場合のみ動作します</string>
+    <string name="text_debug_adapter_auto_start">開発接続でデバッグサービスを自動開始</string>
+</resources>

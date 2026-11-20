@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="summary_debug_adapter_auto_start">建立開發連線時開啟除錯服務, 除非你曾手動停止它. 僅在已安裝並啟用 3-Probe Debugger 時生效</string>
+    <string name="text_debug_adapter_auto_start">隨開發連線自動開啟除錯服務</string>
+</resources>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="summary_debug_adapter_auto_start">Start the debug service when a dev connection is established, unless you stopped it. Works only when 3-Probe Debugger is installed and enabled</string>
+    <string name="text_debug_adapter_auto_start">Start debug service with dev connections</string>
+</resources>

@@ -9,6 +9,4 @@
     <string name="text_debug_run_timed_out">Aucun débogueur ne s\'est attaché à temps. Le script s\'exécute sans débogage.</string>
     <string name="text_debug_run_engine_unavailable">Seuls les scripts exécutés par le moteur Rhino peuvent être exécutés en débogage.</string>
     <string name="text_debug_run_failed">Échec de l\'exécution en débogage : %1$s</string>
-    <string name="text_editor_debug_remote_controlled">Ce script est en cours de débogage dans \"%1$s\". Le déboguer dans l\'éditeur lance une exécution distincte, avec ses propres points d\'arrêt. Continuer?</string>
-    <string name="text_editor_debug_ui_thread_continued">Le thread d\'interface utilisateur s\'est arrêté à %1$s, ligne %2$d, et a repris automatiquement: l\'éditeur s\'exécute lui-même sur ce thread, les variables ne peuvent donc pas être affichées ici. Pour déboguer le code du thread d\'interface utilisateur, utilisez un débogueur distant (3-Probe Debugger).</string>
 </resources>

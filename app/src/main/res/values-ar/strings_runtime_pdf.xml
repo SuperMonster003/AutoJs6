@@ -2,7 +2,6 @@
 <resources>
     <string name="error_pdf_plugin_unavailable">ملحق ⁨3-Paper PDF⁩ غير متاح. ثبته أو مكّنه أو حدّثه في مركز الملحقات ثم أعد المحاولة.</string>
     <string name="error_pdf_plugin_version_required">يتطلب هذا ⁨3-Paper PDF⁩ الإصدار %1$s أو أحدث. حدّثه في مركز الملحقات ثم أعد المحاولة.</string>
-    <string name="plugin_three_paper_pdf_name">⁨3-Paper PDF⁩</string>
     <string name="summary_bun_pdf_control_grant">السماح بقراءة مستندات PDF وعرض الصفحات وتحريرها وتحويلها والتحكم في العارض عبر الملحق.</string>
     <string name="text_bun_pdf_control_grant">مستندات وعارض PDF في Bun</string>
 </resources>

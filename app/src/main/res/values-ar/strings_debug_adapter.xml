@@ -27,7 +27,5 @@
     <string name="prompt_debug_adapter_install">ثبت ⁨3-Probe Debugger⁩ عبر معالج تثبيت الإضافات وفعله لاستخدام هذا المفتاح.</string>
     <string name="prompt_debug_adapter_keep_running">قد يوقف Android خدمة التصحيح عندما تكون الشاشة مطفأة أو تكون الإضافة في الخلفية. لإبقائها قيد التشغيل, اسمح لـ ⁨3-Probe Debugger⁩ بالعمل في الخلفية من \"الإعدادات\" (مثلا اضبط استخدام البطارية على \"غير مقيد\"). يشرح قسم \"إبقاؤه قيد التشغيل\" في الصفحة الرئيسية لـ ⁨3-Probe Debugger⁩ إعدادات كل نظام.</string>
     <string name="prompt_debug_adapter_stopped_by_system">تم إيقاف ⁨3-Probe Debugger⁩ قسرا (مثلا عندما مسح النظام التطبيقات في الخلفية أو المهام الحديثة), ولم يتمكن AutoJs6 من استعادته تلقائيا. نشطه الآن للسماح باتصال AutoJs6. لإبقائه قيد التشغيل, اسمح لـ ⁨3-Probe Debugger⁩ و AutoJs6 بالتشغيل التلقائي والعمل في الخلفية من إعدادات النظام.</string>
-    <string name="summary_debug_adapter_auto_start">بدء خدمة التصحيح عند إنشاء اتصال تطوير, ما لم توقفها يدويا. يعمل فقط عند تثبيت ⁨3-Probe Debugger⁩ وتفعيله</string>
     <string name="text_debug_adapter">خدمة التصحيح</string>
-    <string name="text_debug_adapter_auto_start">بدء خدمة التصحيح تلقائيا مع اتصالات التطوير</string>
 </resources>

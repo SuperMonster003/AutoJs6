@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="error_shizuku_is_not_running_or_not_connected_yet">Shizuku 未執行或尚未連線 (開啟 Shizuku 應用確認服務已啟動, 稍後重試)</string>
-    <string name="text_not_running_or_not_connected_yet">未執行或尚未連線</string>
 </resources>

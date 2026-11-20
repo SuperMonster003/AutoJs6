@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="text_plugin_install_wizard_preselection_unavailable">Los plugins necesarios ya están instalados (quizá desactivados) o no aparecen en el índice de plugins, por lo que la selección se ha realizado según el perfil actual</string>
+</resources>

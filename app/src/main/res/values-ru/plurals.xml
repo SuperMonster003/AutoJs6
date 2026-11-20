@@ -23,13 +23,6 @@
         <item quantity="other">Метод принимает не более %d аргумента</item>
     </plurals>
 
-    <plurals name="settings_transfer_category_entries">
-        <item quantity="one">%d элемент</item>
-        <item quantity="few">%d элемента</item>
-        <item quantity="many">%d элементов</item>
-        <item quantity="other">%d элемента</item>
-    </plurals>
-
     <plurals name="text_already_stop_n_scripts">
         <item quantity="one">%d скрипт остановлен</item>
         <item quantity="few">%d скрипта остановлено</item>
@@ -58,13 +51,6 @@
         <item quantity="other">Каждые %d секунды</item>
     </plurals>
 
-    <plurals name="text_items_total_sum">
-        <item quantity="one">Итого %d элемент</item>
-        <item quantity="few">Итого %d элемента</item>
-        <item quantity="many">Итого %d элементов</item>
-        <item quantity="other">Итого %d элемента</item>
-    </plurals>
-
     <plurals name="text_items_total_sum_with_colon">
         <item quantity="one">Итого: %d элемент</item>
         <item quantity="few">Итого: %d элемента</item>
@@ -72,46 +58,11 @@
         <item quantity="other">Итого: %d элемента</item>
     </plurals>
 
-    <plurals name="text_n_color_libraries_exported">
-        <item quantity="one">Экспортирована %d цветовая библиотека</item>
-        <item quantity="few">Экспортировано %d цветовые библиотеки</item>
-        <item quantity="many">Экспортировано %d цветовых библиотек</item>
-        <item quantity="other">Экспортировано %d цветовой библиотеки</item>
-    </plurals>
-
-    <plurals name="text_n_color_libraries_imported">
-        <item quantity="one">Импортирована %d цветовая библиотека</item>
-        <item quantity="few">Импортировано %d цветовые библиотеки</item>
-        <item quantity="many">Импортировано %d цветовых библиотек</item>
-        <item quantity="other">Импортировано %d цветовой библиотеки</item>
-    </plurals>
-
-    <plurals name="text_n_colors">
-        <item quantity="one">%d цвет</item>
-        <item quantity="few">%d цвета</item>
-        <item quantity="many">%d цветов</item>
-        <item quantity="other">%d цвета</item>
-    </plurals>
-
-    <plurals name="text_n_colors_added">
-        <item quantity="one">Добавлен %d цвет</item>
-        <item quantity="few">Добавлено %d цвета</item>
-        <item quantity="many">Добавлено %d цветов</item>
-        <item quantity="other">Добавлено %d цвета</item>
-    </plurals>
-
     <plurals name="text_n_groups">
         <item quantity="one">%d группа</item>
         <item quantity="few">%d группы</item>
         <item quantity="many">%d групп</item>
         <item quantity="other">%d группы</item>
-    </plurals>
-
-    <plurals name="text_n_invalid_values_skipped">
-        <item quantity="one">%d недопустимое значение будет пропущено</item>
-        <item quantity="few">%d недопустимых значения будут пропущены</item>
-        <item quantity="many">%d недопустимых значений будут пропущены</item>
-        <item quantity="other">%d недопустимого значения будут пропущены</item>
     </plurals>
 
     <plurals name="text_n_lines">
@@ -128,25 +79,11 @@
         <item quantity="other">%d замены</item>
     </plurals>
 
-    <plurals name="text_n_similar_colors_merged">
-        <item quantity="one">+%d похожий</item>
-        <item quantity="few">+%d похожих</item>
-        <item quantity="many">+%d похожих</item>
-        <item quantity="other">+%d похожих</item>
-    </plurals>
-
     <plurals name="text_n_times_a_day">
         <item quantity="one">%d раз в день</item>
         <item quantity="few">%d раза в день</item>
         <item quantity="many">%d раз в день</item>
         <item quantity="other">%d раза в день</item>
-    </plurals>
-
-    <plurals name="text_n_unknown_libraries_skipped">
-        <item quantity="one">%d цветовая библиотека неизвестного типа будет пропущена</item>
-        <item quantity="few">%d цветовые библиотеки неизвестного типа будут пропущены</item>
-        <item quantity="many">%d цветовых библиотек неизвестного типа будут пропущены</item>
-        <item quantity="other">%d цветовой библиотеки неизвестного типа будут пропущены</item>
     </plurals>
 
     <plurals name="text_plugin_center_category_chip_description">
@@ -168,27 +105,6 @@
         <item quantity="few">%1$d плагина можно обновить</item>
         <item quantity="many">%1$d плагинов можно обновить</item>
         <item quantity="other">%1$d плагина можно обновить</item>
-    </plurals>
-
-    <plurals name="text_rename_history_batches">
-        <item quantity="one">%d пакет</item>
-        <item quantity="few">%d пакета</item>
-        <item quantity="many">%d пакетов</item>
-        <item quantity="other">%d пакета</item>
-    </plurals>
-
-    <plurals name="text_rename_history_items">
-        <item quantity="one">%d элемент</item>
-        <item quantity="few">%d элемента</item>
-        <item quantity="many">%d элементов</item>
-        <item quantity="other">%d элемента</item>
-    </plurals>
-
-    <plurals name="text_used_n_times">
-        <item quantity="one">Использован %d раз</item>
-        <item quantity="few">Использован %d раза</item>
-        <item quantity="many">Использован %d раз</item>
-        <item quantity="other">Использован %d раза</item>
     </plurals>
 
 </resources>

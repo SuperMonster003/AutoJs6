@@ -1,0 +1,112 @@
+<resources>
+
+    <!-- تم إيقاف %d سكربت -->
+    <plurals name="settings_transfer_category_entries">
+        <item quantity="zero">لا عناصر</item>
+        <item quantity="one">عنصر واحد</item>
+        <item quantity="two">عنصران</item>
+        <item quantity="few">%d عناصر</item>
+        <item quantity="many">%d عنصرا</item>
+        <item quantity="other">%d عنصر</item>
+    </plurals>
+
+    <plurals name="text_items_total_sum">
+        <item quantity="zero">المجموع لا عناصر</item>
+        <item quantity="one">المجموع عنصر واحد</item>
+        <item quantity="two">المجموع عنصران</item>
+        <item quantity="few">المجموع %d عناصر</item>
+        <item quantity="many">المجموع %d عنصراً</item>
+        <item quantity="other">المجموع %d عنصر</item>
+    </plurals>
+
+    <plurals name="text_n_color_libraries_exported">
+        <item quantity="zero">تم تصدير %d مكتبة ألوان</item>
+        <item quantity="one">تم تصدير مكتبة ألوان واحدة</item>
+        <item quantity="two">تم تصدير مكتبتي ألوان</item>
+        <item quantity="few">تم تصدير %d مكتبات ألوان</item>
+        <item quantity="many">تم تصدير %d مكتبة ألوان</item>
+        <item quantity="other">تم تصدير %d مكتبة ألوان</item>
+    </plurals>
+
+    <plurals name="text_n_color_libraries_imported">
+        <item quantity="zero">تم استيراد %d مكتبة ألوان</item>
+        <item quantity="one">تم استيراد مكتبة ألوان واحدة</item>
+        <item quantity="two">تم استيراد مكتبتي ألوان</item>
+        <item quantity="few">تم استيراد %d مكتبات ألوان</item>
+        <item quantity="many">تم استيراد %d مكتبة ألوان</item>
+        <item quantity="other">تم استيراد %d مكتبة ألوان</item>
+    </plurals>
+
+    <plurals name="text_n_colors">
+        <item quantity="zero">%d لون</item>
+        <item quantity="one">لون واحد</item>
+        <item quantity="two">لونان</item>
+        <item quantity="few">%d ألوان</item>
+        <item quantity="many">%d لونا</item>
+        <item quantity="other">%d لون</item>
+    </plurals>
+
+    <plurals name="text_n_colors_added">
+        <item quantity="zero">تمت إضافة %d لون</item>
+        <item quantity="one">تمت إضافة لون واحد</item>
+        <item quantity="two">تمت إضافة لونين</item>
+        <item quantity="few">تمت إضافة %d ألوان</item>
+        <item quantity="many">تمت إضافة %d لونا</item>
+        <item quantity="other">تمت إضافة %d لون</item>
+    </plurals>
+
+    <plurals name="text_n_invalid_values_skipped">
+        <item quantity="zero">سيتم تخطي %d قيمة غير صالحة</item>
+        <item quantity="one">سيتم تخطي قيمة واحدة غير صالحة</item>
+        <item quantity="two">سيتم تخطي قيمتين غير صالحتين</item>
+        <item quantity="few">سيتم تخطي %d قيم غير صالحة</item>
+        <item quantity="many">سيتم تخطي %d قيمة غير صالحة</item>
+        <item quantity="other">سيتم تخطي %d قيمة غير صالحة</item>
+    </plurals>
+
+    <plurals name="text_n_similar_colors_merged">
+        <item quantity="zero">+%d مشابه</item>
+        <item quantity="one">+%d مشابه</item>
+        <item quantity="two">+%d مشابهان</item>
+        <item quantity="few">+%d مشابهة</item>
+        <item quantity="many">+%d مشابها</item>
+        <item quantity="other">+%d مشابه</item>
+    </plurals>
+
+    <plurals name="text_n_unknown_libraries_skipped">
+        <item quantity="zero">سيتم تخطي %d مكتبة ألوان من نوع غير معروف</item>
+        <item quantity="one">سيتم تخطي مكتبة ألوان واحدة من نوع غير معروف</item>
+        <item quantity="two">سيتم تخطي مكتبتي ألوان من نوع غير معروف</item>
+        <item quantity="few">سيتم تخطي %d مكتبات ألوان من نوع غير معروف</item>
+        <item quantity="many">سيتم تخطي %d مكتبة ألوان من نوع غير معروف</item>
+        <item quantity="other">سيتم تخطي %d مكتبة ألوان من نوع غير معروف</item>
+    </plurals>
+
+    <plurals name="text_rename_history_batches">
+        <item quantity="zero">%d دفعة</item>
+        <item quantity="one">دفعة واحدة</item>
+        <item quantity="two">دفعتان</item>
+        <item quantity="few">%d دفعات</item>
+        <item quantity="many">%d دفعة</item>
+        <item quantity="other">%d دفعة</item>
+    </plurals>
+
+    <plurals name="text_rename_history_items">
+        <item quantity="zero">%d عنصر</item>
+        <item quantity="one">عنصر واحد</item>
+        <item quantity="two">عنصران</item>
+        <item quantity="few">%d عناصر</item>
+        <item quantity="many">%d عنصرا</item>
+        <item quantity="other">%d عنصر</item>
+    </plurals>
+
+    <plurals name="text_used_n_times">
+        <item quantity="zero">استخدم %d مرة</item>
+        <item quantity="one">استخدم مرة واحدة</item>
+        <item quantity="two">استخدم مرتين</item>
+        <item quantity="few">استخدم %d مرات</item>
+        <item quantity="many">استخدم %d مرة</item>
+        <item quantity="other">استخدم %d مرة</item>
+    </plurals>
+
+</resources>

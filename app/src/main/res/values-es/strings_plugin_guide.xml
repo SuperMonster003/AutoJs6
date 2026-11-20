@@ -8,6 +8,5 @@
     <string name="text_missing_plugin_guide_content">El script necesita los siguientes plugins, pero no se ha encontrado una versión utilizable (no están instalados o están desactivados en el Centro de plugins):\n\n%1$s\n\nDesde AutoJs6 6.8.0, OpenCV, OCR, Node.js y otras funciones se proporcionan mediante plugins. Toca \"Instalar\" para abrir el asistente de instalación de plugins con estos plugins ya seleccionados.</string>
     <string name="text_missing_plugin_guide_notification_content">%1$s no está disponible. Toca para abrir el asistente de instalación de plugins</string>
     <string name="text_missing_plugin_guide_title">Se necesita un plugin</string>
-    <string name="text_plugin_install_wizard_preselection_unavailable">Los plugins necesarios ya están instalados (quizá desactivados) o no aparecen en el índice de plugins, por lo que la selección se ha realizado según el perfil actual</string>
     <string name="text_upgrade_guide_6_7_to_6_8">Actualizar de 6.7 a 6.8</string>
 </resources>

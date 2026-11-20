@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="text_plugin_install_wizard_preselection_unavailable">Нужные плагины уже установлены (возможно, отключены) или отсутствуют в индексе плагинов, поэтому выбор сделан по текущему профилю</string>
+</resources>

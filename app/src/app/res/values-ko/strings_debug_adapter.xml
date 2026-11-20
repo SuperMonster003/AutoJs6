@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="summary_debug_adapter_auto_start">개발 연결이 성립되면 디버그 서비스를 시작합니다. 직접 중지한 경우에는 시작하지 않습니다. 3-Probe Debugger가 설치되고 활성화된 경우에만 동작합니다</string>
+    <string name="text_debug_adapter_auto_start">개발 연결 시 디버그 서비스 자동 시작</string>
+</resources>

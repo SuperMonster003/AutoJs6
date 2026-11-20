@@ -9,6 +9,4 @@
     <string name="text_debug_run_timed_out">لم يتصل أي مصحح أخطاء في الوقت المحدد. يعمل البرنامج النصي دون تصحيح.</string>
     <string name="text_debug_run_engine_unavailable">لا يمكن التشغيل مع التصحيح إلا للبرامج النصية التي تعمل على محرك Rhino.</string>
     <string name="text_debug_run_failed">تعذر التشغيل مع التصحيح: %1$s</string>
-    <string name="text_editor_debug_remote_controlled">يجري تصحيح هذا البرنامج النصي في ⁨\"%1$s\"⁩. يبدأ التصحيح في المحرر تشغيلا منفصلا بنقاط توقف خاصة به. هل تريد المتابعة?</string>
-    <string name="text_editor_debug_ui_thread_continued">توقف مؤشر ترابط واجهة المستخدم عند ⁨%1$s⁩ السطر %2$d وتابع تلقائيا: المحرر نفسه يعمل على مؤشر الترابط هذا, لذا لا يمكن عرض المتغيرات هنا. لتصحيح التعليمات البرمجية على مؤشر ترابط واجهة المستخدم, استخدم مصحح أخطاء عن بعد (⁨3-Probe Debugger⁩).</string>
 </resources>

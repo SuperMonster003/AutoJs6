@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="text_plugin_install_wizard_preselection_unavailable">الإضافات المطلوبة مثبتة بالفعل (وقد تكون معطلة) أو غير مدرجة في فهرس الإضافات, لذا تم الاختيار وفقا لملف الإعداد الحالي</string>
+</resources>
