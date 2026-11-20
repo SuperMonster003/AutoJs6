@@ -4,6 +4,7 @@ import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.app.UiAutomation
 import android.content.Context
+import android.graphics.BitmapFactory
 import android.os.Build
 import android.os.Environment
 import android.os.ParcelFileDescriptor
@@ -34,6 +35,7 @@ import org.junit.runner.RunWith
 import java.io.File
 import java.nio.charset.Charset
 import java.util.UUID
+import java.util.zip.CRC32
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
@@ -99,9 +101,13 @@ class TallySheetExplorerFlowTest {
         val tsv = File(root, "data.tsv").apply { writeText("Item\tQty\nPen\t3\n") }
         val notes = File(root, "notes.txt").apply { writeText("notes") }
         val menu = ExplorerActionEntryPoint.OVERFLOW_MENU
-        assertEquals(setOf("to-csv", "split-sheets"), offered(menu, xlsx))
-        assertEquals(setOf("to-xlsx", "csv-recode"), offered(menu, csv))
-        assertEquals(setOf("to-xlsx", "to-csv", "csv-recode"), offered(menu, tsv))
+        // Plugin builds since PLUGIN_IMAGE_SINCE add to-ods and to-image (plugin roadmap P12.3). zh-CN: 自 PLUGIN_IMAGE_SINCE
+        // 起的插件构建增加 to-ods 与 to-image (插件路线图 P12.3).
+        val images = pluginVersionCode() >= PLUGIN_IMAGE_SINCE
+        fun tools(vararg ids: String): Set<String> = ids.filterTo(linkedSetOf()) { images || it !in IMAGE_TOOLS }
+        assertEquals(tools("to-ods", "to-csv", "to-image", "split-sheets"), offered(menu, xlsx))
+        assertEquals(tools("to-xlsx", "to-ods", "to-image", "csv-recode"), offered(menu, csv))
+        assertEquals(tools("to-xlsx", "to-ods", "to-csv", "to-image", "csv-recode"), offered(menu, tsv))
         assertEquals(emptySet<String>(), offered(menu, notes))
         val toolbar = ExplorerActionEntryPoint.SELECTION_TOOLBAR
         assertEquals(setOf("merge"), offered(toolbar, xlsx, csv))
@@ -114,10 +120,10 @@ class TallySheetExplorerFlowTest {
 
     /**
      * An ods file gets the plugin's tools only while the installed plugin serves ods (plugin roadmap P12.3, [XlsxOdsSupport]):
-     * plugin 1.1.0 lists ods in `to-xlsx`, `to-csv`, `split-sheets` and `merge` and reads it, plugin 1.0.0 does neither and
-     * the host offers nothing for ods. Opening an ods file stays the host previewer either way.
+     * plugin 1.1.0 lists ods in `to-xlsx`, `to-csv`, `to-image`, `split-sheets` and `merge` and reads it, plugin 1.0.0 does
+     * neither and the host offers nothing for ods. Opening an ods file stays the host previewer either way.
      * zh-CN: 只有已安装的插件支持 ods 时, ods 文件才获得插件的工具 (插件路线图 P12.3, [XlsxOdsSupport]): 插件 1.1.0 在 `to-xlsx`, `to-csv`,
-     * `split-sheets` 与 `merge` 中列出 ods 并能读取它, 插件 1.0.0 两者都没有, 宿主对 ods 什么也不提供. 两种情况下打开 ods 文件都由宿主预览器负责.
+     * `to-image`, `split-sheets` 与 `merge` 中列出 ods 并能读取它, 插件 1.0.0 两者都没有, 宿主对 ods 什么也不提供. 两种情况下打开 ods 文件都由宿主预览器负责.
      */
     @Test
     fun odsGetsToolsOnlyWhileThePluginServesOds() {
@@ -126,13 +132,65 @@ class TallySheetExplorerFlowTest {
         val menu = offered(ExplorerActionEntryPoint.OVERFLOW_MENU, ods)
         val toolbar = offered(ExplorerActionEntryPoint.SELECTION_TOOLBAR, xlsx, ods)
         if (XlsxOdsSupport.declared(context, PLUGIN_PACKAGE)) {
-            assertTrue("ods tools: $menu", menu.containsAll(listOf("to-xlsx", "to-csv", "split-sheets")))
+            if (pluginVersionCode() >= PLUGIN_IMAGE_SINCE) {
+                assertEquals(setOf("to-xlsx", "to-csv", "to-image", "split-sheets"), menu)
+            } else {
+                assertTrue("ods tools: $menu", menu.containsAll(listOf("to-xlsx", "to-csv", "split-sheets")))
+            }
             assertEquals(setOf("merge"), toolbar)
         } else {
             assertEquals(emptySet<String>(), menu)
             assertEquals(emptySet<String>(), toolbar)
         }
         assertEquals(emptySet<String>(), offered(ExplorerActionEntryPoint.DEFAULT_CLICK, ods))
+    }
+
+    /**
+     * An ods file written by another program goes through every tool that reads workbooks (plugin roadmap P12.3): to xlsx,
+     * to csv, to an image, split into ods files and merged with an xlsx. Skipped while the plugin does not serve ods.
+     * zh-CN: 其他程序写的 ods 文件经过每个读取工作簿的工具 (插件路线图 P12.3): 转为 xlsx, 转为 csv, 转为图片, 拆分为 ods 文件, 与 xlsx 合并.
+     * 插件不支持 ods 时跳过.
+     */
+    @Test
+    fun odsFilesAreConvertedDrawnSplitAndMerged() {
+        assumeTrue("the plugin does not serve ods", XlsxOdsSupport.declared(context, PLUGIN_PACKAGE) && pluginVersionCode() >= PLUGIN_IMAGE_SINCE)
+        val ods = odsFile("office.ods")
+        val menu = ExplorerActionEntryPoint.OVERFLOW_MENU
+        assertEquals(listOf("office-converted.xlsx"), runTool("to-xlsx", menu, ods))
+        assertTrue("the workbook holds the ods text", zipText(File(root, "office-converted.xlsx")).contains("Pen"))
+        closePluginScreens()
+        assertEquals(listOf("office-converted.csv"), runTool("to-csv", menu, ods))
+        assertEquals(listOf("Item,Qty", "Pen,3"), lines(File(root, "office-converted.csv"), Charsets.UTF_8))
+        closePluginScreens()
+        assertEquals(listOf("office-image.png"), runTool("to-image", menu, ods))
+        assertPng(File(root, "office-image.png"))
+        closePluginScreens()
+        assertEquals(listOf("office-Sales.ods", "office-Notes.ods"), runTool("split-sheets", menu, ods))
+        val sales = odsContent(File(root, "office-Sales.ods"))
+        assertTrue(sales, sales.contains("table:name=\"Sales\"") && !sales.contains("table:name=\"Notes\""))
+        closePluginScreens()
+        val xlsx = workbook("report.xlsx")
+        assertEquals(listOf("report-merged.xlsx"), runTool("merge", ExplorerActionEntryPoint.SELECTION_TOOLBAR, xlsx, ods))
+        assertTrue("the merged workbook holds the ods text", zipText(File(root, "report-merged.xlsx")).contains("Pen"))
+    }
+
+    @Test
+    fun convertToOdsWritesAnOdsPackageNextToTheWorkbook() {
+        assumeTrue("the plugin predates to-ods", pluginVersionCode() >= PLUGIN_IMAGE_SINCE)
+        assertEquals(listOf("report-converted.ods"), runTool("to-ods", ExplorerActionEntryPoint.OVERFLOW_MENU, workbook("report.xlsx")))
+        val ods = File(root, "report-converted.ods")
+        ZipFile(ods).use { zip ->
+            assertEquals(ODS_MIME, zip.getInputStream(zip.getEntry("mimetype") ?: throw AssertionError("no mimetype")).bufferedReader().readText())
+        }
+        val content = odsContent(ods)
+        assertTrue(content, content.contains("table:name=\"Sales\"") && content.contains("table:name=\"Notes\"") && content.contains("Pen"))
+    }
+
+    @Test
+    fun convertToImageWritesAPngNextToTheWorkbook() {
+        assumeTrue("the plugin predates to-image", pluginVersionCode() >= PLUGIN_IMAGE_SINCE)
+        assertEquals(listOf("report-image.png"), runTool("to-image", ExplorerActionEntryPoint.OVERFLOW_MENU, workbook("report.xlsx")))
+        assertPng(File(root, "report-image.png"))
     }
 
     @Test
@@ -322,6 +380,70 @@ class TallySheetExplorerFlowTest {
         return file
     }
 
+    /**
+     * A two-sheet ods (Sales, Notes) written by hand, as a foreign program would: the stored mimetype first, then the
+     * content and the manifest. The content carries an empty `office:automatic-styles` as LibreOffice and Excel write it:
+     * without one the plugin's ods reader (SODS 1.10.1) passes over `office:body` and finds no sheet.
+     * zh-CN: 手写的两个 sheet 的 ods (Sales, Notes), 与外部程序写的一样: 先是不压缩的 mimetype, 然后是内容与清单. 内容与 LibreOffice 和 Excel
+     * 写出的一样带有空的 `office:automatic-styles`: 缺少它时插件的 ods 读取器 (SODS 1.10.1) 会越过 `office:body`, 读不到任何工作表.
+     */
+    private fun odsFile(name: String): File {
+        val file = File(root, name)
+        ZipOutputStream(file.outputStream()).use { zip ->
+            val mime = ODS_MIME.toByteArray()
+            zip.putNextEntry(
+                ZipEntry("mimetype").apply {
+                    method = ZipEntry.STORED
+                    size = mime.size.toLong()
+                    compressedSize = mime.size.toLong()
+                    crc = CRC32().apply { update(mime) }.value
+                },
+            )
+            zip.write(mime)
+            zip.closeEntry()
+            fun put(path: String, xml: String) {
+                zip.putNextEntry(ZipEntry(path))
+                zip.write(xml.toByteArray())
+                zip.closeEntry()
+            }
+            put(
+                "content.xml",
+                """<?xml version="1.0" encoding="UTF-8"?><office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" """ +
+                    """xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" office:version="1.2">""" +
+                    """<office:automatic-styles/><office:body><office:spreadsheet>""" +
+                    """<table:table table:name="Sales">${odsRow(odsText("Item"), odsText("Qty"))}${odsRow(odsText("Pen"), odsNumber(3))}</table:table>""" +
+                    """<table:table table:name="Notes">${odsRow(odsText("Note"))}${odsRow(odsText("hello"))}</table:table>""" +
+                    """</office:spreadsheet></office:body></office:document-content>""",
+            )
+            put(
+                "META-INF/manifest.xml",
+                """<?xml version="1.0" encoding="UTF-8"?><manifest:manifest xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0" manifest:version="1.2">""" +
+                    """<manifest:file-entry manifest:full-path="/" manifest:media-type="$ODS_MIME"/>""" +
+                    """<manifest:file-entry manifest:full-path="content.xml" manifest:media-type="text/xml"/></manifest:manifest>""",
+            )
+        }
+        return file
+    }
+
+    private fun odsRow(vararg cells: String) = "<table:table-row>${cells.joinToString("")}</table:table-row>"
+
+    private fun odsText(value: String) = """<table:table-cell office:value-type="string"><text:p>$value</text:p></table:table-cell>"""
+
+    private fun odsNumber(value: Int) = """<table:table-cell office:value-type="float" office:value="$value"><text:p>$value</text:p></table:table-cell>"""
+
+    private fun odsContent(file: File): String = ZipFile(file).use { zip ->
+        zip.getInputStream(zip.getEntry("content.xml") ?: throw AssertionError("${file.name} has no content part")).bufferedReader().readText()
+    }
+
+    /** Checks that [file] is a PNG image with pixels. zh-CN: 检查 [file] 是有像素的 PNG 图片. */
+    private fun assertPng(file: File) {
+        val head = file.readBytes().copyOf(PNG_SIGNATURE.size)
+        assertArrayEquals("${file.name} is not a PNG", PNG_SIGNATURE, head)
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(file.path, bounds)
+        assertTrue("${file.name}: ${bounds.outWidth} x ${bounds.outHeight}", bounds.outWidth > 0 && bounds.outHeight > 0)
+    }
+
     private fun sheet(rows: String) =
         """<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>$rows</sheetData></worksheet>"""
 
@@ -429,5 +551,14 @@ class TallySheetExplorerFlowTest {
 
         /** The first plugin build that opens results as read-only copies (Q70 (b)). zh-CN: 首个以只读副本打开结果的插件构建 (Q70 (b)). */
         const val PLUGIN_COPIES_SINCE = 58L
+
+        /** The first plugin build with to-ods and to-image (plugin roadmap P12.3). zh-CN: 首个带 to-ods 与 to-image 的插件构建 (插件路线图 P12.3). */
+        const val PLUGIN_IMAGE_SINCE = 112L
+
+        val IMAGE_TOOLS = setOf("to-ods", "to-image")
+
+        const val ODS_MIME = "application/vnd.oasis.opendocument.spreadsheet"
+
+        val PNG_SIGNATURE = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
     }
 }
