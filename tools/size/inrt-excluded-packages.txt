@@ -1,0 +1,29 @@
+# Java packages the inrt flavor (the packaged app template) does not include (docs/inrt-slim/ROADMAP.md P6.9): the libraries
+# and plugin API stubs only the app flavor depends on ("appImplementation" in app/build.gradle.kts), including the stubs main
+# compiles against with compileOnly for their constants. release does not minify (D2), so nothing checks a reference to
+# them while the template is packaged; this gate does, after :app:assembleInrtRelease (or compileInrtReleaseKotlin):
+#   py -3.12 -I tools/size/inrt_reach_report.py --variant inrtRelease --assert-no-package-refs tools/size/inrt-excluded-packages.txt
+# One full Java package per line; a reference from a compiled inrt class into the package or below fails. A later P6 card
+# that moves a library or stub to the app flavor (or makes it compileOnly in main) adds its packages here; a library a
+# script may name also gets an entry in PluginJavaPackageCatalog.HOST_ONLY ("only available in AutoJs6", D49).
+#
+# zh-CN: inrt 风味 (打包应用模板) 不包含的 Java 包 (docs/inrt-slim/ROADMAP.md P6.9): 只有 app 风味依赖的库与插件 API 存根
+# (app/build.gradle.kts 中的 "appImplementation"), 包括 main 为其常量以 compileOnly 编译的存根. release 不开 minify (D2), 打包模板时不会检查
+# 对它们的引用, 由本门禁检查 (在 :app:assembleInrtRelease 或 compileInrtReleaseKotlin 之后运行上面的命令). 每行一个完整的 Java 包名,
+# inrt 的编译产物引用该包或其子包中的类即失败. 之后的 P6 卡片把库或存根移到 app 风味 (或在 main 改为 compileOnly) 时, 把它的包加在这里;
+# 脚本可能引用的库同时在 PluginJavaPackageCatalog.HOST_ONLY 登记 ("只在 AutoJs6 中可用", D49).
+
+# P6.9 (D39): plugin API stubs. offline-docs-api stays compileOnly in main (constants of OfflineDocsPluginContract only).
+# zh-CN: P6.9 (D39): 插件 API 存根. offline-docs-api 在 main 为 compileOnly (只用 OfflineDocsPluginContract 的常量).
+org.autojs.plugin.offlinedocs
+org.autojs.plugin.packagearchive
+
+# P6.9 (D43, D44): libraries; a script that names them gets the guidance of PluginJavaPackageCatalog.HOST_ONLY.
+# zh-CN: P6.9 (D43, D44): 库; 脚本引用时得到 PluginJavaPackageCatalog.HOST_ONLY 的指引.
+com.google.zxing
+com.journeyapps.barcodescanner
+de.psdev.licensesdialog
+org.jdeferred
+com.jaredrummler.android.colorpicker
+com.jaredrummler.android.widget
+com.jaredrummler.android.animatedsvgview

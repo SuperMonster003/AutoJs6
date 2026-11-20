@@ -21,10 +21,17 @@ Usage:
       [--jdeps PATH | --deps SAVED.txt] [--save-deps OUT.txt] [--packages LIST] [--groups g1,g2]
       [--markdown OUT.md] [--json OUT.json]
       [--assert-no-refs LIST [--assert-groups g1,g2] [--allow-databinding]]
+      [--assert-no-package-refs PACKAGES [--package-deps SAVED.txt]]
 
 `--assert-no-refs LIST` is the gate of the moving stages: it exits with status 1 when any class outside the packages of
 LIST (the selected groups, default all) references a class inside them, and prints the references. jdeps defaults to
 $JAVA_HOME/bin/jdeps, then `jdeps` on PATH (JDK 21: E:/.java/jdk-21.0.1/bin/jdeps.exe).
+
+`--assert-no-package-refs PACKAGES` is the gate of the libraries and plugin API stubs the inrt flavor does not include
+(P6.9, tools/size/inrt-excluded-packages.txt): full Java package names, any package; it runs jdeps once more for those
+packages (or reads `--package-deps`, a saved `jdeps -v` output that is not limited to org.autojs) and exits with status 1
+when a compiled class of the variant references a class in one of them or below. release does not minify (D2), so a
+reference to a stub main compiles against with `compileOnly` would only fail at run time.
 
 zh-CN:
 
@@ -40,6 +47,10 @@ Kotlin 与 javac 输出目录) 与包名单 (tools/size/inrt-host-only-packages.
 报告: 可达性 (research-03); (b) 每个包单独移走的引用数 (research-06 move_cost); 每组与整份名单的切割 (research-06
 cluster_cut) 以及 (a) 引用方 -> 被引类的明细. `--assert-no-refs 名单` 是搬迁阶段的门禁: 名单 (所选分组, 默认全部)
 之外有类引用名单内的类时退出码为 1, 并输出这些引用.
+
+`--assert-no-package-refs 包名单` 是 inrt 风味不包含的库与插件 API 存根的门禁 (P6.9, tools/size/inrt-excluded-packages.txt): 完整的
+Java 包名, 不限于 org.autojs; 脚本为这些包再运行一次 jdeps (或读取 `--package-deps`, 即不限于 org.autojs 的 `jdeps -v` 输出), 变体的
+编译产物中有类引用这些包或其子包中的类时退出码为 1. release 不开 minify (D2), main 以 `compileOnly` 编译的存根若被引用, 只会在运行时失败.
 """
 from __future__ import annotations
 
@@ -140,6 +151,41 @@ def parse_edges(text):
             if a != b:
                 edges[a].add(b)
     return edges
+
+
+def load_full_packages(path):
+    """Full Java package names of a list, one per line (`#` comments and blank lines ignored)."""
+    result = []
+    for raw in Path(path).read_text(encoding="utf-8").splitlines():
+        line = raw.split("#", 1)[0].strip()
+        if line:
+            result.append(line)
+    return result
+
+
+def run_jdeps_packages(jdeps, dirs, packages):
+    """`jdeps -v` of [dirs] limited to the dependences on [packages] and below."""
+    regex = "|".join(re.escape(p) + r"(\..*)?" for p in packages)
+    command = [jdeps, "-v", "-e", regex, *[str(d) for d in dirs]]
+    out = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    if out.returncode != 0 and not out.stdout:
+        raise SystemExit("jdeps failed (%d): %s" % (out.returncode, out.stderr.strip()[-500:]))
+    return out.stdout
+
+
+def package_refs(text, packages):
+    """{referrer: set(referenced)} of top-level classes for the references of a `jdeps -v` output into [packages] (a
+    package or below) from classes outside them."""
+    def inside(name):
+        return any(name == p or name.startswith(p + ".") for p in packages)
+    refs = collections.defaultdict(set)
+    for line in text.splitlines():
+        match = EDGE.match(line)
+        if match:
+            a, b = top(match.group(1)), top(match.group(2))
+            if inside(b) and not inside(a):
+                refs[a].add(b)
+    return refs
 
 
 class Model:
@@ -322,6 +368,9 @@ def main(argv=None):
     parser.add_argument("--assert-no-refs", metavar="LIST", help="exit 1 when classes outside LIST reference classes inside it")
     parser.add_argument("--assert-groups", help="comma separated groups of the --assert-no-refs list, or `all` (default: not optional)")
     parser.add_argument("--allow-databinding", action="store_true", help="the gate ignores ViewBinding referrers")
+    parser.add_argument("--assert-no-package-refs", metavar="PACKAGES",
+                        help="exit 1 when a class of the variant references a class of these full Java packages (P6.9)")
+    parser.add_argument("--package-deps", help="a saved `jdeps -v` output for --assert-no-package-refs (not limited to org.autojs)")
     args = parser.parse_args(argv)
 
     dirs = [Path(d) for d in args.classes] if args.classes else class_dirs(args.build, args.variant)
@@ -369,6 +418,23 @@ def main(argv=None):
                 print("  %s -> %s" % (short(a), ", ".join(sorted(short(b) for b in bs))))
             return 1
         print("PASS no-refs gate (%s): no class outside the list references it" % args.assert_no_refs)
+    if args.assert_no_package_refs:
+        packages = load_full_packages(args.assert_no_package_refs)
+        if args.package_deps:
+            package_text = Path(args.package_deps).read_text(encoding="utf-8", errors="replace")
+        else:
+            jdeps = find_jdeps(args.jdeps)
+            if not jdeps:
+                print("jdeps not found; pass --jdeps or set JAVA_HOME", file=sys.stderr)
+                return 2
+            package_text = run_jdeps_packages(jdeps, dirs, packages)
+        refs = package_refs(package_text, packages)
+        if refs:
+            print("FAIL no-package-refs gate (%s): %d classes reference the excluded packages" % (args.assert_no_package_refs, len(refs)))
+            for a, bs in sorted(refs.items())[:200]:
+                print("  %s -> %s" % (short(a), ", ".join(sorted(bs))))
+            return 1
+        print("PASS no-package-refs gate (%s): no class references the %d excluded packages" % (args.assert_no_package_refs, len(packages)))
     return 0
 
 

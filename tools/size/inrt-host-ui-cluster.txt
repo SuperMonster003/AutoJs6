@@ -155,3 +155,6 @@ ui.common.ScriptOperations
 util.LauncherIconComponents
 util.ShortcutUtils
 core.record.GlobalActionRecorder
+
+[host-logic]  # P6.9 (D47) onwards: host-only logic packages of the second step (P6.9 - P6.19), moved to the app flavor like the cluster; each P6 card adds its packages here. zh-CN: P6.9 (D47) 起第二步 (P6.9 - P6.19) 的宿主专用逻辑包, 与簇一样移到 app 风味; 各张 P6 卡片把自己的包加在这里
+core.companion  # D47: applying and exporting companion packs; core.companion.unattended is in [absorbed] (Q43). zh-CN: D47: 伴生包的应用与导出; core.companion.unattended 在 [absorbed] (Q43)

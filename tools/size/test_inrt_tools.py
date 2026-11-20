@@ -120,6 +120,34 @@ class ReachReportTest(unittest.TestCase):
         status, out = quiet(reach.main, common + ["--assert-no-refs", str(self.list), "--allow-databinding"])
         self.assertEqual(status, 1, out)  # runtime.Kept -> core.plugin.center.Store
 
+    def test_package_gate(self):
+        """P6.9: references into excluded packages of any name, from a saved jdeps output that is not limited to org.autojs.
+        zh-CN: P6.9: 对排除包 (任意包名) 的引用, 读取不限于 org.autojs 的 jdeps 输出."""
+        packages = self.root / "excluded.txt"
+        packages.write_text("# stubs\norg.autojs.plugin.offlinedocs  # constants only\n\ncom.google.zxing\n", encoding="utf-8")
+        self.assertEqual(reach.load_full_packages(packages), ["org.autojs.plugin.offlinedocs", "com.google.zxing"])
+        clean = self.root / "clean.txt"
+        clean.write_text("classes -> not found\n   %sruntime.Kept -> java.lang.String  java.base\n"
+                         "   com.google.zxingx.Other -> com.google.zxing.BarcodeFormat  not found\n" % P, encoding="utf-8")
+        refs = reach.package_refs(clean.read_text(encoding="utf-8"), reach.load_full_packages(packages))
+        self.assertEqual(dict(refs), {"com.google.zxingx.Other": {"com.google.zxing.BarcodeFormat"}})
+        dirty = self.root / "dirty.txt"
+        dirty.write_text("   %sui.main.Screen$Inner -> com.google.zxing.qrcode.QRCodeWriter$1  not found\n"
+                         "   com.google.zxing.common.BitMatrix -> com.google.zxing.BarcodeFormat  not found\n"
+                         "   %sruntime.Kept -> org.autojs.plugin.offlinedocs.api.OfflineDocsPluginContract  not found\n" % (P, P), encoding="utf-8")
+        refs = reach.package_refs(dirty.read_text(encoding="utf-8"), reach.load_full_packages(packages))
+        self.assertEqual(dict(refs), {P + "ui.main.Screen": {"com.google.zxing.qrcode.QRCodeWriter"},
+                                      P + "runtime.Kept": {"org.autojs.plugin.offlinedocs.api.OfflineDocsPluginContract"}})
+        common = ["--classes", str(self.classes), "--deps", str(self.deps), "--packages", str(self.list), "--assert-no-package-refs", str(packages)]
+        status, out = quiet(reach.main, common + ["--package-deps", str(dirty)])
+        self.assertEqual(status, 1, out)
+        self.assertIn("~.runtime.Kept -> org.autojs.plugin.offlinedocs.api.OfflineDocsPluginContract", out)
+        only_other = self.root / "other.txt"
+        only_other.write_text("   %sruntime.Kept -> java.lang.String  java.base\n" % P, encoding="utf-8")
+        status, out = quiet(reach.main, common + ["--package-deps", str(only_other)])
+        self.assertEqual(status, 0, out)
+        self.assertIn("PASS no-package-refs gate", out)
+
     def test_class_entries_and_exclusions(self):
         # `!ui.main.Screen` keeps the class out of ui.main, `ui.main.Lonely` names one class (P4.1 splits ui.floating so).
         # zh-CN: `!ui.main.Screen` 把该类排除在 ui.main 之外, `ui.main.Lonely` 只点名一个类 (P4.1 这样拆分 ui.floating).
