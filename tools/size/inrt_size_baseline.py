@@ -323,14 +323,18 @@ def render(document):
     lines = ["# inrt 体积基线", "",
              "生成时间: %s; 来源: %s" % (document["generatedAt"], document.get("source") or "-"), "",
              "口径 (roadmap S6): 主指标 arm64-v8a 模板 APK 字节, 副指标 universal 模板与最小样例打包产物. "
-             "压缩 / 原始单位 MiB; DEX 归属为 apkanalyzer `dex packages` 的原始字节 (约 0.39 倍折合 APK).", ""]
+             "压缩 / 原始单位 MiB; DEX 归属为 apkanalyzer `dex packages` 的定义字节 (不含共享的字符串, 类型, 方法与字段表), "
+             "折合 APK 时乘模板表的 \"压缩 DEX / 定义字节\" (每次实测, 不用固定系数; P4.3 实测 0.685).", ""]
     templates = document["templates"]
-    lines += ["## 模板", "", "| APK | 字节 | MiB | 条目 | DEX 文件 | DEX 原始 MiB | 定义方法 |", "| --- | ---: | ---: | ---: | ---: | ---: | ---: |"]
+    lines += ["## 模板", "", "| APK | 字节 | MiB | 条目 | DEX 文件 | DEX 原始 MiB | 定义方法 | 压缩 DEX / 定义字节 |",
+              "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"]
     for report in templates:
         total = report["dex"].get("total") or {}
-        lines.append("| %s | %s | %.2f | %d | %d | %s | %s |" % (
+        dex = report["groups"].get("dex", {}).get("compressed")
+        lines.append("| %s | %s | %.2f | %d | %d | %s | %s | %s |" % (
             report["name"], format(report["bytes"], ","), mib(report["bytes"]), report["entries"], report["dex"]["files"],
-            "%.2f" % mib(total["bytes"]) if total else "-", format(total["defined"], ",") if total else "-"))
+            "%.2f" % mib(total["bytes"]) if total else "-", format(total["defined"], ",") if total else "-",
+            "%.3f" % (dex / total["bytes"]) if total and total.get("bytes") and dex else "-"))
     lines += ["", "### 分组 (压缩 MiB)", "", "| 组 | " + " | ".join(r["name"] for r in templates) + " |",
               "| --- |" + " ---: |" * len(templates)]
     for key, label in GROUP_ROWS:
