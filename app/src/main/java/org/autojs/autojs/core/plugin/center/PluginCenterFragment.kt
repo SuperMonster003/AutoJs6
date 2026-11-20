@@ -27,6 +27,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.autojs.autojs.core.pref.Pref
+import org.autojs.autojs.core.pref.StateKey
 import org.autojs.autojs.core.plugin.PluginAutoWake
 import org.autojs.autojs.core.plugin.barcode.BarcodePluginHost
 import org.autojs.autojs.core.plugin.center.category.PluginCenterCategoryController
@@ -66,7 +67,9 @@ import org.autojs.autojs.core.plugin.text.Pinyin4jPluginHost
 import org.autojs.autojs.core.plugin.text.PinyinPluginHost
 import org.autojs.autojs.core.plugin.tool.PluginToolProviderHost
 import org.autojs.autojs.core.plugin.yolo.YoloPluginHost
+import org.autojs.autojs.core.pref.keys.DialogStateKeys
 import org.autojs.autojs.core.pref.keys.PluginCenterKeys
+import org.autojs.autojs.ui.common.NotAskAgainDialog
 import org.autojs.autojs.ui.widget.ColumnGridDividers
 import org.autojs.autojs.ui.widget.ColumnGridLayoutManager
 import org.autojs.autojs.util.AndroidUtils
@@ -900,7 +903,7 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
                 updateAllChecklist = PluginUpdateAll.showChecklist(activity, updatableEntries, targets.map { it.packageName }.toSet())
                 selection.clear()
             }
-            PluginCenterBatchAction.UNINSTALL -> confirmBatch(R.string.prompt_plugin_batch_uninstall, targets) {
+            PluginCenterBatchAction.UNINSTALL -> confirmBatch(R.string.prompt_plugin_batch_uninstall, DialogStateKeys.PLUGIN_BATCH_UNINSTALL_CONFIRM_PROMPT, targets) {
                 startBatch(action, targets, notApplicable) { item, done ->
                     val host = activity
                     if (host == null) done(PluginCenterBatchRun.Outcome.SKIPPED)
@@ -909,7 +912,7 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
                     }
                 }
             }
-            PluginCenterBatchAction.HIDE -> confirmBatch(R.string.prompt_plugin_batch_hide, targets) {
+            PluginCenterBatchAction.HIDE -> confirmBatch(R.string.prompt_plugin_batch_hide, DialogStateKeys.PLUGIN_BATCH_HIDE_CONFIRM_PROMPT, targets) {
                 startBatch(action, targets, notApplicable, renderAfter = true) { item, done ->
                     PluginVisibilityStore.hide(contextRef, item.packageName, item.title, item.source)
                     done(PluginCenterBatchRun.Outcome.DONE)
@@ -957,20 +960,25 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
         }
     }
 
-    /** Asks once before [onConfirmed], naming the plugins (Q224, Q225). zh-CN: 在 [onConfirmed] 之前询问一次, 列出插件 (Q224, Q225). */
-    private fun confirmBatch(promptRes: Int, targets: List<PluginCenterItem>, onConfirmed: () -> Unit) {
+    /**
+     * Asks once before [onConfirmed], naming the plugins (Q224, Q225); after "Do not show again" was ticked ([promptKey],
+     * one for each action), [onConfirmed] runs at once (P25.9 feedback).
+     * zh-CN: 在 [onConfirmed] 之前询问一次, 列出插件 (Q224, Q225); 勾选过 "不再提示" 后 ([promptKey], 每项操作一个) 直接执行 [onConfirmed]
+     * (P25.9 反馈).
+     */
+    private fun confirmBatch(promptRes: Int, promptKey: StateKey<Boolean>, targets: List<PluginCenterItem>, onConfirmed: () -> Unit) {
         batchPrompt?.dismiss()
         val names = targets.joinToString("\n") { "- ${it.title.ifBlank { it.packageName }}" }
-        batchPrompt = MaterialDialog.Builder(contextRef)
-            .title(R.string.text_prompt)
-            .content("${getString(promptRes, targets.size)}\n\n$names")
-            .negativeText(R.string.dialog_button_cancel)
-            .negativeColorRes(R.color.dialog_button_default)
-            .positiveText(R.string.dialog_button_confirm)
-            .positiveColorRes(R.color.dialog_button_caution)
-            .onPositive { _, _ -> if (isAdded && _binding != null) onConfirmed() }
-            .dismissListener { dialog -> if (batchPrompt === dialog) batchPrompt = null }
-            .show()
+        batchPrompt = NotAskAgainDialog.Builder(contextRef, promptKey).apply {
+            title(R.string.text_prompt)
+            content("${getString(promptRes, targets.size)}\n\n$names")
+            negativeText(R.string.dialog_button_cancel)
+            negativeColorRes(R.color.dialog_button_default)
+            positiveText(R.string.dialog_button_confirm)
+            positiveColorRes(R.color.dialog_button_caution)
+            onPositive { _, _ -> if (isAdded && _binding != null) onConfirmed() }
+            dismissListener { dialog -> if (batchPrompt === dialog) batchPrompt = null }
+        }.show() ?: return onConfirmed()
     }
 
     private fun startBatch(

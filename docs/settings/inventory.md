@@ -16,7 +16,7 @@
 | 设置页中不经字符串资源的字面量键 | 7 (developer_options 2, plugin_center_preferences 5) |
 | 不在设置页的 `key_*` 键 | 200 |
 | 源码 (`app/src/main/java`) 没有引用的键 | 4 (其中设置页, 数组与其他资源也没有引用的 0 个: 无) |
-| 源码字面量键 (不对应 `key_*` 资源) | 132 |
+| 源码字面量键 (不对应 `key_*` 资源) | 134 |
 | 命名 SharedPreferences / 调用文件 / 已登记 `StoreId` | 30 / 10 / 30 |
 | 绕过 `Pref` 读默认偏好的文件 | 0 |
 | 经 `Pref.` 读写的文件 (不含两个 `Pref.kt`) | 38 |
@@ -347,10 +347,10 @@ kind 统计 (`key_*` 资源): Setting 144, State 42, Cache 1, ValueConstant 91, 
 | 键 | 存储 (推测) | 引用处 | kind | 分类 id | 备注 |
 | --- | --- | --- | --- | --- | --- |
 | `...` | default | core/pref/keys/MiscStateKeys.kt:36 | State | `other` | 代码编辑器查找 / 替换对话框的查找文本, 键名就是三个点 (FindOrReplaceDialogBuilder); P0 清单未识别, P2.6 声明为 MiscStateKeys (附录 C Q15) |
-| `AboutActivity.start_feedback_activity` | default | core/pref/keys/DialogStateKeys.kt:89 | State | `other` | 关于页 "反馈" 打开 GitHub issue 页前的不再提示, 名称为 AboutActivity 的简单类名加后缀; P0 清单未识别, P4.1 声明为 DialogStateKeys (附录 C Q22) |
+| `AboutActivity.start_feedback_activity` | default | core/pref/keys/DialogStateKeys.kt:97 | State | `other` | 关于页 "反馈" 打开 GitHub issue 页前的不再提示, 名称为 AboutActivity 的简单类名加后缀; P0 清单未识别, P4.1 声明为 DialogStateKeys (附录 C Q22) |
 | `COLOR_FAVORITE_SORT` | default | core/pref/keys/AppearanceKeys.kt:122 | Setting | `appearance` | 收藏颜色的排序方式, FavoriteSort 的键 (VirtualColorLibraryActivity); P0 清单未识别 (附录 C Q18), P4.2 声明为 AppearanceKeys |
 | `COLOR_HISTORY_MERGE_SIMILAR` | default | core/pref/keys/AppearanceKeys.kt:118 | Setting | `appearance` | 颜色历史列表的 "合并相似颜色" (ColorSelectBaseActivity); P3.6 声明为 AppearanceKeys (附录 C Q15) |
-| `DrawerMenuToggleableItem$` | default | core/pref/keys/DialogStateKeys.kt:108 | State | `other` | 前缀键族 (后接抽屉开关在当前语言下的标题): 抽屉开关提示的不再提示 (DrawerMenuToggleableItem.getPrompt), 切换语言后按新标题另记; P0 清单未识别, P4.1 声明为 DialogStateKeys.DRAWER_TOGGLE_PROMPT (附录 C Q22) |
+| `DrawerMenuToggleableItem$` | default | core/pref/keys/DialogStateKeys.kt:116 | State | `other` | 前缀键族 (后接抽屉开关在当前语言下的标题): 抽屉开关提示的不再提示 (DrawerMenuToggleableItem.getPrompt), 切换语言后按新标题另记; P0 清单未识别, P4.1 声明为 DialogStateKeys.DRAWER_TOGGLE_PROMPT (附录 C Q22) |
 | `ExplorerView.explorer_current` | default | core/pref/keys/MiscStateKeys.kt:281 | State | `other` | 文件管理器的当前目录 (ExplorerViewStateStore); P0 清单未识别 (附录 C Q24), P4.2 声明为 MiscStateKeys |
 | `ExplorerView.explorer_history` | default | core/pref/keys/MiscStateKeys.kt:293 | State | `other` | 文件管理器的页面历史, 页面对象组成的 JSON 数组 (ExplorerViewStateStore; 旧版本的逗号拼接项仍可读, 附录 C Q40); P0 清单未识别 (附录 C Q24), P4.2 声明为 MiscStateKeys |
 | `ExplorerView.explorer_root` | default | core/pref/keys/MiscStateKeys.kt:284 | State | `other` | 文件管理器的根目录 (ExplorerViewStateStore); P0 清单未识别 (附录 C Q24), P4.2 声明为 MiscStateKeys |
@@ -367,7 +367,7 @@ kind 统计 (`key_*` 资源): Setting 144, State 42, Cache 1, ValueConstant 91, 
 | `active_profile` | editor_symbols_config, build_apk_config_profiles | core/pref/keys/ApkBuildKeys.kt:25, core/pref/keys/EditorKeyboardKeys.kt:41 | Setting | `editor_keyboard` | 两份命名存储共用的键名: 当前符号配置档 (SymbolsConfigStore, editor_keyboard) 与当前 APK 构建配置档 (BuildConfigStore, apk_build); P3.2 / P3.3 声明为 EditorKeyboardKeys / ApkBuildKeys; 各随整份计数 |
 | `dex_compiler_experimental_component` | default | core/pref/keys/DeveloperKeys.kt:68 | Setting | `developer` | 选择的 dex 编译器组件; 导入时插件未安装则与开关一起跳过 (P7.3); P3.6 声明为 DeveloperKeys (附录 C Q15) |
 | `dex_compiler_experimental_enabled` | default | core/pref/keys/DeveloperKeys.kt:64 | Setting | `developer` | 开发者选项选择的实验性 dex 编译器插件开关 (DexCompilerOptInStore); P3.6 声明为 DeveloperKeys (附录 C Q15) |
-| `editor.debug.long_click_hint` | default | core/pref/keys/DialogStateKeys.kt:85 | State | `other` | 代码编辑器 "启动调试器" 菜单的不再提示 (EditorMenu); P0 清单未识别, P4.1 声明为 DialogStateKeys (附录 C Q22) |
+| `editor.debug.long_click_hint` | default | core/pref/keys/DialogStateKeys.kt:93 | State | `other` | 代码编辑器 "启动调试器" 菜单的不再提示 (EditorMenu); P0 清单未识别, P4.1 声明为 DialogStateKeys (附录 C Q22) |
 | `exact_component` | jvm_source_provider_selection | core/pref/keys/PluginCenterKeys.kt:268 | Setting | `plugin_center` | Java 的 JVM 源码提供方组件 (JvmSourceProviderSelection, 原键只用于 Java); P3.3 声明为 PluginCenterKeys; 属于命名存储, 随整份计数 |
 | `exact_component_kotlin` | jvm_source_provider_selection | core/pref/keys/PluginCenterKeys.kt:274 | Setting | `plugin_center` | Kotlin 的 JVM 源码提供方组件; P3.3 声明为 PluginCenterKeys; 属于命名存储, 随整份计数 |
 | `find_or_replace_using_regex` | default | core/pref/keys/MiscStateKeys.kt:39 | State | `other` | 查找 / 替换对话框的正则开关 (FindOrReplaceDialogBuilder); P2.6 声明为 MiscStateKeys (附录 C Q15) |
@@ -393,7 +393,7 @@ kind 统计 (`key_*` 资源): Setting 144, State 42, Cache 1, ValueConstant 91, 
 | `key_$_editor_ui_preview_files` | default | core/pref/keys/MiscStateKeys.kt:73 | State | `other` | 编辑器布局预览面板保持开启的文件路径 (最近优先, 上限 100, EditorUiPreviewController); 3-Block Compose 路线图 P11.10 (D71) |
 | `key_$_enabled_plugin_$_` | plugin_center_enable_state | core/pref/keys/PluginCenterKeys.kt:321 | Setting | `plugin_enable_state` | 前缀键族 (后接包名), P3.1 声明为 PluginCenterKeys.PLUGIN_ENABLED; 属于命名存储, 随整份计数 |
 | `key_$_ignored_plugin_$_` | key_$_ignored_updates | core/pref/keys/UpdatesKeys.kt:42 | Setting | `updates` | UpdateIgnoreStore 中每个插件忽略的版本, 前缀键族 (后接包名); P3.3 声明为 UpdatesKeys.IGNORED_PLUGIN_VERSIONS; 属于命名存储, 随整份计数 |
-| `key_$_ip_address_may_be_invalid_for_server_connection_prompt` | default | core/pref/keys/DialogStateKeys.kt:97 | State | `other` | 连接服务端时 "IP 地址可能无效" 的不再提示 (JsonSocketClientTool); 附录 C Q23 起用固定键, 声明为 DialogStateKeys; 旧版按调用栈 MD5 命名的键残留归 other (P14.1) |
+| `key_$_ip_address_may_be_invalid_for_server_connection_prompt` | default | core/pref/keys/DialogStateKeys.kt:105 | State | `other` | 连接服务端时 "IP 地址可能无效" 的不再提示 (JsonSocketClientTool); 附录 C Q23 起用固定键, 声明为 DialogStateKeys; 旧版按调用栈 MD5 命名的键残留归 other (P14.1) |
 | `key_$_last_install_time_$_` | plugin_center_recent | core/pref/keys/PluginCenterKeys.kt:335 | State | `other` | 前缀键族 (后接包名), P3.1 声明为 PluginCenterKeys.LAST_INSTALL_TIME; 属于命名存储, 随整份计数 |
 | `key_$_last_orientation` | default | core/pref/keys/MiscStateKeys.kt:269 | State | `other` | CircularMenuWindow 悬浮按钮上次的屏幕方向; P4.2 声明为 MiscStateKeys |
 | `key_$_last_uninstall_time_$_` | plugin_center_recent | core/pref/keys/PluginCenterKeys.kt:341 | State | `other` | 前缀键族 (后接包名), P3.1 声明为 PluginCenterKeys.LAST_UNINSTALL_TIME; 属于命名存储, 随整份计数 |
@@ -403,6 +403,8 @@ kind 统计 (`key_*` 资源): Setting 144, State 42, Cache 1, ValueConstant 91, 
 | `key_$_plugin_abi_mismatch_download_prompt` | default | core/pref/keys/DialogStateKeys.kt:73 | State | `other` | 不再提示 (PluginAbiCompatibilityPrompt); P4.1 声明为 DialogStateKeys |
 | `key_$_plugin_abi_mismatch_enable_prompt` | default | core/pref/keys/DialogStateKeys.kt:77 | State | `other` | 不再提示 (PluginAbiCompatibilityPrompt); P4.1 声明为 DialogStateKeys |
 | `key_$_plugin_auth_$_` | plugin_center_authorization | core/pref/keys/CredentialKeys.kt:36 | Setting | `credentials` | 前缀键族: 后接 <包名>$_<签名指纹>; P3.4 声明为 CredentialKeys.PLUGIN_AUTHORIZATION, sensitive, 属于命名存储, 随整份计数 |
+| `key_$_plugin_batch_hide_confirm_prompt` | default | core/pref/keys/DialogStateKeys.kt:89 | State | `other` | 插件列表批量隐藏确认的不再提示 (PluginCenterFragment); plugin-center Q225 / P25.9 声明为 DialogStateKeys |
+| `key_$_plugin_batch_uninstall_confirm_prompt` | default | core/pref/keys/DialogStateKeys.kt:85 | State | `other` | 插件列表批量卸载确认的不再提示 (PluginCenterFragment); plugin-center Q224 / P25.9 声明为 DialogStateKeys |
 | `key_$_plugin_center_filter_enabled_state` | plugin_center_filter_state | core/pref/keys/PluginCenterKeys.kt:119 | Setting | `plugin_center` | 属于命名存储, 随整份计数 |
 | `key_$_plugin_center_filter_install_state` | plugin_center_filter_state | core/pref/keys/PluginCenterKeys.kt:113 | Setting | `plugin_center` | 属于命名存储, 随整份计数 |
 | `key_$_plugin_center_filter_mechanism_state` | plugin_center_filter_state | core/pref/keys/PluginCenterKeys.kt:125 | Setting | `plugin_center` | 属于命名存储, 随整份计数 |
@@ -470,7 +472,7 @@ kind 统计 (`key_*` 资源): Setting 144, State 42, Cache 1, ValueConstant 91, 
 | `org.autojs.autojs.ui.viewmodel.ExplorerItemManager$SortConfig.file_sort_type` | default | core/pref/keys/ExplorerKeys.kt:109 | Setting | `explorer` | 文件管理器中文件的排序类型 (ExplorerItemManager.SortConfig, 0x10 为按名称); P0 清单未识别 (附录 C Q18), P4.2 声明为 ExplorerKeys |
 | `pins` | plugin_center_attention | core/pref/keys/PluginCenterKeys.kt:359 | State | `other` | 当前的临时置顶, JSON 数组文本 (PluginCenterAttentionStore, 经 SettingsJson, 附录 C Q40); P3.1 声明为 PluginCenterKeys 的 State; 属于命名存储, 随整份计数 |
 | `profiles_json` | editor_symbols_config, build_apk_config_profiles | core/pref/keys/ApkBuildKeys.kt:32, core/pref/keys/EditorKeyboardKeys.kt:48 | Setting | `editor_keyboard` | 两份命名存储共用的键名: 符号配置档 (editor_keyboard) 与 APK 构建配置档 (apk_build), org.json 对象文本; P3.2 / P3.3 声明为 EditorKeyboardKeys / ApkBuildKeys; 各随整份计数 |
-| `prompt_$_` | default | core/pref/keys/DialogStateKeys.kt:102 | State | `other` | 前缀键族 (后接列表偏好的键): 列表偏好确认提示的不再提示 (MaterialListPreference.showPrompt); P0 清单未识别, P4.1 声明为 DialogStateKeys.LIST_PREFERENCE_PROMPT (附录 C Q22) |
+| `prompt_$_` | default | core/pref/keys/DialogStateKeys.kt:110 | State | `other` | 前缀键族 (后接列表偏好的键): 列表偏好确认提示的不再提示 (MaterialListPreference.showPrompt); P0 清单未识别, P4.1 声明为 DialogStateKeys.LIST_PREFERENCE_PROMPT (附录 C Q22) |
 | `r8_compiler_explicit_component` | default | core/pref/keys/DeveloperKeys.kt:76 | Setting | `developer` | 选择的 R8 编译器组件; 导入时插件未安装则与开关一起跳过 (P7.3); P3.6 声明为 DeveloperKeys (附录 C Q15) |
 | `r8_compiler_explicit_enabled` | default | core/pref/keys/DeveloperKeys.kt:72 | Setting | `developer` | 开发者选项显式选择的 R8 编译器插件开关 (R8CompilerOptInStore); P3.6 声明为 DeveloperKeys (附录 C Q15) |
 | `show_launcher_icons_for_new_plugins` | plugin_install_wizard | core/pref/keys/WizardKeys.kt:75 | Setting | `wizards` | 插件安装向导: 新安装的插件显示启动图标 (PluginInstallWizardProfileStore); P3.3 声明为 WizardKeys; 属于命名存储, 随整份计数 |

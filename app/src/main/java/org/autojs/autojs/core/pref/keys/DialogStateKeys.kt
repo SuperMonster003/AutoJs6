@@ -80,6 +80,14 @@ object DialogStateKeys : SettingsDomain {
     @JvmField
     val PLUGIN_HIDE_CONFIRM_PROMPT = StateKey.bool(name = "key_\$_plugin_hide_confirm_prompt", default = SettingDefault.of(true))
 
+    /** Uninstalling the selected plugins at once in the plugin center (`PluginCenterFragment`, plugin-center Q224). */
+    @JvmField
+    val PLUGIN_BATCH_UNINSTALL_CONFIRM_PROMPT = StateKey.bool(name = "key_\$_plugin_batch_uninstall_confirm_prompt", default = SettingDefault.of(true))
+
+    /** Hiding the selected plugins at once in the plugin center (`PluginCenterFragment`, plugin-center Q225). */
+    @JvmField
+    val PLUGIN_BATCH_HIDE_CONFIRM_PROMPT = StateKey.bool(name = "key_\$_plugin_batch_hide_confirm_prompt", default = SettingDefault.of(true))
+
     /** The editor's "launch debugger" menu item: a long click on "run" also starts the debugger (`EditorMenu`). */
     @JvmField
     val EDITOR_DEBUG_LONG_CLICK_HINT = StateKey.bool(name = "editor.debug.long_click_hint", default = SettingDefault.of(true))
@@ -129,6 +137,8 @@ object DialogStateKeys : SettingsDomain {
         PLUGIN_ABI_MISMATCH_DOWNLOAD_PROMPT,
         PLUGIN_ABI_MISMATCH_ENABLE_PROMPT,
         PLUGIN_HIDE_CONFIRM_PROMPT,
+        PLUGIN_BATCH_UNINSTALL_CONFIRM_PROMPT,
+        PLUGIN_BATCH_HIDE_CONFIRM_PROMPT,
         EDITOR_DEBUG_LONG_CLICK_HINT,
         ABOUT_START_FEEDBACK_ACTIVITY,
         IP_ADDRESS_MAY_BE_INVALID_FOR_SERVER_CONNECTION_PROMPT,

@@ -1,6 +1,7 @@
 package org.autojs.autojs.core.plugin.center
 
 import android.annotation.SuppressLint
+import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Bitmap
 import android.graphics.Color
@@ -1119,8 +1120,9 @@ class PluginCenterItemViewHolder(
             updatableBadgeView.setTextColor(colorPrimary)
         }
 
-        iconView.colorFilterWithDesaturateOrNull(isOn, 0.5F)
-        titleIconView.colorFilterWithDesaturateOrNull(isOn, 0.5F)
+        val offIconAlpha = offIconAlpha(iconView.context)
+        iconView.colorFilterWithDesaturateOrNull(isOn, offIconAlpha)
+        titleIconView.colorFilterWithDesaturateOrNull(isOn, offIconAlpha)
         applyNarrowDimming()
     }
 
@@ -1263,6 +1265,19 @@ class PluginCenterItemViewHolder(
         /** The size of the not installed mark to the text size (Q95). zh-CN: 未安装标记与文字大小之比 (Q95). */
         /** The alpha of the lines below the title of a plugin that is off in a narrow cell (T104). zh-CN: 窄单元格中关闭的插件标题下方各行的透明度 (T104). */
         internal const val NARROW_OFF_ALPHA = 0.6f
+
+        /**
+         * The alpha of the gray icon of a plugin that is off: 0.5 left too little contrast on the light background, so the
+         * light theme takes 0.75 (plugin-center P25.9, T134).
+         * zh-CN: 关闭的插件的灰色图标的透明度: 0.5 在亮色背景上对比度不足, 亮色主题改为 0.75 (plugin-center P25.9, T134).
+         */
+        internal const val OFF_ICON_ALPHA_DAY = 0.75f
+
+        /** The same in the dark theme, unchanged. zh-CN: 暗色主题中的同一透明度, 保持不变. */
+        internal const val OFF_ICON_ALPHA_NIGHT = 0.5f
+
+        /** Also used by the plugin info dialog. zh-CN: 插件信息对话框也使用. */
+        internal fun offIconAlpha(context: Context) = if (ViewUtils.isNightModeYes(context)) OFF_ICON_ALPHA_NIGHT else OFF_ICON_ALPHA_DAY
 
         /**
          * The width of the main action cell: the wider of the switch (measured once per holder, without text it does not

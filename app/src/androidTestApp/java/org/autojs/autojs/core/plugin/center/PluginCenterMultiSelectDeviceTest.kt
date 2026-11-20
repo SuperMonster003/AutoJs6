@@ -32,6 +32,7 @@ import org.autojs.autojs.core.plugin.center.selection.PluginCenterBatchAction.UP
 import org.autojs.autojs.core.plugin.center.selection.PluginCenterBatchRun
 import org.autojs.autojs.core.plugin.center.selection.PluginCenterBatchUninstall
 import org.autojs.autojs.core.plugin.center.update.PluginUpdateAllDialog
+import org.autojs.autojs.core.pref.keys.DialogStateKeys
 import org.autojs.autojs.core.pref.keys.MiscStateKeys
 import org.autojs.autojs.core.pref.keys.PluginCenterKeys
 import org.autojs.autojs.ui.main.MainActivity
@@ -82,6 +83,8 @@ class PluginCenterMultiSelectDeviceTest {
     fun removeTheStoredStateOfTheFixture() {
         PluginCenterKeys.PLUGIN_CENTER_COLUMNS_PORTRAIT.remove(commit = true)
         PluginCenterKeys.PLUGIN_CENTER_COLUMNS_LANDSCAPE.remove(commit = true)
+        DialogStateKeys.PLUGIN_BATCH_UNINSTALL_CONFIRM_PROMPT.remove(commit = true)
+        DialogStateKeys.PLUGIN_BATCH_HIDE_CONFIRM_PROMPT.remove(commit = true)
         rows().forEach {
             PluginCenterKeys.UPDATE_CHECK.key(it.packageName).remove(commit = true)
             if (PluginVisibilityStore.isHidden(context, it.packageName)) PluginVisibilityStore.show(context, it.packageName)
@@ -231,6 +234,65 @@ class PluginCenterMultiSelectDeviceTest {
                 assertEquals(UNINSTALL, report.action)
                 assertEquals("alpha is gone, india (still installed) was skipped", PluginCenterBatchRun.Summary(1, 1, emptyList()), report.summary)
                 assertEquals(1, report.notApplicable)
+            }
+        } finally {
+            PluginCenterBatchUninstall.launcher = original
+        }
+    }
+
+    // "Do not show again" on the confirmation of batch uninstall and batch hide (P25.9 feedback): each action has its own
+    // key, and once it is ticked the action runs without asking.
+    // zh-CN: 批量卸载与批量隐藏的确认框支持 "不再提示" (P25.9 反馈): 每项操作各有一个键, 勾选后该操作不再询问直接执行.
+    @Test
+    fun aTickedDoNotShowAgainSkipsTheConfirmationOfThatActionOnly() {
+        val events = ArrayList<String>()
+        val original = PluginCenterBatchUninstall.launcher
+        PluginCenterBatchUninstall.launcher = PluginCenterBatchUninstall.Launcher { _, packageName, onReturned ->
+            events += "launch ${shortName(packageName)}"
+            Handler(Looper.getMainLooper()).post { onReturned() }
+        }
+        try {
+            withCenter { page ->
+                page.awaitRows()
+                page.select("alpha")
+                var previous = page.report()
+                page.onMain { page.fragment.runBatchActionForTest(UNINSTALL) }
+                page.onMain {
+                    val prompt = page.fragment.batchPromptForTest
+                    assertNotNull("Asked the first time", prompt)
+                    prompt!!.setPromptCheckBoxChecked(true)
+                    assertFalse(DialogStateKeys.PLUGIN_BATCH_UNINSTALL_CONFIRM_PROMPT.get())
+                    prompt.getActionButton(DialogAction.POSITIVE).performClick()
+                }
+                previous = page.awaitReport(previous)
+                assertEquals(listOf("launch alpha"), events)
+
+                page.select("alpha")
+                page.onMain {
+                    page.fragment.runBatchActionForTest(UNINSTALL)
+                    assertNull("Not asked again after \"Do not show again\"", page.fragment.batchPromptForTest)
+                }
+                previous = page.awaitReport(previous)
+                assertEquals(UNINSTALL, previous.action)
+                assertEquals(listOf("launch alpha", "launch alpha"), events)
+
+                page.select("delta")
+                page.onMain {
+                    page.fragment.runBatchActionForTest(HIDE)
+                    val prompt = page.fragment.batchPromptForTest
+                    assertNotNull("Hiding keeps its own confirmation", prompt)
+                    prompt!!.getActionButton(DialogAction.NEGATIVE).performClick()
+                    assertFalse(PluginVisibilityStore.isHidden(context, packageOf("delta")))
+                }
+                DialogStateKeys.PLUGIN_BATCH_HIDE_CONFIRM_PROMPT.set(false, commit = true)
+                page.onMain {
+                    page.fragment.runBatchActionForTest(HIDE)
+                    assertNull(page.fragment.batchPromptForTest)
+                }
+                val report = page.awaitReport(previous)
+                assertEquals(HIDE, report.action)
+                assertEquals(PluginCenterBatchRun.Summary(1, 0, emptyList()), report.summary)
+                page.onMain { assertTrue(PluginVisibilityStore.isHidden(context, packageOf("delta"))) }
             }
         } finally {
             PluginCenterBatchUninstall.launcher = original

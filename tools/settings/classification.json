@@ -393,6 +393,8 @@
   "key_$_plugin_abi_mismatch_download_prompt": {"kind": "State", "category": "other", "store": "default", "note": "不再提示 (PluginAbiCompatibilityPrompt); P4.1 声明为 DialogStateKeys"},
   "key_$_plugin_abi_mismatch_enable_prompt": {"kind": "State", "category": "other", "store": "default", "note": "不再提示 (PluginAbiCompatibilityPrompt); P4.1 声明为 DialogStateKeys"},
   "key_$_plugin_auth_$_": {"kind": "Setting", "category": "credentials", "store": "plugin_center_authorization", "note": "前缀键族: 后接 <包名>$_<签名指纹>; P3.4 声明为 CredentialKeys.PLUGIN_AUTHORIZATION, sensitive, 属于命名存储, 随整份计数"},
+  "key_$_plugin_batch_hide_confirm_prompt": {"kind": "State", "category": "other", "store": "default", "note": "插件列表批量隐藏确认的不再提示 (PluginCenterFragment); plugin-center Q225 / P25.9 声明为 DialogStateKeys"},
+  "key_$_plugin_batch_uninstall_confirm_prompt": {"kind": "State", "category": "other", "store": "default", "note": "插件列表批量卸载确认的不再提示 (PluginCenterFragment); plugin-center Q224 / P25.9 声明为 DialogStateKeys"},
   "key_$_plugin_center_filter_enabled_state": {"kind": "Setting", "category": "plugin_center", "store": "plugin_center_filter_state", "note": "属于命名存储, 随整份计数"},
   "key_$_plugin_center_filter_install_state": {"kind": "Setting", "category": "plugin_center", "store": "plugin_center_filter_state", "note": "属于命名存储, 随整份计数"},
   "key_$_plugin_center_filter_mechanism_state": {"kind": "Setting", "category": "plugin_center", "store": "plugin_center_filter_state", "note": "属于命名存储, 随整份计数"},

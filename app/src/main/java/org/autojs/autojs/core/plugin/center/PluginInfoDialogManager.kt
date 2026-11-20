@@ -443,7 +443,7 @@ object PluginInfoDialogManager {
         if (rebindIcon) {
             bindDialogIcon(context, dialog, info)
         } else {
-            dialog.iconView.colorFilterWithDesaturateOrNull(info.isEnabled, 0.5F)
+            dialog.iconView.colorFilterWithDesaturateOrNull(info.isEnabled, PluginCenterItemViewHolder.offIconAlpha(dialog.iconView.context))
         }
     }
 
@@ -504,7 +504,7 @@ object PluginInfoDialogManager {
         dialog.iconView.background = toDialogCircularIcon(context, ColorDrawable(background), Color.TRANSPARENT)
         val initialDialogIcon = resolveInitialDialogIcon(context, info)
         dialog.setIcon(initialDialogIcon)
-        dialog.iconView.colorFilterWithDesaturateOrNull(info.isEnabled, 0.5F)
+        dialog.iconView.colorFilterWithDesaturateOrNull(info.isEnabled, PluginCenterItemViewHolder.offIconAlpha(dialog.iconView.context))
         if (info.icon != null) return
         val remoteUrl = info.remoteIconUrl?.takeIf { it.isNotBlank() } ?: return
         val preferredUrl = PluginIconUrlResolver.resolveForCurrentMode(context, remoteUrl, info.remoteNightIconUrl) ?: remoteUrl
@@ -513,7 +513,7 @@ object PluginInfoDialogManager {
 
         getCachedRemoteDialogIcon(context, preferredUrl)?.let { cached ->
             dialog.setIcon(cached)
-            dialog.iconView.colorFilterWithDesaturateOrNull(info.isEnabled, 0.5F)
+            dialog.iconView.colorFilterWithDesaturateOrNull(info.isEnabled, PluginCenterItemViewHolder.offIconAlpha(dialog.iconView.context))
             return
         }
         val fallbackCached = fallbackUrl?.let { url ->
@@ -522,7 +522,7 @@ object PluginInfoDialogManager {
         if (fallbackCached != null) {
             // Use opposite-mode cache only as temporary placeholder; still fetch preferred mode icon.
             dialog.setIcon(fallbackCached)
-            dialog.iconView.colorFilterWithDesaturateOrNull(info.isEnabled, 0.5F)
+            dialog.iconView.colorFilterWithDesaturateOrNull(info.isEnabled, PluginCenterItemViewHolder.offIconAlpha(dialog.iconView.context))
         }
 
         val requestPlaceholder = fallbackCached ?: initialDialogIcon
@@ -570,7 +570,7 @@ object PluginInfoDialogManager {
                         isFirstResource: Boolean,
                     ): Boolean {
                         dialog.setIcon(initialDialogIcon)
-                        dialog.iconView.colorFilterWithDesaturateOrNull(info.isEnabled, 0.5F)
+                        dialog.iconView.colorFilterWithDesaturateOrNull(info.isEnabled, PluginCenterItemViewHolder.offIconAlpha(dialog.iconView.context))
                         return true
                     }
 
@@ -584,7 +584,7 @@ object PluginInfoDialogManager {
                         val circular = toDialogCircularIcon(context, resource)
                         cacheRemoteDialogIcon(remoteUrl, resource)
                         dialog.setIcon(circular)
-                        dialog.iconView.colorFilterWithDesaturateOrNull(info.isEnabled, 0.5F)
+                        dialog.iconView.colorFilterWithDesaturateOrNull(info.isEnabled, PluginCenterItemViewHolder.offIconAlpha(dialog.iconView.context))
                         return true
                     }
                 },

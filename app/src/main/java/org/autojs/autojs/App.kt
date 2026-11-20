@@ -192,7 +192,15 @@ class App : Application(), WorkManagerConfiguration.Provider {
         ViewUtils.AutoNightMode.dysfunctionIfNeeded()
         ViewUtils.setDefaultNightMode(
             when {
-                ViewUtils.isAutoNightModeEnabled -> ViewUtils.MODE.FOLLOW
+                ViewUtils.isAutoNightModeEnabled -> {
+                    // The stored flag only follows configuration changes while the app runs, so a system theme switched
+                    // in between left it stale, and the plugin icons took the variant of the other theme (plugin-center
+                    // P25.9, T133).
+                    // zh-CN: 保存的标志只在应用运行期间随配置变化更新, 期间切换过系统主题时它已过时, 插件图标会取另一主题的变体
+                    // (plugin-center P25.9, T133).
+                    ViewUtils.isNightModeYes(this).let { if (ViewUtils.isNightModeEnabled != it) ViewUtils.isNightModeEnabled = it }
+                    ViewUtils.MODE.FOLLOW
+                }
                 AppearanceKeys.NIGHT_MODE_ENABLED.isStored() -> {
                     when (ViewUtils.isNightModeEnabled) {
                         true -> ViewUtils.MODE.NIGHT
