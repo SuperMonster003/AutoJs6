@@ -702,9 +702,6 @@ dependencies /* Unclassified */ {
     implementation(libs.commonmark)
     implementation(libs.commonmark.ext.heading.anchor)
 
-    // Licenses Dialog
-    implementation(libs.licensesdialog)
-
     // Retrofit
     implementation(libs.retrofit)
     implementation(libs.retrofit.adapter.rxjava2)
@@ -734,18 +731,12 @@ dependencies /* Unclassified */ {
     // implementation("com.github.Stericson:RootShell:1.6")
     implementation(project(":libs:root-shell-1_6"))
 
-    // JDeferred
-    implementation(libs.jdeferred)
-
     // Rx
     implementation(libs.rxjava)
     implementation(libs.rxandroid)
 
     // Version Compare
     implementation(libs.versioncompare)
-
-    // ZXing Android Embedded (QR code scanning for VSCode extension connection)
-    implementation(libs.zxing.android.embedded)
 
     // Terminal Emulator
     implementation(project(":libs:jackpal-androidterm-libtermexec-1_0"))
@@ -888,7 +879,9 @@ dependencies /* Unclassified */ {
     // Plugin API: MediaInfo API
     implementation(project(":plugin-api:mediainfo-api"))
     implementation(project(":plugin-api:imagequant-api"))
-    implementation(project(":plugin-api:offline-docs-api"))
+    // Offline Docs API: the shared code uses only its constants, which are inlined; the host packs it (flavored block below).
+    // zh-CN: Offline Docs API: 共用代码只用到它的常量 (编译时内联); 宿主打包它 (见下方的风味依赖块).
+    compileOnly(project(":plugin-api:offline-docs-api"))
     implementation(project(":plugin-api:opencv-api"))
 
     // Plugin API: ML Kit Barcode API
@@ -920,10 +913,6 @@ dependencies /* Unclassified */ {
 
     // Plugin API: Mail API
     implementation(project(":plugin-api:mail-api"))
-
-    // Shared Android package archive parser (host app + 3-Setup Installer plugin).
-    // zh-CN: 宿主与 3-Setup Installer 插件共用的安装包解析器.
-    implementation(project(":plugin-api:package-archive-parser"))
 
     // Shared download kit (host app + Ace Editor, 3-Macaw Speech and 3-Stone AI; plugin-center D22, docs/plugin-center/download-kit.md).
     // zh-CN: 共用下载库 (宿主与 Ace Editor, 3-Macaw Speech, 3-Stone AI 共用; plugin-center D22).
@@ -986,6 +975,11 @@ dependencies /* MIME */ {
     // MIME Util
     // implementation("eu.medsea.mimeutil:mime-util:2.1.3")
     implementation(files("$rootDir/libs/mime-util-2_1_3.jar"))
+    // SLF4J API, which mime-util logs through. It came transitively with JDeferred, which only the app flavor has since
+    // inrt-slim P6.9; without it the mime module fails in packaged apps (NoClassDefFoundError: org/slf4j/LoggerFactory).
+    // zh-CN: mime-util 记录日志所用的 SLF4J API. 此前经 JDeferred 传递引入, inrt-slim P6.9 起 JDeferred 只在 app 风味中;
+    // 缺少它时打包应用里的 mime 模块失败 (NoClassDefFoundError: org/slf4j/LoggerFactory).
+    implementation(libs.slf4j.api)
 }
 
 dependencies /* Test */ {
@@ -996,6 +990,9 @@ dependencies /* Test */ {
     // A real org.json for JVM tests (android.jar only has stubs that throw "Stub!"); the APK keeps the Android one (docs/settings/ROADMAP.md Q14).
     // zh-CN: JVM 测试用的真实 org.json (android.jar 中只有抛出 "Stub!" 的桩); APK 仍用 Android 自带的实现 (docs/settings/ROADMAP.md Q14).
     testImplementation(libs.org.json)
+    // The constants of Offline Docs API for the shared tests of core.plugin.docs (the main source set compiles against it only).
+    // zh-CN: core.plugin.docs 的共用测试用到的 Offline Docs API 常量 (main 源集只在编译时引用它).
+    testImplementation(project(":plugin-api:offline-docs-api"))
     androidTestImplementation(libs.bcpkix.jdk15on)
     androidTestImplementation(libs.test.runner)
     androidTestImplementation(libs.test.ext.junit)
@@ -1065,9 +1062,6 @@ dependencies /* View */ {
 
     // CircleImageView
     implementation(libs.circleimageview)
-
-    // Animated SVG
-    implementation(libs.animated.svg.view)
 }
 
 dependencies /* Desugar */ {
@@ -1102,10 +1096,6 @@ dependencies /* Auto.js Extensions */ {
     // Extracted from com.github.hyb1996:MutableTheme:1.0.0
     implementation(libs.recyclerview)
     implementation(libs.circularreveal)
-    // @Legacy com.jrummyapps:colorpicker:2.1.7
-    // @Integrated by SuperMonster003 on Mar 25, 2025.
-    //  # implementation("com.jaredrummler:colorpicker:1.1.0")
-    implementation(project(":modules:color-picker"))
 }
 
 dependencies /* Build Logic */ {
@@ -1465,6 +1455,32 @@ dependencies /* Flavored (after the android block, which creates the flavor conf
     "appImplementation"(project(":libs:android-spackle-9_0_0"))
     "appImplementation"(project(":libs:android-assertion-9_0_0"))
     "appImplementation"(project(":libs:android-plugin-client-sdk-for-locale-9_0_0"))
+
+    // Libraries only the host's own pages use, which packaged apps no longer include (docs/inrt-slim/ROADMAP.md D43, D44, P6.9).
+    // A script in a packaged app that uses one of their classes gets the "only available in AutoJs6" notice
+    // (PluginJavaPackageCatalog.HOST_ONLY); tools/size/inrt-excluded-packages.txt keeps the inrt bytecode free of them.
+    // zh-CN: 只被宿主自身页面使用的库, 打包应用不再包含 (docs/inrt-slim/ROADMAP.md D43, D44, P6.9). 打包应用中的脚本用到其中的类时
+    // 得到 "只在 AutoJs6 中可用" 的说明 (PluginJavaPackageCatalog.HOST_ONLY); tools/size/inrt-excluded-packages.txt 保证 inrt 字节码不引用它们.
+    // Licenses Dialog (about page)
+    "appImplementation"(libs.licensesdialog)
+    // JDeferred (menu of the floating button)
+    "appImplementation"(libs.jdeferred)
+    // ZXing Android Embedded (QR code scanning for VSCode extension connection)
+    "appImplementation"(libs.zxing.android.embedded)
+    // Animated SVG (about page)
+    "appImplementation"(libs.animated.svg.view)
+    // Color picker (theme color settings)
+    // @Legacy com.jrummyapps:colorpicker:2.1.7
+    // @Integrated by SuperMonster003 on Mar 25, 2025.
+    //  # implementation("com.jaredrummler:colorpicker:1.1.0")
+    "appImplementation"(project(":modules:color-picker"))
+
+    // Plugin API stubs the shared code does not need at run time (D39, P6.9): the package archive parser (host app + 3-Setup
+    // Installer plugin) is used only by the host's pages; Offline Docs API is compileOnly in the main source set (constants only).
+    // zh-CN: 共用代码运行时不需要的插件 API 存根 (D39, P6.9): 安装包解析器 (宿主与 3-Setup Installer 插件共用) 只被宿主页面使用;
+    // Offline Docs API 在 main 源集中为 compileOnly (只用到常量).
+    "appImplementation"(project(":plugin-api:package-archive-parser"))
+    "appImplementation"(project(":plugin-api:offline-docs-api"))
 
 }
 

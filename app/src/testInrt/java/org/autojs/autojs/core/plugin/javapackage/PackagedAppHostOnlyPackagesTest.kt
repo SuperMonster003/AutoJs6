@@ -56,6 +56,29 @@ class PackagedAppHostOnlyPackagesTest {
         )
     }
 
+    /**
+     * The runtime classpath of this flavor has none of the libraries and code moved to the app flavor (P6.9): a class of each
+     * is not found. The bytecode gate (tools/size/inrt-excluded-packages.txt) checks that nothing refers to them.
+     *
+     * zh-CN: 本风味的运行时类路径上没有搬到 app 风味的库与代码 (P6.9): 每一项的类都找不到. 字节码门禁 (tools/size/inrt-excluded-packages.txt)
+     * 检查没有代码引用它们.
+     */
+    @Test
+    fun theTemplateLeavesTheseLibrariesOut() {
+        listOf(
+            "com.google.zxing.BarcodeFormat",
+            "com.journeyapps.barcodescanner.CaptureManager",
+            "de.psdev.licensesdialog.LicensesDialog",
+            "org.jdeferred.impl.DeferredObject",
+            "com.jaredrummler.android.colorpicker.ColorPickerDialog",
+            "com.jaredrummler.android.widget.AnimatedSvgView",
+            "org.autojs.plugin.packagearchive.AndroidPackageArchive",
+            "org.autojs.autojs.core.companion.CompanionPackReader",
+        ).forEach { name ->
+            assertThrows(name, ClassNotFoundException::class.java) { Class.forName(name, false, javaClass.classLoader) }
+        }
+    }
+
     @Test
     fun aFeatureOnlyAutoJs6HasThrows() {
         val error = assertThrows(PackagedAppUnavailableException::class.java) { PackagedAppUnavailable.check(PackagedAppFeature.PYTHON) }

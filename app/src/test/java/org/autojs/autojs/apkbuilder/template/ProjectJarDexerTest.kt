@@ -127,6 +127,40 @@ class ProjectJarDexerTest {
         assertNull(ProjectJarDexer.conversionOf(converted))
     }
 
+    /**
+     * The alternative the packaged-app notice gives for ZXing (docs/inrt-slim/ROADMAP.md P6.9, `ZXING_ALTERNATIVE` of
+     * PluginJavaPackageCatalog): its core jar, put in a project, becomes a jar of DEX that runtime.loadJar loads in a packaged
+     * app, and the call of the documentation example gives a 240 x 240 matrix. The jar is the one the host flavor resolves
+     * (through ZXing Android Embedded); the inrt flavor has neither ZXing nor D8 and skips this.
+     *
+     * zh-CN: 打包应用的说明给 ZXing 的替代办法 (docs/inrt-slim/ROADMAP.md P6.9, PluginJavaPackageCatalog 的 `ZXING_ALTERNATIVE`): 把它的核心
+     * jar 放进项目, 打包时转换为 DEX jar, 打包应用中由 runtime.loadJar 加载; 文档示例的调用得到 240 x 240 的矩阵. jar 取自宿主风味解析到的
+     * 版本 (经 ZXing Android Embedded 引入); inrt 风味既没有 ZXing 也没有 D8, 跳过本用例.
+     */
+    @Test
+    fun `the core jar of ZXing converts for a packaged app`() {
+        assumeD8()
+        val writer = runCatching { Class.forName("com.google.zxing.MultiFormatWriter", true, javaClass.classLoader) }.getOrNull()
+        assumeTrue("ZXing is not on the classpath of this flavor", writer != null)
+        val jar = File(checkNotNull(writer!!.protectionDomain?.codeSource).location.toURI())
+        assertTrue(jar.path, jar.isFile)
+        assertEquals(ProjectJarDexer.Conversion.JAR, ProjectJarDexer.conversionOf(jar))
+
+        val converted = checkNotNull(dexer().convertedOrNull(jar, "libs/${jar.name}"))
+
+        assertEquals(ClassFileDexer.JarContent.DEX, ClassFileDexer.jarContent(converted))
+        val dex = entries(converted).filterKeys { it.matches(Regex("classes\\d*\\.dex")) }.values
+            .joinToString("") { String(it, Charsets.ISO_8859_1) }
+        assertTrue(dex.contains("Lcom/google/zxing/MultiFormatWriter;"))
+        assertTrue(dex.contains("Lcom/google/zxing/qrcode/QRCodeWriter;"))
+
+        val qrCode = Class.forName("com.google.zxing.BarcodeFormat", true, javaClass.classLoader).getField("QR_CODE").get(null)
+        val encode = writer.getMethod("encode", String::class.java, qrCode.javaClass, Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
+        val matrix = encode.invoke(writer.getDeclaredConstructor().newInstance(), "AutoJs6", qrCode, 240, 240)
+        assertEquals(240, matrix.javaClass.getMethod("getWidth").invoke(matrix))
+        println("ZXing core jar converted for a packaged app: ${jar.name} (${jar.length()} bytes) -> ${converted.length()} bytes")
+    }
+
     @Test
     fun `files that need no conversion are archived as they are`() {
         assertNull(dexer().convertedOrNull(zip("b.jar", mapOf("classes.dex" to DEX_BYTES)), "b.jar"))
