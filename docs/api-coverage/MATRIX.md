@@ -15,17 +15,17 @@
 
 | 列 | 取值 |
 |---|---|
-| doc | none 26 / mention 565 / heading 3758 / signature 0 / example 0 |
-| dts | none 28 / name 2860 / arity 521 / typed 940 |
-| ace | none 439 / semantic 1444 / static 2466 |
+| doc | none 11 / mention 564 / heading 3774 / signature 0 / example 0 |
+| dts | none 12 / name 2872 / arity 525 / typed 940 |
+| ace | none 423 / semantic 1456 / static 2470 |
 
-类型比对 (P2.4, ksp: script-modules.json 的参数 / 返回类型与 d.ts, 见 tools/api-coverage/type-map.json; 一致的行 dts 记 typed): typed 1023 / differs 0 / unmapped 484 / no-dts 4 行; 其余行没有 Kotlin 类型 (@ScriptInstall 名称, 原型成员, 返回对象成员).
+类型比对 (P2.4, ksp: script-modules.json 的参数 / 返回类型与 d.ts, 见 tools/api-coverage/type-map.json; 一致的行 dts 记 typed): typed 1023 / differs 0 / unmapped 488 / no-dts 0 行; 其余行没有 Kotlin 类型 (@ScriptInstall 名称, 原型成员, 返回对象成员).
 
 排除理由缺失: 0. Bun 缺能力名: 0. 策略冲突: 无.
 
 拒绝入口 (运行时声明只返回 never / Promise<never>, 记 pending, 排除须由规则给理由; Q26): Node main 2 / Node Worker 2 / Bun 2. 句柄类型 (runtime-policy.json returnedObjects, Q27) 的成员按运行时类型逐个比对.
 
-名称门禁暂缓 (policy.json deferredNameGate; doc / d.ts / Ace 列照实记录, 缺口不计入 check.py 失败): camera 8 行 (3-Prism Camera P1.4 / P1.5: 文档 / d.ts / Ace 由 3-Prism Camera P5.1 补); xlsx 46 行 (3-Tally Sheet P11.1: 契约版本 2 的方法 (xlsx.fill, xlsx.renderImage 及 Async; Sheet 的 renderImage, addChart, charts, removeChart, updateChart; Writer.addChart), 文档 / d.ts / Ace 由 3-Tally Sheet P13.1 / P13.2 补).
+名称门禁暂缓 (policy.json deferredNameGate; doc / d.ts / Ace 列照实记录, 缺口不计入 check.py 失败): camera 8 行 (3-Prism Camera P1.4 / P1.5: 文档 / d.ts / Ace 由 3-Prism Camera P5.1 补).
 
 ## 排除规则
 
@@ -120,7 +120,7 @@
 | ScreenCaptureOptions# | 7 | 7 | 7 | - | 0 | 0 / 7 / 0 | 0 / 7 / 0 | 0 / 7 / 0 |
 | ScriptEngine# | 16 | 16 | 16 | - | 0 | 0 / 16 / 0 | 0 / 16 / 0 | 0 / 16 / 0 |
 | ScriptExecution# | 12 | 12 | 12 | - | 0 | 0 / 12 / 0 | 0 / 12 / 0 | 0 / 12 / 0 |
-| Sheet# | 74 | 64 | 64 | - | 64 | 74 / 0 / 0 | 74 / 0 / 0 | 74 / 0 / 0 |
+| Sheet# | 74 | 74 | 74 | - | 74 | 74 / 0 / 0 | 74 / 0 / 0 | 74 / 0 / 0 |
 | SheetViewSession# | 19 | 19 | 19 | - | 17 | 19 / 0 / 0 | 19 / 0 / 0 | 19 / 0 / 0 |
 | ShellProcess# | 25 | 12 | 25 | - | 25 | 25 / 0 / 0 | 25 / 0 / 0 | 25 / 0 / 0 |
 | ShellResult# | 5 | 5 | 5 | - | 5 | 0 / 5 / 0 | 0 / 5 / 0 | 0 / 5 / 0 |
@@ -135,7 +135,7 @@
 | WebSocket# | 24 | 24 | 24 | - | 0 | 24 / 0 / 0 | 24 / 0 / 0 | 24 / 0 / 0 |
 | Workbook# | 30 | 30 | 30 | - | 30 | 30 / 0 / 0 | 30 / 0 / 0 | 30 / 0 / 0 |
 | WrappedBarcode# | 22 | 22 | 22 | - | 22 | 0 / 22 / 0 | 0 / 22 / 0 | 0 / 22 / 0 |
-| Writer# | 15 | 13 | 13 | - | 13 | 15 / 0 / 0 | 15 / 0 / 0 | 15 / 0 / 0 |
+| Writer# | 15 | 15 | 15 | - | 15 | 15 / 0 / 0 | 15 / 0 / 0 | 15 / 0 / 0 |
 | YoloDetector# | 2 | 2 | 2 | - | 2 | 2 / 0 / 0 | 2 / 0 / 0 | 2 / 0 / 0 |
 | Zip# | 21 | 21 | 21 | - | 21 | 21 / 0 / 0 | 21 / 0 / 0 | 21 / 0 / 0 |
 | ai | 6 | 6 | 6 | 5 / 5 | 6 | 6 / 0 / 0 | 6 / 0 / 0 | 6 / 0 / 0 |
@@ -229,7 +229,7 @@
 | video.subtitles | 4 | 4 | 4 | - | 4 | 4 / 0 / 0 | 4 / 0 / 0 | 4 / 0 / 0 |
 | web | 4 | 4 | 4 | 3 / 3 | 4 | 4 / 0 / 0 | 4 / 0 / 0 | 4 / 0 / 0 |
 | workManager | 11 | 11 | 11 | 9 / 9 | 11 | 11 / 0 / 0 | 11 / 0 / 0 | 11 / 0 / 0 |
-| xlsx | 46 | 42 | 42 | - | 42 | 46 / 0 / 0 | 46 / 0 / 0 | 46 / 0 / 0 |
+| xlsx | 46 | 46 | 46 | - | 46 | 46 / 0 / 0 | 46 / 0 / 0 | 46 / 0 / 0 |
 | yolo | 1 | 1 | 1 | 1 / 1 | 1 | 1 / 0 / 0 | 1 / 0 / 0 | 1 / 0 / 0 |
 | zip | 5 | 5 | 5 | 5 / 5 | 5 | 5 / 0 / 0 | 5 / 0 / 0 | 5 / 0 / 0 |
 
