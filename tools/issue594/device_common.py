@@ -73,7 +73,11 @@ def backup(serial, work, packages=(HOST, TEST, TEMPLATE)):
         if len(paths) != 1:
             sys.exit(f"{package}: split APKs are not handled ({len(paths)})")
         local = work / f"original-{package}.apk"
-        adb(serial, "pull", paths[0], str(local), check=True)
+        if adb(serial, "pull", paths[0], str(local)).returncode:
+            # The sync service of older adbd (API 24) cannot pull from /data/app; the APK itself is readable, so cat it.
+            # zh-CN: 旧版 adbd (API 24) 的同步服务无法从 /data/app 拉取, 但 APK 本身可读, 改用 cat 读出.
+            local.write_bytes(subprocess.run(["adb", "-s", serial, "exec-out", "cat", paths[0]], capture_output=True,
+                                             check=True).stdout)
         md5 = hashlib.md5(local.read_bytes()).hexdigest()
         if [md5] != device_md5(serial, package):
             sys.exit(f"{package}: the pulled APK differs from the installed one")

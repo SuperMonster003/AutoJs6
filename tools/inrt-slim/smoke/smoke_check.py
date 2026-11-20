@@ -19,6 +19,8 @@ Every packaged APK must number its dex files classes.dex .. classesN.dex without
 "Runtime DEX Compilation" add-on after the template's, P2.4). `--runtime-dex auto` also requires the add-on (the D8 class
 in a dex file and resources/new_api_database.ser) exactly when the libs of the variant select that library, and the smoke
 item loadJarRuntime to report D8 accordingly; `present` / `absent` force the expectation, `any` (default) checks neither.
+When a variant sets `locales` (or the build page saved one), the language configurations of the packaged resources
+(aapt2 `dump configurations`) must be exactly the kept ones of the protocol rule (3.3.1: the selected tags plus `en`).
 `--producer build-page` builds through the build page instead (BuildPageProducerDeviceTest, batch 4 of the roadmap):
 `--build-page-runtime-dex checked|unchecked` sets the "Runtime DEX compilation" check box first (`leave`, default, keeps
 what the page loaded), the precheck prompt is answered with "Continue", `auto` then reads the libs the page saved, and
@@ -54,6 +56,7 @@ inrt 模板的打包应用冒烟 (docs/inrt-slim/ROADMAP.md P0.4). 链路: 宿�
 每个打包产物的 dex 都要从 classes.dex 到 classesN.dex 连续编号 (模板插件把 "运行时 DEX 编译" 附加件接在模板的 dex 之后, P2.4).
 `--runtime-dex auto` 另外要求: 变体的 libs 选中该库时产物带附加件 (某个 dex 定义 D8 类, 且有 resources/new_api_database.ser), 未选中时
 不带, 冒烟项 loadJarRuntime 报告的 D8 与之一致; `present` / `absent` 强制指定期望, `any` (默认) 两者都不查.
+变体设了 `locales` (或打包页保存了它) 时, 产物资源的语言配置 (aapt2 `dump configurations`) 必须正好是协议规则 (3.3.1: 所选标签加 `en`) 保留的那些.
 `--producer build-page` 改为经打包页打包 (BuildPageProducerDeviceTest, roadmap 批次 4): `--build-page-runtime-dex checked|unchecked`
 先设置 "运行时 DEX 编译" 复选框 (`leave` 为默认, 保持打包页载入的状态), 预检提示选 "继续", `auto` 按打包页保存的 libs 判断, 并输出成功对话框里的
 提示行 (构建结果提示, Q47). `--shots 前缀` 把打包页, 预检提示与成功对话框的截图拉到 --work; `--locale 标签` / `--orientation portrait|landscape`
@@ -139,6 +142,43 @@ def dex_layout(apk):
         has_database = API_DATABASE in zf.namelist()
     order = sorted(numbered)
     return [numbered[i] for i in order], order == list(range(1, len(order) + 1)), defines_d8, has_database
+
+
+def resource_locales(apk):
+    """Language-qualified resource configurations of [apk] as (language, region or None), from `aapt2 dump
+    configurations` of the newest build-tools under $ANDROID_HOME; None when aapt2 is not there."""
+    sdk = os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT")
+    tools = sorted(Path(sdk).glob("build-tools/*/aapt2*"), key=lambda p: [int(x) for x in re.findall(r"\d+", p.parent.name)]) if sdk else []
+    if not tools:
+        return None
+    out = subprocess.run([str(tools[-1]), "dump", "configurations", str(apk)], capture_output=True, text=True).stdout
+    found = set()
+    for line in out.split():
+        parts = line.split("-")
+        if parts[0].startswith("b+"):
+            sub = parts[0].split("+")[1:]
+            found.add((sub[0], next((s for s in sub[1:] if len(s) in (2, 3) and not s.islower()), None)))
+        elif re.fullmatch(r"[a-z]{2,3}", parts[0]) and parts[0] != "car":  # "car" is the UI mode, not a language
+            region = parts[1][1:] if len(parts) > 1 and re.fullmatch(r"r[A-Z]{2}", parts[1]) else None
+            found.add((parts[0], region))
+    return found
+
+
+def kept_for(config, tags):
+    """Whether the configuration (language, region) serves one of the BCP 47 [tags] the way remote-build-protocol.md 3.3.1
+    of the template plugin keeps it: same language, compatible script (Chinese without one inferred from the region), and
+    no region or the same region."""
+    def script(language, explicit, region):
+        return explicit or (("Hant" if region in ("TW", "HK", "MO") else "Hans") if language == "zh" else None)
+    language, region = config
+    for tag in tags:
+        parts = tag.split("-")
+        t_script = next((p.title() for p in parts[1:] if len(p) == 4), None)
+        t_region = next((p.upper() for p in parts[1:] if len(p) in (2, 3)), None)
+        if parts[0].lower() == language and script(language, None, region) == script(language, t_script, t_region) \
+                and region in (None, t_region):
+            return True
+    return False
 
 
 def defines_class(dex, descriptor):
@@ -575,6 +615,15 @@ def main():
                 check(failures, defines_d8 == expect_d8 and has_database == expect_d8, f"{variant} runtime DEX compilation add-on",
                       f"D8 {'defined' if defines_d8 else 'absent'}, API database {'present' if has_database else 'absent'} "
                       f"(expected {'present' if expect_d8 else 'absent'})")
+            locales = config.get("locales") if page is None else summary.get("locales", config.get("locales"))
+            configs = resource_locales(apk) if locales else None
+            if configs is not None:
+                tags = list(locales) + ["en"]
+                extra = sorted(f"{l}-r{r}" if r else l for l, r in configs if not kept_for((l, r), tags))
+                missing = [t for t in tags if not any(kept_for(c, [t]) for c in configs)]
+                check(failures, not extra and not missing, f"{variant} retained locales",
+                      f"{len(configs)} language configurations ({', '.join(sorted({l for l, _ in configs}))}) for {tags}"
+                      + (f"; not retained but present: {extra[:6]}" if extra else "") + (f"; missing: {missing}" if missing else ""))
             run_app(serial, variant, apk, summary, sdk, work, failures, args.console_activity, args.keep_app,
                     args.packaged_short_forms, config, expect_d8, args.layout_inspection)
     shutil.rmtree(work / "stage", ignore_errors=True)

@@ -17,9 +17,14 @@ languages need neither. The texts go into --work/packaged-texts.json; with --bas
 for example with the template before a change) every page must show the same set of texts as there. `--shots` saves a
 screenshot of every page into --work. One PASS / FAIL line per page and language, exit code 1 on a FAIL.
 
+Below Android 13 (or with --system-locale) apps have no app language of their own, so each language is set as the system
+language instead: SetSystemLocale.java next to this script, compiled with the javac of $JAVA_HOME and the d8 of the SDK
+($ANDROID_HOME) and run through app_process as shell, changes it in place the way Settings does (no reboot); the previous
+system languages are set back at the end. A bare language gets a region there (en -> en-US, ar -> ar-EG, zh -> zh-CN).
+
 Usage:
   py -3.12 -I tools/inrt-slim/packaged_texts_check.py -s SERIAL --work DIR --app PACKAGE
-      [--storage-app PACKAGE] [--node-app PACKAGE] [--locales zh-CN,en,ar] [--baseline JSON] [--shots]
+      [--storage-app PACKAGE] [--node-app PACKAGE] [--locales zh-CN,en,ar] [--baseline JSON] [--shots] [--system-locale]
 
 zh-CN: 打包应用自己的页面在几种应用语言下的文案 (docs/inrt-slim/ROADMAP.md P4.5). 打开打包应用自己显示的页面, 检查每种语言下文案完整:
 settings 为 --app 的设置页 (滚动到底), log 为 --app 的日志页 (展开选项菜单), storage 为 --storage-app 的共享存储申请 (launchConfig.requiresSharedStorage
@@ -28,20 +33,30 @@ settings 为 --app 的设置页 (滚动到底), log 为 --app 的日志页 (展�
 结束时设回原来的应用语言. 某页在某种语言下通过的条件: 应用在前台且没有崩溃, 至少有一条文案, 没有像资源名的文案 (`text_xxx`, `@string/xxx`),
 并且文案是该语言: zh-* 要有汉字, ar 要有阿拉伯字母, 其他语言两者都不能有. 文案写入 --work/packaged-texts.json; 带 --baseline 文件 (之前一次
 运行的该 JSON, 例如改动前的模板) 时每页的文案集合必须与其相同. `--shots` 把每页截图存到 --work. 每页每种语言输出一行 PASS / FAIL, 有 FAIL 时退出码为 1.
+
+Android 13 以下 (或带 --system-locale 时) 应用没有自己的应用语言, 改为把每种语言设为系统语言: 本脚本旁的 SetSystemLocale.java 用 $JAVA_HOME 的
+javac 与 SDK ($ANDROID_HOME) 的 d8 编译, 以 shell 身份经 app_process 运行, 按 "设置" 的方式原地修改 (不重启); 结束时设回原来的系统语言.
+只写语言时补上地区 (en -> en-US, ar -> ar-EG, zh -> zh-CN).
 """
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
+import tempfile
 import time
 import xml.etree.ElementTree as ET
+import zipfile
 from pathlib import Path
 
+HERE = Path(__file__).resolve().parent
 ACTIVITY = "org.autojs.autojs.inrt."
 DUMP = "/data/local/tmp/packaged-texts.xml"
+LOCALE_DEX = "/data/local/tmp/packaged-texts-set-system-locale.dex"
+REGIONS = {"en": "en-US", "ar": "ar-EG", "zh": "zh-CN"}
 CJK = re.compile("[%s-%s]" % (chr(0x3400), chr(0x9FFF)))
 ARABIC = re.compile("[%s-%s]" % (chr(0x0600), chr(0x06FF)))
 LATIN = re.compile("[A-Za-z]")
@@ -116,6 +131,59 @@ def set_app_locales(serial, package, tags):
     sh(serial, f"cmd locale set-app-locales {package} --locales '{tags}'")
 
 
+def newest(directory, name):
+    """The subdirectory of [directory] with [name] in it and the highest version in its own name."""
+    def key(path):
+        return [int(x) if x.isdigit() else 0 for x in re.split(r"[.-]", path.name.replace("android-", ""))]
+    found = sorted((d for d in directory.iterdir() if (d / name).exists()), key=key)
+    if not found:
+        raise SystemExit(f"no directory with {name} in {directory}")
+    return found[-1]
+
+
+def build_locale_dex(work):
+    """Compiles SetSystemLocale.java into a dex jar in [work] (javac of $JAVA_HOME, android.jar and d8 of the SDK)."""
+    sdk = Path(os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT") or "")
+    java_home = os.environ.get("JAVA_HOME")
+    if not sdk.name or not java_home:
+        raise SystemExit("--system-locale needs ANDROID_HOME and JAVA_HOME")
+    android_jar = newest(sdk / "platforms", "android.jar") / "android.jar"
+    d8 = newest(sdk / "build-tools", "d8.bat" if os.name == "nt" else "d8") / ("d8.bat" if os.name == "nt" else "d8")
+    javac = Path(java_home) / "bin" / ("javac.exe" if os.name == "nt" else "javac")
+    dex = work / "set-system-locale.dex.jar"
+    with tempfile.TemporaryDirectory() as temp:
+        out = subprocess.run([str(javac), "-source", "8", "-target", "8", "-Xlint:-options", "-bootclasspath", str(android_jar),
+                              "-d", temp, str(HERE / "SetSystemLocale.java")], capture_output=True, text=True)
+        if out.returncode:
+            raise SystemExit("javac: " + (out.stdout + out.stderr).strip()[-400:])
+        classes = Path(temp) / "classes.jar"
+        with zipfile.ZipFile(classes, "w") as archive:
+            archive.write(Path(temp) / "SetSystemLocale.class", "SetSystemLocale.class")
+        out = subprocess.run([str(d8), "--release", "--min-api", "24", "--lib", str(android_jar), "--output", str(dex),
+                              str(classes)], capture_output=True, text=True, shell=os.name == "nt")
+        if out.returncode:
+            raise SystemExit("d8: " + (out.stdout + out.stderr).strip()[-400:])
+    return dex
+
+
+def system_locales(serial, tags=None):
+    """Sets the system locales to [tags] when given; returns the system locales afterwards."""
+    out = sh(serial, f"CLASSPATH={LOCALE_DEX} app_process /system/bin SetSystemLocale {tags or ''}")
+    found = re.search(r"locales=(\S*)", out)
+    if not found:
+        raise SystemExit(f"SetSystemLocale: {out.strip()[-300:]}")
+    return found.group(1)
+
+
+def wait_framework(serial):
+    """Waits until the activity manager answers and a window has the focus again after a configuration change."""
+    for _ in range(40):
+        time.sleep(1.5)
+        if ": found" in sh(serial, "service check activity") and "mCurrentFocus=Window" in sh(serial, "dumpsys window windows"):
+            return
+    raise SystemExit("timeout waiting for the framework after a locale change")
+
+
 def crashed(serial, package):
     return f"Process: {package}" in adb(serial, "logcat", "-b", "crash", "-d")
 
@@ -178,6 +246,7 @@ def main():
     parser.add_argument("--locales", default="zh-CN,en,ar")
     parser.add_argument("--baseline")
     parser.add_argument("--shots", action="store_true")
+    parser.add_argument("--system-locale", action="store_true", help="set each language as the system language (always below API 33)")
     args = parser.parse_args()
     serial, work = args.serial, Path(args.work)
     work.mkdir(parents=True, exist_ok=True)
@@ -186,13 +255,24 @@ def main():
     pages += [("node", args.node_app)] if args.node_app else []
     baseline = json.loads(Path(args.baseline).read_text(encoding="utf-8")) if args.baseline else None
     packages = sorted({package for _, package in pages})
-    previous = {package: app_locales(serial, package) for package in packages}
+    system = args.system_locale or int(sh(serial, "getprop ro.build.version.sdk").strip() or 0) < 33
+    previous_system = None
+    if system:
+        adb(serial, "push", str(build_locale_dex(work)), LOCALE_DEX, check=True)
+        previous_system = system_locales(serial)
+    previous = {} if system else {package: app_locales(serial, package) for package in packages}
     sh(serial, "input keyevent KEYCODE_WAKEUP")
     result, failures = {}, 0
     try:
         for locale in args.locales.split(","):
-            for package in packages:
-                set_app_locales(serial, package, locale)
+            if system:
+                for package in packages:
+                    sh(serial, f"am force-stop {package}")
+                system_locales(serial, REGIONS.get(locale, locale))
+                wait_framework(serial)
+            else:
+                for package in packages:
+                    set_app_locales(serial, package, locale)
             for page, package in pages:
                 front, texts = open_page(serial, package, page)
                 crash = crashed(serial, package)
@@ -216,7 +296,10 @@ def main():
     finally:
         for package, tags in previous.items():
             set_app_locales(serial, package, tags)
-        sh(serial, f"rm -f {DUMP}")
+        if previous_system:
+            print(f"system locales back to {system_locales(serial, previous_system)}")
+            wait_framework(serial)
+        sh(serial, f"rm -f {DUMP} {LOCALE_DEX}")
     (work / "packaged-texts.json").write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")
     total = len(result) * len(pages)
     print(f"{'FAIL' if failures else 'PASS'} packaged app texts: {total - failures} / {total} pages and languages")
