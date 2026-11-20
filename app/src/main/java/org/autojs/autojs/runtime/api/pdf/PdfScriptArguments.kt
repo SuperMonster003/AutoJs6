@@ -153,7 +153,15 @@ object PdfScriptArguments {
             val request = PdfRequest().put(PdfContract.KEY_PAGE, number)
             val sizes = listOfNotNull(
                 int("dpi", PdfContract.MIN_DPI..PdfContract.MAX_DPI)?.let { PdfContract.KEY_DPI to it },
-                positive("scale")?.let { PdfContract.KEY_SCALE to it },
+                positive("scale")?.let { scale ->
+                    // The plugin turns the scale into dpi the same way and refuses what falls outside (plugin roadmap Q310 (a)).
+                    // zh-CN: 插件以同样的方式把倍数换算为 dpi 并拒绝范围之外的值 (插件路线图 Q310 (a)).
+                    val dpi = scale * POINTS_PER_INCH
+                    if (dpi < PdfContract.MIN_DPI || dpi > PdfContract.MAX_DPI) {
+                        throw invalid("'$label.scale' times 72 must be ${PdfContract.MIN_DPI} to ${PdfContract.MAX_DPI} dpi, got $scale")
+                    }
+                    PdfContract.KEY_SCALE to scale
+                },
                 int("width", 1..Int.MAX_VALUE)?.let { PdfContract.KEY_WIDTH to it },
                 int("height", 1..Int.MAX_VALUE)?.let { PdfContract.KEY_HEIGHT to it },
             )
@@ -321,8 +329,8 @@ object PdfScriptArguments {
 
     fun fromText(value: JsonElement?, label: String = "options"): FromText = PdfOptions.of(value, label).run {
         val request = pageLayout(this)
-            .putIfNotNull(PdfContract.KEY_FONT_SIZE, positive("fontSize")?.toFloat())
-            .putIfNotNull(PdfContract.KEY_LINE_SPACING, positive("lineSpacing")?.toFloat())
+            .putIfNotNull(PdfContract.KEY_FONT_SIZE, positive("fontSize", MAX_TEXT_FONT_SIZE)?.toFloat())
+            .putIfNotNull(PdfContract.KEY_LINE_SPACING, positive("lineSpacing", MAX_LINE_SPACING)?.toFloat())
             .putIfNotNull(PdfContract.KEY_TITLE, string("title"))
         val fontPath = element("fontPath")?.let { optionalPath(it, "$label.fontPath") }
         FromText(Run(PdfOps.FROM_TEXT, request), fontPath).also { finish() }
@@ -415,7 +423,7 @@ object PdfScriptArguments {
                 }
                 size.isJsonArray && size.asJsonArray.size() == 2 -> request.put(
                     PdfContract.KEY_PAGE_SIZE,
-                    size.asJsonArray.mapIndexed { index, side -> positiveOf(side, "$label.pageSize[$index]").toFloat() }.toFloatArray(),
+                    size.asJsonArray.mapIndexed { index, side -> number(side, "$label.pageSize[$index]", MIN_PAGE_SIDE, MAX_PAGE_SIDE).toFloat() }.toFloatArray(),
                 )
                 else -> throw invalid("'$label.pageSize' must be one of ${PdfContract.PAGE_SIZES.joinToString()} or [width, height], got ${brief(size)}")
             }
@@ -455,6 +463,9 @@ object PdfScriptArguments {
         }
 
         fun positive(key: String): Double? = element(key)?.let { positiveOf(it, "$label.$key") }
+
+        /** A number above 0 and at most [max]. zh-CN: 大于 0 且不超过 [max] 的数. */
+        fun positive(key: String, max: Double): Double? = element(key)?.let { positiveOf(it, "$label.$key", max) }
 
         /** A finite number within [min]..[max]. zh-CN: [min]..[max] 内的有限数. */
         fun number(key: String, min: Double = -Double.MAX_VALUE, max: Double = Double.MAX_VALUE): Double? = element(key)?.let { value ->
@@ -547,6 +558,16 @@ object PdfScriptArguments {
         return number
     }
 
+    /** [positiveOf] with an upper bound: above [max] is `INVALID_ARGUMENT` too. zh-CN: 带上限的 [positiveOf]: 超过 [max] 同样为 `INVALID_ARGUMENT`. */
+    internal fun positiveOf(value: JsonElement, label: String, max: Double): Double {
+        val number = positiveOf(value, label)
+        if (number > max) throw invalid("'$label' must be greater than 0 and at most ${plain(max)}, got ${value.asJsonPrimitive.asString}")
+        return number
+    }
+
+    /** [number] without a trailing `.0` when it is whole. zh-CN: 整数值的 [number] 不带末尾的 `.0`. */
+    internal fun plain(number: Double): String = if (number % 1.0 == 0.0 && number in -1e15..1e15) number.toLong().toString() else number.toString()
+
     internal fun string(value: JsonElement?, label: String): String {
         if (value == null || value.isJsonNull) throw invalid("'$label' is required")
         if (!value.isJsonPrimitive || !value.asJsonPrimitive.isString) throw invalid("'$label' must be a string, got ${brief(value)}")
@@ -566,6 +587,25 @@ object PdfScriptArguments {
     private fun isWindowsDrive(text: String) = text.length >= 3 && text[1] == ':' && text[0].isLetter() && (text[2] == '\\' || text[2] == '/')
 
     private const val MAX_MARGIN = 10_000.0
+
+    // Ceilings of the plugin engine that the host checks first, so a script sees the option path in the error (plugin
+    // roadmap Q310 (a); the engine keeps its own checks). zh-CN: 宿主先行检查的插件引擎上限, 让脚本在错误中看到选项路径
+    // (插件路线图 Q310 (a); 引擎仍保留自己的检查).
+
+    /** Largest `fromText` font size in points (plugin `TextToPdf.MAX_FONT_SIZE`). zh-CN: `fromText` 的最大字号 (磅, 插件 `TextToPdf.MAX_FONT_SIZE`). */
+    const val MAX_TEXT_FONT_SIZE = 1000.0
+
+    /** Largest `fromText` line spacing, a multiple of the font size (plugin `TextToPdf.MAX_LINE_SPACING`). zh-CN: `fromText` 的最大行距 (字号的倍数, 插件 `TextToPdf.MAX_LINE_SPACING`). */
+    const val MAX_LINE_SPACING = 10.0
+
+    /** Smallest side of a `[width, height]` page size in points (plugin `PageLayout`). zh-CN: `[width, height]` 页面尺寸的最小边长 (磅, 插件 `PageLayout`). */
+    const val MIN_PAGE_SIDE = 1.0
+
+    /** Largest side of a `[width, height]` page size in points (plugin `PageLayout.MAX_PAGE_SIDE`). zh-CN: `[width, height]` 页面尺寸的最大边长 (磅, 插件 `PageLayout.MAX_PAGE_SIDE`). */
+    const val MAX_PAGE_SIDE = 14_400.0
+
+    /** Pixels of a `render` scale of 1 per inch: one pixel a point. zh-CN: `render` 倍数为 1 时每英寸的像素数: 一磅一像素. */
+    private const val POINTS_PER_INCH = 72.0
 
     /** Builds a JSON array of numbers (tests and callers that compose arguments). zh-CN: 构造数字 JSON 数组 (测试与组合参数的调用方). */
     fun jsonInts(vararg values: Int): JsonArray = JsonArray().apply { values.forEach { add(JsonPrimitive(it)) } }

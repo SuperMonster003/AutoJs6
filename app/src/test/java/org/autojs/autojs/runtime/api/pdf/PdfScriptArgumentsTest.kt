@@ -281,6 +281,37 @@ class PdfScriptArgumentsTest {
         assertEquals(30_000L, PdfScriptArguments.fromHtml(j("""{ "timeout": 30000 }""")).request[PdfContract.KEY_TIMEOUT])
     }
 
+    /**
+     * The numbers the plugin engine bounds are bounded here too (plugin roadmap Q310 (a)): the ceiling itself passes, one
+     * step beyond fails with the option path.
+     * zh-CN: 插件引擎限定范围的数值在宿主同样限定 (插件路线图 Q310 (a)): 恰好等于上限时通过, 超出一点即以带选项路径的错误失败.
+     */
+    @Test
+    fun creationAndRenderNumbersStopAtTheCeilingsOfThePluginEngine() {
+        val text = PdfScriptArguments.fromText(j("""{ "fontSize": 1000, "lineSpacing": 10 }""")).run.request
+        assertEquals(1000f, text[PdfContract.KEY_FONT_SIZE])
+        assertEquals(10f, text[PdfContract.KEY_LINE_SPACING])
+        invalid("'options.fontSize' must be greater than 0 and at most 1000, got 1000.5") { PdfScriptArguments.fromText(j("""{ "fontSize": 1000.5 }""")) }
+        invalid("'options.lineSpacing' must be greater than 0 and at most 10, got 10.01") { PdfScriptArguments.fromText(j("""{ "lineSpacing": 10.01 }""")) }
+        invalid("'options.fontSize' must be a positive number, got 0") { PdfScriptArguments.fromText(j("""{ "fontSize": 0 }""")) }
+
+        assertEquals(listOf(1f, 14_400f), PdfScriptArguments.fromImages(j("""{ "pageSize": [1, 14400] }""")).request.toMap()[PdfContract.KEY_PAGE_SIZE])
+        assertEquals(listOf(14_400f, 1f), PdfScriptArguments.fromText(j("""{ "pageSize": [14400, 1] }""")).run.request.toMap()[PdfContract.KEY_PAGE_SIZE])
+        assertEquals(listOf(1f, 1f), PdfScriptArguments.fromHtml(j("""{ "pageSize": [1, 1] }""")).request.toMap()[PdfContract.KEY_PAGE_SIZE])
+        invalid("'options.pageSize[0]' must be 1.0 to 14400.0, got 0.5") { PdfScriptArguments.fromImages(j("""{ "pageSize": [0.5, 100] }""")) }
+        invalid("'options.pageSize[1]' must be 1.0 to 14400.0, got 14400.5") { PdfScriptArguments.fromText(j("""{ "pageSize": [100, 14400.5] }""")) }
+        invalid("'options.pageSize[1]' must be 1.0 to 14400.0, got 14401") { PdfScriptArguments.fromHtml(j("""{ "pageSize": [100, 14401] }""")) }
+
+        // A scale gives scale x 72 dpi; the bounds are those of dpi. zh-CN: 倍数对应 scale x 72 dpi, 范围与 dpi 相同.
+        val highest = PdfContract.MAX_DPI / 72.0
+        val lowest = PdfContract.MIN_DPI / 72.0
+        assertEquals(highest, PdfScriptArguments.render(j("1"), j("""{ "scale": $highest }"""), toFile = false).request[PdfContract.KEY_SCALE])
+        assertEquals(lowest, PdfScriptArguments.render(j("1"), j("""{ "scale": $lowest }"""), toFile = true).request[PdfContract.KEY_SCALE])
+        invalid("'options.scale' times 72 must be 1 to 2400 dpi, got 33.34") { PdfScriptArguments.render(j("1"), j("""{ "scale": 33.34 }"""), toFile = false) }
+        invalid("'options.scale' times 72 must be 1 to 2400 dpi, got 0.0138") { PdfScriptArguments.render(j("1"), j("""{ "scale": 0.0138 }"""), toFile = true) }
+        invalid("'options.scale' must be a positive number, got 0") { PdfScriptArguments.render(j("1"), j("""{ "scale": 0 }"""), toFile = false) }
+    }
+
     @Test
     fun fromHtmlSendsJavaScriptOnlyWhenGiven() {
         // Q35 = C, Q61 = A: absent means the plugin runs the page's JavaScript. zh-CN: 缺省时插件执行页面 JavaScript.

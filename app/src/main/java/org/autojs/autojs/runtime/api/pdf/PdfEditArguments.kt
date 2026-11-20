@@ -87,7 +87,26 @@ object PdfEditArguments {
 
     private val COLOR = Regex("^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$")
 
-    private const val MAX_POINTS = 1_000_000.0
+    // Ceilings of the stamp items, the same as the plugin engine's (plugin roadmap Q291 (a)): a value beyond them fails here
+    // with the option path instead of in the plugin. zh-CN: 印章条目的上限, 与插件引擎一致 (插件路线图 Q291 (a)): 超出的值在宿主
+    // 就以带选项路径的错误失败, 不再交给插件.
+
+    /** Largest font size of a text item in points (plugin `TextStamp.MAX_FONT_SIZE`); the size must be above 0. zh-CN: 文字条目的最大字号 (磅, 插件 `TextStamp.MAX_FONT_SIZE`); 字号须大于 0. */
+    const val MAX_FONT_SIZE = 1000.0
+
+    /**
+     * Largest length in points (plugin `StampItems.MAX_LENGTH`, 200 inches): image `width` / `height` (above 0), `margin`,
+     * `gapX`, `gapY` (from 0) and either way for `offsetX`, `offsetY` and the `[x, y]` of `position`.
+     * zh-CN: 最大长度 (磅, 插件 `StampItems.MAX_LENGTH`, 200 英寸): 图片的 `width` / `height` (大于 0), `margin`, `gapX`, `gapY` (自 0 起),
+     * 以及 `offsetX`, `offsetY` 与 `position` 的 `[x, y]` 的正负两个方向.
+     */
+    const val MAX_LENGTH = 14_400.0
+
+    /** Largest `scale` of an image item (plugin `StampItems.MAX_SCALE`); the scale must be above 0. zh-CN: 图片条目 `scale` 的最大值 (插件 `StampItems.MAX_SCALE`); 须大于 0. */
+    const val MAX_SCALE = 100.0
+
+    /** Largest `rotation` either way in degrees (plugin `StampItems.MAX_ROTATION`, 100 turns). zh-CN: `rotation` 正负方向的最大度数 (插件 `StampItems.MAX_ROTATION`, 100 圈). */
+    const val MAX_ROTATION = 36_000.0
 
     // fillForm (D56, D62).
 
@@ -185,9 +204,9 @@ object PdfEditArguments {
         if (value == null || value.isJsonNull) throw invalid("'$label' is required: pdf.stamp needs pageNumbers, header, footer or items")
         return PdfOptions.of(value, label).run {
             val shared = JsonObject()
-            shared.add(PdfContract.FIELD_FONT_SIZE, JsonPrimitive(number("fontSize", Double.MIN_VALUE, MAX_POINTS) ?: STAMP_FONT_SIZE))
+            shared.add(PdfContract.FIELD_FONT_SIZE, JsonPrimitive(positive("fontSize", MAX_FONT_SIZE) ?: STAMP_FONT_SIZE))
             string("color")?.let { shared.add(PdfContract.FIELD_COLOR, JsonPrimitive(color(it, "$label.color"))) }
-            number("margin", 0.0, MAX_POINTS)?.let { shared.add(PdfContract.FIELD_MARGIN, JsonPrimitive(it)) }
+            number("margin", 0.0, MAX_LENGTH)?.let { shared.add(PdfContract.FIELD_MARGIN, JsonPrimitive(it)) }
             pages("pages")?.let { shared.add(PdfContract.FIELD_PAGES, JsonPrimitive(it)) }
             val images = StampImages()
             val items = ArrayList<JsonObject>()
@@ -271,14 +290,14 @@ object PdfEditArguments {
     private fun textStyle(options: PdfOptions): JsonObject = options.run {
         JsonObject().apply {
             pages("pages")?.let { add(PdfContract.FIELD_PAGES, JsonPrimitive(it)) }
-            number("fontSize", Double.MIN_VALUE, MAX_POINTS)?.let { add(PdfContract.FIELD_FONT_SIZE, JsonPrimitive(it)) }
+            positive("fontSize", MAX_FONT_SIZE)?.let { add(PdfContract.FIELD_FONT_SIZE, JsonPrimitive(it)) }
             string("color")?.let { add(PdfContract.FIELD_COLOR, JsonPrimitive(color(it, "$label.color"))) }
             number("opacity", 0.0, 1.0)?.let { add(PdfContract.FIELD_OPACITY, JsonPrimitive(it)) }
             bool("bold")?.let { add(PdfContract.FIELD_BOLD, JsonPrimitive(it)) }
             bool("italic")?.let { add(PdfContract.FIELD_ITALIC, JsonPrimitive(it)) }
-            number("offsetX", -MAX_POINTS, MAX_POINTS)?.let { add(PdfContract.FIELD_OFFSET_X, JsonPrimitive(it)) }
-            number("offsetY", -MAX_POINTS, MAX_POINTS)?.let { add(PdfContract.FIELD_OFFSET_Y, JsonPrimitive(it)) }
-            number("margin", 0.0, MAX_POINTS)?.let { add(PdfContract.FIELD_MARGIN, JsonPrimitive(it)) }
+            number("offsetX", -MAX_LENGTH, MAX_LENGTH)?.let { add(PdfContract.FIELD_OFFSET_X, JsonPrimitive(it)) }
+            number("offsetY", -MAX_LENGTH, MAX_LENGTH)?.let { add(PdfContract.FIELD_OFFSET_Y, JsonPrimitive(it)) }
+            number("margin", 0.0, MAX_LENGTH)?.let { add(PdfContract.FIELD_MARGIN, JsonPrimitive(it)) }
             choice("layer", PdfContract.LAYERS)?.let { add(PdfContract.FIELD_LAYER, JsonPrimitive(it)) }
         }
     }
@@ -306,7 +325,7 @@ object PdfEditArguments {
         }
         if (type == PdfContract.STAMP_TEXT) {
             item.add(PdfContract.FIELD_TEXT, JsonPrimitive(stampText(element("text"), "$label.text")))
-            number("fontSize", Double.MIN_VALUE, MAX_POINTS)?.let { item.add(PdfContract.FIELD_FONT_SIZE, JsonPrimitive(it)) }
+            positive("fontSize", MAX_FONT_SIZE)?.let { item.add(PdfContract.FIELD_FONT_SIZE, JsonPrimitive(it)) }
             string("color")?.let { item.add(PdfContract.FIELD_COLOR, JsonPrimitive(color(it, "$label.color"))) }
             bool("bold")?.let { item.add(PdfContract.FIELD_BOLD, JsonPrimitive(it)) }
             bool("italic")?.let { item.add(PdfContract.FIELD_ITALIC, JsonPrimitive(it)) }
@@ -314,21 +333,21 @@ object PdfEditArguments {
         } else {
             val path = element("image")?.let { PdfScriptArguments.path(it, "$label.image") } ?: throw invalid("'$label.image' is required for an image item")
             item.add(PdfContract.FIELD_IMAGE, JsonPrimitive(images.indexOf(path)))
-            number("width", Double.MIN_VALUE, MAX_POINTS)?.let { item.add(PdfContract.FIELD_WIDTH, JsonPrimitive(it)) }
-            number("height", Double.MIN_VALUE, MAX_POINTS)?.let { item.add(PdfContract.FIELD_HEIGHT, JsonPrimitive(it)) }
-            number("scale", Double.MIN_VALUE, MAX_POINTS)?.let { item.add(PdfContract.FIELD_SCALE, JsonPrimitive(it)) }
+            positive("width", MAX_LENGTH)?.let { item.add(PdfContract.FIELD_WIDTH, JsonPrimitive(it)) }
+            positive("height", MAX_LENGTH)?.let { item.add(PdfContract.FIELD_HEIGHT, JsonPrimitive(it)) }
+            positive("scale", MAX_SCALE)?.let { item.add(PdfContract.FIELD_SCALE, JsonPrimitive(it)) }
         }
         pages("pages")?.let { item.add(PdfContract.FIELD_PAGES, JsonPrimitive(it)) }
         element("position")?.let { item.add(PdfContract.FIELD_POSITION, position(it, "$label.position")) }
-        number("offsetX", -MAX_POINTS, MAX_POINTS)?.let { item.add(PdfContract.FIELD_OFFSET_X, JsonPrimitive(it)) }
-        number("offsetY", -MAX_POINTS, MAX_POINTS)?.let { item.add(PdfContract.FIELD_OFFSET_Y, JsonPrimitive(it)) }
-        (number("rotation", -MAX_POINTS, MAX_POINTS) ?: rotation)?.let { item.add(PdfContract.FIELD_ROTATION, JsonPrimitive(it)) }
+        number("offsetX", -MAX_LENGTH, MAX_LENGTH)?.let { item.add(PdfContract.FIELD_OFFSET_X, JsonPrimitive(it)) }
+        number("offsetY", -MAX_LENGTH, MAX_LENGTH)?.let { item.add(PdfContract.FIELD_OFFSET_Y, JsonPrimitive(it)) }
+        (number("rotation", -MAX_ROTATION, MAX_ROTATION) ?: rotation)?.let { item.add(PdfContract.FIELD_ROTATION, JsonPrimitive(it)) }
         number("opacity", 0.0, 1.0)?.let { item.add(PdfContract.FIELD_OPACITY, JsonPrimitive(it)) }
         bool("tile")?.let { item.add(PdfContract.FIELD_TILE, JsonPrimitive(it)) }
-        number("gapX", 0.0, MAX_POINTS)?.let { item.add(PdfContract.FIELD_GAP_X, JsonPrimitive(it)) }
-        number("gapY", 0.0, MAX_POINTS)?.let { item.add(PdfContract.FIELD_GAP_Y, JsonPrimitive(it)) }
+        number("gapX", 0.0, MAX_LENGTH)?.let { item.add(PdfContract.FIELD_GAP_X, JsonPrimitive(it)) }
+        number("gapY", 0.0, MAX_LENGTH)?.let { item.add(PdfContract.FIELD_GAP_Y, JsonPrimitive(it)) }
         choice("layer", PdfContract.LAYERS)?.let { item.add(PdfContract.FIELD_LAYER, JsonPrimitive(it)) }
-        number("margin", 0.0, MAX_POINTS)?.let { item.add(PdfContract.FIELD_MARGIN, JsonPrimitive(it)) }
+        number("margin", 0.0, MAX_LENGTH)?.let { item.add(PdfContract.FIELD_MARGIN, JsonPrimitive(it)) }
         item
     }
 
@@ -367,7 +386,7 @@ object PdfEditArguments {
             value
         }
         value.isJsonArray && value.asJsonArray.size() == 2 ->
-            JsonArray().apply { value.asJsonArray.forEachIndexed { index, it -> add(PdfScriptArguments.number(it, "$label[$index]", -MAX_POINTS, MAX_POINTS)) } }
+            JsonArray().apply { value.asJsonArray.forEachIndexed { index, it -> add(PdfScriptArguments.number(it, "$label[$index]", -MAX_LENGTH, MAX_LENGTH)) } }
         else -> throw invalid("'$label' must be one of ${PdfContract.POSITIONS.joinToString()} or [x, y], got ${brief(value)}")
     }
 

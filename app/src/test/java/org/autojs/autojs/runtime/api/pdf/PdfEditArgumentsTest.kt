@@ -311,6 +311,54 @@ class PdfEditArgumentsTest {
         limit("more than 10000 entries") { PdfEditArguments.setOutline(flat, null) }
     }
 
+    /**
+     * Every number of a stamp item stops where the plugin engine stops (plugin roadmap Q291 (a)): the ceiling itself passes
+     * and reaches the payload, one step beyond fails here with the option path.
+     * zh-CN: 印章条目的每个数值都止于插件引擎的上限 (插件路线图 Q291 (a)): 恰好等于上限时通过并进入载荷, 超出一点即在宿主以带选项路径的错误失败.
+     */
+    @Test
+    fun stampNumbersStopAtTheCeilingsOfThePluginEngine() {
+        val text: (String) -> PdfEdit = { PdfEditArguments.watermark(json("""{ "text": "a", $it }""")) }
+        val image: (String) -> PdfEdit = { PdfEditArguments.watermark(json("""{ "image": "a.png", $it }""")) }
+        val shared: (String) -> PdfEdit = { PdfEditArguments.stamp(json("""{ "pageNumbers": true, $it }""")) }
+        val style: (String) -> PdfEdit = { PdfEditArguments.stamp(json("""{ "pageNumbers": { $it } }""")) }
+        val item: (String) -> PdfEdit = { PdfEditArguments.stamp(json("""{ "items": [ { "type": "image", "image": "a.png", $it } ] }""")) }
+        val cases = listOf(
+            Ceiling(text, "fontSize", "1000", "1000.5", "'options.fontSize' must be greater than 0 and at most 1000, got 1000.5"),
+            Ceiling(text, "offsetX", "-14400", "-14400.5", "'options.offsetX' must be -14400.0 to 14400.0, got -14400.5"),
+            Ceiling(text, "offsetY", "14400", "14400.5", "'options.offsetY' must be -14400.0 to 14400.0, got 14400.5"),
+            Ceiling(text, "rotation", "-36000", "-36000.5", "'options.rotation' must be -36000.0 to 36000.0, got -36000.5"),
+            Ceiling(text, "rotation", "36000", "36001", "'options.rotation' must be -36000.0 to 36000.0, got 36001"),
+            Ceiling(text, "gapX", "14400", "14400.5", "'options.gapX' must be 0.0 to 14400.0, got 14400.5"),
+            Ceiling(text, "gapY", "14400", "14401", "'options.gapY' must be 0.0 to 14400.0, got 14401"),
+            Ceiling(text, "margin", "14400", "14400.5", "'options.margin' must be 0.0 to 14400.0, got 14400.5"),
+            Ceiling(text, "position", "[-14400, 14400]", "[-14400.5, 0]", "'options.position[0]' must be -14400.0 to 14400.0, got -14400.5"),
+            Ceiling(text, "position", "[0, 14400]", "[0, 14400.5]", "'options.position[1]' must be -14400.0 to 14400.0, got 14400.5"),
+            Ceiling(image, "width", "14400", "14400.5", "'options.width' must be greater than 0 and at most 14400, got 14400.5"),
+            Ceiling(image, "height", "14400", "14401", "'options.height' must be greater than 0 and at most 14400, got 14401"),
+            Ceiling(image, "scale", "100", "100.5", "'options.scale' must be greater than 0 and at most 100, got 100.5"),
+            Ceiling(shared, "fontSize", "1000", "1001", "'options.fontSize' must be greater than 0 and at most 1000, got 1001"),
+            Ceiling(shared, "margin", "14400", "14400.5", "'options.margin' must be 0.0 to 14400.0, got 14400.5"),
+            Ceiling(style, "fontSize", "1000", "1000.5", "'options.pageNumbers.fontSize' must be greater than 0 and at most 1000, got 1000.5"),
+            Ceiling(style, "offsetX", "14400", "14400.5", "'options.pageNumbers.offsetX' must be -14400.0 to 14400.0, got 14400.5"),
+            Ceiling(style, "offsetY", "-14400", "-14401", "'options.pageNumbers.offsetY' must be -14400.0 to 14400.0, got -14401"),
+            Ceiling(style, "margin", "14400", "14400.5", "'options.pageNumbers.margin' must be 0.0 to 14400.0, got 14400.5"),
+            Ceiling(item, "scale", "100", "101", "'options.items[0].scale' must be greater than 0 and at most 100, got 101"),
+            Ceiling(item, "width", "14400", "14400.5", "'options.items[0].width' must be greater than 0 and at most 14400, got 14400.5"),
+        )
+        for (case in cases) {
+            val sent = payload(case.make(""" "${case.key}": ${case.at} """)).asJsonObject.getAsJsonArray("items")[0].asJsonObject
+            assertEquals("${case.key} = ${case.at}", json(case.at), sent[case.key])
+            invalid(case.message) { case.make(""" "${case.key}": ${case.beyond} """) }
+        }
+        // Sizes and scales stay above 0. zh-CN: 尺寸与倍数仍须大于 0.
+        invalid("'options.fontSize' must be a positive number, got 0") { text(""" "fontSize": 0 """) }
+        invalid("'options.width' must be a positive number, got -1") { image(""" "width": -1 """) }
+        invalid("'options.scale' must be a positive number, got 0") { image(""" "scale": 0 """) }
+    }
+
+    private class Ceiling(val make: (String) -> PdfEdit, val key: String, val at: String, val beyond: String, val message: String)
+
     @Test
     fun aPayloadAbove16MiBIsLimitExceeded() {
         val values = JsonObject().apply { addProperty("big", "x".repeat(PdfContract.MAX_PAYLOAD_BYTES.toInt())) }
