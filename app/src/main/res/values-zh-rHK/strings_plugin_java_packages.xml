@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="error_plugin_java_package_host_only">Java 類 %1$s 屬於 %2$s, 該程式庫只在 AutoJs6 中可用, 打包應用不包含.</string>
     <string name="error_plugin_java_package_incompatible">Java 類 %1$s 由官方插件 \"%2$s\" 提供, 但已安裝的版本沒有匯出該類. 請在 AutoJs6 > 插件中心 將該插件更新到 %3$s 或更高版本.</string>
     <string name="error_plugin_java_package_not_authorized">Java 類 %1$s 由插件 \"%2$s\" 提供, 該插件未獲授權. 請在 AutoJs6 > 插件中心 授權該插件.</string>
     <string name="error_plugin_java_package_not_installed">Java 類 %1$s 由官方插件 \"%2$s\" 提供, 該插件尚未安裝. 請在 AutoJs6 > 插件中心 安裝該插件.</string>

@@ -287,6 +287,7 @@
     <string name="error_node_runtime_plugin_debug_launch_unsupported">La versión instalada de AutoJs6 Node.js Runtime es demasiado antigua para iniciar scripts en modo de depuración. Actualízala en el Centro de plugins y vuelve a intentarlo.</string>
     <string name="error_notification_listener_service_not_declared">Esta aplicación no declara el servicio de escucha de notificaciones: \"Servicio de escucha de notificaciones\" no estaba marcado en \"Servicios del sistema\" al empaquetarla. Márquelo en la página \"Construir APK\" y vuelva a empaquetar la aplicación.</string>
     <string name="error_official_plugin_missing">Falta el plugin dependiente: %1$s. Busca e instala en línea el plugin oficial relacionado en el \"Centro de plugins\" de AutoJs6</string>
+    <string name="error_packaged_app_unavailable">%1$s: solo disponible en AutoJs6, no en las aplicaciones empaquetadas.</string>
     <string name="error_parse_github_release_assets">Fallo al analizar los activos de publicación de GitHub</string>
     <string name="error_parse_version_info">Fallo al analizar la información de la versión</string>
     <string name="error_pick_argument_count">%1$s acepta de %2$d a %3$d argumentos, se recibieron %4$d</string>
@@ -1190,6 +1191,10 @@
     <string name="text_override_extended">%1$s (-%2$d / +%3$d días)</string>
     <string name="text_override_range_once">%1$s (solo %2$d)</string>
     <string name="text_package_name">Nombre del paquete</string>
+    <string name="text_packaged_app_alternative_apk_builder">Construya el APK en AutoJs6 en su lugar.</string>
+    <string name="text_packaged_app_alternative_zxing">Para usar ZXing, coloque su jar principal (com.google.zxing:core) en el proyecto y cárguelo con runtime.loadJar: los jar del proyecto se convierten a DEX al empaquetar la aplicación.</string>
+    <string name="text_packaged_app_feature_apk_builder">La construcción de APK con ApkBuilder</string>
+    <string name="text_packaged_app_feature_python">Los scripts de Python</string>
     <string name="text_password">Contraseña</string>
     <string name="text_path_is_empty">La ruta está vacía</string>
     <string name="text_pause">Pausar</string>

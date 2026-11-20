@@ -287,6 +287,7 @@
     <string name="error_node_runtime_plugin_debug_launch_unsupported">La version installée d\'AutoJs6 Node.js Runtime est trop ancienne pour lancer des scripts en mode débogage. Mettez-la à jour dans le Centre des plugins, puis réessayez.</string>
     <string name="error_notification_listener_service_not_declared">Cette application ne déclare pas le service d\'écoute des notifications: \"Service d\'écoute des notifications\" n\'était pas coché dans \"Services système\" lors de l\'empaquetage. Cochez-le sur la page \"Construire un APK\" et empaquetez de nouveau l\'application.</string>
     <string name="error_official_plugin_missing">Plugin dépendant manquant: %1$s. Recherchez et installez en ligne le plugin officiel associé dans le \"Centre des plugins\" d\'AutoJs6</string>
+    <string name="error_packaged_app_unavailable">%1$s: disponible uniquement dans AutoJs6, pas dans les applications empaquetées.</string>
     <string name="error_parse_github_release_assets">Échec de l\'analyse des ressources de la version GitHub</string>
     <string name="error_parse_version_info">Fail to parse version information</string>
     <string name="error_pick_argument_count">%1$s accepte de %2$d à %3$d arguments, reçu %4$d</string>
@@ -1190,6 +1191,10 @@
     <string name="text_override_extended">%1$s (-%2$d / +%3$d jours)</string>
     <string name="text_override_range_once">%1$s (%2$d uniquement)</string>
     <string name="text_package_name">Nom du paquet</string>
+    <string name="text_packaged_app_alternative_apk_builder">Construisez plutôt l\'APK dans AutoJs6.</string>
+    <string name="text_packaged_app_alternative_zxing">Pour utiliser ZXing, placez son jar principal (com.google.zxing:core) dans le projet et chargez-le avec runtime.loadJar: les jar du projet sont convertis en DEX lors de l\'empaquetage de l\'application.</string>
+    <string name="text_packaged_app_feature_apk_builder">La construction d\'APK avec ApkBuilder</string>
+    <string name="text_packaged_app_feature_python">Les scripts Python</string>
     <string name="text_password">Mot de passe</string>
     <string name="text_path_is_empty">Le chemin est vide</string>
     <string name="text_pause">Pause</string>

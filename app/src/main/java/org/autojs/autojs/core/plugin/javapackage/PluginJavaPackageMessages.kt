@@ -3,12 +3,14 @@ package org.autojs.autojs.core.plugin.javapackage
 import org.autojs.autojs.app.GlobalAppContext
 import org.autojs.autojs.core.plugin.guide.MissingPluginGuide
 import org.autojs.autojs.core.plugin.javapackage.PluginJavaPackageState.Reason
+import org.autojs.autojs.runtime.exception.PackagedAppUnavailable
 import org.autojs.autojs6.BuildConfig
 import org.autojs.autojs6.R
 
 /**
- * The install and enable guidance for a class of [PluginJavaPackageCatalog] that cannot be loaded now, and the notice for a
- * class of a retired package with the modules that replace it, from the host's string resources
+ * The install and enable guidance for a class of [PluginJavaPackageCatalog] that cannot be loaded now, the notice for a
+ * class of a retired package with the modules that replace it, and in a packaged app the notice for a class of a library
+ * only AutoJs6 includes (inrt-slim D43, D44), from the host's string resources
  * (`strings_plugin_java_packages.xml`, 10 languages); without an Android context (JVM tests) the English text of the default
  * resources, which `PluginJavaPackageMessagesTest` keeps equal to them.
  *
@@ -18,7 +20,8 @@ import org.autojs.autojs6.R
  * imported package (`"<name>" is not defined.`) name only the last part, which [PluginJavaPackages.recentMisses] completes.
  * [forError] reads the error a script ended with once; the lookups before it only keep the names they missed.
  *
- * zh-CN: [PluginJavaPackageCatalog] 中当前不能加载的类的安装与启用指引, 以及已不再内置的包中的类的说明与替代模块, 取自宿主字符串资源 (`strings_plugin_java_packages.xml`,
+ * zh-CN: [PluginJavaPackageCatalog] 中当前不能加载的类的安装与启用指引, 已不再内置的包中的类的说明与替代模块, 以及打包应用中只有 AutoJs6
+ * 包含的库的类的说明 (inrt-slim D43, D44), 取自宿主字符串资源 (`strings_plugin_java_packages.xml`,
  * 10 种语言); 没有 Android Context 时 (JVM 测试) 用默认资源的英文文本, 由 PluginJavaPackageMessagesTest 保证一致.
  * 脚本引用这类名字时 Rhino 并不报错: 名字成为一个 Java 包, 脚本在调用, 构造它或把它传给 `importClass` 时才失败. 构造与 `importClass`
  * 的消息带有包名 (`[JavaPackage <name>]`); 调用其方法 (`<method> is not a function, it is object.`) 与在导入的包中查找名字
@@ -50,12 +53,13 @@ internal object PluginJavaPackageMessages {
         error: Throwable,
         unavailable: (String) -> Pair<PluginJavaPackageCatalog.Entry, Reason>? = PluginJavaPackages::unavailable,
         retiredOf: (String) -> PluginJavaPackageCatalog.Retired? = PluginJavaPackageCatalog::retiredOf,
+        hostOnlyOf: (String) -> PluginJavaPackageCatalog.HostOnly? = PluginJavaPackageCatalog::hostOnlyOf,
         misses: () -> List<String> = PluginJavaPackages::recentMisses,
     ): String? {
         var current: Throwable? = error
         repeat(MAX_CAUSES) {
             val throwable = current ?: return null
-            throwable.message?.let { message -> forMessage(message, unavailable, retiredOf, misses)?.let { return it } }
+            throwable.message?.let { message -> forMessage(message, unavailable, retiredOf, hostOnlyOf, misses)?.let { return it } }
             current = throwable.cause?.takeIf { it !== throwable }
         }
         return null
@@ -82,16 +86,18 @@ internal object PluginJavaPackageMessages {
     }
 
     /**
-     * The guidance for the first `[JavaPackage <name>]` of [message] that [unavailable] or [retiredOf] answers; without one,
+     * The guidance for the first `[JavaPackage <name>]` of [message] that [unavailable], [retiredOf] or (in a packaged app)
+     * [hostOnlyOf] answers; without one,
      * for the newest of [misses] the method or name of [message] completes: the class of a method called on a package, or
      * the name looked up in an imported package.
-     * zh-CN: [message] 中第一个 [unavailable] 或 [retiredOf] 有结果的 `[JavaPackage <name>]` 的指引; 没有时, 取 [misses] 中能补全
+     * zh-CN: [message] 中第一个 [unavailable], [retiredOf] 或 (打包应用中) [hostOnlyOf] 有结果的 `[JavaPackage <name>]` 的指引; 没有时, 取 [misses] 中能补全
      * [message] 里方法或名字的最新一项: 在包上调用的方法所属的类, 或在导入的包中查找的名字.
      */
     internal fun forMessage(
         message: String,
         unavailable: (String) -> Pair<PluginJavaPackageCatalog.Entry, Reason>? = PluginJavaPackages::unavailable,
         retiredOf: (String) -> PluginJavaPackageCatalog.Retired? = PluginJavaPackageCatalog::retiredOf,
+        hostOnlyOf: (String) -> PluginJavaPackageCatalog.HostOnly? = PluginJavaPackageCatalog::hostOnlyOf,
         misses: () -> List<String> = PluginJavaPackages::recentMisses,
     ): String? {
         var start = message.indexOf(MARK)
@@ -99,7 +105,7 @@ internal object PluginJavaPackageMessages {
             val end = message.indexOf(']', start + MARK.length)
             if (end < 0) return null
             val name = message.substring(start + MARK.length, end)
-            guidance(name, unavailable, retiredOf)?.let { return it }
+            guidance(name, unavailable, retiredOf, hostOnlyOf)?.let { return it }
             start = message.indexOf(MARK, end)
         }
         val called = nameBefore(message, message.indexOf(CALLED), dots = true)?.substringAfterLast('.')?.takeIf { it.isNotEmpty() }
@@ -109,15 +115,17 @@ internal object PluginJavaPackageMessages {
         val last = called ?: undefined ?: return null
         val missed = misses().lastOrNull { it.endsWith(".$last") } ?: return null
         val name = if (called != null) missed.substringBeforeLast('.') else missed
-        return guidance(name, unavailable, retiredOf)
+        return guidance(name, unavailable, retiredOf, hostOnlyOf)
     }
 
     private fun guidance(
         name: String,
         unavailable: (String) -> Pair<PluginJavaPackageCatalog.Entry, Reason>?,
         retiredOf: (String) -> PluginJavaPackageCatalog.Retired?,
+        hostOnlyOf: (String) -> PluginJavaPackageCatalog.HostOnly?,
     ): String? = unavailable(name)?.let { (entry, reason) -> unavailable(name, entry, reason) }
         ?: retiredOf(name)?.let { retired(name, it) }
+        ?: hostOnlyOf(name)?.let { hostOnly(name, it) }
 
     /** The name (letters, digits, `_`, `$`, and `.` with [dots]) that ends at [end] of [message], or null when [end] < 1. */
     private fun nameBefore(message: String, end: Int, dots: Boolean): String? {
@@ -157,6 +165,21 @@ internal object PluginJavaPackageMessages {
         return format(R.string.error_plugin_java_package_retired_replaced, RETIRED_REPLACED, name, item.library, modules, plugins)
     }
 
+    /**
+     * The message for the class [name] of [item], a library that AutoJs6 includes and packaged apps do not (inrt-slim D43,
+     * D44, P6.10), followed by its alternative when there is one; null in AutoJs6 itself ([packaged] false), which has the
+     * library: a name of it missing there is a name the library does not have.
+     * zh-CN: [item] 中的类 [name] 的消息: 该库 AutoJs6 包含而打包应用不包含 (inrt-slim D43, D44, P6.10), 有替代办法时接在其后; 在 AutoJs6
+     * 中 ([packaged] 为 false) 为 null: AutoJs6 带有该库, 找不到的名字是该库本来就没有的名字.
+     */
+    fun hostOnly(name: String, item: PluginJavaPackageCatalog.HostOnly, packaged: Boolean = BuildConfig.isInrt): String? {
+        if (!packaged) return null
+        return PackagedAppUnavailable.join(
+            format(R.string.error_plugin_java_package_host_only, HOST_ONLY, name, item.library),
+            item.alternative?.let { PackagedAppUnavailable.text(it) },
+        )
+    }
+
     private fun format(resource: Int, fallback: String, vararg args: String): String = try {
         GlobalAppContext.get().getString(resource, *args)
     } catch (_: RuntimeException) {
@@ -169,6 +192,7 @@ internal object PluginJavaPackageMessages {
     internal const val INCOMPATIBLE = "The Java class %1\$s is provided by the official plugin \"%2\$s\", but the installed version does not export it. Update the plugin to %3\$s or later in AutoJs6 > Plugin center."
     internal const val PACKAGED = "The Java class %1\$s is provided by the official plugin \"%2\$s\". Install and enable the plugin (%3\$s or later) on this device."
     internal const val RETIRED = "The Java class %1\$s belongs to %2\$s, which AutoJs6 no longer includes since 6.8.0."
+    internal const val HOST_ONLY = "The Java class %1\$s belongs to %2\$s, which is only available in AutoJs6, not in packaged applications."
     internal const val RETIRED_REPLACED = "The Java class %1\$s belongs to %2\$s, which AutoJs6 no longer includes since 6.8.0. Use the %3\$s module instead, provided by the plugin %4\$s (AutoJs6 > Plugin center)."
 
 }

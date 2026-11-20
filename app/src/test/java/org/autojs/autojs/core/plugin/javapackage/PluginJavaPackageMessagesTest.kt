@@ -1,6 +1,7 @@
 package org.autojs.autojs.core.plugin.javapackage
 
 import org.autojs.autojs.core.plugin.javapackage.PluginJavaPackageState.Reason
+import org.autojs.autojs6.BuildConfig
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -71,6 +72,40 @@ class PluginJavaPackageMessagesTest {
         }
         assertEquals(default["error_plugin_java_package_retired"], PluginJavaPackageMessages.RETIRED)
         assertEquals(default["error_plugin_java_package_retired_replaced"], PluginJavaPackageMessages.RETIRED_REPLACED)
+        assertEquals(default["error_plugin_java_package_host_only"], PluginJavaPackageMessages.HOST_ONLY)
+    }
+
+    /**
+     * A library AutoJs6 includes and packaged apps do not (inrt-slim D43, D44, P6.10): a packaged app is told that it is only
+     * available in AutoJs6, followed by the alternative when there is one; AutoJs6 itself has the library and gets nothing.
+     */
+    @Test
+    fun hostOnlyTellsAPackagedAppAndNothingElse() {
+        val hostOnly = { name: String -> PluginJavaPackageCatalog.hostOnlyOf(name)!! }
+        assertEquals(
+            "The Java class com.google.zxing.qrcode.QRCodeWriter belongs to ZXing, which is only available in AutoJs6, not in packaged applications. " +
+                "To use ZXing, put its core jar (com.google.zxing:core) in the project and load it with runtime.loadJar: jars in the project are converted to DEX when the app is packaged.",
+            PluginJavaPackageMessages.hostOnly("com.google.zxing.qrcode.QRCodeWriter", hostOnly("com.google.zxing.qrcode.QRCodeWriter"), packaged = true),
+        )
+        assertEquals(
+            "The Java class de.psdev.licensesdialog.LicensesDialog belongs to LicensesDialog, which is only available in AutoJs6, not in packaged applications.",
+            PluginJavaPackageMessages.hostOnly("de.psdev.licensesdialog.LicensesDialog", hostOnly("de.psdev.licensesdialog.LicensesDialog"), packaged = true),
+        )
+        assertEquals(
+            "The Java class com.google.zxing.client.android.Intents belongs to ZXing Android Embedded, which is only available in AutoJs6, not in packaged applications.",
+            PluginJavaPackageMessages.hostOnly("com.google.zxing.client.android.Intents", hostOnly("com.google.zxing.client.android.Intents"), packaged = true),
+        )
+        assertNull(PluginJavaPackageMessages.hostOnly("com.google.zxing.qrcode.QRCodeWriter", hostOnly("com.google.zxing.qrcode.QRCodeWriter"), packaged = false))
+        // The Rhino messages of such a name: the notice in a packaged app (the inrt flavor), nothing in AutoJs6.
+        val none = unavailableAs(null)
+        mapOf(
+            "TypeError: [JavaPackage com.google.zxing.qrcode.QRCodeWriter] is not a function, it is object." to "com.google.zxing.qrcode.QRCodeWriter",
+            "Function importClass must be called with a class; had \"[JavaPackage de.psdev.licensesdialog.LicensesDialog]\" instead." to "de.psdev.licensesdialog.LicensesDialog",
+            "ReferenceError: \"DeferredObject\" is not defined." to "org.jdeferred.impl.DeferredObject",
+        ).forEach { (message, name) ->
+            val expected = PluginJavaPackageMessages.hostOnly(name, hostOnly(name), packaged = BuildConfig.isInrt)
+            assertEquals(message, expected, PluginJavaPackageMessages.forMessage(message, none) { listOf("org.jdeferred.impl.DeferredObject") })
+        }
     }
 
     @Test
@@ -179,8 +214,12 @@ class PluginJavaPackageMessagesTest {
         val unavailable: (String) -> Pair<PluginJavaPackageCatalog.Entry, Reason>? = { name ->
             PluginJavaPackageCatalog.entryOf(name)?.let { entry -> lang3Only.unavailableReason(entry)?.let { entry to it } }
         }
+        // forMessage answers with the message of this flavor: a packaged app has no Plugin center.
         val incompatible = { name: String ->
-            "The Java class $name is provided by the official plugin \"Java Libraries\", but the installed version does not export it. Update the plugin to 1.0.0 or later in AutoJs6 > Plugin center."
+            when (BuildConfig.isInrt) {
+                true -> "The Java class $name is provided by the official plugin \"Java Libraries\". Install and enable the plugin (1.0.0 or later) on this device."
+                else -> "The Java class $name is provided by the official plugin \"Java Libraries\", but the installed version does not export it. Update the plugin to 1.0.0 or later in AutoJs6 > Plugin center."
+            }
         }
         val misses = listOf(
             "org.apache.commons.lang3.StringUtils.isBlank",

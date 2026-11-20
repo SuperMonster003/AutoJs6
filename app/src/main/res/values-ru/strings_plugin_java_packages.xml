@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="error_plugin_java_package_host_only">Java-класс %1$s относится к библиотеке %2$s, которая доступна только в AutoJs6 и не входит в упакованные приложения.</string>
     <string name="error_plugin_java_package_incompatible">Java-класс %1$s предоставляет официальный плагин \"%2$s\", но установленная версия его не экспортирует. Обновите плагин до версии %3$s или новее в AutoJs6 > Центр плагинов.</string>
     <string name="error_plugin_java_package_not_authorized">Java-класс %1$s предоставляет плагин \"%2$s\", который не авторизован. Авторизуйте плагин в AutoJs6 > Центр плагинов.</string>
     <string name="error_plugin_java_package_not_installed">Java-класс %1$s предоставляет официальный плагин \"%2$s\", который не установлен. Установите плагин в AutoJs6 > Центр плагинов.</string>

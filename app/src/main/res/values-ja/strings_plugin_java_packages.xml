@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="error_plugin_java_package_host_only">Java クラス %1$s は %2$s に含まれますが, このライブラリは AutoJs6 でのみ使用でき, パッケージ化されたアプリには含まれません.</string>
     <string name="error_plugin_java_package_incompatible">Java クラス %1$s は公式プラグイン \"%2$s\" が提供していますが, インストールされているバージョンはこのクラスをエクスポートしていません. AutoJs6 > プラグインセンター でプラグインを %3$s 以降に更新してください.</string>
     <string name="error_plugin_java_package_not_authorized">Java クラス %1$s はプラグイン \"%2$s\" が提供していますが, このプラグインは承認されていません. AutoJs6 > プラグインセンター でプラグインを承認してください.</string>
     <string name="error_plugin_java_package_not_installed">Java クラス %1$s は公式プラグイン \"%2$s\" が提供していますが, インストールされていません. AutoJs6 > プラグインセンター でプラグインをインストールしてください.</string>

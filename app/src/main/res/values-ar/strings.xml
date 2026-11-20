@@ -289,6 +289,7 @@
     <string name="error_node_runtime_plugin_debug_launch_unsupported">إصدار AutoJs6 Node.js Runtime المثبت قديم ولا يدعم تشغيل البرامج النصية في وضع تصحيح الأخطاء. حدّثه من مركز الإضافات, ثم أعد المحاولة.</string>
     <string name="error_notification_listener_service_not_declared">لا يعلن هذا التطبيق عن خدمة الاستماع إلى الإخطارات: لم يكن \"خدمة الاستماع إلى الإخطارات\" محدداً في \"خدمات النظام\" عند التحزيم. حدّده في صفحة \"بناء APK\" ثم أعد تحزيم التطبيق.</string>
     <string name="error_official_plugin_missing">المكون الإضافي التابع مفقود: %1$s. ابحث عن المكون الإضافي الرسمي ذي الصلة وثبّته عبر الإنترنت من \"مركز الإضافات\" في AutoJs6</string>
+    <string name="error_packaged_app_unavailable">%1$s: متاح في AutoJs6 فقط, وليس في التطبيقات المحزّمة.</string>
     <string name="error_parse_github_release_assets">فشل في تحليل أصول الإفراج عن جيثب</string>
     <string name="error_parse_version_info">فشل في تحليل معلومات الإصدار</string>
     <string name="error_pick_argument_count">يقبل %1$s من %2$d إلى %3$d وسيطات, العدد الفعلي %4$d</string>
@@ -1192,6 +1193,10 @@
     <string name="text_override_extended">%1$s (-%2$d / +%3$d أيام)</string>
     <string name="text_override_range_once">%1$s (%2$d فقط)</string>
     <string name="text_package_name">اسم الحزمة</string>
+    <string name="text_packaged_app_alternative_apk_builder">أنشئ ملف APK في AutoJs6 بدلا من ذلك.</string>
+    <string name="text_packaged_app_alternative_zxing">لاستخدام ZXing, ضع ملف jar الأساسي الخاص به (com.google.zxing:core) في المشروع وحمّله باستخدام runtime.loadJar: تُحوَّل ملفات jar الموجودة في المشروع إلى DEX عند تحزيم التطبيق.</string>
+    <string name="text_packaged_app_feature_apk_builder">بناء ملفات APK باستخدام ApkBuilder</string>
+    <string name="text_packaged_app_feature_python">سكربتات Python</string>
     <string name="text_password">كلمة المرور</string>
     <string name="text_path_is_empty">المسار فارغ</string>
     <string name="text_pause">إيقاف مؤقت</string>

@@ -284,6 +284,7 @@
     <string name="error_node_runtime_plugin_debug_launch_unsupported">The installed AutoJs6 Node.js Runtime is too old to start scripts for debugging. Update it in Plugin Center, then try again.</string>
     <string name="error_notification_listener_service_not_declared">This app does not declare the notification listener service: \"Notification listener service\" under \"System services\" was not checked when it was packaged. Check it on the \"Build APK\" page and package the app again.</string>
     <string name="error_official_plugin_missing">Missing dependency plugin: %1$s, search and install the related official plugin online in AutoJs6 \"Plugin Center\"</string>
+    <string name="error_packaged_app_unavailable">%1$s: only available in AutoJs6, not in packaged applications.</string>
     <string name="error_parse_github_release_assets">Failed to parse GitHub release assets</string>
     <string name="error_parse_version_info">Failed to parse version information</string>
     <string name="error_pick_argument_count">%1$s accepts %2$d to %3$d arguments, got %4$d</string>
@@ -1187,6 +1188,10 @@
     <string name="text_override_extended">%1$s (-%2$d / +%3$d days)</string>
     <string name="text_override_range_once">%1$s (%2$d only)</string>
     <string name="text_package_name">Package name</string>
+    <string name="text_packaged_app_alternative_apk_builder">Build the APK in AutoJs6 instead.</string>
+    <string name="text_packaged_app_alternative_zxing">To use ZXing, put its core jar (com.google.zxing:core) in the project and load it with runtime.loadJar: jars in the project are converted to DEX when the app is packaged.</string>
+    <string name="text_packaged_app_feature_apk_builder">Building APKs with ApkBuilder</string>
+    <string name="text_packaged_app_feature_python">Python scripts</string>
     <string name="text_password">Password</string>
     <string name="text_path_is_empty">Path is empty</string>
     <string name="text_pause">Pause</string>

@@ -1,0 +1,117 @@
+package org.autojs.autojs.runtime.exception
+
+import androidx.annotation.StringRes
+import org.autojs.autojs.app.GlobalAppContext
+import org.autojs.autojs6.BuildConfig
+import org.autojs.autojs6.R
+import java.util.Locale
+
+/**
+ * One text of the "only available in AutoJs6" messages (docs/inrt-slim/ROADMAP.md D49, P6.10): the string resource [res]
+ * (`src/main/res/values*`, 11 language directories) and [english], its text in the default resources, used where no
+ * Android context is available (JVM tests). `PackagedAppUnavailableTest` keeps the two equal.
+ *
+ * zh-CN: "只在 AutoJs6 中可用" 消息中的一段文字 (docs/inrt-slim/ROADMAP.md D49, P6.10): 字符串资源 [res] (`src/main/res/values*`,
+ * 11 个语言目录) 与 [english], 即它在默认资源中的文本, 用于没有 Android Context 的场合 (JVM 测试). 两者由 PackagedAppUnavailableTest
+ * 保持一致.
+ */
+class PackagedAppText(@StringRes val res: Int, val english: String)
+
+/**
+ * A script feature that AutoJs6 has and its packaged apps do not, because its code is in the app flavor only
+ * (docs/inrt-slim/ROADMAP.md D49): [title] names it in the message, [alternative] is the suggestion that follows, if any.
+ *
+ * To add one: the strings `text_packaged_app_feature_<key>` (and `text_packaged_app_alternative_<key>` for a suggestion) in
+ * `src/main/res/values*` `strings.xml`, all 11 language directories; an entry here with their default English text; and a
+ * call of [PackagedAppUnavailable.check] (or a throw of [PackagedAppUnavailableException]) where a packaged app reaches the
+ * feature. `PackagedAppUnavailableTest` checks every entry.
+ *
+ * zh-CN: AutoJs6 有而打包应用没有的脚本功能, 原因是其代码只在 app 风味中 (docs/inrt-slim/ROADMAP.md D49): [title] 是消息中的功能名,
+ * [alternative] 是其后的替代建议 (可无).
+ * 新增一项: 在 `src/main/res/values*` 的 `strings.xml` 加字符串 `text_packaged_app_feature_<key>` (有建议时再加
+ * `text_packaged_app_alternative_<key>`), 11 个语言目录写全; 在这里加一项并写明其默认英文文本; 在打包应用走到该功能的地方调用
+ * [PackagedAppUnavailable.check] (或抛出 [PackagedAppUnavailableException]). 每一项都由 PackagedAppUnavailableTest 检查.
+ */
+enum class PackagedAppFeature(val title: PackagedAppText, val alternative: PackagedAppText? = null) {
+
+    /**
+     * The build methods of the script class `ApkBuilder` (P6.11, D38): the template plugin's build service needs a
+     * permission a packaged app does not get.
+     * zh-CN: 脚本类 `ApkBuilder` 的构建方法 (P6.11, D38): 模板插件的构建服务需要打包应用得不到的权限.
+     */
+    APK_BUILDER(
+        PackagedAppText(R.string.text_packaged_app_feature_apk_builder, "Building APKs with ApkBuilder"),
+        PackagedAppText(R.string.text_packaged_app_alternative_apk_builder, "Build the APK in AutoJs6 instead."),
+    ),
+
+    /**
+     * Running Python scripts (P6.12, D40).
+     * zh-CN: 运行 Python 脚本 (P6.12, D40).
+     */
+    PYTHON(PackagedAppText(R.string.text_packaged_app_feature_python, "Python scripts")),
+
+}
+
+/**
+ * The messages for what a packaged app does not include (docs/inrt-slim/ROADMAP.md D49, P6.10), in two parts: the feature or
+ * library with "only available in AutoJs6, not in packaged applications", then the suggestion of what to do instead when
+ * there is one. The text follows the language of the app; without an Android context (JVM tests) it is the English of the
+ * default resources. Thrown as [PackagedAppUnavailableException] for a [PackagedAppFeature]; the Java packages of libraries
+ * a packaged app does not include (`PluginJavaPackageCatalog.HOST_ONLY`) use the same parts in the script error guidance.
+ *
+ * zh-CN: 打包应用不包含的内容的消息 (docs/inrt-slim/ROADMAP.md D49, P6.10), 分两段: 功能或库加上 "只在 AutoJs6 中可用, 打包应用不支持",
+ * 有替代建议时再接上建议. 文字跟随应用的语言; 没有 Android Context 时 (JVM 测试) 用默认资源的英文. [PackagedAppFeature] 以
+ * [PackagedAppUnavailableException] 抛出; 打包应用不包含的库的 Java 包 (`PluginJavaPackageCatalog.HOST_ONLY`) 在脚本错误指引中使用同样
+ * 的两段.
+ */
+object PackagedAppUnavailable {
+
+    /** The default English of `error_packaged_app_unavailable`. zh-CN: `error_packaged_app_unavailable` 的默认英文. */
+    internal const val TEMPLATE = "%1\$s: only available in AutoJs6, not in packaged applications."
+
+    /**
+     * The message for [feature], e.g. `Python scripts: only available in AutoJs6, not in packaged applications.`
+     * zh-CN: [feature] 的消息, 例如 `Python 脚本: 只在 AutoJs6 中可用, 打包应用不支持.`
+     */
+    @JvmStatic
+    fun message(feature: PackagedAppFeature): String = message(feature, ::androidText)
+
+    /**
+     * [message] with [lookup], which gives the unformatted text of a string resource, or null for the default English.
+     * zh-CN: 用 [lookup] 求 [message]: [lookup] 给出字符串资源未格式化的文本, 为 null 时用默认英文.
+     */
+    internal fun message(feature: PackagedAppFeature, lookup: (Int) -> String?): String {
+        val template = lookup(R.string.error_packaged_app_unavailable) ?: TEMPLATE
+        return join(String.format(Locale.ROOT, template, text(feature.title, lookup)), feature.alternative?.let { text(it, lookup) })
+    }
+
+    /** [text] in the language of the app. zh-CN: 应用语言下的 [text]. */
+    @JvmStatic
+    fun text(text: PackagedAppText): String = text(text, ::androidText)
+
+    internal fun text(text: PackagedAppText, lookup: (Int) -> String?): String = lookup(text.res) ?: text.english
+
+    /**
+     * The two parts of a message: [first], then [alternative] after a space when there is one.
+     * zh-CN: 消息的两段: [first], 有 [alternative] 时以空格接在其后.
+     */
+    @JvmStatic
+    fun join(first: String, alternative: String?): String = if (alternative.isNullOrBlank()) first else "$first $alternative"
+
+    /**
+     * Throws [PackagedAppUnavailableException] for [feature] in a packaged app ([packaged]); does nothing in AutoJs6.
+     * zh-CN: 在打包应用中 ([packaged]) 为 [feature] 抛出 [PackagedAppUnavailableException]; 在 AutoJs6 中什么也不做.
+     */
+    @JvmStatic
+    @JvmOverloads
+    fun check(feature: PackagedAppFeature, packaged: Boolean = BuildConfig.isInrt) {
+        if (packaged) throw PackagedAppUnavailableException(feature)
+    }
+
+    private fun androidText(@StringRes res: Int): String? = try {
+        GlobalAppContext.get().getString(res)
+    } catch (_: RuntimeException) {
+        null
+    }
+
+}

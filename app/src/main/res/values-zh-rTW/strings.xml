@@ -284,6 +284,7 @@
     <string name="error_node_runtime_plugin_debug_launch_unsupported">已安裝的 AutoJs6 Node.js Runtime 外掛程式版本過舊, 不支援以除錯方式啟動指令碼. 請在外掛中心更新該外掛程式, 然後重試.</string>
     <string name="error_notification_listener_service_not_declared">本應用程式未宣告通知監聽服務: 打包時未勾選 \"系統服務\" 中的 \"通知監聽服務\". 請在 \"打包應用\" 頁面勾選後重新打包.</string>
     <string name="error_official_plugin_missing">缺少依賴外掛: %1$s, 可在 AutoJs6 \"外掛中心\" 搜尋並在線安裝相關的官方外掛</string>
+    <string name="error_packaged_app_unavailable">%1$s: 只能在 AutoJs6 中使用, 打包的應用程式不支援.</string>
     <string name="error_parse_github_release_assets">解析 GitHub 發行版資源資訊失敗</string>
     <string name="error_parse_version_info">無法解析版本資訊</string>
     <string name="error_pick_argument_count">%1$s 接受 %2$d 至 %3$d 個引數, 實際為 %4$d 個</string>
@@ -1187,6 +1188,10 @@
     <string name="text_override_extended">%1$s (前 %2$d 天 / 後 %3$d 天)</string>
     <string name="text_override_range_once">%1$s (僅 %2$d 年)</string>
     <string name="text_package_name">包名</string>
+    <string name="text_packaged_app_alternative_apk_builder">請改在 AutoJs6 中建置 APK.</string>
+    <string name="text_packaged_app_alternative_zxing">如需使用 ZXing, 請把它的核心 jar (com.google.zxing:core) 放進專案, 用 runtime.loadJar 載入: 專案內的 jar 會在打包時轉換為 DEX.</string>
+    <string name="text_packaged_app_feature_apk_builder">用 ApkBuilder 建置 APK</string>
+    <string name="text_packaged_app_feature_python">Python 指令碼</string>
     <string name="text_password">密碼</string>
     <string name="text_path_is_empty">路徑為空</string>
     <string name="text_pause">暫停</string>

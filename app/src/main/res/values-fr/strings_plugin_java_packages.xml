@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="error_plugin_java_package_host_only">La classe Java %1$s appartient à %2$s, disponible uniquement dans AutoJs6 et non incluse dans les applications empaquetées.</string>
     <string name="error_plugin_java_package_incompatible">La classe Java %1$s est fournie par le plugin officiel \"%2$s\", mais la version installée ne l\'exporte pas. Mettez à jour le plugin vers la version %3$s ou ultérieure dans AutoJs6 > Centre des plugins.</string>
     <string name="error_plugin_java_package_not_authorized">La classe Java %1$s est fournie par le plugin \"%2$s\", qui n\'est pas autorisé. Autorisez le plugin dans AutoJs6 > Centre des plugins.</string>
     <string name="error_plugin_java_package_not_installed">La classe Java %1$s est fournie par le plugin officiel \"%2$s\", qui n\'est pas installé. Installez le plugin dans AutoJs6 > Centre des plugins.</string>

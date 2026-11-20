@@ -179,6 +179,31 @@ class PluginJavaPackageCatalogTest {
         }
     }
 
+    /**
+     * The packages packaged apps do not include (inrt-slim D43, D44): distinct, outside the platform and the host, never
+     * covering an exported or retired package or covered by one, and each answered by itself (the longest package first).
+     */
+    @Test
+    fun everyHostOnlyPackageIsDistinctAndAnsweredByItself() {
+        val hostOnly = PluginJavaPackageCatalog.HOST_ONLY
+        val all = (PluginJavaPackageCatalog.ENTRIES + PluginJavaPackageCatalog.RETIRED + hostOnly).map { it.prefix }
+        assertEquals(all.distinct(), all)
+        val others = (PluginJavaPackageCatalog.ENTRIES + PluginJavaPackageCatalog.RETIRED).map { it.prefix }
+        hostOnly.forEach { item ->
+            others.forEach { assertTrue("${item.prefix} $it", !item.prefix.startsWith("$it.") && !it.startsWith("${item.prefix}.")) }
+            assertTrue(item.prefix, PROTECTED.none { item.prefix == it || item.prefix.startsWith("$it.") })
+            assertTrue(item.prefix, item.library.isNotBlank())
+            assertSame(item.prefix, item, PluginJavaPackageCatalog.itemOf(item.prefix + ".Sample"))
+            assertNull(item.prefix, PluginJavaPackageCatalog.retiredOf(item.prefix + ".Sample"))
+            assertNull(item.prefix, PluginJavaPackageCatalog.entryOf(item.prefix + ".Sample"))
+        }
+        assertEquals("ZXing", PluginJavaPackageCatalog.hostOnlyOf("com.google.zxing.common.BitMatrix")?.library)
+        assertEquals("ZXing Android Embedded", PluginJavaPackageCatalog.hostOnlyOf("com.google.zxing.client.android.Intents\$Scan")?.library)
+        assertEquals("Android Device Names", PluginJavaPackageCatalog.retiredOf("com.jaredrummler.android.device.DeviceName")?.library)
+        assertEquals("ColorPicker", PluginJavaPackageCatalog.hostOnlyOf("com.jaredrummler.android.colorpicker.ColorPickerDialog")?.library)
+        listOf("com.google", "com.google.zxingx.Foo", "org.jdeferredx.Foo", "com.jaredrummler.android").forEach { assertNull(it, PluginJavaPackageCatalog.itemOf(it)) }
+    }
+
     @Test
     fun unavailableReasonInEachState() {
         assertEquals(Reason.NOT_INSTALLED, NotInstalled.unavailableReason(pinyin4j))

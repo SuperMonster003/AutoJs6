@@ -288,6 +288,7 @@
     <string name="error_node_runtime_plugin_debug_launch_unsupported">インストールされている AutoJs6 Node.js Runtime は古いため, スクリプトをデバッグ用に起動できません. プラグインセンターで更新してから, もう一度お試しください.</string>
     <string name="error_notification_listener_service_not_declared">このアプリは通知リスナーサービスを宣言していません: パッケージ化の際に \"システムサービス\" の \"通知リスナーサービス\" が選択されていませんでした. \"APK のビルド\" ページで選択してから再度パッケージ化してください.</string>
     <string name="error_official_plugin_missing">依存プラグインが不足しています: %1$s. AutoJs6 の \"プラグインセンター\" で関連する公式プラグインを検索してオンラインでインストールしてください</string>
+    <string name="error_packaged_app_unavailable">%1$s: AutoJs6 でのみ使用でき, パッケージ化されたアプリでは使用できません.</string>
     <string name="error_parse_github_release_assets">GitHub リリースアセットの解析に失敗しました</string>
     <string name="error_parse_version_info">バージョン情報の解析に失敗しました</string>
     <string name="error_pick_argument_count">%1$s は %2$d から %3$d 個の引数を受け付けますが, %4$d 個が渡されました</string>
@@ -1191,6 +1192,10 @@
     <string name="text_override_extended">%1$s (前 %2$d 日 / 後 %3$d 日)</string>
     <string name="text_override_range_once">%1$s (%2$d 年のみ)</string>
     <string name="text_package_name">パッケージ名</string>
+    <string name="text_packaged_app_alternative_apk_builder">代わりに AutoJs6 で APK をビルドしてください.</string>
+    <string name="text_packaged_app_alternative_zxing">ZXing を使うには, コア jar (com.google.zxing:core) をプロジェクトに入れて runtime.loadJar で読み込んでください. プロジェクト内の jar はパッケージ化の際に DEX に変換されます.</string>
+    <string name="text_packaged_app_feature_apk_builder">ApkBuilder による APK のビルド</string>
+    <string name="text_packaged_app_feature_python">Python スクリプト</string>
     <string name="text_password">パスワード</string>
     <string name="text_path_is_empty">パスが空です</string>
     <string name="text_pause">一時停止</string>

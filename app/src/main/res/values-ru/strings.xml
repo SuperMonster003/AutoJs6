@@ -287,6 +287,7 @@
     <string name="error_node_runtime_plugin_debug_launch_unsupported">Установленная версия AutoJs6 Node.js Runtime устарела и не поддерживает запуск скриптов в режиме отладки. Обновите её в Центре плагинов и повторите попытку.</string>
     <string name="error_notification_listener_service_not_declared">Это приложение не объявляет службу прослушивания уведомлений: при упаковке пункт \"Служба прослушивания уведомлений\" в разделе \"Системные службы\" не был отмечен. Отметьте его на странице \"Сборка APK\" и упакуйте приложение заново.</string>
     <string name="error_official_plugin_missing">Отсутствует зависимый плагин: %1$s. Найдите и установите связанный официальный плагин онлайн в \"Центре плагинов\" AutoJs6</string>
+    <string name="error_packaged_app_unavailable">%1$s: доступно только в AutoJs6, но не в упакованных приложениях.</string>
     <string name="error_parse_github_release_assets">Не удалось разобрать активы релиза GitHub</string>
     <string name="error_parse_version_info">Не удалось разобрать информацию о версии</string>
     <string name="error_pick_argument_count">%1$s принимает от %2$d до %3$d аргументов, получено %4$d</string>
@@ -1190,6 +1191,10 @@
     <string name="text_override_extended">%1$s (-%2$d / +%3$d дн.)</string>
     <string name="text_override_range_once">%1$s (только %2$d)</string>
     <string name="text_package_name">Имя пакета</string>
+    <string name="text_packaged_app_alternative_apk_builder">Соберите APK в AutoJs6.</string>
+    <string name="text_packaged_app_alternative_zxing">Чтобы использовать ZXing, поместите его основной jar (com.google.zxing:core) в проект и загрузите его через runtime.loadJar: jar-файлы проекта преобразуются в DEX при упаковке приложения.</string>
+    <string name="text_packaged_app_feature_apk_builder">Сборка APK с помощью ApkBuilder</string>
+    <string name="text_packaged_app_feature_python">Скрипты Python</string>
     <string name="text_password">Пароль</string>
     <string name="text_path_is_empty">Путь пуст</string>
     <string name="text_pause">Пауза</string>

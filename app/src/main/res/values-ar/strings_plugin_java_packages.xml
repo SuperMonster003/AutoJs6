@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="error_plugin_java_package_host_only">فئة Java %1$s جزء من %2$s, وهذه المكتبة متاحة في AutoJs6 فقط ولا تتضمنها التطبيقات المحزّمة.</string>
     <string name="error_plugin_java_package_incompatible">توفر الإضافة الرسمية \"%2$s\" فئة Java %1$s, لكن الإصدار المثبت لا يصدرها. حدث الإضافة إلى الإصدار %3$s أو أحدث من AutoJs6 > مركز الإضافات.</string>
     <string name="error_plugin_java_package_not_authorized">توفر الإضافة \"%2$s\" فئة Java %1$s, وهي غير مصرح بها. امنح الإذن للإضافة من AutoJs6 > مركز الإضافات.</string>
     <string name="error_plugin_java_package_not_installed">توفر الإضافة الرسمية \"%2$s\" فئة Java %1$s, وهي غير مثبتة. ثبت الإضافة من AutoJs6 > مركز الإضافات.</string>

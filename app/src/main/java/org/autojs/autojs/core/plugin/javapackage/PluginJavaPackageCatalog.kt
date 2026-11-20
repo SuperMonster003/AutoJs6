@@ -1,5 +1,8 @@
 package org.autojs.autojs.core.plugin.javapackage
 
+import org.autojs.autojs.runtime.exception.PackagedAppText
+import org.autojs.autojs6.R
+
 /**
  * The Java packages of the libraries AutoJs6 included before 6.8.0. An [Entry] is a package an official plugin took over
  * and exports to scripts again: a script that names one of its classes (`net.sourceforge.pinyin4j.PinyinHelper`,
@@ -7,11 +10,16 @@ package org.autojs.autojs.core.plugin.javapackage
  * ([PluginJavaPackageMessages]). A plugin exports a package only when the package is listed here for that plugin and
  * declared in the plugin's [META_DATA_EXPORTS], so no plugin can shadow other names. A [Retired] package is exported by no
  * plugin: its classes are never loaded, and a script that names one is told that the library is gone and what replaces it.
+ * A [HostOnly] package is one AutoJs6 includes and its packaged apps do not (docs/inrt-slim/ROADMAP.md D43, D44): AutoJs6
+ * finds its classes before it gets here, and a packaged app that names one is told that the library is only available in
+ * AutoJs6, with an alternative when there is one.
  *
  * zh-CN: AutoJs6 在 6.8.0 之前内置的库的 Java 包. [Entry] 是由官方插件接管, 并再次导出给脚本的包: 脚本引用其中的类时
  * (`net.sourceforge.pinyin4j.PinyinHelper`, `importClass(...)`), 从已安装的插件取得该类 ([PluginJavaPackages]), 或得到安装指引
  * ([PluginJavaPackageMessages]). 插件只能导出这里为它登记, 且在其 [META_DATA_EXPORTS] 中声明的包, 因此任何插件都不能遮蔽其他名称.
  * [Retired] 是没有插件导出的包: 其中的类从不加载, 脚本引用时只得知该库已不再内置, 以及替代它的模块.
+ * [HostOnly] 是 AutoJs6 包含而打包应用不包含的包 (docs/inrt-slim/ROADMAP.md D43, D44): AutoJs6 在走到这里之前就找到了其中的类,
+ * 打包应用引用其中的类时得知该库只在 AutoJs6 中可用, 有替代办法时一并给出.
  */
 internal object PluginJavaPackageCatalog {
 
@@ -45,6 +53,19 @@ internal object PluginJavaPackageCatalog {
         val plugins: List<String> = emptyList(),
     ) : Item
 
+    /**
+     * The Java package [prefix] of [library], which AutoJs6 includes and its packaged apps do not (inrt-slim D43, D44); a
+     * packaged app that names one of its classes gets "only available in AutoJs6" and [alternative], the suggestion of what to
+     * do instead, when there is one (docs/inrt-slim/ROADMAP.md P6.10).
+     * zh-CN: [library] 的 Java 包 [prefix], AutoJs6 包含而打包应用不包含 (inrt-slim D43, D44); 打包应用引用其中的类时得到 "只在
+     * AutoJs6 中可用", 有替代办法时再接上 [alternative] (docs/inrt-slim/ROADMAP.md P6.10).
+     */
+    data class HostOnly(
+        override val prefix: String,
+        val library: String,
+        val alternative: PackagedAppText? = null,
+    ) : Item
+
     /** Application meta-data of a plugin: the Java packages it exports, separated by commas. zh-CN: 插件导出的 Java 包, 以逗号分隔. */
     const val META_DATA_EXPORTS = "org.autojs.plugin.javaPackages.EXPORTS"
 
@@ -75,9 +96,26 @@ internal object PluginJavaPackageCatalog {
         Retired("org.spongycastle", "Spongy Castle"),
     )
 
+    // The libraries that only the app flavor depends on since inrt-slim P6.9 (app/build.gradle.kts "appImplementation"): the
+    // packaged apps do not include them. A library moved to the app flavor later gets its packages here as well, and its
+    // packages go to tools/size/inrt-excluded-packages.txt (the gate that inrt does not reference them).
+    // zh-CN: inrt-slim P6.9 起只有 app 风味依赖的库 (app/build.gradle.kts 的 "appImplementation"), 打包应用不包含它们. 之后移到 app 风味的库
+    // 同样在这里登记其包, 并把包写进 tools/size/inrt-excluded-packages.txt (inrt 不引用它们的门禁).
+    val HOST_ONLY: List<HostOnly> = listOf(
+        HostOnly("com.google.zxing", "ZXing", PackagedAppText(R.string.text_packaged_app_alternative_zxing, ZXING_ALTERNATIVE)),
+        HostOnly("com.google.zxing.client.android", "ZXing Android Embedded"),
+        HostOnly("com.google.zxing.integration.android", "ZXing Android Embedded"),
+        HostOnly("com.journeyapps.barcodescanner", "ZXing Android Embedded"),
+        HostOnly("de.psdev.licensesdialog", "LicensesDialog"),
+        HostOnly("org.jdeferred", "JDeferred"),
+        HostOnly("com.jaredrummler.android.colorpicker", "ColorPicker"),
+        HostOnly("com.jaredrummler.android.widget", "AnimatedSvgView"),
+        HostOnly("com.jaredrummler.android.animatedsvgview", "AnimatedSvgView"),
+    )
+
     val PACKAGE_NAMES: Set<String> = ENTRIES.mapTo(LinkedHashSet()) { it.packageName }
 
-    private val byPrefix: Map<String, Item> = (ENTRIES + RETIRED).associateBy { it.prefix }
+    private val byPrefix: Map<String, Item> = (ENTRIES + RETIRED + HOST_ONLY).associateBy { it.prefix }
 
     /**
      * The item whose package is [name] or contains it (a class, a nested class or a subpackage), the longest such package
@@ -101,8 +139,17 @@ internal object PluginJavaPackageCatalog {
     /** The retired package of [name] (see [itemOf]), or null. zh-CN: [name] 所在的已不再内置的包 (见 [itemOf]), 没有时为 null. */
     fun retiredOf(name: String): Retired? = itemOf(name) as? Retired
 
+    /**
+     * The package of [name] that packaged apps do not include (see [itemOf]), or null.
+     * zh-CN: [name] 所在的打包应用不包含的包 (见 [itemOf]), 没有时为 null.
+     */
+    fun hostOnlyOf(name: String): HostOnly? = itemOf(name) as? HostOnly
+
     /** The packages of a [META_DATA_EXPORTS] value. zh-CN: [META_DATA_EXPORTS] 取值中的包. */
     fun parseExports(value: String?): Set<String> =
         value?.split(',')?.map { it.trim() }?.filterTo(LinkedHashSet()) { it.isNotEmpty() } ?: emptySet()
+
+    /** The default English of `text_packaged_app_alternative_zxing`. zh-CN: `text_packaged_app_alternative_zxing` 的默认英文. */
+    internal const val ZXING_ALTERNATIVE = "To use ZXing, put its core jar (com.google.zxing:core) in the project and load it with runtime.loadJar: jars in the project are converted to DEX when the app is packaged."
 
 }
