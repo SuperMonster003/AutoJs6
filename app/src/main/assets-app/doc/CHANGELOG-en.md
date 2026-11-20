@@ -6,7 +6,7 @@
 
 # v6.8.1
 
-###### 2026/11/19
+###### 2026/11/20
 
 * `Feature` "Plugin Required" dialog, for listing the missing plugins when a script fails because plugins are missing (such as calling the color-finding methods of the images module without the OpenCV plugin installed); tapping "Install" opens the plugin installation wizard with these plugins preselected; when there is no foreground interface (such as when a script runs in the background), a notification is sent instead and a message with an "Install" link is printed in the log
 * `Feature` The plugin lists of the Plugin Center and the home Plugins tab support filtering by category: the chip row above the list shows "All" and each category that has plugins, with the number of plugins in it, and works together with search, filter and sort (categories match the plugin installation wizard, where AutoJs4 Runtime moves from "Others" to "Script runtimes" and Bundled Libraries and Java Libraries to the new "Script libraries"; every visit starts from "All"; the "Third-party plugin library" and "Other plugin variants" pages have no chip row)
@@ -109,6 +109,7 @@
 * `Fix` When an operation calling a plugin was canceled (such as by stopping the script) just as the plugin finished connecting, the connection between AutoJs6 and the plugin was no longer closed when idle
 * `Fix` When the system paused the APK Builder plugin process during app packaging (such as background freezing), the packaging dialog stayed on the current step (such as "Creating unsigned APK") without any notice and only failed after 12 minutes; the plugin process now keeps foreground priority together with the packaging page during packaging, and when a step makes no progress for 90 seconds the dialog shows the current step and how long it has waited, with hints to check permissions and the system's background restrictions
 * `Fix` Issue where, when the code editor used the Ace engine, a slow engine response could cause the text from before the latest changes to be saved or run (when the engine does not respond for a long time, "The editor engine is not responding" is now shown and the save or run is canceled)
+* `Fix` Issue where, after the Ace Editor plugin was updated or reinstalled while AutoJs6 was running, the code editor loaded the Ace engine twice every time a file was opened, and also flashed white when the editor used a dark theme while the system was not in night mode (previously this lasted until AutoJs6 was restarted)
 * `Fix` Issue where tapping the text area did not bring up the soft keyboard on Android 7.x when the code editor used the JsDroidEditor engine (including after leaving the editor and opening it again)
 * `Fix` Issue where saving scripts in the code editor on Android 7.x failed with fchmod EPERM, and Save As to external storage also failed
 * `Fix` Issue where the app crashed after switching to the background or opening another page such as the log page while the code editor had large unsaved changes
