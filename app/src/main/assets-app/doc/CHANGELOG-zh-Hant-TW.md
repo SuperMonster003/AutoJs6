@@ -38,7 +38,7 @@
 * `新增` pdf.makeSearchable 方法, 用於對掃描版 PDF 進行文字辨識, 產生可以搜尋與複製文字的 PDF (只處理沒有文字的頁面, 也可強制處理全部頁面; 已開啟的 PdfDocument 物件也有此方法, 並有回傳 Promise 的 Async 版本) (需要 3-Paper PDF 外掛 1.1.0 或更新版本以及任一 OCR 外掛)
 * `新增` 打包應用支援 xlsx 模組, 執行時需要 3-Tally Sheet 外掛 (打包時自動加入所需權限; Node.js 專案需宣告 files 能力, Bun 專案需在 hostCapabilities 中宣告 xlsx.control)
 * `新增` 打包應用支援 pdf 模組, 執行時需要 3-Paper PDF 外掛 (打包時自動加入所需權限; Node.js 專案需宣告 files 能力, Bun 專案需在 hostCapabilities 中宣告 pdf.control)
-* `新增` "打包應用" 頁面新增 "保留語言" 選項, 可只保留部分介面語言以縮小打包應用的體積 (每種語言約 0.2 - 0.5 MB, 英文始終保留), 預設保留全部語言 (需要 APK Builder Template 外掛 1.3.0 以上版本)
+* `新增` "打包應用" 頁面新增 "保留語言" 選項, 可只保留部分介面語言以縮小打包應用的體積 (每種語言約 0.1 - 0.3 MB, 英文始終保留), 預設保留全部語言 (需要 APK Builder Template 外掛 1.3.0 以上版本)
 * `新增` "打包應用" 頁面新增 "系統服務" 選項, 可讓打包應用不宣告無障礙服務或通知監聽服務, 它就不會出現在系統的無障礙設定或通知存取權清單中, 指令碼使用自動化操作 (auto, 選擇器, 手勢) 或通知事件時給出明確的錯誤; 預設兩者都宣告 (需要 APK Builder Template 外掛 1.3.0 以上版本)
 * `新增` 專案配置頁的選單增加 "改用規範鍵名", 把 project.json 中用別名或其他寫法寫的鍵 (如 package, version_code, AutoX 的 splashText, 段名 launch) 一次改為規範鍵名, 反向別名改名時把值取反 (如 "hideLogs": true 改為 "logsVisible": false), 各項設定不變; 只在有這類鍵時顯示, 平時儲存與打包仍保留原鍵名 (參閱 專案文件 > [改用規範鍵名](https://docs.autojs6.com/#/projectConfig?id=%e6%94%b9%e7%94%a8%e8%a7%84%e8%8c%83%e9%94%ae%e5%90%8d)) _[`issue #598`](http://issues.autojs6.com/598)_
 * `新增` 官方外掛可把產生的程式碼在 AutoJs6 編輯器中開啟為未儲存的新指令碼, 由使用者確認後儲存 (直接傳遞的程式碼不超過 512 KB 與 200000 個字元, 經外掛共享的檔案傳遞時不超過 4 MB; 與既有指令碼重名時檔名自動加上序號)
@@ -187,6 +187,7 @@
 * `最佳化` 打包應用中 app.startActivity, app.startDualActivity 與通知的 intent 選項只支援 settings / preferences / pref 與 console / log 兩組頁面簡稱, 分別開啟打包應用自己的設定頁與日誌頁, 其餘簡稱 (homepage, documentation, about, build 等) 拋出含該簡稱的錯誤 (此前會嘗試開啟 AutoJs6 自身的頁面)
 * `最佳化` 打包應用中佈局分析的選單不再提供 "生成程式碼" (該功能只在 AutoJs6 中提供), 佈局分析的其餘功能不變
 * `最佳化` 打包應用不再內建 DEX 編譯器 (R8), 體積約縮小 6 MB: 專案內的 jar 與 aar 在打包時預先轉換為 DEX, 執行時照常載入; 指令碼在執行時才取得的 class jar (下載的或指令碼寫出的) 需要在 "打包應用" 頁面勾選新增的 "執行時 DEX 編譯" 選項, 未勾選時載入會出錯並說明處理方法; 打包前發現專案原始碼呼叫了 loadJar / loadAar / loadDex 而未勾選該選項時給出提示
+* `最佳化` 打包應用不再包含只供 AutoJs6 使用的介面程式碼, 資源與文字 (首頁, 設定, 編輯器, 外掛中心等), 體積約縮小 5 MB, 每種介面語言的文字也約為先前的一半; 連同不再內建 DEX 編譯器, 打包應用比先前約小 11 MB; 指令碼依類別名稱引用這些 AutoJs6 介面類別時得到的是 Java 套件物件 (參閱 專案文件 > [打包應用中沒有的 AutoJs6 頁面與類別](https://docs.autojs6.com/#/qa?id=%e6%89%93%e5%8c%85%e5%ba%94%e7%94%a8%e4%b8%ad%e6%b2%a1%e6%9c%89%e7%9a%84-autojs6-%e9%a1%b5%e9%9d%a2%e4%b8%8e%e7%b1%bb))
 * `最佳化` 範例程式碼中 "布局" 下 3 個專案的 project.json 改用規範鍵名 (如 "hideLogs": true 改為 "logsVisible": false, splashText 改為 slug), 並移除不起作用的 stableMode 與 scripts (by [X-SCI-TECH](https://github.com/X-SCI-TECH)) _[`issue #598`](http://issues.autojs6.com/598)_ _[`pr #599`](http://pr.autojs6.com/599)_
 * `最佳化` 專案配置頁移除不起作用的 "穩定模式" 核取方塊 (by [X-SCI-TECH](https://github.com/X-SCI-TECH)) _[`issue #598`](http://issues.autojs6.com/598)_ _[`pr #599`](http://pr.autojs6.com/599)_
 * `最佳化` 專案配置頁增加更多可直接編輯的項目: 專案類型, 續體, 執行配置 (開機時執行指令碼, 啟動時顯示日誌與啟動頁, 在啟動器中顯示應用圖示, 啟動需要共用儲存空間存取等) 與啟動頁標語, 以及預設收合的 "打包選項" (支援 ABI, 支援庫, 所需的權限, 簽名方案, 保留語言, 排除目錄, 系統服務); project.json 中頁面無法辨識的值 (如手寫的權限名稱) 予以保留並顯示為已勾選項目
