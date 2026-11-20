@@ -525,14 +525,20 @@ internal class RuntimeXlsxBridge(
         }
 
         /**
-         * The `reject` value of [error]: `{ code, message }`, plus `acceptedRows` when a `writer.addRows` (or a styled
-         * `writer.addRow`) failed or was cancelled after the plugin accepted that many of its rows (3-Tally Sheet roadmap
-         * Q100 (a), D205, Q104 (b)), so that the facades put back only the others.
-         * zh-CN: [error] 的 `reject` 值: `{ code, message }`; `writer.addRows` (或带样式的 `writer.addRow`) 在插件已接收其中若干行之后失败或被取消时, 另加
-         * `acceptedRows` 为该行数 (3-Tally Sheet 路线图 Q100 (a), D205, Q104 (b)), 使门面只放回其余的行.
+         * The `reject` value of [error]: `{ code, message }`, the details Rhino's `XlsxError` carries when known (`cause`,
+         * `sheet`, `ref`, and `maxScale` of a render beyond the ceilings, 3-Tally Sheet roadmap Q228 (a), D427), plus
+         * `acceptedRows` when a `writer.addRows` (or a styled `writer.addRow`) failed or was cancelled after the plugin
+         * accepted that many of its rows (Q100 (a), D205, Q104 (b)), so that the facades put back only the others.
+         * zh-CN: [error] 的 `reject` 值: `{ code, message }`, 已知时加上 Rhino 的 `XlsxError` 所带的详情 (`cause`, `sheet`, `ref`, 以及超出上限的渲染的
+         * `maxScale`, 3-Tally Sheet 路线图 Q228 (a), D427); `writer.addRows` (或带样式的 `writer.addRow`) 在插件已接收其中若干行之后失败或被取消时, 另加
+         * `acceptedRows` 为该行数 (Q100 (a), D205, Q104 (b)), 使门面只放回其余的行.
          */
         internal fun rejection(error: Throwable): Map<String, Any?> = xlsxErrorOf(error).let { failure ->
             linkedMapOf<String, Any?>("code" to failure.code, "message" to failure.message).apply {
+                failure.cause?.let { put("cause", it) }
+                failure.sheet?.let { put("sheet", it) }
+                failure.ref?.let { put("ref", it) }
+                failure.maxScale?.let { put("maxScale", it) }
                 when (error) {
                     is XlsxRowsFailure -> put("acceptedRows", error.acceptedRows)
                     is XlsxRowsCancelled -> put("acceptedRows", error.acceptedRows)

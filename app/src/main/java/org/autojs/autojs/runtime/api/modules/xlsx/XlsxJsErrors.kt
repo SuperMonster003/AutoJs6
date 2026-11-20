@@ -26,11 +26,13 @@ import org.mozilla.javascript.ScriptRuntime as RhinoScriptRuntime
 /**
  * How an XLSX failure reaches JavaScript (3-Tally Sheet roadmap P1.3, D42, appendix B.6): every host or plugin failure
  * becomes an instance of the script-visible `XlsxError` class (`name`, `code`, `message`, and `cause` / `sheet` / `ref`
- * when known, plus the Kotlin error as a hidden `javaException`), so `e instanceof xlsx.XlsxError` and `e.code` work in
- * `catch` and in Promise rejections. A value thrown by script code (an `eachRow` callback, say) stays what it was; a Rhino
- * error is wrapped the way `catch` wraps it. The constructor is defined once per top-level scope and cached on the scope.
+ * when known, `maxScale` on a render beyond the ceilings (Q228 (a)), plus the Kotlin error as a hidden `javaException`), so
+ * `e instanceof xlsx.XlsxError` and `e.code` work in `catch` and in Promise rejections. A value thrown by script code (an
+ * `eachRow` callback, say) stays what it was; a Rhino error is wrapped the way `catch` wraps it. The constructor is
+ * defined once per top-level scope and cached on the scope.
  * zh-CN: XLSX 失败如何到达 JavaScript (3-Tally Sheet 路线图 P1.3, D42, 附录 B.6): 宿主或插件的每个失败都成为脚本可见的 `XlsxError` 类实例 (`name`,
- * `code`, `message`, 已知时还有 `cause` / `sheet` / `ref`, 外加作为隐藏 `javaException` 的 Kotlin 错误), 因此 `catch` 与 Promise 拒绝里
+ * `code`, `message`, 已知时还有 `cause` / `sheet` / `ref`, 超出上限的渲染另有 `maxScale` (Q228 (a)), 外加作为隐藏 `javaException` 的 Kotlin 错误),
+ * 因此 `catch` 与 Promise 拒绝里
  * `e instanceof xlsx.XlsxError` 和 `e.code` 都可用. 脚本代码抛出的值 (例如 `eachRow` 回调) 保持原样; Rhino 错误按 `catch` 的方式包装.
  * 构造器按顶层作用域定义一次并缓存在作用域上.
  */
@@ -82,6 +84,7 @@ internal object XlsxJsErrors {
         error.cause?.let { instance.put("cause", instance, it) }
         error.sheet?.let { instance.put("sheet", instance, it) }
         error.ref?.let { instance.put("ref", instance, it) }
+        error.maxScale?.let { instance.put("maxScale", instance, it) }
         if (cause != null) {
             ScriptableObject.defineProperty(instance, "javaException", Context.javaToJS(cause, scope), DONTENUM or READONLY or PERMANENT)
         }

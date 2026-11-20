@@ -40,17 +40,17 @@ internal class XlsxV2Operations(private val ops: XlsxOperations) {
 
     /**
      * `xlsx.fill(template, output, data, options?)` (D260): the template, the data document when it is larger than
-     * `MAX_DOCUMENT_BYTES`, then the images the data names; a null output writes next to the defaults with the template's
-     * format.
-     * zh-CN: `xlsx.fill(template, output, data, options?)` (D260): 依次发送模板, 数据文档 (大于 `MAX_DOCUMENT_BYTES` 时), 以及数据中引用的图片; 输出为 null 时
-     * 以模板格式写到默认位置.
+     * `MAX_DOCUMENT_BYTES`, then the images the data names. The output format is `format`, else the output's extension,
+     * else the template's (Q224 (b)); a null output writes to the default location in that format.
+     * zh-CN: `xlsx.fill(template, output, data, options?)` (D260): 依次发送模板, 数据文档 (大于 `MAX_DOCUMENT_BYTES` 时), 以及数据中引用的图片. 输出格式取
+     * `format`, 其次取输出的扩展名, 再次取模板的格式 (Q224 (b)); 输出为 null 时按该格式写到默认位置.
      */
     fun fill(templateArg: Any?, outputArg: Any?, dataArg: Any?, optionsArg: Any?, progress: XlsxProgressListener?): XlsxWork {
         val template = service.input(templateArg, "fill template")
         val templateFormat = XlsxV2Requests.fillFormat(template.path, "fill template")
         val explicit = outputArg?.let { service.path(it, "fill output") }
-        val format = explicit?.let { XlsxV2Requests.fillFormat(it, "fill output") } ?: templateFormat
         val options = XlsxOptions.of(optionsArg, "fill", XlsxV2Requests.FILL_KEYS)
+        val format = XlsxV2Requests.fillTarget(options, explicit, templateFormat)
         val data = XlsxValues.map(dataArg, "fill data")
         val json = XlsxValues.json(data, "fill data", XlsxContract.MAX_INPUT_DOCUMENT_BYTES)
         val bytes = json.toByteArray(Charsets.UTF_8)

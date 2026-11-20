@@ -654,8 +654,9 @@ plugin lists only the features it implements; the host trusts nothing else.
   entry by exact string equality; a value without an entry, or an input it cannot decode, gives
   `TEMPLATE_IMAGE_FAILED` and is then handled as `missing` says.
 - Formats: the template is xlsx, xlsm, xls or ods (an ods template goes through the bridge and is lossy); csv and tsv
-  templates and targets fail with `UNSUPPORTED_FORMAT`. `format` is the target format the host takes from the output
-  extension.
+  templates and targets fail with `UNSUPPORTED_FORMAT`. `format` is the target format: the script option `format` of
+  `xlsx.fill` (xlsx, xlsm, xls or ods; it wins over the extension, 3-Tally Sheet roadmap Q224 (b)), else the output
+  extension, else the template's format for the default output.
 - `password` opens the template; `outputPassword` absent keeps the template's encryption, a non-empty string encrypts
   the output (agile for xlsx and xlsm, RC4 for xls, ods per `odsEncryption`), a present key with a null value or an
   empty string writes a plain output. `evaluate` defaults to true.
@@ -689,7 +690,7 @@ into png, jpg or webp images. Three sources, each with a plan step and a render 
 | `KEY_REPEAT_ROWS` | `repeatRows` | Int: the first rows of the range repeated atop every page after the first; absent: the frozen rows inside the range |
 | `KEY_OUTPUT_NAME` | `outputName` | String: file name of the output the script named, the stem of the page names |
 | `KEY_RENDER_PLAN` | `renderPlan` | String: JSON array of the pages, `[{"index", "name", "range", "width", "height"}]` in output order |
-| `KEY_MAX_SCALE` | `maxScale` | Double: in a `LIMIT_EXCEEDED` error, the largest scale at which the render fits one image |
+| `KEY_MAX_SCALE` | `maxScale` | Double: in a `LIMIT_EXCEEDED` error, the largest scale at which the render fits one image; the host keeps it as `maxScale` of the script's `XlsxError` (Rhino, Node.js and Bun, 3-Tally Sheet roadmap Q228 (a)) |
 | `IMAGE_FORMAT_PNG` | `png` | lossless; the format of the `Image` channel |
 | `IMAGE_FORMAT_JPG` | `jpg` | lossy at `quality`, no alpha (the background shows through) |
 | `IMAGE_FORMAT_WEBP` | `webp` | lossy at `quality` (`WEBP_LOSSY` on API 30+, the older `WEBP` format before) |
@@ -821,7 +822,8 @@ B.9 the host translates:
 | `index` of `removeChart` / `updateChart` | `index` (1-based) | same name |
 
 The other options keep their names: `scale`, `gridLines`, `background`, `quality`, `password`, `outputPassword`,
-`missing`, `evaluate`, `dateFormat`, `sheet`, `range`, `title`, `columns`, `header`, and every field of the chart spec.
+`missing`, `evaluate`, `dateFormat`, `format` (fill, the target format), `sheet`, `range`, `title`, `columns`, `header`,
+and every field of the chart spec. An error's `maxScale` reaches the script under the same name.
 
 ## Differences From The Roadmap Appendix C Draft
 

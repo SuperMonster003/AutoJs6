@@ -49,6 +49,7 @@ object XlsxErrorMapper {
         sheet: String? = null,
         ref: String? = null,
         fromPlugin: Boolean = false,
+        maxScale: Double? = null,
     ): XlsxError {
         val trimmedCode = code?.trim().orEmpty()
         val refused = fromPlugin && trimmedCode in PLUGIN_REFUSED
@@ -66,12 +67,24 @@ object XlsxErrorMapper {
             cause = detail(cause),
             sheet = detail(sheet),
             ref = detail(ref),
+            maxScale = renderScale(knownCode, maxScale),
         )
     }
 
     /**
+     * The `maxScale` an error keeps (3-Tally Sheet roadmap D252, Q228 (a)): only on `LIMIT_EXCEEDED`, and only a finite
+     * scale within `MIN_RENDER_SCALE` to `MAX_RENDER_SCALE`; anything else is dropped.
+     * zh-CN: 错误保留的 `maxScale` (3-Tally Sheet 路线图 D252, Q228 (a)): 只在 `LIMIT_EXCEEDED` 上, 且只保留 `MIN_RENDER_SCALE` 到 `MAX_RENDER_SCALE` 之间的有限值;
+     * 其他一律丢弃.
+     */
+    fun renderScale(code: String, maxScale: Double?): Double? = maxScale?.takeIf {
+        code == XlsxErrorCodes.LIMIT_EXCEEDED && it.isFinite() && it >= XlsxContract.MIN_RENDER_SCALE && it <= XlsxContract.MAX_RENDER_SCALE
+    }
+
+    /**
      * The error of a plugin Bundle (an answer, or the error bundle of a callback), or null when it carries no error code.
-     * zh-CN: 插件 Bundle (应答或回调的错误 Bundle) 中的错误, 不带错误码时为 null.
+     * A render beyond the ceilings carries `maxScale` (contract version 2).
+     * zh-CN: 插件 Bundle (应答或回调的错误 Bundle) 中的错误, 不带错误码时为 null. 超出上限的渲染带 `maxScale` (契约版本 2).
      */
     fun fromBundle(bundle: Bundle?): XlsxError? {
         val code = bundle?.getString(XlsxContract.KEY_ERROR_CODE) ?: return null
@@ -82,6 +95,7 @@ object XlsxErrorMapper {
             sheet = bundle.getString(XlsxContract.KEY_ERROR_SHEET),
             ref = bundle.getString(XlsxContract.KEY_ERROR_REF),
             fromPlugin = true,
+            maxScale = if (bundle.containsKey(XlsxContract.KEY_MAX_SCALE)) bundle.getDouble(XlsxContract.KEY_MAX_SCALE, Double.NaN) else null,
         )
     }
 

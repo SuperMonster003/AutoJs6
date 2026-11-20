@@ -19,7 +19,8 @@ import java.util.Locale
  */
 internal object XlsxV2Requests {
 
-    val FILL_KEYS = setOf("password", "outputPassword", "missing", "evaluate", "dateFormat")
+    /** Options of `xlsx.fill` (`format` since Q224 (b)). zh-CN: `xlsx.fill` 的选项 (`format` 自 Q224 (b) 起). */
+    val FILL_KEYS = setOf("password", "outputPassword", "missing", "evaluate", "dateFormat", "format")
 
     /** Options of `Sheet.renderImage`. zh-CN: `Sheet.renderImage` 的选项. */
     val SHEET_RENDER_KEYS = setOf("range", "scale", "headers", "gridLines", "background", "format", "quality", "pages")
@@ -50,6 +51,27 @@ internal object XlsxV2Requests {
             throw XlsxErrorMapper.failure(XlsxErrorCodes.UNSUPPORTED_FORMAT, "'$label' must be an xlsx, xlsm, xls or ods file, got '${File(path).name}'")
         }
         return format
+    }
+
+    /**
+     * The target format of a fill (3-Tally Sheet roadmap Q224 (b), the order of `convert` and `merge`): the `format` option,
+     * else the extension of [output] ([fillFormat]), else [templateFormat] (the default output). `format` must be a
+     * workbook format (csv and tsv fail with `UNSUPPORTED_FORMAT`, D260) and wins over the extension, so an output with
+     * another or no extension is written in that format.
+     * zh-CN: 填充的目标格式 (3-Tally Sheet 路线图 Q224 (b), 与 `convert` 和 `merge` 同序): 取 `format` 选项, 其次取 [output] 的扩展名 ([fillFormat]),
+     * 再次取 [templateFormat] (默认输出). `format` 必须是工作簿格式 (csv 与 tsv 以 `UNSUPPORTED_FORMAT` 失败, D260), 且优先于扩展名, 因此扩展名不同或没有扩展名的
+     * 输出按该格式写出.
+     */
+    fun fillTarget(options: XlsxOptions, output: String?, templateFormat: String): String {
+        options["format"]?.let { value ->
+            val label = options.label("format")
+            val format = XlsxOutputPaths.format(value, label)
+            if (XlsxRequests.isText(format)) {
+                throw XlsxErrorMapper.failure(XlsxErrorCodes.UNSUPPORTED_FORMAT, "'$label' of a fill must be xlsx, xlsm, xls or ods, got '$format'")
+            }
+            return format
+        }
+        return output?.let { fillFormat(it, "fill output") } ?: templateFormat
     }
 
     /**

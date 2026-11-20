@@ -51,6 +51,30 @@ class XlsxV2RequestsTest {
     }
 
     @Test
+    fun fillFormatOptionWinsOverTheOutputExtensionAndTheTemplate() {
+        // Q224 (b): `format`, else the output's extension, else the template's format. zh-CN: 先 `format`, 其次输出扩展名, 再次模板格式.
+        assertTrue("format" in XlsxV2Requests.FILL_KEYS)
+        assertEquals("ods", XlsxV2Requests.fillTarget(fillOptions("format" to "ods"), "/sdcard/out/report.xlsx", "xlsx"))
+        assertEquals("xls", XlsxV2Requests.fillTarget(fillOptions("format" to "XLS"), "/sdcard/out/report", "xlsx"))
+        assertEquals("xlsm", XlsxV2Requests.fillTarget(fillOptions("format" to "xlsm"), null, "ods"))
+        assertEquals("ods", XlsxV2Requests.fillTarget(fillOptions(), "/sdcard/out/report.ods", "xlsx"))
+        assertEquals("xls", XlsxV2Requests.fillTarget(fillOptions("format" to null), null, "xls"))
+        // Without `format` the extension must still name a workbook format. zh-CN: 没有 `format` 时扩展名仍须是工作簿格式.
+        assertEquals(XlsxErrorCodes.UNSUPPORTED_FORMAT, codeOf { XlsxV2Requests.fillTarget(fillOptions(), "/sdcard/out/report", "xlsx") })
+        assertEquals(XlsxErrorCodes.UNSUPPORTED_FORMAT, codeOf { XlsxV2Requests.fillTarget(fillOptions(), "/sdcard/out/report.csv", "xlsx") })
+        // A text or unknown format is refused even with a workbook extension. zh-CN: 文本格式或未知格式即使扩展名是工作簿格式也被拒绝.
+        listOf("csv", "tsv", "pdf").forEach { format ->
+            assertEquals(format, XlsxErrorCodes.UNSUPPORTED_FORMAT, codeOf { XlsxV2Requests.fillTarget(fillOptions("format" to format), "/sdcard/out/report.xlsx", "xlsx") })
+        }
+        assertEquals(XlsxErrorCodes.INVALID_ARGUMENT, codeOf { XlsxV2Requests.fillTarget(fillOptions("format" to 3), null, "xlsx") })
+        // The resolved format is the contract key `format` of the request. zh-CN: 解析出的格式即请求的契约键 `format`.
+        val options = fillOptions("format" to "ods", "missing" to "keep")
+        val request = XlsxV2Requests.fill(options, listOf("template.xlsx"), XlsxV2Requests.fillTarget(options, "/sdcard/out/report.xlsx", "xlsx"), "{}", emptyList())
+        assertEquals("ods", request[XlsxContract.KEY_FORMAT])
+        assertEquals(setOf("ods"), XlsxV2Requests.fillNeeds(options, "xlsx", "ods").writes)
+    }
+
+    @Test
     fun fillFindsTheImagesItsDataNames() {
         val data = linkedMapOf(
             "title" to "Q3",

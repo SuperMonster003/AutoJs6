@@ -7,6 +7,7 @@ import com.google.gson.JsonElement
 import com.google.gson.JsonParser
 import com.google.gson.JsonPrimitive
 import org.autojs.autojs.core.plugin.bun.BunHostCapabilityGrants as Grants
+import org.autojs.autojs.core.plugin.xlsx.XlsxError
 import org.autojs.autojs.core.plugin.xlsx.XlsxPluginException
 import org.autojs.autojs.core.plugin.xlsx.XlsxScriptCapabilities
 import org.autojs.autojs.engine.RuntimeOperationClients.Companion.json
@@ -150,6 +151,21 @@ class RuntimeXlsxBridgeTest {
         RuntimeXlsxBridge.checkArity("xlsx.read", listOf("a.csv"), 1..2)
         invalid("xlsx.read needs at least 1 argument(s), got 0") { RuntimeXlsxBridge.checkArity("xlsx.read", emptyList(), 1..2) }
         invalid("xlsx.read takes at most 2 argument(s), got 3") { RuntimeXlsxBridge.checkArity("xlsx.read", listOf(1, 2, 3), 1..2) }
+    }
+
+    @Test
+    fun rejectionsCarryTheDetailsOfRhinosXlsxError() {
+        // D427 / Q228 (a): cause, sheet, ref and maxScale when known, as Rhino's XlsxError has them. zh-CN: 已知时带 cause, sheet, ref 与 maxScale.
+        val limit = XlsxPluginException(XlsxError(XlsxErrorCodes.LIMIT_EXCEEDED, "too wide", maxScale = 0.36))
+        assertEquals(linkedMapOf("code" to XlsxErrorCodes.LIMIT_EXCEEDED, "message" to "too wide", "maxScale" to 0.36), RuntimeXlsxBridge.rejection(limit))
+        val formula = XlsxPluginException(XlsxError(XlsxErrorCodes.FORMULA_ERROR, "#DIV/0!", cause = "ArithmeticException", sheet = "Data", ref = "B2"))
+        assertEquals(
+            linkedMapOf("code" to XlsxErrorCodes.FORMULA_ERROR, "message" to "#DIV/0!", "cause" to "ArithmeticException", "sheet" to "Data", "ref" to "B2"),
+            RuntimeXlsxBridge.rejection(formula),
+        )
+        assertEquals(setOf("code", "message"), RuntimeXlsxBridge.rejection(IllegalStateException("x")).keys)
+        // The value crosses as JSON with maxScale a number. zh-CN: 该值以 JSON 传递, maxScale 为数字.
+        assertEquals(0.36, JSONObject(RuntimeXlsxBridge.rejection(limit)).getDouble("maxScale"), 0.0)
     }
 
     @Test

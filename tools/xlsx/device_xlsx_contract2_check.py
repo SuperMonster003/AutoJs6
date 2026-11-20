@@ -13,7 +13,9 @@ Each runtime runs the same scenario (Rhino through one host script writing its v
 as projects whose console lines are read from logcat; Bun with the grant xlsx.control, set for the run and restored):
   fill: a template written by the runtime ({{title}}, a Date placeholder, a one-row block and a scalar after it) filled
     into xlsx and into ods and read back (values, the Date, the block rows, the marker cell cleared), and missing: 'error'
-    rejecting a fill whose data lacks a path (the options reach the plugin);
+    rejecting a fill whose data lacks a path (the options reach the plugin), and the format option (Q224 (b)): format 'ods'
+    into a file named .out (the option wins over the extension; read back as ods) and format 'csv' rejected with
+    UNSUPPORTED_FORMAT;
   charts: addChart on an opened sheet (index 1), charts (type, title, series reference, supported), updateChart (title),
     a second addChart (index 2), save and reopen (2 charts), removeChart(1) (the pie moves to index 1, also after save),
     addChart on a csv sheet rejected with UNSUPPORTED, and Writer#addChart after four buffered rows (the rows are sent
@@ -21,7 +23,10 @@ as projects whose console lines are read from logcat; Bun with the grant xlsx.co
   ods: write, read back equal, sheetNames, open / set / save / read back, convert from xlsx, createWriter rejected with
     UNSUPPORTED (Q138 (a)), a chart added to an ods file and read back after save and reopen (P7.6);
   render: renderImage of the chart workbook into a png file and of a rows input into an Image without an output (P10;
-    Node.js and Bun: a frozen object carrying its image handle), counted in the verdict since P13.4.
+    Node.js and Bun: a frozen object carrying its image handle), counted in the verdict since P13.4; maxScale (Q228 (a)):
+    a 702-column range at scale 4 rejects with LIMIT_EXCEEDED whose XlsxError carries maxScale, a number equal to the
+    scale the message names, at which the range then renders into one image, and a range too wide even at 0.25 rejects
+    without maxScale.
 Node.js and Bun use the Async names for part of the calls, Rhino the plain ones. Nothing answers a dialog or taps the
 screen. Output: PASS / FAIL / INFO per check with the key values. The device directory is removed afterwards unless
 --keep is given.
@@ -31,12 +36,14 @@ zh-CN: 在设备上从 Rhino, Node.js 与 Bun 检查 xlsx 模块契约版本 2 �
 宿主可读 /sdcard/Download (--grant-storage 把宿主的 MANAGE_EXTERNAL_STORAGE 应用操作设为 allow, 用于只读 AVD). Node.js 与 Bun 需要带契约版本 2 门面的
 构建 (Node.js 2.2.0, Bun 0.23.0). 先打印已安装的版本与更新时间, 便于发现旧的宿主构建. 每个运行时跑同一组场景 (Rhino 经一段宿主脚本把结论写入 JSON 文件,
 Node.js 与 Bun 作为项目运行, 从 logcat 读取控制台行; Bun 授权 xlsx.control 只在本次运行期间设置并还原): fill: 运行时写出的模板 ({{title}}, 日期占位符,
-单行块与其后的标量) 填充为 xlsx 与 ods 并读回 (值, 日期, 块展开的行, 标记单元格已清除), 数据缺少路径时 missing: 'error' 拒绝 (选项到达插件);
+单行块与其后的标量) 填充为 xlsx 与 ods 并读回 (值, 日期, 块展开的行, 标记单元格已清除), 数据缺少路径时 missing: 'error' 拒绝 (选项到达插件),
+以及 format 选项 (Q224 (b)): format 'ods' 写到扩展名为 .out 的文件 (选项优先于扩展名, 按 ods 读回), format 'csv' 以 UNSUPPORTED_FORMAT 拒绝;
 图表: 打开的工作表上 addChart (序号 1), charts (类型, 标题, 系列引用, supported), updateChart (标题), 第二个 addChart (序号 2), 保存并重开 (2 个图表),
 removeChart(1) (饼图移到序号 1, 保存后同样), csv 工作表上 addChart 以 UNSUPPORTED 拒绝, 缓冲 4 行之后的 Writer#addChart (先写出这些行: close 之后
 4 行与其上的折线图); ods: 写入, 读回相等, sheetNames, 打开 / set / 保存 / 读回, 从 xlsx convert, createWriter 以 UNSUPPORTED 拒绝 (Q138 (a));
 ods 文件上添加图表并在保存重开后读回 (P7.6); 转图片: 把图表工作簿画成 png 文件, 把行数组画成不给输出的 Image (P10; Node.js 与 Bun 为带图像句柄的冻结对象),
-自 P13.4 起计入判定. Node.js 与 Bun
+自 P13.4 起计入判定; maxScale (Q228 (a)): 702 列的范围按 scale 4 绘制时以 LIMIT_EXCEEDED 拒绝, XlsxError 带 maxScale (数字, 与消息里的比例相同),
+按它绘制时该范围画成一张图片; 缩到 0.25 仍放不下的范围拒绝时不带 maxScale. Node.js 与 Bun
 有一部分调用使用 Async 名称, Rhino 使用普通名称. 不点按, 不应答对话框. 输出: 每项 PASS / FAIL / INFO 与关键数值. 设备目录在结束后删除, 除非给出 --keep.
 """
 
@@ -82,6 +89,14 @@ function filledRows(rows) {
     return { rows: rows.length, title: row(0)[0], date: dateOk(row(0)[1]), a: [row(1)[1], row(1)[2]], b: [row(2)[1], row(2)[2]],
         total: [row(3)[0], row(3)[1]], marker: row(1)[0] === undefined ? null : row(1)[0] };
 }
+// A render beyond the ceilings of one image (Q228 (a)): WIDE fits at a smaller scale, HOPELESS not even at 0.25.
+var WIDE = 'A1:ZZ4', HOPELESS = 'B1:XFD4';
+function scaleOf(e) {
+    if (!e) return { code: null };
+    var hint = /largest scale that fits is ([0-9.]+)/.exec(String(e.message));
+    return { code: e.code === undefined || e.code === null ? null : String(e.code), type: typeof e.maxScale, has: 'maxScale' in e,
+        maxScale: e.maxScale === undefined ? null : e.maxScale, hint: hint ? Number(hint[1]) : null };
+}
 function chartInfo(list) {
     return list.map(function (c) {
         return { index: c.index, type: c.type, title: c.title, series: c.series.length, values: c.series.length ? c.series[0].values : null,
@@ -123,6 +138,13 @@ step("fillOds", function () {
     return v;
 });
 step("fillMissing", function () { return xlsx.fill(TPL, D + "/missing.xlsx", { title: 'x' }, { missing: 'error' }).warnings.length; });
+step("fillFormat", function () {
+    var res = xlsx.fill(TPL, D + "/filled-format.out", FILL_DATA, { format: 'ods' });
+    var v = filledRows(xlsx.read(D + "/filled-format.out", { format: 'ods' }));
+    v.format = res.format;
+    return v;
+});
+step("fillFormatCsv", function () { return xlsx.fill(TPL, D + "/x-format.xlsx", FILL_DATA, { format: 'csv' }).format; });
 
 var CH = D + "/chart.xlsx", book = null, sheet = null;
 function reopen() { if (book) book.close(); book = xlsx.open(CH); sheet = book.sheet(1); }
@@ -184,6 +206,18 @@ step("renderImage", function () {
     img.recycle();
     return v;
 });
+step("renderMaxScale", function () {
+    var e = null;
+    try { xlsx.renderImage(CH, D + "/wide.png", { range: WIDE, scale: 4 }); } catch (x) { e = x; }
+    var v = scaleOf(e);
+    if (typeof v.maxScale === 'number') { var res = xlsx.renderImage(CH, D + "/wide-fit.png", { range: WIDE, scale: v.maxScale }); v.fit = [res.width, res.height]; }
+    return v;
+});
+step("renderNoScale", function () {
+    var e = null;
+    try { xlsx.renderImage(CH, D + "/hopeless.png", { range: HOPELESS }); } catch (x) { e = x; }
+    return scaleOf(e);
+});
 files.write(OUT, JSON.stringify(r));
 """
 
@@ -229,6 +263,11 @@ async function main() {
         return Object.assign(filledRows(await xlsx.read(D + "/filled.ods")), { format: res.format, warnings: res.warnings.length });
     });
     await step("fillMissing", async () => (await xlsx.fill(TPL, D + "/missing.xlsx", { title: "x" }, { missing: "error" })).warnings.length);
+    await step("fillFormat", async () => {
+        const res = await xlsx.fillAsync(TPL, D + "/filled-format.out", FILL_DATA, { format: "ods" });
+        return Object.assign(filledRows(await xlsx.read(D + "/filled-format.out", { format: "ods" })), { format: res.format });
+    });
+    await step("fillFormatCsv", async () => (await xlsx.fill(TPL, D + "/x-format.xlsx", FILL_DATA, { format: "csv" })).format);
 
     const CH = D + "/chart.xlsx";
     let book = null, sheet = null;
@@ -292,6 +331,18 @@ async function main() {
         const v = { width: img.width, height: img.height, frozen: Object.isFrozen(img), handle: typeof img.__autojs6ImageHandle };
         await images.recycle(img);
         return v;
+    });
+    await step("renderMaxScale", async () => {
+        let e = null;
+        try { await xlsx.renderImage(CH, D + "/wide.png", { range: WIDE, scale: 4 }); } catch (x) { e = x; }
+        const v = scaleOf(e);
+        if (typeof v.maxScale === "number") { const res = await xlsx.renderImageAsync(CH, D + "/wide-fit.png", { range: WIDE, scale: v.maxScale }); v.fit = [res.width, res.height]; }
+        return v;
+    });
+    await step("renderNoScale", async () => {
+        let e = null;
+        try { await xlsx.renderImage(CH, D + "/hopeless.png", { range: HOPELESS }); } catch (x) { e = x; }
+        return scaleOf(e);
     });
 }
 """
@@ -385,6 +436,10 @@ def judge(p, steps):
               g(name), "title, Date, two block rows, total, marker cleared")
     entry = g("fillMissing")
     check(f"{p}.fillMissing", bool(entry) and entry.get("ok") is False, entry, "missing: 'error' rejects")
+    v = value(g("fillFormat")) or {}
+    check(f"{p}.fillFormat", v.get("rows") == 4 and v.get("title") == "Report" and v.get("a") == ["Pen", 3] and not v.get("marker")
+          and v.get("format") == "ods", g("fillFormat"), "format 'ods' wins over the extension .out (Q224 (b))")
+    check(f"{p}.fillFormatCsv", base.code_of(g("fillFormatCsv")) == "UNSUPPORTED_FORMAT", g("fillFormatCsv"), "format 'csv' is refused")
     check(f"{p}.chartData", value(g("chartData")) == 4, g("chartData"))
     v = value(g("chartAdd")) or {}
     check(f"{p}.chartAdd", v.get("index") == 1 and v.get("members") == 5, g("chartAdd"), "index 1, Sheet has the 5 methods and their Async forms")
@@ -431,6 +486,14 @@ def judge(p, steps):
     check(f"{p}.renderImage", (v.get("width") or 0) > 0 and (v.get("height") or 0) > 0
           and (p == "rhino" or (v.get("frozen") is True and v.get("handle") == "string")), g("renderImage"),
           "rows drawn into an Image without an output (P10)")
+    v = value(g("renderMaxScale")) or {}
+    scale, fit = v.get("maxScale"), v.get("fit") or [0, 0]
+    check(f"{p}.maxScale", v.get("code") == "LIMIT_EXCEEDED" and v.get("type") == "number" and isinstance(scale, (int, float))
+          and 0.25 <= scale < 4 and scale == v.get("hint") and 0 < fit[0] <= 16384 and 0 < fit[1] <= 16384, g("renderMaxScale"),
+          "XlsxError.maxScale equals the scale of the message and renders into one image (Q228 (a))")
+    v = value(g("renderNoScale")) or {}
+    check(f"{p}.maxScaleAbsent", v.get("code") == "LIMIT_EXCEEDED" and v.get("has") is False, g("renderNoScale"),
+          "no maxScale when even 0.25 does not fit")
 
 
 def main():

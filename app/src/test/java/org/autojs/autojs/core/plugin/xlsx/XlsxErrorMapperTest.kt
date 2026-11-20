@@ -82,6 +82,26 @@ class XlsxErrorMapperTest {
         assertNull(blank.cause)
         assertNull(blank.sheet)
         assertNull(blank.ref)
+        assertNull(blank.maxScale)
+    }
+
+    @Test
+    fun maxScaleStaysOnlyOnALimitExceededWithinTheRenderScales() {
+        // Q228 (a): the largest scale that fits, from the plugin's error Bundle. zh-CN: 插件错误 Bundle 中可容纳的最大比例.
+        val limit = XlsxErrorMapper.normalize(XlsxErrorCodes.LIMIT_EXCEEDED, "16,384 pixels wide; the largest scale that fits is 0.36", fromPlugin = true, maxScale = 0.36)
+        assertEquals(XlsxError(XlsxErrorCodes.LIMIT_EXCEEDED, "16,384 pixels wide; the largest scale that fits is 0.36", maxScale = 0.36), limit)
+        assertEquals(XlsxContract.MIN_RENDER_SCALE, XlsxErrorMapper.normalize(XlsxErrorCodes.LIMIT_EXCEEDED, "m", maxScale = XlsxContract.MIN_RENDER_SCALE).maxScale!!, 0.0)
+        assertEquals(XlsxContract.MAX_RENDER_SCALE, XlsxErrorMapper.renderScale(XlsxErrorCodes.LIMIT_EXCEEDED, XlsxContract.MAX_RENDER_SCALE)!!, 0.0)
+        // Another code, or a value outside the scales, drops it. zh-CN: 其他错误码或超出比例范围的值都被丢弃.
+        assertNull(XlsxErrorMapper.normalize(XlsxErrorCodes.INVALID_ARGUMENT, "m", maxScale = 1.0).maxScale)
+        assertNull(XlsxErrorMapper.normalize("TELEPORT_FAILED", "m", maxScale = 1.0).maxScale)
+        listOf(Double.NaN, Double.POSITIVE_INFINITY, 0.0, -1.0, 0.24, 4.01).forEach { scale ->
+            assertNull("$scale", XlsxErrorMapper.renderScale(XlsxErrorCodes.LIMIT_EXCEEDED, scale))
+        }
+        assertNull(XlsxErrorMapper.renderScale(XlsxErrorCodes.LIMIT_EXCEEDED, null))
+        // A host-side failure keeps it when copied with another message (XlsxService prefixes hints). zh-CN: 宿主改写消息时 copy 保留它.
+        assertEquals(0.36, limit.copy(message = "hint (${limit.message})").maxScale!!, 0.0)
+        assertEquals(0.36, XlsxErrorMapper.fromThrowable(XlsxPluginException(limit), call).maxScale!!, 0.0)
     }
 
     @Test

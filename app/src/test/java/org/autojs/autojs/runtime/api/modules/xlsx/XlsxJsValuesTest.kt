@@ -1,5 +1,6 @@
 package org.autojs.autojs.runtime.api.modules.xlsx
 
+import org.autojs.autojs.core.plugin.xlsx.XlsxError
 import org.autojs.autojs.core.plugin.xlsx.XlsxErrorMapper
 import org.autojs.autojs.core.plugin.xlsx.XlsxPluginException
 import org.autojs.plugin.xlsx.api.XlsxErrorCodes
@@ -216,6 +217,16 @@ class XlsxJsValuesTest {
         assertTrue(holds(error, "v.code === 'UNSUPPORTED' && v.message.indexOf('NOT_IMPLEMENTED: open') >= 0"))
         assertTrue(holds(error, "String(v) === 'XlsxError [UNSUPPORTED]: ' + v.message"))
         assertTrue(holds(error, "v.javaException !== undefined && Object.keys(v).indexOf('javaException') < 0"))
+    }
+
+    @Test
+    fun theDetailsOfAFailureBecomePropertiesOfTheXlsxError() {
+        installXlsxError()
+        // Q228 (a): a render beyond the ceilings carries maxScale as a number. zh-CN: 超出上限的渲染以数字带上 maxScale.
+        val limit = XlsxPluginException(XlsxError(XlsxErrorCodes.LIMIT_EXCEEDED, "the largest scale that fits is 0.36", maxScale = 0.36))
+        assertTrue(holds(XlsxJsErrors.toJs(context, scope, limit), "v.code === 'LIMIT_EXCEEDED' && typeof v.maxScale === 'number' && v.maxScale === 0.36"))
+        val formula = XlsxPluginException(XlsxError(XlsxErrorCodes.FORMULA_ERROR, "#DIV/0!", cause = "ArithmeticException", sheet = "Data", ref = "B2"))
+        assertTrue(holds(XlsxJsErrors.toJs(context, scope, formula), "v.cause === 'ArithmeticException' && v.sheet === 'Data' && v.ref === 'B2' && !('maxScale' in v)"))
     }
 
     @Test

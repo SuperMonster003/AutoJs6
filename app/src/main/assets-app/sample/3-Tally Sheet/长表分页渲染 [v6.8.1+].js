@@ -2,14 +2,15 @@
  * 长表分页渲染 [v6.8.1+]
  *
  * xlsx 模块由 3-Tally Sheet 插件提供, 先在插件中心安装并启用.
- * 一张图片至多 16384 像素宽或高, 总像素至多 1600 万; 超出时报 LIMIT_EXCEEDED, 消息里给出能放下的最大 scale.
+ * 一张图片至多 16384 像素宽或高, 总像素至多 1600 万; 超出时报 LIMIT_EXCEEDED, 错误的 maxScale 属性给出能放下的最大 scale
+ * (缩到 0.25 仍放不下时没有该属性; 较早的 AutoJs6 6.8.1 开发版本只在消息里给出).
  * 长表可以分页, 每页一个文件:
  * - pages: true 按上限自动分页; pages: { maxRows, maxHeight, repeatRows } 指定每页至多几行, 至多多高 (像素),
  *   以及每页顶部重复前几行 (默认重复冻结的行, 第 2 页起画在顶部). 切点不会落在合并单元格中间.
  * - 文件名为输出主名加 -1, -2 ... (如 report-1.png), 结果为 { paths, format, pages: [{ index, path, range, width, height, sizeBytes }], warnings }.
  * - 至多 200 页; 分页时必须给出输出路径.
  * 演示:
- * 1. 1000 行的表不分页直接画, 得到 LIMIT_EXCEEDED.
+ * 1. 1000 行的表不分页直接画, 得到 LIMIT_EXCEEDED; 再按 maxScale 缩小, 画成一张图片.
  * 2. pages: { maxRows: 100 } 分成 10 页, 冻结的表头在每页重复.
  * 3. pages: { maxHeight: 1200, repeatRows: 2 } 按高度分页并重复前两行.
  * 4. xlsx.renderImageAsync 返回 Promise, onProgress 报告进度.
@@ -30,6 +31,14 @@ function outPath(name) {
 function report(label, e) {
     console.error(label + ' 失败 [' + (e.code || e.name) + ']: ' + e.message);
     summary.errors.push(label + ': ' + (e.code || e.name));
+}
+
+/* LIMIT_EXCEEDED 时能放下的最大 scale, 没有时为 null. 没有 maxScale 属性的 AutoJs6 (较早的 6.8.1 开发版本) 从消息中读取. */
+function maxScaleOf(e) {
+    if (e.code !== 'LIMIT_EXCEEDED') return null;
+    if (typeof e.maxScale === 'number') return e.maxScale;
+    let m = /largest scale that fits is ([0-9.]+)/.exec(String(e.message));
+    return m ? Number(m[1]) : null;
 }
 
 /* 分页结果的概要: 页数, 每页的范围, 最大的宽高. */
@@ -73,6 +82,17 @@ if (!xlsx.isAvailable()) {
         if (!(e instanceof xlsx.XlsxError)) throw e;
         summary.single = e.code;
         console.log('不分页 ->', e.code, '|', e.message);
+        let scale = maxScaleOf(e);
+        if (scale !== null) {
+            /* 按能放下的最大 scale 画成一张图片. */
+            try {
+                let res = xlsx.renderImage(book, outPath('ledger-fit.png'), { scale: scale });
+                summary.fit = { scale: scale, fromProperty: typeof e.maxScale === 'number', width: res.width, height: res.height };
+                console.log('按 maxScale', scale, '画成一张:', res.width, 'x', res.height);
+            } catch (e2) {
+                report('按 maxScale 绘制', e2);
+            }
+        }
     }
 
     /* 2. 每页至多 100 行, 冻结的表头在每页重复. */
