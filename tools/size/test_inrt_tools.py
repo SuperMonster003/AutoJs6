@@ -652,6 +652,16 @@ class ResOwnerTest(unittest.TestCase):
         self.assertEqual(status, 0, out)
         self.assertEqual(out.strip().splitlines(), ["drawable/host_badge  # overrides lib:widgets:1.0"])
 
+    def test_strip_code_keeps_string_templates(self):
+        source = (
+            'val a = "x ${getString(R.string.a, "q")} $b" // R.string.c\n'
+            '/* R.string.d */ val e = """raw ${R.string.f} """ + \'"\' + R.string.g + "esc \\" R.string.h" + R.string.i\n'
+            'val m = "${list.map { R.string.j }}"\n'
+        )
+        code = owner.strip_code(source)
+        self.assertEqual([match.group(2) for match in owner.CODE_REF.finditer(code)], ["a", "f", "g", "i", "j"])
+        self.assertIn(" b ", code)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)

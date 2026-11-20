@@ -75,10 +75,86 @@ ASSET_REF = re.compile(r"(?<![\w$.])R\.([a-z]+)\.(\w+)|@([a-z]+)/([\w.]+)")
 REFLECT = re.compile(r"(?<![\w.])R\.([a-z]+)::class")
 GET_IDENTIFIER = re.compile(r"getIdentifier\(\s*\"(\w+)\"\s*,\s*\"(\w+)\"")
 STRING_LITERAL = re.compile(r"\"(\w+)\"")
-COMMENT = re.compile(r'//[^\n]*|/\*.*?\*/|""".*?"""|"(?:\\.|[^"\\\n])*"|' + r"'(?:\\.|[^'\\\n])+'", re.S)
+CODE_STOP = re.compile(r"//|/\*|\"|'|[{}]")
+STRING_STOP = re.compile(r"\\.|\"\"\"|\"|\$\{|\$[A-Za-z_]\w*|\n", re.S)
+CHAR_LITERAL = re.compile(r"'(?:\\.|[^'\\\n])+'")
 BINDING_IGNORE = re.compile(r"tools:viewBindingIgnore\s*=\s*\"true\"")
 IDENTIFIER = re.compile(r"[A-Za-z_]\w*")
 SHARED_TEST = re.compile(r"app/src/(test|androidTest|testDebug|testRelease)/")
+
+
+def strip_code(text: str) -> str:
+    """Kotlin / Java source with the comments and the text of string and char literals blanked. The expressions of Kotlin string
+    templates (`${...}`, `$name`) stay, since the code in them names resources too (`"${getString(R.string.x)}"`).
+    zh-CN: 抹去注释以及字符串与字符字面量文字的 Kotlin / Java 源码. Kotlin 字符串模板里的表达式 (`${...}`, `$name`) 保留,
+    因为其中的代码同样会引用资源."""
+    out = []
+    end = len(text)
+
+    def code(i: int, template: bool) -> int:
+        depth = 0
+        while True:
+            match = CODE_STOP.search(text, i)
+            if not match:
+                out.append(text[i:])
+                return end
+            out.append(text[i:match.start()])
+            i, token = match.start(), match.group()
+            if token == "//":
+                newline = text.find("\n", i)
+                i = end if newline < 0 else newline
+                out.append(" ")
+            elif token == "/*":
+                close = text.find("*/", i + 2)
+                i = end if close < 0 else close + 2
+                out.append(" ")
+            elif token == "\"":
+                i = string(i + 3, True) if text.startswith("\"\"\"", i) else string(i + 1, False)
+            elif token == "'":
+                char = CHAR_LITERAL.match(text, i)
+                out.append(" " if char else "'")
+                i = char.end() if char else i + 1
+            elif token == "{":
+                depth += 1
+                out.append(token)
+                i += 1
+            elif template and depth == 0:
+                return i + 1
+            else:
+                depth -= 1
+                out.append(token)
+                i += 1
+
+    def string(i: int, raw: bool) -> int:
+        out.append(" ")
+        while True:
+            match = STRING_STOP.search(text, i)
+            if not match:
+                return end
+            token, i = match.group(), match.end()
+            if token.startswith("\\"):
+                # A raw string has no escapes: the character after the backslash is scanned again.
+                # zh-CN: 原始字符串没有转义, 反斜杠后的字符重新扫描.
+                if raw:
+                    i = match.start() + 1
+            elif token == "\"\"\"":
+                if not raw:
+                    return match.start() + 1
+                while text.startswith("\"", i):
+                    i += 1
+                return i
+            elif token in ("\"", "\n"):
+                if not raw:
+                    return i
+            elif token == "${":
+                out.append(" ")
+                i = code(i, True)
+                out.append(" ")
+            else:
+                out.append(" " + token[1:] + " ")
+
+    code(0, False)
+    return "".join(out)
 
 
 def norm(name: str) -> str:
@@ -203,7 +279,7 @@ class Index:
         for kind in set(REFLECT.findall(text)):
             for name in STRING_LITERAL.findall(text):
                 refs[(norm_type(kind), name)].add(where + " (reflection)")
-        code = COMMENT.sub(" ", text)
+        code = strip_code(text)
         for match in CODE_REF.finditer(code):
             kind, name = (match.group(1), match.group(2)) if match.group(1) else (match.group(3), match.group(4))
             refs[(norm_type(kind), name)].add(where)
