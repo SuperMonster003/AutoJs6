@@ -978,6 +978,7 @@
     <string name="text_info">정보</string>
     <string name="text_input_bar">입력 바</string>
     <string name="text_inrt_shared_storage_required">이 프로젝트는 공유 파일에 접근해야 합니다. 저장소 접근을 허용한 후 이 화면으로 돌아오면 스크립트가 시작됩니다. 취소하면 스크립트는 중지 상태를 유지합니다. 모든 파일 접근 권한으로도 다른 앱의 비공개 디렉터리에는 접근할 수 없습니다.</string>
+    <string name="text_inrt_shared_storage_required_legacy">이 프로젝트는 공유 파일에 접근해야 합니다. 저장소 접근을 허용한 후 이 화면으로 돌아오면 스크립트가 시작됩니다. 취소하면 스크립트는 중지 상태를 유지합니다.</string>
     <string name="text_inrt_storage_permission_missing">이 패키지에 프로젝트가 요구하는 저장소 권한이 선언되지 않았습니다. 작성자에게 다시 빌드할 때 필요한 권한을 포함하도록 요청하세요. 스크립트가 시작되지 않았습니다.</string>
     <string name="text_inrt_storage_settings_unavailable">저장소 권한 설정 화면을 열 수 없습니다. Android 설정에서 접근을 허용한 후 이 앱을 다시 여세요. 스크립트가 시작되지 않았습니다.</string>
     <string name="text_insist_on_record">기록</string>

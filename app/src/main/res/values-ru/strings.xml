@@ -976,6 +976,7 @@
     <string name="text_info">Информация</string>
     <string name="text_input_bar">Строка ввода</string>
     <string name="text_inrt_shared_storage_required">Проекту нужен доступ к общим файлам. Разрешите доступ к хранилищу и вернитесь сюда для запуска скрипта. При отмене скрипт останется остановленным. Доступ ко всем файлам не включает закрытые каталоги других приложений.</string>
+    <string name="text_inrt_shared_storage_required_legacy">Проекту нужен доступ к общим файлам. Разрешите доступ к хранилищу и вернитесь сюда для запуска скрипта. При отмене скрипт останется остановленным.</string>
     <string name="text_inrt_storage_permission_missing">В пакете не объявлены разрешения хранилища, необходимые проекту. Попросите автора включить их при повторной сборке. Скрипт не запущен.</string>
     <string name="text_inrt_storage_settings_unavailable">Не удалось открыть настройки доступа к хранилищу. Разрешите доступ в настройках Android и снова откройте приложение. Скрипт не запущен.</string>
     <string name="text_insist_on_record">Запись</string>

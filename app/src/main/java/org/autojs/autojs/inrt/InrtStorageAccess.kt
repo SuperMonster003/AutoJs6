@@ -44,7 +44,16 @@ object InrtStorageAccess {
         }
     }
 
-    fun explanation(context: Context): String = context.getString(
-        if (isDeclared(context)) R.string.text_inrt_shared_storage_required else R.string.text_inrt_storage_permission_missing,
-    )
+    fun explanation(context: Context): String = context.getString(explanationRes(isDeclared(context), Build.VERSION.SDK_INT))
+
+    /**
+     * Before Android 11 the request is for the storage permissions, which have no "All files access", so that text names
+     * it only from API 30 on (docs/inrt-slim/ROADMAP.md D34).
+     * zh-CN: Android 11 之前申请的是存储权限, 没有 "所有文件访问权限", 所以只有 API 30 起的说明文字提到它 (docs/inrt-slim/ROADMAP.md D34).
+     */
+    internal fun explanationRes(declared: Boolean, sdk: Int): Int = when {
+        !declared -> R.string.text_inrt_storage_permission_missing
+        sdk >= 30 -> R.string.text_inrt_shared_storage_required
+        else -> R.string.text_inrt_shared_storage_required_legacy
+    }
 }

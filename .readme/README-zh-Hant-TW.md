@@ -324,7 +324,7 @@ AutoJs4 同時是 AutoJs6 的行為基準: 除少數特定情況外, 能在 Auto
 * `修復` app.launchApp 在同一名稱對應多個應用且第一個應用沒有啟動入口時 (如 MIUI 英文介面下的 "Settings") 傳回 false, 不啟動有啟動入口的應用的問題; 現在優先啟動有啟動入口的應用, app.getPackageName 仍傳回第一個相符的套件名稱 (參閱 專案文件 > [app.launchApp](https://docs.autojs6.com/#/app?id=app-launchapp-appname))
 * `修復` 打包應用的無障礙服務未開啟時, auto() 等開啟無障礙設定頁後提示選擇 AutoJs6, 而需要開啟的是打包應用自己的服務 (在清單中顯示為打包應用的名稱) 的問題; 現在提示使用目前應用的名稱, 已打包的應用需用 6.8.1 或更高版本的 APK Builder Template 外掛重新打包; 簡體中文與繁體中文的 "無障礙服務未啟用" 錯誤訊息同時補上 "指令碼已停止" (參閱 專案文件 > [auto.waitFor](https://docs.autojs6.com/#/automator?id=auto-waitfor))
 * `修復` 打包應用不讀取 project.json 的 useFeatures, 應用中的指令碼無法使用 continuation (continuation.enabled 為 false, await 拋出異常) 的問題; 已打包的應用需用 6.8.1 或更高版本的 APK Builder Template 外掛重新打包
-* `修復` 打包應用開啟 "啟動需要共用儲存空間存取" (project.json 中 launchConfig 的 requiresSharedStorage) 且尚未取得儲存權限時, 如果啟動時顯示啟動頁, 應用一跳出儲存授權對話方塊就閃退的問題; 已打包的應用需用 6.8.1 或更高版本的 APK Builder Template 外掛重新打包
+* `修復` 打包應用開啟 "啟動需要共用儲存空間存取" (project.json 中 launchConfig 的 requiresSharedStorage) 且尚未取得儲存權限時, 如果啟動時顯示啟動頁, 應用一跳出儲存授權對話方塊就閃退的問題; 在 Android 10 以下版本, 該對話方塊不再提到這些系統沒有的 "所有檔案存取權"; 已打包的應用需用 6.8.1 或更高版本的 APK Builder Template 外掛重新打包
 * `最佳化` 指令碼使用由官方外掛提供的 Java 類別而該外掛未安裝, 未獲授權, 已停用或版本不支援匯出時, 錯誤訊息之後附帶對應的安裝或啟用指引
 * `最佳化` 指令碼使用 6.8.0 起不再內建的 Java 程式庫 (如 JavaMail, OpenCC, ML Kit, Jieba Analysis, ICU4J) 中的類別時, 錯誤訊息之後說明該程式庫已不再內建, 有替代模組時一併列出模組與所需外掛
 * `最佳化` runtime.loadDex / loadJar / loadAar 載入檔案後, Java 套件名稱查找不再為每個未找到的名稱列印例外堆疊, 首次存取 Java 套件與類別的耗時明顯降低

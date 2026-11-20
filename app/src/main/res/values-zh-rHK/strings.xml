@@ -973,6 +973,7 @@
     <string name="text_info">信息</string>
     <string name="text_input_bar">輸入框</string>
     <string name="text_inrt_shared_storage_required">此專案需要存取共用檔案. 請授予儲存空間存取權限, 然後返回此頁面啟動指令碼. 取消後指令碼保持停止. 所有檔案存取權不包含其他應用程式的私人目錄.</string>
+    <string name="text_inrt_shared_storage_required_legacy">此專案需要存取共用檔案. 請授予儲存空間存取權限, 然後返回此頁面啟動指令碼. 取消後指令碼保持停止.</string>
     <string name="text_inrt_storage_permission_missing">此安裝套件未宣告專案所需的儲存空間權限. 請聯絡作者在重新封裝時包含所需權限. 指令碼尚未啟動.</string>
     <string name="text_inrt_storage_settings_unavailable">無法開啟儲存空間權限設定頁面. 請在 Android 設定中授權後重新開啟此應用程式. 指令碼尚未啟動.</string>
     <string name="text_insist_on_record">錄製</string>

@@ -976,6 +976,7 @@
     <string name="text_info">Information</string>
     <string name="text_input_bar">Barre de saisie</string>
     <string name="text_inrt_shared_storage_required">Ce projet doit accéder aux fichiers partagés. Autorisez cet accès, puis revenez ici pour lancer le script. En cas d\'annulation, le script reste arrêté. L\'accès à tous les fichiers ne couvre pas les répertoires privés des autres applications.</string>
+    <string name="text_inrt_shared_storage_required_legacy">Ce projet doit accéder aux fichiers partagés. Autorisez cet accès, puis revenez ici pour lancer le script. En cas d\'annulation, le script reste arrêté.</string>
     <string name="text_inrt_storage_permission_missing">Ce paquet ne déclare pas les autorisations de stockage requises par le projet. Demandez à son auteur de les inclure lors de la recompilation. Le script n\'a pas démarré.</string>
     <string name="text_inrt_storage_settings_unavailable">Impossible d\'ouvrir les paramètres de stockage. Autorisez cet accès dans les paramètres Android, puis rouvrez cette application. Le script n\'a pas démarré.</string>
     <string name="text_insist_on_record">Enregistrer</string>

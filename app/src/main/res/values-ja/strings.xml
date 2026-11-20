@@ -977,6 +977,7 @@
     <string name="text_info">インフォメーション</string>
     <string name="text_input_bar">入力バー</string>
     <string name="text_inrt_shared_storage_required">このプロジェクトには共有ファイルへのアクセスが必要です. ストレージへのアクセスを許可してからこの画面に戻ると, スクリプトが起動します. キャンセルすると停止したままになります. すべてのファイルへのアクセスでも, 他のアプリの専用ディレクトリは対象外です.</string>
+    <string name="text_inrt_shared_storage_required_legacy">このプロジェクトには共有ファイルへのアクセスが必要です. ストレージへのアクセスを許可してからこの画面に戻ると, スクリプトが起動します. キャンセルすると停止したままになります.</string>
     <string name="text_inrt_storage_permission_missing">このパッケージにはプロジェクトが必要とするストレージ権限の宣言がありません. 再ビルド時に必要な権限を含めるよう作者に依頼してください. スクリプトは起動していません.</string>
     <string name="text_inrt_storage_settings_unavailable">ストレージ権限の設定画面を開けませんでした. Android の設定で許可してから, このアプリを再度開いてください. スクリプトは起動していません.</string>
     <string name="text_insist_on_record">記録</string>

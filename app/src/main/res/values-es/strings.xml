@@ -976,6 +976,7 @@
     <string name="text_info">Información</string>
     <string name="text_input_bar">Barra de entrada</string>
     <string name="text_inrt_shared_storage_required">Este proyecto necesita acceder a archivos compartidos. Concede acceso al almacenamiento y vuelve aquí para iniciar el script. Si cancelas, el script seguirá detenido. El acceso a todos los archivos no incluye los directorios privados de otras apps.</string>
+    <string name="text_inrt_shared_storage_required_legacy">Este proyecto necesita acceder a archivos compartidos. Concede acceso al almacenamiento y vuelve aquí para iniciar el script. Si cancelas, el script seguirá detenido.</string>
     <string name="text_inrt_storage_permission_missing">Este paquete no declara los permisos de almacenamiento necesarios para el proyecto. Pide al autor que los incluya al volver a compilarlo. El script no se ha iniciado.</string>
     <string name="text_inrt_storage_settings_unavailable">No se pudo abrir la página de permisos de almacenamiento. Concede acceso desde los ajustes de Android y vuelve a abrir esta app. El script no se ha iniciado.</string>
     <string name="text_insist_on_record">Grabar</string>

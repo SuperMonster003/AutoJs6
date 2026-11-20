@@ -978,6 +978,7 @@
     <string name="text_info">معلومة</string>
     <string name="text_input_bar">شريط الإدخال</string>
     <string name="text_inrt_shared_storage_required">يحتاج هذا المشروع إلى الوصول إلى الملفات المشتركة. امنح إذن التخزين ثم عد إلى هذه الصفحة لتشغيل النص. يبقى النص متوقفا عند الإلغاء. لا يشمل الوصول إلى جميع الملفات المجلدات الخاصة بالتطبيقات الأخرى.</string>
+    <string name="text_inrt_shared_storage_required_legacy">يحتاج هذا المشروع إلى الوصول إلى الملفات المشتركة. امنح إذن التخزين ثم عد إلى هذه الصفحة لتشغيل النص. يبقى النص متوقفا عند الإلغاء.</string>
     <string name="text_inrt_storage_permission_missing">لا تعلن هذه الحزمة أذونات التخزين اللازمة للمشروع. اطلب من المطور تضمين الأذونات المطلوبة عند إعادة بناء الحزمة. لم يبدأ النص.</string>
     <string name="text_inrt_storage_settings_unavailable">تعذر فتح صفحة إعدادات التخزين. امنح الإذن من إعدادات Android ثم افتح هذا التطبيق مجددا. لم يبدأ النص.</string>
     <string name="text_insist_on_record">سجل</string>

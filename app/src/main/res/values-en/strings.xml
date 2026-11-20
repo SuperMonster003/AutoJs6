@@ -973,6 +973,7 @@
     <string name="text_info">Information</string>
     <string name="text_input_bar">Input bar</string>
     <string name="text_inrt_shared_storage_required">This project needs access to shared files. Grant storage access, then return here to start the script. Cancelling keeps the script stopped. All files access does not include other apps\' private directories.</string>
+    <string name="text_inrt_shared_storage_required_legacy">This project needs access to shared files. Grant storage access, then return here to start the script. Cancelling keeps the script stopped.</string>
     <string name="text_inrt_storage_permission_missing">This package does not declare the storage permissions required by this project. Ask its author to include the required permissions when rebuilding. The script has not started.</string>
     <string name="text_inrt_storage_settings_unavailable">The storage settings page could not be opened. Grant access from Android settings, then open this app again. The script has not started.</string>
     <string name="text_insist_on_record">Record</string>
