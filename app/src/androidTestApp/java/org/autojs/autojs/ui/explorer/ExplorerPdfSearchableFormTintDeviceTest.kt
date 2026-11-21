@@ -42,22 +42,23 @@ import com.afollestad.materialdialogs.util.DialogUtils as MaterialDialogUtils
  * for the default theme color and a blue one: the four fields are [ThemeColorTextInputLayout]; the floating label and
  * the underline of a focused field take the theme color adjusted for contrast as in the other host forms (checked on
  * the tint lists and on the pixels of the screen), an unfocused field keeps the control color, a long press selects
- * text in a focused field, and the label and the message of a wrong password keep the error color. The underline of a
- * field with an error stays in the theme color, as in every host form with ThemeColorTextInputLayout (3-paper board
- * Q360), so it is not checked. The form is the real one ([ExplorerPdfSearchableUi], opened through its private
+ * text in a focused field, the label, the underline and the message of a wrong password take the error color (the
+ * underline since 3-Paper PDF Q360 (a), checked on the tint list and on the pixels), and typing clears the error and
+ * gives the underline the theme color again without a trace of the error color. The form is the real one
+ * ([ExplorerPdfSearchableUi], opened through its private
  * constructor without 3-Paper PDF or an OCR plugin: the password check then ends as UNKNOWN, so the test shows the
  * password field and the wrong password message with the methods the form uses itself). Light or dark follows the
  * system (`cmd uimode night no|yes` before the run). With the instrumentation argument `formTint.shots=true` each state
  * is saved as `<external files>/form-tint/<light|dark>-<color>-<state>.png` (states: unfocused, focused, selection,
- * error). All problems are collected and reported together, after every picture is taken.
+ * error, cleared). All problems are collected and reported together, after every picture is taken.
  *
  * zh-CN: 文件管理器表单 "生成可搜索 PDF" 的输入框跟随主题色 (3-Paper PDF 附录 D Q327 (a)), 分别检查默认主题色与蓝色: 4 个输入框都是
  * [ThemeColorTextInputLayout]; 聚焦的输入框的浮动标签与下划线是按宿主其他表单的方式调整对比度后的主题色 (检查着色列表与屏幕像素), 未聚焦的
- * 输入框保持控件颜色, 长按能在聚焦的输入框中选中文字, 密码错误时标签与提示文字保持错误色. 有错误的输入框的下划线仍是主题色, 宿主所有使用
- * ThemeColorTextInputLayout 的表单都是如此 (3-paper 看板 Q360), 因此不检查. 表单是真实的 ([ExplorerPdfSearchableUi], 不装 3-Paper PDF
+ * 输入框保持控件颜色, 长按能在聚焦的输入框中选中文字, 密码错误时标签, 下划线与提示文字为错误色 (下划线自 3-Paper PDF Q360 (a) 起, 检查着色
+ * 列表与像素), 输入文字清除错误后下划线恢复主题色, 不残留错误色. 表单是真实的 ([ExplorerPdfSearchableUi], 不装 3-Paper PDF
  * 与 OCR 插件, 经私有构造函数打开: 此时密码检查的结果为 UNKNOWN, 测试用表单自己的方法显示密码框与密码错误提示). 明暗跟随系统 (运行前
  * `cmd uimode night no|yes`). 传入 instrumentation 参数 `formTint.shots=true` 时, 每种状态保存为
- * `<外部文件目录>/form-tint/<light|dark>-<颜色>-<状态>.png` (状态: unfocused, focused, selection, error). 所有问题收集后一并报告,
+ * `<外部文件目录>/form-tint/<light|dark>-<颜色>-<状态>.png` (状态: unfocused, focused, selection, error, cleared). 所有问题收集后一并报告,
  * 截图全部完成后才判定失败.
  */
 @RunWith(AndroidJUnit4::class)
@@ -164,12 +165,31 @@ class ExplorerPdfSearchableFormTintDeviceTest {
                 if (!binding.pdfSearchablePassword.isFocused) problems += "$prefix: the wrong password did not focus the password field"
                 checkError("$prefix password", binding.pdfSearchablePasswordLayout)
             }
-            // The label and the message take the error color. The underline is not checked: ThemeColorTextInputLayout
-            // keeps it in the theme color while an error shows, in every host form (3-paper board Q360).
-            // zh-CN: 标签与提示文字为错误色. 不检查下划线: ThemeColorTextInputLayout 在显示错误时仍让它保持主题色, 宿主所有表单都是如此 (3-paper 看板 Q360).
+            // The label, the underline and the message take the error color, the underline no trace of the theme color (Q360 (a)).
+            // zh-CN: 标签, 下划线与提示文字为错误色, 下划线没有主题色的像素 (Q360 (a)).
             shoot("$prefix-error", form) { bitmap ->
                 val layout = binding.pdfSearchablePasswordLayout
-                checkPixels("$prefix wrong password", bitmap, layout, label = layout.errorCurrentTextColors, message = layout.errorCurrentTextColors)
+                val error = layout.errorCurrentTextColors
+                checkPixels("$prefix wrong password", bitmap, layout, label = error, underline = error, message = error, staleUnderline = focusedColors(layout).second)
+            }
+
+            // Typing clears the error (as the form does); the underline is in the theme color again, with no error color left.
+            // zh-CN: 输入文字清除错误 (表单自己的行为); 下划线恢复主题色, 不残留错误色.
+            var errorColor = 0
+            instrumentation.runOnMainSync {
+                errorColor = binding.pdfSearchablePasswordLayout.errorCurrentTextColors
+                binding.pdfSearchablePassword.append("x")
+            }
+            SystemClock.sleep(SETTLE_MS)
+            instrumentation.runOnMainSync {
+                val layout = binding.pdfSearchablePasswordLayout
+                if (!layout.error.isNullOrEmpty()) problems += "$prefix: typing did not clear the wrong password message"
+                checkTintLists("$prefix cleared password", layout)
+            }
+            shoot("$prefix-cleared", form) { bitmap ->
+                val layout = binding.pdfSearchablePasswordLayout
+                val (label, underline) = focusedColors(layout)
+                checkPixels("$prefix cleared password", bitmap, layout, label = label, underline = underline, staleUnderline = errorColor)
             }
         } finally {
             instrumentation.runOnMainSync { form.dismiss() }
@@ -199,6 +219,15 @@ class ExplorerPdfSearchableFormTintDeviceTest {
 
     private fun checkError(where: String, layout: TextInputLayout) {
         if (layout.error.isNullOrEmpty()) problems += "$where: no error shown"
+        val tint = (layout.editText as? TintableBackgroundView)?.supportBackgroundTintList
+        val errorColor = layout.errorCurrentTextColors
+        listOf(
+            "focused" to intArrayOf(android.R.attr.state_enabled, android.R.attr.state_focused),
+            "unfocused" to intArrayOf(android.R.attr.state_enabled),
+        ).forEach { (state, states) ->
+            val underline = tint?.getColorForState(states, 0)
+            if (underline != errorColor) problems += "$where: $state underline ${hex(underline)} instead of the error color ${hex(errorColor)}"
+        }
         // The error color of a plain field in the same window: theme coloring leaves it alone.
         // zh-CN: 同一窗口中普通输入框的错误色: 主题着色不改变它.
         val plain = TextInputLayout(layout.context).apply {
@@ -212,10 +241,12 @@ class ExplorerPdfSearchableFormTintDeviceTest {
 
     /**
      * The label strip (above the edit text), the underline strip (bottom of the edit text) and the message strip (below
-     * the edit text) have pixels of the given colors; a null color is not checked.
-     * zh-CN: 标签区域 (输入框上方), 下划线区域 (输入框底部) 与提示区域 (输入框下方) 有给定颜色的像素; 颜色为 null 时不检查.
+     * the edit text) have pixels of the given colors, and the underline strip next to none of [staleUnderline]; a null
+     * color is not checked.
+     * zh-CN: 标签区域 (输入框上方), 下划线区域 (输入框底部) 与提示区域 (输入框下方) 有给定颜色的像素, 下划线区域几乎没有 [staleUnderline] 的像素;
+     * 颜色为 null 时不检查.
      */
-    private fun checkPixels(where: String, bitmap: Bitmap, layout: TextInputLayout, label: Int, underline: Int? = null, message: Int? = null) {
+    private fun checkPixels(where: String, bitmap: Bitmap, layout: TextInputLayout, label: Int, underline: Int? = null, message: Int? = null, staleUnderline: Int? = null) {
         val labelStrip = Rect()
         val underlineStrip = Rect()
         val messageStrip = Rect()
@@ -235,6 +266,10 @@ class ExplorerPdfSearchableFormTintDeviceTest {
         expect("label", labelStrip, label, MIN_TEXT_PIXELS)
         expect("underline", underlineStrip, underline, MIN_UNDERLINE_PIXELS)
         expect("message", messageStrip, message, MIN_TEXT_PIXELS)
+        staleUnderline?.let { stale ->
+            val pixels = count(bitmap, underlineStrip, stale)
+            if (pixels > MAX_STALE_PIXELS) problems += "$where: $pixels underline pixels keep ${hex(stale)} in $underlineStrip"
+        }
     }
 
     private fun count(bitmap: Bitmap, rect: Rect, color: Int): Int {
@@ -346,5 +381,6 @@ class ExplorerPdfSearchableFormTintDeviceTest {
         const val PIXEL_TOLERANCE = 12
         const val MIN_TEXT_PIXELS = 8
         const val MIN_UNDERLINE_PIXELS = 40
+        const val MAX_STALE_PIXELS = 4
     }
 }

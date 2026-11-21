@@ -68,6 +68,7 @@
       ],
       "fix": [
         "Insufficient contrast between button text and the background in the \"Plugins required\", plugin update, and other dialogs, including when the dialog theme differs from the system resource mode; default and resource-based button colors now adapt to the actual background, while explicitly specified script button colors remain unchanged",
+        "Issue where an input field showing an error message kept its underline in the theme color, unlike its label and message in the error color, in the \"New Key Store\", \"Verify Keystore\", \"Password for credentials\" (export on the \"Manage AutoJs6 settings\" page), file manager \"Make searchable PDF\" and other dialogs",
         "Issue where \"Shortcut backup\" took the place of \"Plugins\" in the app icon's shortcut menu; restored the Plugin Center entry with consistent icon and label styling",
         "Issue where unavailable items in the menu at the top right of the toolbar looked the same as available ones in the light theme (such as \"Update all (0)\" in the Plugin Center menu when no plugin can be updated)",
         "Issue where, with night mode set to \"Follow system\", some icons and colors in Plugin Center and other screens kept the previous theme when the system light or dark theme had been switched while AutoJs6 was not running",
