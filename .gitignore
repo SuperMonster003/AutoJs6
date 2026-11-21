@@ -153,6 +153,9 @@ CLAUDE.md
 !/tools/editor/
 !/tools/editor/**
 /tools/editor/__pycache__/
+!/tools/ui-theme/
+!/tools/ui-theme/**
+/tools/ui-theme/__pycache__/
 
 /gradle/wrappers/backup/
 

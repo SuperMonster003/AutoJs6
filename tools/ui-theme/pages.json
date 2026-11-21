@@ -1,0 +1,71 @@
+{
+  "schema": 1,
+  "comment": [
+    "Pages of the screenshot regression (docs/ui-theme/ROADMAP.md P0.5, T13), read by tools/ui-theme/screenshots.py and passed to UiThemeScreenshotDeviceTest.",
+    "A page is opened by its activity class with optional intent extras (string, boolean, integer), then its steps run in order: {\"tab\": n} selects page n of the first ViewPager, {\"drawer\": \"start\"} opens the first DrawerLayout.",
+    "fixtures lists the fixtures the test applies again right before the page: \"console\" (log entries with fixed times), \"pluginIndex\" (fresh Plugin Center index cache with fixed entries). guards lists checks of known transient defects; when one hits, the defect is repaired the way the page itself would and the page settles again (opened again, at most 3 times, when that does not help), and the hit is reported: \"pluginCenterEmptyHint\" (the empty hint of Plugin Center shown over a non-empty list, board Q50). capture overrides the capture of the run for the page: \"window\" (window buffer, PixelCopy, the default) or \"screen\" (whole display, UiAutomation).",
+    "The set core is provisional (the four tabs and the drawer of the main page, settings, log, Plugin Center) until the core set of docs/ui-theme/inventory.md (P0.4, Q17) is confirmed; append pages and sets here.",
+    "zh-CN: 截图回归的页面 (docs/ui-theme/ROADMAP.md P0.5, T13), 由 tools/ui-theme/screenshots.py 读取并传给 UiThemeScreenshotDeviceTest. 页面按 activity 类名打开, 可带 intent extras (字符串, 布尔, 整数), 然后依次执行 steps: {\"tab\": n} 选中第一个 ViewPager 的第 n 页, {\"drawer\": \"start\"} 打开第一个 DrawerLayout.",
+    "zh-CN: fixtures 列出测试在该页之前重新应用的固定手段: \"console\" (时间固定的日志条目), \"pluginIndex\" (条目固定且新鲜的插件中心索引缓存). guards 列出已知瞬时缺陷的检查, 命中时按页面自身的方式修复并重新等待稳定 (仍无效时重新打开该页, 最多 3 次), 并报告命中: \"pluginCenterEmptyHint\" (插件中心的空状态提示叠在非空列表上, 看板 Q50). capture 为该页覆盖本次运行的截取方式: \"window\" (窗口缓冲区, PixelCopy, 默认) 或 \"screen\" (整个屏幕, UiAutomation). 集合 core 是暂定的 (主页的四个标签页与抽屉, 设置, 日志, 插件中心), 等 docs/ui-theme/inventory.md 的核心集 (P0.4, Q17) 确认后替换; 新页面与新集合追加在这里."
+  ],
+  "defaults": {
+    "styles": ["classic"],
+    "languages": ["zh-CN", "en", "ar"],
+    "modes": ["light", "dark"],
+    "timeZone": "Etc/UTC"
+  },
+  "sets": {
+    "core": ["home-files", "home-docs", "home-plugins", "home-tasks", "home-drawer", "settings", "log", "plugin-center"]
+  },
+  "pages": [
+    {
+      "id": "home-files",
+      "title": "Main page, Files tab",
+      "activity": "org.autojs.autojs.ui.main.MainActivity",
+      "steps": [{"tab": 0}]
+    },
+    {
+      "id": "home-docs",
+      "title": "Main page, Documentation tab",
+      "activity": "org.autojs.autojs.ui.main.MainActivity",
+      "steps": [{"tab": 1}]
+    },
+    {
+      "id": "home-plugins",
+      "title": "Main page, Plugins tab",
+      "activity": "org.autojs.autojs.ui.main.MainActivity",
+      "steps": [{"tab": 2}],
+      "guards": ["pluginCenterEmptyHint"]
+    },
+    {
+      "id": "home-tasks",
+      "title": "Main page, Tasks tab",
+      "activity": "org.autojs.autojs.ui.main.MainActivity",
+      "steps": [{"tab": 3}]
+    },
+    {
+      "id": "home-drawer",
+      "title": "Main page, drawer open",
+      "activity": "org.autojs.autojs.ui.main.MainActivity",
+      "steps": [{"tab": 0}, {"drawer": "start"}]
+    },
+    {
+      "id": "settings",
+      "title": "Settings",
+      "activity": "org.autojs.autojs.ui.settings.PreferencesActivity"
+    },
+    {
+      "id": "log",
+      "title": "Log",
+      "activity": "org.autojs.autojs.ui.log.LogActivity",
+      "fixtures": ["console"]
+    },
+    {
+      "id": "plugin-center",
+      "title": "Plugin Center",
+      "activity": "org.autojs.autojs.core.plugin.center.PluginCenterActivity",
+      "fixtures": ["pluginIndex"],
+      "guards": ["pluginCenterEmptyHint"]
+    }
+  ]
+}
