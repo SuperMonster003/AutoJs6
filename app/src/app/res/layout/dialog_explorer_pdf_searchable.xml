@@ -45,7 +45,7 @@
             android:textSize="14sp"
             tools:text="@string/text_explorer_pdf_searchable_password_note" />
 
-        <com.google.android.material.textfield.TextInputLayout
+        <org.autojs.autojs.theme.widget.ThemeColorTextInputLayout
             android:id="@+id/pdf_searchable_password_layout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -62,11 +62,11 @@
                 android:saveEnabled="false"
                 android:singleLine="true" />
 
-        </com.google.android.material.textfield.TextInputLayout>
+        </org.autojs.autojs.theme.widget.ThemeColorTextInputLayout>
 
     </LinearLayout>
 
-    <com.google.android.material.textfield.TextInputLayout
+    <org.autojs.autojs.theme.widget.ThemeColorTextInputLayout
         android:id="@+id/pdf_searchable_name_layout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -80,7 +80,7 @@
             android:inputType="text"
             android:singleLine="true" />
 
-    </com.google.android.material.textfield.TextInputLayout>
+    </org.autojs.autojs.theme.widget.ThemeColorTextInputLayout>
 
     <LinearLayout
         android:id="@+id/pdf_searchable_advanced_toggle"
@@ -119,7 +119,7 @@
         android:visibility="gone"
         tools:visibility="visible">
 
-        <com.google.android.material.textfield.TextInputLayout
+        <org.autojs.autojs.theme.widget.ThemeColorTextInputLayout
             android:id="@+id/pdf_searchable_pages_layout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -135,9 +135,9 @@
                 android:inputType="text"
                 android:singleLine="true" />
 
-        </com.google.android.material.textfield.TextInputLayout>
+        </org.autojs.autojs.theme.widget.ThemeColorTextInputLayout>
 
-        <com.google.android.material.textfield.TextInputLayout
+        <org.autojs.autojs.theme.widget.ThemeColorTextInputLayout
             android:id="@+id/pdf_searchable_dpi_layout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -154,7 +154,7 @@
                 android:maxLength="4"
                 android:singleLine="true" />
 
-        </com.google.android.material.textfield.TextInputLayout>
+        </org.autojs.autojs.theme.widget.ThemeColorTextInputLayout>
 
         <LinearLayout
             android:id="@+id/pdf_searchable_engine_row"
