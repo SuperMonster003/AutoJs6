@@ -123,7 +123,7 @@
     "size.divider": {"value": "2.5dp"},
     "size.border": {"value": "2.5dp"},
 
-    "type.familyUi": {"value": "sans-serif", "note": "Q31: 推荐系统字体加粗; 可选内置 Space Grotesk (只含拉丁字母)"},
+    "type.familyUi": {"value": "Space Grotesk, sans-serif", "note": "Q31 B (2026-11-21 维护者选定): 内置 Space Grotesk 2.000 (OFL-1.1, 没有保留字体名) Regular / Medium / Bold, 对应本表用到的字重 400 / 500 / 700, APK 约 +102 KB; 只含拉丁字母, 中文回落系统字体"},
     "type.familyMono": {"value": "monospace"},
     "type.appbarTitle": {"value": "21sp/700"},
     "type.dialogTitle": {"value": "20sp/700"},

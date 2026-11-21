@@ -8,19 +8,20 @@
     "onSeed": "seed 上可读的 #1A1A1A 或 #FFFFFF (取对比度更高者)",
     "primary": "与 material3 相同的 HCT 规则 (亮 tone 40, 暗 tone 80), 用于控件",
     "onPrimary": "同一调色板, 亮 tone 100, 暗 tone 20",
+    "panel": "面板底色 (Q32 B, 2026-11-21 维护者选定): 主题色在 OKLab 中混入 #FFFFFF (亮, 14%) 或 #161920 (暗, 18%); 降低透明度 (overrides.reduceTransparency) 时不染色",
     "gradient": "主题色渐变背景的三个色标: g1 = HSL(h, max(s, 0.78), 0.72), g2 = HSL(h - 34, 0.85, 0.72), g3 = HSL(h + 150, 0.72, 0.74); 暗色模式与黑色混合 (g1 45%, g2 40% - 62%, g3 40% - 55%)"
   },
   "tokens": {
     "surface.page": {"light": "#E7EAF0", "dark": "#0D0F13", "note": "背景层之下的兜底色; 降低透明度时就是页面底色"},
-    "surface.container": {"light": {"color": "#FFFFFF", "alpha": 0.42}, "dark": {"color": "#161920", "alpha": 0.42}, "note": "列表卡片在所有档位都只画预模糊背景的切片, 不做实时模糊"},
-    "surface.containerHigh": {"light": {"color": "#FFFFFF", "alpha": 0.56}, "dark": {"color": "#161920", "alpha": 0.56}},
+    "surface.container": {"value": {"color": "$panel", "alpha": 0.42}, "note": "列表卡片在所有档位都只画预模糊背景的切片, 不做实时模糊; 底色 $panel 带主题色 (Q32 B)"},
+    "surface.containerHigh": {"value": {"color": "$panel", "alpha": 0.56}},
     "surface.selected": {"light": {"color": "#FFFFFF", "alpha": 0.34}, "dark": {"color": "#FFFFFF", "alpha": 0.12}},
-    "surface.appbar": {"light": {"color": "#FFFFFF", "alpha": 0.42}, "dark": {"color": "#161920", "alpha": 0.42}, "note": "0 档改为 0.84 (overrides.tier0)"},
-    "surface.drawer": {"light": {"color": "#FFFFFF", "alpha": 0.54}, "dark": {"color": "#161920", "alpha": 0.54}},
-    "surface.dialog": {"light": {"color": "#FFFFFF", "alpha": 0.56}, "dark": {"color": "#161920", "alpha": 0.56}, "note": "窗口内对话框; 独立窗口的对话框按 overrides.window"},
-    "surface.menu": {"light": {"color": "#FFFFFF", "alpha": 0.56}, "dark": {"color": "#161920", "alpha": 0.56}},
+    "surface.appbar": {"value": {"color": "$panel", "alpha": 0.42}, "note": "0 档改为 0.84 (overrides.tier0)"},
+    "surface.drawer": {"value": {"color": "$panel", "alpha": 0.54}},
+    "surface.dialog": {"value": {"color": "$panel", "alpha": 0.56}, "note": "窗口内对话框; 独立窗口的对话框按 overrides.window"},
+    "surface.menu": {"value": {"color": "$panel", "alpha": 0.56}},
     "surface.snackbar": {"light": {"color": "#1E2128", "alpha": 0.86}, "dark": {"color": "#F3F5F9", "alpha": 0.9}},
-    "surface.floating": {"light": {"color": "#FFFFFF", "alpha": 0.92}, "dark": {"color": "#161920", "alpha": 0.92}, "note": "宿主悬浮窗是独立窗口: 只有 isCrossWindowBlurEnabled() 为真才半透明, 否则见 overrides.window"},
+    "surface.floating": {"value": {"color": "$panel", "alpha": 0.92}, "note": "宿主悬浮窗是独立窗口: 只有 isCrossWindowBlurEnabled() 为真才半透明, 否则见 overrides.window"},
     "surface.scrim": {"value": "#33000000"},
 
     "content.primary": {"light": "#0F1319", "dark": "#F3F5F9"},
@@ -145,9 +146,9 @@
     "effect.textDecor": {"value": "none"}
   },
   "overrides": {
-    "tier0": {"note": "0 档 (全部设备的基线): 背景只预模糊一次, 面板不做实时模糊; 内容会从顶栏下方经过, 所以顶栏更实", "surface.appbar": {"light": {"color": "#FFFFFF", "alpha": 0.84}, "dark": {"color": "#161920", "alpha": 0.84}}, "effect.blurPanel": {"value": "0dp"}},
+    "tier0": {"note": "0 档 (全部设备的基线): 背景只预模糊一次, 面板不做实时模糊; 内容会从顶栏下方经过, 所以顶栏更实", "surface.appbar": {"value": {"color": "$panel", "alpha": 0.84}}, "effect.blurPanel": {"value": "0dp"}},
     "reduceTransparency": {"note": "设置里的 '降低透明度' 与省电模式: 面板完全不透明, 不画背后内容, 没有模糊开销", "surface.container": {"light": "#FFFFFF", "dark": "#1C1F26"}, "surface.containerHigh": {"light": "#F5F6F8", "dark": "#23262E"}, "surface.appbar": {"value": "{surface.page}"}, "surface.drawer": {"light": "#FFFFFF", "dark": "#1C1F26"}, "surface.dialog": {"light": "#FFFFFF", "dark": "#1C1F26"}, "surface.menu": {"light": "#FFFFFF", "dark": "#23262E"}, "accent.fab": {"value": "$seed"}, "effect.backdrop": {"value": "none"}, "effect.panelAlpha": {"value": 1}, "effect.blurBackdrop": {"value": "0dp"}, "effect.blurPanel": {"value": "0dp"}, "effect.lens": {"value": false}, "surface.scrim": {"value": "#66000000"}},
-    "window": {"note": "独立窗口 (宿主悬浮窗, 跨窗口的对话框): isCrossWindowBlurEnabled() 为真时 alpha 至少 0.92 加 blurWindow; 为假时完全不透明 (research-01 结论 5)", "surface.floating": {"light": "#FFFFFF", "dark": "#161920"}, "surface.dialog": {"light": "#FFFFFF", "dark": "#161920"}},
+    "window": {"note": "独立窗口 (宿主悬浮窗, 跨窗口的对话框): isCrossWindowBlurEnabled() 为真时 alpha 至少 0.92 加 blurWindow; 为假时完全不透明 (research-01 结论 5)", "surface.floating": {"value": "$panel"}, "surface.dialog": {"value": "$panel"}},
     "plugin": {"note": "插件侧 (Q19 B): 背景层用宿主经契约 v2 下发的缩略图, 插件进程内再做 0 档模糊; 约束见 design-spec.md 第 6.5 节"}
   }
 }

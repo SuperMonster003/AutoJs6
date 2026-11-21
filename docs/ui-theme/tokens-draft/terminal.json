@@ -120,7 +120,7 @@
     "size.border": {"value": "1dp"},
 
     "type.familyUi": {"value": "{type.familyMono}", "note": "界面全部用等宽字体; 中文回落到系统字体"},
-    "type.familyMono": {"value": "JetBrains Mono, monospace", "note": "Q18 待拍板 (候选与体积见 design-spec.md 第 7 节)"},
+    "type.familyMono": {"value": "JetBrains Mono, monospace", "note": "Q18 A (2026-11-21 维护者选定): 内置 JetBrains Mono 2.304 拉丁子集, Regular + Bold, APK 约 +112 KB; 中文回落系统字体 (候选表见 design-spec.md 第 7 节)"},
     "type.appbarTitle": {"value": "16sp/700", "note": "前缀 '> '"},
     "type.dialogTitle": {"value": "14sp/700", "note": "反色标题条"},
     "type.groupTitle": {"value": "12.5sp/500", "note": "前缀 '# '"},
