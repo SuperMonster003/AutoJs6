@@ -121,7 +121,7 @@
 - [ ] P8.2 changelog 10 种语言校对合并 (同一功能合并为最终行为), 附录 C 文件地图回填, 设置清单复核.
 - [ ] P8.3 交给维护者的手测清单 (观感, 双指缩放手感, 厂商系统手势, 主观体验; 约 15 项以内), 末尾列出已由测试覆盖的项.
 
-批次建议: 批次 1 = P1 (mc-limits) 与 P7 (mc-details) 并行; 批次 2 = P2 + P3 (mc-mode-scale); 批次 3 = P4 (mc-pc-panes) 与 P5 (mc-explorer-panes) 并行; 批次 4 = P6 (mc-explorer-cross); 批次 5 = P8 (mc-closing). 共 27 条 (P0 的 2 条已完成).
+批次建议: 批次 1 = P1 (mc-limits) 与 P7 (mc-details) 并行; 批次 2 = P2 + P3 (mc-mode-scale); 批次 3 = P4 (mc-pc-panes) 与 P5 (mc-explorer-panes) 并行; 批次 4 = P6 (mc-explorer-cross); 批次 5 = P8 (mc-closing). P1 - P8 共 27 条待做, 另有 P0 的 2 条已完成 (合计 29 条).
 
 ## 附录 A 待决事项与拍板结果
 
