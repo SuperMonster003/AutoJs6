@@ -88,6 +88,15 @@ class BunRuntimeContractTest {
         assertTrue(BunRuntimeContract.MAX_HOST_CALL_RESULT_BYTES < 1024 * 1024)
         assertTrue(BunRuntimeContract.MAX_CONCURRENT_HOST_CALLS in 1..BunRuntimeContract.MAX_HOST_CALLS_PER_EXECUTION)
         assertTrue(BunRuntimeContract.HOST_CALL_TIMEOUT_MILLIS in 1..BunRuntimeContract.DEFAULT_TIMEOUT_MILLIS)
+        // 3-Paper PDF Q320 (c): the call upload channel is additive and bounded; older plugins ignore its keys.
+        assertEquals(1, BunRuntimeContract.HOST_CALL_UPLOAD_VERSION)
+        assertEquals("hostCallUploadVersion", BunRuntimeContract.KEY_HOST_CALL_UPLOAD_VERSION)
+        assertEquals("hostCallUploadJson", BunRuntimeContract.KEY_HOST_CALL_UPLOAD_JSON)
+        assertEquals("hostCallRequestPfd", BunRuntimeContract.KEY_HOST_CALL_REQUEST_PFD)
+        assertEquals("hostCallRequestByteCount", BunRuntimeContract.KEY_HOST_CALL_REQUEST_BYTE_COUNT)
+        assertTrue(BunRuntimeContract.MAX_HOST_CALL_UPLOAD_OFFER_BYTES in 1..BunRuntimeContract.MAX_HOST_CALL_REQUEST_BYTES)
+        assertTrue(BunRuntimeContract.MAX_HOST_CALL_UPLOAD_BYTES > BunRuntimeContract.MAX_HOST_CALL_REQUEST_BYTES)
+        assertTrue(BunRuntimeContract.MAX_HOST_CALL_UPLOAD_BYTES <= 64L * 1024L * 1024L)
         val codes = listOf(
             BunRuntimeContract.HOST_CALL_ERROR_INVALID_REQUEST, BunRuntimeContract.HOST_CALL_ERROR_NOT_GRANTED,
             BunRuntimeContract.HOST_CALL_ERROR_UNKNOWN_CAPABILITY, BunRuntimeContract.HOST_CALL_ERROR_PAYLOAD_TOO_LARGE,

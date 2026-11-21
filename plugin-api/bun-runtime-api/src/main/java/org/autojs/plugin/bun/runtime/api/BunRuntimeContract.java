@@ -75,6 +75,22 @@ public final class BunRuntimeContract {
     /** Time the plugin waits for the broker callback of one call. */
     public static final long HOST_CALL_TIMEOUT_MILLIS = 10_000L;
 
+    /**
+     * Version of the optional call upload channel (3-Paper PDF Q320 (c)). Absent request key means no channel; present,
+     * together with {@link #KEY_HOST_CALL_UPLOAD_JSON}, means the host also takes a call whose request JSON document arrives
+     * as a read-only descriptor ({@link #KEY_HOST_CALL_REQUEST_PFD}) instead of {@link #KEY_HOST_CALL_REQUEST_JSON}, for
+     * the capability methods the offer lists:
+     * {@code {"maxBytes":<request>,"operations":{"<capability>":{"<method>":{"inlineMaxBytes":<args>,"maxBytes":<args>}}}}}.
+     * The top-level maxBytes bounds the whole uploaded request document; the per-method values bound its UTF-8 JSON
+     * {@code args}: inline up to inlineMaxBytes, uploaded up to maxBytes. The host reads the document before any other
+     * check, so the call is granted, checked and dispatched like an inline one. Plugins without the channel ignore the keys.
+     */
+    public static final int HOST_CALL_UPLOAD_VERSION = 1;
+    /** Upper bound of the offer JSON ({@link #KEY_HOST_CALL_UPLOAD_JSON}). */
+    public static final int MAX_HOST_CALL_UPLOAD_OFFER_BYTES = 16 * 1024;
+    /** Upper bound of one uploaded request document a plugin built with this contract accepts, whatever the host offers. */
+    public static final long MAX_HOST_CALL_UPLOAD_BYTES = 32L * 1024L * 1024L;
+
     public static final String KEY_PROTOCOL_VERSION = "protocolVersion";
     public static final String KEY_EXECUTION_ID = "executionId";
     public static final String KEY_SOURCE_NAME = "sourceName";
@@ -93,6 +109,10 @@ public final class BunRuntimeContract {
     public static final String KEY_HOST_CAPABILITY_BROKER = "hostCapabilityBroker";
     /** String list request value: the capability IDs granted for this execution (1..MAX_HOST_CAPABILITY_COUNT). */
     public static final String KEY_HOST_CAPABILITIES = "hostCapabilities";
+    /** Int request value {@link #HOST_CALL_UPLOAD_VERSION}: the host offers the call upload channel. */
+    public static final String KEY_HOST_CALL_UPLOAD_VERSION = "hostCallUploadVersion";
+    /** String request value: the upload offer JSON (see {@link #HOST_CALL_UPLOAD_VERSION}). */
+    public static final String KEY_HOST_CALL_UPLOAD_JSON = "hostCallUploadJson";
 
     /** Keys inside the {@link #KEY_HOST_INFO} Bundle; the package name is mandatory and verified, the rest is advisory. */
     public static final String HOST_INFO_KEY_PACKAGE_NAME = "packageName";
@@ -104,6 +124,10 @@ public final class BunRuntimeContract {
     public static final String KEY_HOST_CAPABILITY = "hostCapability";
     public static final String KEY_HOST_CALL_REQUEST_JSON = "hostCallRequestJson";
     public static final String KEY_HOST_CALL_RESULT_JSON = "hostCallResultJson";
+    /** ParcelFileDescriptor of an uploaded call request JSON document (UTF-8), in place of {@link #KEY_HOST_CALL_REQUEST_JSON}. */
+    public static final String KEY_HOST_CALL_REQUEST_PFD = "hostCallRequestPfd";
+    /** Long: the byte count of {@link #KEY_HOST_CALL_REQUEST_PFD}. */
+    public static final String KEY_HOST_CALL_REQUEST_BYTE_COUNT = "hostCallRequestByteCount";
 
     /** Capability IDs of the first dynamic host capabilities. */
     public static final String HOST_CAPABILITY_UI_TOAST = "ui.toast";

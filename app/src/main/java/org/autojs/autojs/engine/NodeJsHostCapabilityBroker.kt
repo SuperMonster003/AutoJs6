@@ -102,6 +102,9 @@ internal class NodeJsHostCapabilityBroker(
                 NodeJsRuntimeContract.KEY_BRIDGE_REQUEST_BINARY_TRANSPORT,
                 NodeJsRuntimeContract.BRIDGE_REQUEST_BINARY_TRANSPORT_PFD,
             )
+            // 3-Paper PDF Q320 (c): arguments above an operation's inline ceiling may arrive through the same descriptors.
+            // zh-CN: 3-Paper PDF Q320 (c): 超过操作内联上限的参数可以经同一种描述符送达.
+            putString(NodeJsRuntimeContract.KEY_BRIDGE_ARGS_UPLOAD_JSON, NodeCapabilityBrokerPolicy.argsUploadOfferJson())
             // M20.2 batch 15: the plugin runtime shows this allowlist as java.policy instead of its own copy.
             putString(NodeJsRuntimeContract.KEY_JAVA_INTEROP_POLICY_JSON, ControlledJavaInteropPolicy.policyJson().toString())
             putStringArray(NodeJsRuntimeContract.KEY_NATIVE_PAYLOAD, nativePayload(nativeDiagnostics()))
@@ -121,16 +124,25 @@ internal class NodeJsHostCapabilityBroker(
             .orEmpty()
         val upload = requestUpload(request)
         val bridgeRequest = runCatching {
-            NodeBridgeRequest.fromJson(requestJson).copy(upload = upload)
+            val parsed = NodeBridgeRequest.fromJson(requestJson)
+            if (parsed.argsUploadRequested) withUploadedArgs(parsed, upload) else parsed.copy(upload = upload)
         }.getOrElse { error ->
             upload?.close()
+            val module = NodeBridgeRequest.recoverModule(requestJson)
+            val method = NodeBridgeRequest.recoverMethod(requestJson)
             sendResponse(
                 callback,
                 NodeBridgeResponse.failure(
                     requestId(requestJson),
-                    NodeBridgeError.invalidRequest(
-                        error.message ?: "AutoJs6 host capability broker request is malformed.",
-                    ),
+                    if (error is NodeBridgeArgsUpload.LimitExceeded) {
+                        NodeBridgeError.resourceLimit(error.message.orEmpty(), module = module, method = method)
+                    } else {
+                        NodeBridgeError.invalidRequest(
+                            error.message ?: "AutoJs6 host capability broker request is malformed.",
+                            module = module,
+                            method = method,
+                        )
+                    },
                 ),
             )
             return
@@ -248,6 +260,20 @@ internal class NodeJsHostCapabilityBroker(
                     NodeBridgeError.processDead("AutoJs6 host capability broker is already destroyed."),
                 ),
             )
+        }
+
+        /**
+         * 3-Paper PDF Q320 (c): the arguments of [parsed] from the upload descriptor, read before any check so that the call
+         * goes on as the inline one ([NodeBridgeArgsUpload]); the descriptor is closed here whatever happens.
+         * zh-CN: 3-Paper PDF Q320 (c): 从上传描述符读出 [parsed] 的参数, 在任何检查之前读取, 使调用与内联时一样继续 ([NodeBridgeArgsUpload]);
+         * 描述符无论成败都在这里关闭.
+         */
+        private fun withUploadedArgs(parsed: NodeBridgeRequest, upload: NodeBridgeRequestUpload?): NodeBridgeRequest {
+            try {
+                return NodeBridgeArgsUpload.materialize(parsed, upload?.byteCount ?: -1L, upload?.let { { it.openStream() } })
+            } finally {
+                upload?.close()
+            }
         }
 
         /** M20.2 batch 14: a request body or message delivered as a descriptor (closed once answered). */

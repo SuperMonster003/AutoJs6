@@ -1,10 +1,11 @@
 package org.autojs.autojs.engine
 
 import org.autojs.autojs6.BuildConfig
+import org.autojs.plugin.nodejs.api.NodeJsRuntimeContract
+import org.autojs.plugin.pdf.api.PdfContract
 import org.autojs.plugin.pinyin.api.PinyinCustomDictionaryContract
 import org.json.JSONArray
 import org.json.JSONObject
-import java.nio.charset.StandardCharsets
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -22,6 +23,14 @@ object NodeCapabilityBrokerPolicy {
     const val PLUGIN_TOOLS_INVOKE_MAX_ARGS_BYTES = 64 * 1024 + 8 * 1024
     /** Envelope allowance on top of an operation's args ceiling for the whole request. */
     const val REQUEST_ENVELOPE_BYTES = 16 * 1024
+    /**
+     * Arguments of `pdf.start` through the file channel (3-Paper PDF Q320 (c), board Q331 (a)): the 16 MiB ceiling of a
+     * 3-Paper PDF payload (`PdfContract.MAX_PAYLOAD_BYTES`, D59: outline, text layer, form values) and of the text of
+     * fromText / fromHtml (`MAX_TEXT_INPUT_BYTES`), plus the 64 KiB of an options bundle (`MAX_OPTIONS_BYTES`).
+     * zh-CN: `pdf.start` 经文件通道的参数上限 (3-Paper PDF Q320 (c), 看板 Q331 (a)): 3-Paper PDF 载荷 (D59: 大纲, 文字层, 表单值) 与
+     * fromText / fromHtml 文字的上限 16 MiB, 加选项包上限 64 KiB.
+     */
+    const val PDF_START_MAX_UPLOAD_ARGS_BYTES = (PdfContract.MAX_PAYLOAD_BYTES + PdfContract.MAX_OPTIONS_BYTES).toInt()
 
     val operationDeclarations: List<OperationDeclaration> by lazy {
         val supportedMethods = NodeBridgeModules.supportedMethodsByModule.toMutableMap().apply {
@@ -49,6 +58,10 @@ object NodeCapabilityBrokerPolicy {
                             module == NodeBridgeModules.FILES && method == "write" -> FILES_WRITE_MAX_ARGS_BYTES
                             module == NodeBridgeModules.PLUGIN_TOOLS && method == "invoke" -> PLUGIN_TOOLS_INVOKE_MAX_ARGS_BYTES
                             else -> DEFAULT_MAX_ARGS_BYTES
+                        },
+                        maxUploadArgsBytes = when {
+                            module == NodeBridgeModules.PDF && method == "start" -> PDF_START_MAX_UPLOAD_ARGS_BYTES
+                            else -> 0
                         },
                     )
                 }
@@ -88,15 +101,29 @@ object NodeCapabilityBrokerPolicy {
             )
         }
         val argsBytes = byteSize(request.argsJson)
-        if (argsBytes > declaration.maxArgsBytes) {
+        // Arguments read from the file channel (3-Paper PDF Q320 (c)) have the operation's own ceiling, if it takes any.
+        // zh-CN: 经文件通道读出的参数 (3-Paper PDF Q320 (c)) 适用该操作自己的上限 (若该操作接受文件通道).
+        val argsLimit = if (request.argsUploaded) declaration.maxUploadArgsBytes else declaration.maxArgsBytes
+        if (request.argsUploaded && argsLimit <= 0) {
+            return NodeBridgeError.invalidRequest(
+                message = "AutoJs6 capability broker rejected ${request.module}.${request.method}: the operation does not take arguments through the file channel.",
+                module = request.module,
+                method = request.method,
+            )
+        }
+        if (argsBytes > argsLimit) {
+            val channel = if (request.argsUploaded) " through the file channel" else ""
+            val hint = if (!request.argsUploaded && declaration.maxUploadArgsBytes > 0) {
+                " Runtime plugins with the argument file channel send up to ${declaration.maxUploadArgsBytes} bytes."
+            } else ""
             return NodeBridgeError.resourceLimit(
-                message = "AutoJs6 capability broker rejected ${request.module}.${request.method}: args payload is $argsBytes bytes, limit ${declaration.maxArgsBytes}.",
+                message = "AutoJs6 capability broker rejected ${request.module}.${request.method}: args payload$channel is $argsBytes bytes, limit $argsLimit.$hint",
                 module = request.module,
                 method = request.method,
             )
         }
         val requestBytes = safeRequestBytes(request)
-        val requestLimit = maxOf(maxRequestBytes, declaration.maxArgsBytes + REQUEST_ENVELOPE_BYTES)
+        val requestLimit = maxOf(maxRequestBytes, argsLimit + REQUEST_ENVELOPE_BYTES)
         if (requestBytes > requestLimit) {
             return NodeBridgeError.resourceLimit(
                 message = "AutoJs6 capability broker rejected ${request.module}.${request.method}: request payload is $requestBytes bytes, limit $requestLimit.",
@@ -118,25 +145,82 @@ object NodeCapabilityBrokerPolicy {
         }.toString()
     }
 
+    /**
+     * The argument file channel as Node broker info announces it ([NodeJsRuntimeContract.KEY_BRIDGE_ARGS_UPLOAD_JSON]):
+     * the operations that take it with their inline and file ceilings.
+     * zh-CN: Node broker info 公布的参数文件通道 ([NodeJsRuntimeContract.KEY_BRIDGE_ARGS_UPLOAD_JSON]): 接受它的操作及其内联与文件上限.
+     */
+    fun argsUploadOfferJson(): String {
+        val uploads = operationDeclarations.filter { it.maxUploadArgsBytes > 0 }
+        return JSONObject().apply {
+            put("version", NodeJsRuntimeContract.BRIDGE_ARGS_UPLOAD_VERSION)
+            put("maxBytes", uploads.maxOfOrNull { it.maxUploadArgsBytes } ?: 0)
+            put("operations", JSONObject().apply {
+                uploads.forEach { declaration ->
+                    put(
+                        operationKey(declaration.module, declaration.method),
+                        JSONObject().put("inlineMaxBytes", declaration.maxArgsBytes).put("maxBytes", declaration.maxUploadArgsBytes),
+                    )
+                }
+            })
+        }.toString()
+    }
+
     private fun operationKey(module: String, method: String): String = "$module.$method"
 
     private fun isJsonArray(value: String): Boolean {
         return runCatching { JSONArray(value.ifBlank { "[]" }) }.isSuccess
     }
 
-    private fun safeRequestBytes(request: NodeBridgeRequest): Int {
-        return runCatching { byteSize(request.toJson()) }.getOrElse {
-            byteSize(request.id) + byteSize(request.module) + byteSize(request.method) + byteSize(request.argsJson)
+    private fun safeRequestBytes(request: NodeBridgeRequest): Int = requestBytes(request)
+
+    /**
+     * The UTF-8 size of the request JSON. Uploaded arguments (up to 16 MiB) are measured on their own instead of being
+     * parsed and serialized again with the envelope.
+     * zh-CN: 请求 JSON 的 UTF-8 字节数. 经上传的参数 (至多 16 MiB) 单独计量, 不随外层再解析和序列化一遍.
+     */
+    internal fun requestBytes(request: NodeBridgeRequest): Int {
+        return runCatching {
+            if (request.argsUploaded) utf8Bytes(request.copy(argsJson = "[]").toJson()) - 2 + utf8Bytes(request.argsJson)
+            else utf8Bytes(request.toJson())
+        }.getOrElse {
+            utf8Bytes(request.id) + utf8Bytes(request.module) + utf8Bytes(request.method) + utf8Bytes(request.argsJson)
         }
     }
 
-    private fun byteSize(value: String): Int = value.toByteArray(StandardCharsets.UTF_8).size
+    private fun byteSize(value: String): Int = utf8Bytes(value)
+
+    /**
+     * The UTF-8 length of [value] without encoding it; an unpaired surrogate counts as the 3 bytes of U+FFFD.
+     * zh-CN: 不编码而算出 [value] 的 UTF-8 长度; 不成对的代理项按 U+FFFD 的 3 字节计.
+     */
+    internal fun utf8Bytes(value: String): Int {
+        var bytes = 0
+        var index = 0
+        val length = value.length
+        while (index < length) {
+            val char = value[index]
+            when {
+                char.code < 0x80 -> bytes += 1
+                char.code < 0x800 -> bytes += 2
+                Character.isHighSurrogate(char) && index + 1 < length && Character.isLowSurrogate(value[index + 1]) -> {
+                    bytes += 4
+                    index++
+                }
+                else -> bytes += 3
+            }
+            index++
+        }
+        return bytes
+    }
 
     data class OperationDeclaration(
         val module: String,
         val method: String,
         val requiredCapabilities: List<String>,
         val maxArgsBytes: Int = DEFAULT_MAX_ARGS_BYTES,
+        /** Arguments through the file channel at most (3-Paper PDF Q320 (c)); 0 when the operation does not take it. */
+        val maxUploadArgsBytes: Int = 0,
         val parameterValidated: Boolean = true,
         val sizeLimited: Boolean = true,
         val cancellable: Boolean = true,
@@ -148,6 +232,7 @@ object NodeCapabilityBrokerPolicy {
             put("method", method)
             put("requiredCapabilities", JSONArray(requiredCapabilities))
             put("maxArgsBytes", maxArgsBytes)
+            put("maxUploadArgsBytes", maxUploadArgsBytes)
             put("parameterValidated", parameterValidated)
             put("sizeLimited", sizeLimited)
             put("cancellable", cancellable)
@@ -258,13 +343,9 @@ class NodeCapabilityBrokerAuditLog(
         }
     }
 
-    private fun safeRequestBytes(request: NodeBridgeRequest): Int {
-        return runCatching { byteSize(request.toJson()) }.getOrElse {
-            byteSize(request.id) + byteSize(request.module) + byteSize(request.method) + byteSize(request.argsJson)
-        }
-    }
+    private fun safeRequestBytes(request: NodeBridgeRequest): Int = NodeCapabilityBrokerPolicy.requestBytes(request)
 
-    private fun byteSize(value: String): Int = value.toByteArray(StandardCharsets.UTF_8).size
+    private fun byteSize(value: String): Int = NodeCapabilityBrokerPolicy.utf8Bytes(value)
 
     data class Attempt(
         val request: NodeBridgeRequest,

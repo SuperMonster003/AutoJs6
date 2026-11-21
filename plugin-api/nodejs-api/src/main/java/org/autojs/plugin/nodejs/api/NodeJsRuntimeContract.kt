@@ -185,6 +185,25 @@ object NodeJsRuntimeContract {
     const val KEY_BRIDGE_REQUEST_BINARY_BYTE_COUNT = "bridgeRequestBinaryByteCount"
     const val KEY_BRIDGE_REQUEST_BINARY_TRANSPORT = "bridgeRequestBinaryTransport"
     const val BRIDGE_REQUEST_BINARY_TRANSPORT_PFD = "pfd"
+
+    /**
+     * Broker info: the argument file channel (3-Paper PDF Q320 (c)), a JSON object `{ "version": 1, "maxBytes": <n>,
+     * "operations": { "<module>.<method>": { "inlineMaxBytes": <n>, "maxBytes": <n> } } }`; absent on hosts without it.
+     * A call of a listed operation whose UTF-8 JSON arguments exceed `inlineMaxBytes` may send them as the request
+     * upload instead ([KEY_BRIDGE_REQUEST_BINARY_PFD] with [KEY_BRIDGE_REQUEST_BINARY_BYTE_COUNT]): the request JSON then
+     * has `"args": []` and `"argsUpload": true` ([BRIDGE_REQUEST_ARGS_UPLOAD_FIELD]), and the descriptor holds the UTF-8
+     * JSON argument array, at most `maxBytes` of the operation. The host reads it before any other check, so the call
+     * is checked and dispatched like the inline one.
+     * zh-CN: broker info: 参数文件通道 (3-Paper PDF Q320 (c)), JSON 对象 `{ "version": 1, "maxBytes": <n>, "operations":
+     * { "<模块>.<方法>": { "inlineMaxBytes": <n>, "maxBytes": <n> } } }`; 宿主没有该通道时不给. 所列操作的调用在 UTF-8 JSON 参数超过
+     * `inlineMaxBytes` 时可以改由请求上传送达 ([KEY_BRIDGE_REQUEST_BINARY_PFD] 与 [KEY_BRIDGE_REQUEST_BINARY_BYTE_COUNT]): 此时请求 JSON
+     * 为 `"args": []` 且 `"argsUpload": true` ([BRIDGE_REQUEST_ARGS_UPLOAD_FIELD]), 描述符里是 UTF-8 JSON 参数数组, 至多为该操作的
+     * `maxBytes`. 宿主在其他检查之前读出参数, 因此调用与内联时一样检查和分发.
+     */
+    const val KEY_BRIDGE_ARGS_UPLOAD_JSON = "bridgeArgsUploadJson"
+    const val BRIDGE_ARGS_UPLOAD_VERSION = 1
+    const val BRIDGE_REQUEST_ARGS_UPLOAD_FIELD = "argsUpload"
+
     const val KEY_BRIDGE_ERROR_MESSAGE = "bridgeErrorMessage"
 
     const val KEY_MODULE_SOURCE_PROVIDER = "moduleSourceProvider"

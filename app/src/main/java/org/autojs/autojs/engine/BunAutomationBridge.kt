@@ -26,10 +26,17 @@ internal class BunAutomationBridge(
     private val executor = Executors.newFixedThreadPool(2)
     private var closed = false
 
-    fun invoke(capability: String, request: JSONObject): NodeBridgeResponse {
+    /**
+     * [argsUploaded]: the request arrived through the call upload channel (3-Paper PDF Q320 (c)); it can only start a task,
+     * which [NodeCapabilityBrokerPolicy.preflight] then bounds by the file channel ceiling of the Node operation.
+     * zh-CN: [argsUploaded]: 请求经调用上传通道送达 (3-Paper PDF Q320 (c)); 只能用于启动任务, 之后由 [NodeCapabilityBrokerPolicy.preflight] 按 Node
+     * 操作的文件通道上限检查.
+     */
+    fun invoke(capability: String, request: JSONObject, argsUploaded: Boolean = false): NodeBridgeResponse {
         require(capability in methods) { "Unsupported automation capability" }
         if (capability !in grants) throw SecurityException("Automation capability is not granted")
         val action = request.optString("action", "start")
+        require(!argsUploaded || action == "start") { "Only a task start takes an uploaded request" }
         if (action == "callback") {
             require(capability==Grants.JAVA_INTEROP && request.keys().asSequence().all { it in setOf("action","method","args") })
             val method=request.getString("method");require(method in RuntimeJavaSession.controlMethods)
@@ -98,8 +105,8 @@ internal class BunAutomationBridge(
             executor.execute {
                 if (job.abandoned.get() || SystemClock.elapsedRealtime() >= job.deadline) { job.future.cancel(false); return@execute }
                 if (!job.future.isDone && SystemClock.elapsedRealtime() < job.deadline) try {
-                    provider().dispatch(NodeBridgeRequest(id, module, method, args.toString(), timeout.toLong(),
-                        permissions = permissions(module, method, args))) { job.future.complete(it) }
+                    provider().dispatch(NodeBridgeRequest(id, module, method, job.argsJson, timeout.toLong(),
+                        permissions = permissions(module, method, args), argsUploaded = argsUploaded)) { job.future.complete(it) }
                     if(job.abandoned.get() && capability==Grants.SHELL_CONTROL)provider().cancelShellRequest(id)
                     if(job.abandoned.get() && capability==Grants.DIALOGS_CONTROL)provider().cancelDialogRequest(id)
                 } catch (error: Exception) {
@@ -219,6 +226,12 @@ internal class BunAutomationBridge(
     }
 
     private fun success(value: Any?) = NodeBridgeResponse.success("bun-automation", NodeBridgeJson.valueToJson(value))
+
+    /**
+     * The inline and file channel ceilings of a method's arguments (3-Paper PDF Q320 (c)).
+     * zh-CN: 一个方法参数的内联与文件通道上限 (3-Paper PDF Q320 (c)).
+     */
+    data class UploadLimits(val inlineMaxBytes: Int, val maxBytes: Int)
 
     companion object {
         /**
@@ -406,6 +419,49 @@ internal class BunAutomationBridge(
             Grants.NOTIFICATIONS_POST to mapOf(RuntimeSystemBridge.NOTICE to RuntimeSystemBridge.methodsByModule.getValue(RuntimeSystemBridge.NOTICE)),
             Grants.DEVICE_CONTROL to mapOf(RuntimeSystemBridge.POWER_MANAGER to RuntimeSystemBridge.methodsByModule.getValue(RuntimeSystemBridge.POWER_MANAGER)),
         )
+        /**
+         * The methods of the [granted] capabilities that take the call upload channel (3-Paper PDF Q320 (c), board Q330 (a)): those
+         * whose Node operation declares a file channel ceiling ([NodeCapabilityBrokerPolicy.OperationDeclaration.maxUploadArgsBytes],
+         * today `pdf.start` of pdf.control only).
+         * zh-CN: [granted] 能力中接受调用上传通道的方法 (3-Paper PDF Q320 (c), 看板 Q330 (a)): 其 Node 操作声明了文件通道上限的方法
+         * (目前只有 pdf.control 的 `pdf.start`).
+         */
+        fun uploadOperations(granted: List<String>): Map<String, Map<String, UploadLimits>> =
+            granted.distinct().mapNotNull { capability ->
+                val module = modules[capability] ?: return@mapNotNull null
+                val routes = methods[capability].orEmpty().sorted().mapNotNull { method ->
+                    val declaration = NodeCapabilityBrokerPolicy.declarationFor(module, method)
+                    if (declaration == null || declaration.maxUploadArgsBytes <= 0) null
+                    else method to UploadLimits(declaration.maxArgsBytes, declaration.maxUploadArgsBytes)
+                }.toMap()
+                if (routes.isEmpty()) null else capability to routes
+            }.toMap()
+
+        /**
+         * The largest uploaded request document of [operations]: the largest argument ceiling plus the request envelope.
+         * zh-CN: [operations] 的最大上传请求文档: 最大的参数上限加请求外层.
+         */
+        fun uploadRequestMaxBytes(operations: Map<String, Map<String, UploadLimits>>): Long =
+            operations.values.flatMap { it.values }.maxOfOrNull { it.maxBytes.toLong() + NodeCapabilityBrokerPolicy.REQUEST_ENVELOPE_BYTES } ?: 0L
+
+        /**
+         * The offer of BunRuntimeContract.KEY_HOST_CALL_UPLOAD_JSON:
+         * `{"maxBytes":<request>,"operations":{"<capability>":{"<method>":{"inlineMaxBytes":<args>,"maxBytes":<args>}}}}`.
+         * zh-CN: BunRuntimeContract.KEY_HOST_CALL_UPLOAD_JSON 的通道声明.
+         */
+        fun uploadOfferJson(operations: Map<String, Map<String, UploadLimits>>): String = JSONObject()
+            .put("maxBytes", uploadRequestMaxBytes(operations))
+            .put("operations", JSONObject().apply {
+                operations.forEach { (capability, routes) ->
+                    put(capability, JSONObject().apply {
+                        routes.forEach { (method, limits) ->
+                            put(method, JSONObject().put("inlineMaxBytes", limits.inlineMaxBytes).put("maxBytes", limits.maxBytes))
+                        }
+                    })
+                }
+            })
+            .toString()
+
         private val modules = mapOf(Grants.AGENT_CONTROL to NodeBridgeModules.AI_AGENT,Grants.AI_CONTROL to NodeBridgeModules.AI,Grants.FLOW_CONTROL to NodeBridgeModules.FLOW,Grants.MAIL_CONTROL to NodeBridgeModules.MAIL,Grants.EPUB_CONTROL to NodeBridgeModules.EPUB,Grants.THEME_CONTROL to NodeBridgeModules.THEME,Grants.GALLERY_CONTROL to NodeBridgeModules.GALLERY,Grants.BATCHRENAME_CONTROL to NodeBridgeModules.BATCH_RENAME,Grants.CAMERA_CONTROL to NodeBridgeModules.CAMERA,Grants.MEDIASTUDIO_CONTROL to NodeBridgeModules.MEDIA_STUDIO,Grants.PDF_CONTROL to NodeBridgeModules.PDF,Grants.XLSX_CONTROL to NodeBridgeModules.XLSX,Grants.SPEECH_CONTROL to NodeBridgeModules.SPEECH,Grants.TTS_CONTROL to NodeBridgeModules.TTS,Grants.MEDIAINFO_CONTROL to NodeBridgeModules.MEDIAINFO,Grants.MEDIA_CONTROL to NodeBridgeModules.MEDIA,Grants.MEDIA_LIBRARY to NodeBridgeModules.MEDIA_STORE,Grants.JAVA_INTEROP to NodeBridgeModules.JAVA,Grants.ANDROID_OBJECTS to NodeBridgeModules.ANDROID_OBJECTS,Grants.TASKS_CONTROL to NodeBridgeModules.TASKS,Grants.DEVICE_CONTROL to NodeBridgeModules.DEVICE, Grants.DEVICE_AUDIO to NodeBridgeModules.MEDIA, Grants.DIALOGS_CONTROL to NodeBridgeModules.DIALOGS, Grants.EVENTS_OBSERVE to NodeBridgeModules.EVENTS, Grants.NOTIFICATIONS_POST to NodeBridgeModules.NOTIFICATIONS, Grants.APP_CONTROL to NodeBridgeModules.APP, Grants.ACCESSIBILITY_CONTROL to NodeBridgeModules.ACCESSIBILITY, Grants.CLIPBOARD_CONTROL to NodeBridgeModules.CLIPBOARD, Grants.STORAGE_CONTROL to NodeBridgeModules.STORAGE, Grants.DATABASE_CONTROL to NodeBridgeModules.DATABASE, Grants.SENSORS_CONTROL to NodeBridgeModules.SENSORS, Grants.SHELL_CONTROL to NodeBridgeModules.SHELL,
             Grants.AUTOJS_CONTROL to RuntimeSystemBridge.AUTOJS, Grants.SETTINGS_CONTROL to RuntimeSystemBridge.SETTINGS, Grants.SYSPROPS_CONTROL to RuntimeSystemBridge.SYSPROPS,
             Grants.MEMORY_CONTROL to RuntimeSystemBridge.MEMORY, Grants.INSTALLER_CONTROL to RuntimeSystemBridge.INSTALLER, Grants.ENGINES_CONTROL to NodeBridgeModules.ENGINES,

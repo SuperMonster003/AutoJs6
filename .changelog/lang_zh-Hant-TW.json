@@ -33,6 +33,7 @@
         "pdf.makeSearchable 方法, 用於對掃描版 PDF 進行文字辨識, 產生可以搜尋與複製文字的 PDF (只處理沒有文字的頁面, 也可強制處理全部頁面; 已開啟的 PdfDocument 物件也有此方法, 並有回傳 Promise 的 Async 版本) (需要 3-Paper PDF 外掛 1.1.0 或更新版本以及任一 OCR 外掛)",
         "打包應用支援 xlsx 模組, 執行時需要 3-Tally Sheet 外掛 (打包時自動加入所需權限; Node.js 專案需宣告 files 能力, Bun 專案需在 hostCapabilities 中宣告 xlsx.control)",
         "打包應用支援 pdf 模組, 執行時需要 3-Paper PDF 外掛 (打包時自動加入所需權限; Node.js 專案需宣告 files 能力, Bun 專案需在 hostCapabilities 中宣告 pdf.control)",
+        "Node.js 及 Bun 指令碼的 pdf 模組可以傳遞超過 32 KiB 的參數, 如寫回很長的目錄或用長文字產生 PDF, 最多約 16 MiB (需要 Node.js Runtime 外掛 2.2.0 或 Bun Runtime 外掛 0.23.0 及以上)",
         "\"打包應用\" 頁面新增 \"保留語言\" 選項, 可只保留部分介面語言以縮小打包應用的體積 (每種語言約 0.1 - 0.3 MB, 英文始終保留), 預設保留全部語言 (需要 APK Builder Template 外掛 1.3.0 以上版本)",
         "\"打包應用\" 頁面新增 \"系統服務\" 選項, 可讓打包應用不宣告無障礙服務或通知監聽服務, 它就不會出現在系統的無障礙設定或通知存取權清單中, 指令碼使用自動化操作 (auto, 選擇器, 手勢) 或通知事件時給出明確的錯誤; 預設兩者都宣告 (需要 APK Builder Template 外掛 1.3.0 以上版本)",
         "專案配置頁的選單增加 \"改用規範鍵名\", 把 project.json 中用別名或其他寫法寫的鍵 (如 package, version_code, AutoX 的 splashText, 段名 launch) 一次改為規範鍵名, 反向別名改名時把值取反 (如 \"hideLogs\": true 改為 \"logsVisible\": false), 各項設定不變; 只在有這類鍵時顯示, 平時儲存與打包仍保留原鍵名 (參閱 專案文件 > [改用規範鍵名](https://docs.autojs6.com/#/projectConfig?id=%e6%94%b9%e7%94%a8%e8%a7%84%e8%8c%83%e9%94%ae%e5%90%8d)) _[`issue #598`](http://issues.autojs6.com/598)_",

@@ -99,6 +99,7 @@ import org.autojs.plugin.paddle.ocr.api.OcrResult as PluginOcrResult
 import org.autojs.plugin.paddle.ocr.api.PaddleOcrOptionExtraKeys
 import org.autojs.plugin.mediainfo.api.MediainfoSnapshotSchemas
 import org.autojs.plugin.mediainfo.api.MediainfoQueryOptions
+import org.autojs.plugin.nodejs.api.NodeJsRuntimeContract
 import org.autojs.plugin.three.stove.agent.api.ThreeStoveAgentIds
 import org.json.JSONArray
 import org.json.JSONObject
@@ -186,6 +187,18 @@ data class NodeBridgeRequest(
     val binary: Boolean = false,
     /** Request body or message handed over as a descriptor (M20.2 batch 14); owned by the host. */
     val upload: NodeBridgeRequestUpload? = null,
+    /**
+     * The request JSON asks for its arguments to be read from [upload] (`argsUpload`, 3-Paper PDF Q320 (c)).
+     * zh-CN: 请求 JSON 要求从 [upload] 读出参数 (`argsUpload`, 3-Paper PDF Q320 (c)).
+     */
+    val argsUploadRequested: Boolean = false,
+    /**
+     * [argsJson] was read from the argument file channel. Only a broker sets it, after reading the descriptor; the request
+     * JSON cannot ([NodeCapabilityBrokerPolicy.preflight] then applies the operation's file channel ceiling).
+     * zh-CN: [argsJson] 读自参数文件通道. 只由 broker 在读过描述符后设置, 请求 JSON 无法设置 (此时 [NodeCapabilityBrokerPolicy.preflight]
+     * 适用该操作的文件通道上限).
+     */
+    val argsUploaded: Boolean = false,
 ) {
     fun toJson(): String = JSONObject().apply {
         put("id", id)
@@ -197,6 +210,7 @@ data class NodeBridgeRequest(
         if (events) put("events", true)
         if (binary) put("binary", true)
         upload?.let { put("upload", JSONObject().put("byteCount", it.byteCount)) }
+        if (argsUploaded) put("argsUploaded", true)
     }.toString()
 
     companion object {
@@ -214,6 +228,7 @@ data class NodeBridgeRequest(
                 permissions = parsePermissions(value),
                 events = value.optBoolean("events", false),
                 binary = value.optBoolean("binary", false),
+                argsUploadRequested = value.optBoolean(NodeJsRuntimeContract.BRIDGE_REQUEST_ARGS_UPLOAD_FIELD, false),
             )
         }
 

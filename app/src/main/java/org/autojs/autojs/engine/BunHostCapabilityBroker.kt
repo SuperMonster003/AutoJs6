@@ -80,10 +80,26 @@ internal class BunHostCapabilityBroker(
     /** Granted capability IDs in contract order; a broker is only attached when this is non-empty. */
     val capabilities: List<String> = capabilities.toList()
 
+    /**
+     * The call upload channel of the granted capabilities (3-Paper PDF Q320 (c)): capability -> method -> its inline and
+     * file channel ceilings of the arguments; empty when no granted capability takes it.
+     * zh-CN: 已授权能力的调用上传通道 (3-Paper PDF Q320 (c)): 能力 -> 方法 -> 参数的内联与文件通道上限; 没有已授权能力接受它时为空.
+     */
+    private val uploads: Map<String, Map<String, BunAutomationBridge.UploadLimits>> = BunAutomationBridge.uploadOperations(capabilities)
+
+    /** The largest uploaded request document this execution takes. zh-CN: 本次执行接受的最大上传请求文档. */
+    private val maxUploadBytes: Long = BunAutomationBridge.uploadRequestMaxBytes(uploads)
+
     fun attachTo(request: Bundle) {
         request.putInt(BunRuntimeContract.KEY_HOST_CAPABILITY_BRIDGE_VERSION, BunRuntimeContract.HOST_CAPABILITY_BRIDGE_VERSION)
         request.putBinder(BunRuntimeContract.KEY_HOST_CAPABILITY_BROKER, exported)
         request.putStringArrayList(BunRuntimeContract.KEY_HOST_CAPABILITIES, ArrayList(capabilities))
+        // Plugins without the upload channel ignore these keys and keep sending inline requests.
+        // zh-CN: 没有上传通道的插件忽略这两个键, 照旧发送内联请求.
+        if (uploads.isNotEmpty()) {
+            request.putInt(BunRuntimeContract.KEY_HOST_CALL_UPLOAD_VERSION, BunRuntimeContract.HOST_CALL_UPLOAD_VERSION)
+            request.putString(BunRuntimeContract.KEY_HOST_CALL_UPLOAD_JSON, BunAutomationBridge.uploadOfferJson(uploads))
+        }
     }
 
     /** After this no call is answered; the plugin fails its pending calls itself when the run ends. */
@@ -103,23 +119,61 @@ internal class BunHostCapabilityBroker(
         get() = exported
 
     fun invoke(request: Bundle?, callback: IBunHostCapabilityCallback?) {
-        if (closed.get() || Binder.getCallingUid() != expectedCallerUid) return
-        if (request == null || callback == null) return
-        if (request.getInt(BunRuntimeContract.KEY_HOST_CAPABILITY_BRIDGE_VERSION, -1) != BunRuntimeContract.HOST_CAPABILITY_BRIDGE_VERSION) return
-        if (request.getString(BunRuntimeContract.KEY_EXECUTION_ID) != executionId) return
+        // An uploaded request (3-Paper PDF Q320 (c)) brings a descriptor; every path below closes it.
+        // zh-CN: 上传的请求 (3-Paper PDF Q320 (c)) 带一个描述符; 下面每条路径都会关闭它.
+        val upload = request?.let(::requestUpload)
+        if (closed.get() || Binder.getCallingUid() != expectedCallerUid || request == null || callback == null) {
+            upload?.close(); return
+        }
+        if (request.getInt(BunRuntimeContract.KEY_HOST_CAPABILITY_BRIDGE_VERSION, -1) != BunRuntimeContract.HOST_CAPABILITY_BRIDGE_VERSION) {
+            upload?.close(); return
+        }
+        if (request.getString(BunRuntimeContract.KEY_EXECUTION_ID) != executionId) {
+            upload?.close(); return
+        }
         val callId = request.getString(BunRuntimeContract.KEY_HOST_CALL_ID)
             ?.takeIf { it.isNotEmpty() && it.length <= MAX_CALL_ID_CHARS }
-            ?: return
+            ?: run { upload?.close(); return }
         val capability = request.getString(BunRuntimeContract.KEY_HOST_CAPABILITY).orEmpty()
         val json = request.getString(BunRuntimeContract.KEY_HOST_CALL_REQUEST_JSON).orEmpty()
-        // Oneway transactions on this Binder object are serialized. Never wait for UI events here.
-        if (!callExecutor.submit { execute(callId, capability, json, callback) }) {
+        // Oneway transactions on this Binder object are serialized. Never wait for UI events here; the upload is read
+        // on the call thread too.
+        // zh-CN: 本 Binder 对象上的 oneway 事务是串行的. 这里不要等待界面事件; 上传也在调用线程上读取.
+        if (!callExecutor.submit { execute(callId, capability, json, callback, upload) }) {
+            upload?.close()
             respond(callId, Outcome.Failure(BunRuntimeContract.HOST_CALL_ERROR_TOO_MANY_REQUESTS, "Host call capacity reached"), callback)
         }
     }
 
-    private fun execute(callId: String, capability: String, json: String, callback: IBunHostCapabilityCallback) {
-        if (closed.get()) return
+    private fun requestUpload(request: Bundle): NodeBridgeRequestUpload? {
+        @Suppress("DEPRECATION")
+        val descriptor = runCatching { request.getParcelable<android.os.ParcelFileDescriptor>(BunRuntimeContract.KEY_HOST_CALL_REQUEST_PFD) }
+            .getOrNull() ?: return null
+        return NodeBridgeRequestUpload(descriptor, request.getLong(BunRuntimeContract.KEY_HOST_CALL_REQUEST_BYTE_COUNT, -1L))
+    }
+
+    private fun execute(callId: String, capability: String, inlineJson: String, callback: IBunHostCapabilityCallback, upload: NodeBridgeRequestUpload?) {
+        if (closed.get()) { upload?.close(); return }
+        val json = if (upload == null) inlineJson else try {
+            if (capability !in capabilities) {
+                respond(callId, Outcome.Failure(BunRuntimeContract.HOST_CALL_ERROR_NOT_GRANTED, "Capability is not granted for this execution"), callback)
+                return
+            }
+            if (capability !in uploads) {
+                respond(callId, Outcome.Failure(BunRuntimeContract.HOST_CALL_ERROR_INVALID_REQUEST, "$capability does not take uploaded requests"), callback)
+                return
+            }
+            upload.openStream().use { input -> NodeBridgeArgsUpload.readText(input, upload.byteCount, maxUploadBytes, capability) }
+        } catch (error: NodeBridgeArgsUpload.LimitExceeded) {
+            respond(callId, Outcome.Failure(BunRuntimeContract.HOST_CALL_ERROR_PAYLOAD_TOO_LARGE, error.message.orEmpty()), callback)
+            return
+        } catch (error: Exception) {
+            respond(callId, Outcome.Failure(BunRuntimeContract.HOST_CALL_ERROR_INVALID_REQUEST, error.message ?: "The uploaded request is not readable"), callback)
+            return
+        } finally {
+            upload.close()
+        }
+        val uploaded = upload != null
         // Flow, speech, EPUB and mail stream without a finite script-call budget, and so does console output (console.control,
         // api-coverage P4.3), whose text has a budget of its own.
         val isStreaming = capability in setOf(BunHostCapabilityGrants.AGENT_CONTROL, BunHostCapabilityGrants.AI_CONTROL, BunHostCapabilityGrants.FLOW_CONTROL, BunHostCapabilityGrants.SPEECH_CONTROL, BunHostCapabilityGrants.MAIL_CONTROL, BunHostCapabilityGrants.EPUB_CONTROL, BunHostCapabilityGrants.GALLERY_CONTROL, BunHostCapabilityGrants.BATCHRENAME_CONTROL, BunHostCapabilityGrants.CAMERA_CONTROL, BunHostCapabilityGrants.MEDIASTUDIO_CONTROL, BunHostCapabilityGrants.PDF_CONTROL, BunHostCapabilityGrants.XLSX_CONTROL, BunHostCapabilityGrants.CONSOLE_CONTROL)
@@ -131,7 +185,7 @@ internal class BunHostCapabilityBroker(
             try {
                 val identity = Binder.clearCallingIdentity()
                 try {
-                    dispatch(capability, json)
+                    dispatch(capability, json, uploaded)
                 } finally {
                     Binder.restoreCallingIdentity(identity)
                 }
@@ -170,17 +224,26 @@ internal class BunHostCapabilityBroker(
         }
     }
 
-    private fun dispatch(capability: String, requestJson: String): Outcome {
+    private fun dispatch(capability: String, requestJson: String, uploaded: Boolean = false): Outcome {
         if (capability !in capabilities) {
             return Outcome.Failure(BunRuntimeContract.HOST_CALL_ERROR_NOT_GRANTED, "Capability is not granted for this execution")
         }
-        if (requestJson.toByteArray(Charsets.UTF_8).size > BunRuntimeContract.MAX_HOST_CALL_REQUEST_BYTES) {
+        // An uploaded request was bounded when it was read (maxUploadBytes). zh-CN: 上传的请求在读取时已受 maxUploadBytes 限制.
+        if (!uploaded && NodeCapabilityBrokerPolicy.utf8Bytes(requestJson) > BunRuntimeContract.MAX_HOST_CALL_REQUEST_BYTES) {
             return Outcome.Failure(BunRuntimeContract.HOST_CALL_ERROR_PAYLOAD_TOO_LARGE, "Request exceeds ${BunRuntimeContract.MAX_HOST_CALL_REQUEST_BYTES} bytes")
         }
         val request = try {
             JSONObject(requestJson.ifBlank { "{}" })
         } catch (error: JSONException) {
             return Outcome.Failure(BunRuntimeContract.HOST_CALL_ERROR_INVALID_REQUEST, "Request is not a JSON object")
+        }
+        if (uploaded) {
+            // Only the methods of the offer, and only to start a task (3-Paper PDF Q320 (c)); the task then goes on as an inline one.
+            // zh-CN: 只限通道声明里的方法, 且只用于启动任务 (3-Paper PDF Q320 (c)); 之后的任务与内联时相同.
+            val method = request.opt("method") as? String
+            if (method == null || uploads[capability]?.containsKey(method) != true || request.optString("action", "start") != "start") {
+                return Outcome.Failure(BunRuntimeContract.HOST_CALL_ERROR_INVALID_REQUEST, "$capability.$method does not take uploaded requests")
+            }
         }
         val outcome = when (capability) {
             BunHostCapabilityGrants.APP_CONTROL, BunHostCapabilityGrants.ACCESSIBILITY_CONTROL,
@@ -190,7 +253,7 @@ internal class BunHostCapabilityBroker(
             BunHostCapabilityGrants.INSTALLER_CONTROL, BunHostCapabilityGrants.ENGINES_CONTROL, BunHostCapabilityGrants.PLUGIN_TOOLS_CONTROL,
             BunHostCapabilityGrants.OCR_CONTROL, BunHostCapabilityGrants.BARCODE_CONTROL, BunHostCapabilityGrants.YOLO_CONTROL,
             BunHostCapabilityGrants.THEME_CONTROL, BunHostCapabilityGrants.GALLERY_CONTROL, BunHostCapabilityGrants.BATCHRENAME_CONTROL, BunHostCapabilityGrants.CAMERA_CONTROL, BunHostCapabilityGrants.MEDIASTUDIO_CONTROL, BunHostCapabilityGrants.PDF_CONTROL,
-            BunHostCapabilityGrants.XLSX_CONTROL, BunHostCapabilityGrants.TERMINAL_CONTROL -> bridgeResponse(automation.invoke(capability, request))
+            BunHostCapabilityGrants.XLSX_CONTROL, BunHostCapabilityGrants.TERMINAL_CONTROL -> bridgeResponse(automation.invoke(capability, request, argsUploaded = uploaded))
             BunHostCapabilityGrants.FILES_CONTROL -> {
                 try {
                     val (method, args) = parseMethodCall(request)
