@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.Configuration
 import org.autojs.autojs.core.pref.Language
+import org.autojs.autojs.util.LocaleUtils
 import java.util.Locale
 
 /**
@@ -11,6 +12,17 @@ import java.util.Locale
  */
 @SuppressLint("DiscouragedApi")
 object PluginResourceResolver {
+
+    /**
+     * The locale plugin strings resolve in: the host language, or the current system language while the host follows
+     * the system ([Language.AUTO] keeps the system language of the process start). The file manager action snapshot
+     * fingerprints it, so its titles follow a language change (3-Paper PDF Q328 (a)).
+     * zh-CN: 解析插件字符串所用的语言: 宿主语言; 宿主跟随系统时为当前的系统语言 ([Language.AUTO] 保留的是进程启动时的系统语言).
+     * 文件管理器动作快照把它记入指纹, 因此其标题随语言变化 (3-Paper PDF Q328 (a)).
+     */
+    fun currentLocale(): Locale = Language.getPrefLanguage().let { language ->
+        if (language.isAuto()) LocaleUtils.getPrimarySystemLocale() else language.locale
+    }
 
     private val RESOURCE_REFERENCE = Regex("""^@(?:([A-Za-z0-9_.]+):)?(string|raw)/([A-Za-z0-9_.]+)$""")
 
@@ -20,7 +32,7 @@ object PluginResourceResolver {
         identifier: Pair<String, ResType>,
         fallback: String? = null,
     ): String? {
-        val locale = Language.getPrefLanguage().locale
+        val locale = currentLocale()
         val (resName, resType) = identifier
         return when (resType) {
             ResType.STRING -> fetchLocalizedStringResource(context, packageName, locale, resName)
@@ -34,7 +46,7 @@ object PluginResourceResolver {
         value: Any?,
         fallback: String? = null,
     ): String? {
-        val locale = Language.getPrefLanguage().locale
+        val locale = currentLocale()
         return when (value) {
             is Number -> fetchLocalizedStringResource(context, packageName, locale, value.toInt()) ?: fallback
             is CharSequence -> {

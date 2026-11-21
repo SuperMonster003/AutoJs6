@@ -126,6 +126,7 @@
 * `修復` project.json 存在無法自動修復的格式錯誤時, 用部分鍵名 (如 launchConfig 的 showLogs, 頂層的 version 與 mainScript, build 的 id) 或單引號寫的選項被忽略而按預設值處理, 以及 node, bun 或 agent 中的同名鍵被誤當作專案配置讀取的問題 (參閱 專案文件 > [鍵名與讀取規則](https://docs.autojs6.com/#/projectConfig?id=%e9%94%ae%e5%90%8d%e4%b8%8e%e8%af%bb%e5%8f%96%e8%a7%84%e5%88%99))
 * `修復` project.json 存在無法自動修復的格式錯誤時, 字串中的轉義 (如 `\"`) 未被還原, 以及區段名稱寫作 launch 或 buildInfo 等時儲存後被改為 launchConfig 或 build 的問題
 * `修復` 在專案配置頁儲存後, 檔案管理器回到專案的上層目錄時, 該專案資料夾顯示為未知類型的檔案 (問號圖示, 顯示大小, 沒有執行與編輯按鈕) 的問題
+* `修復` 切換 AutoJs6 的介面語言後, 檔案管理器選單中外掛提供的動作 (如 3-Paper PDF 的 "壓縮 PDF") 仍顯示原來語言的名稱 (此前重新啟動 AutoJs6 後才更新), 以及外掛清單在選單開啟期間重新整理 (如剛更新或啟用外掛後立即開啟選單) 時, 點按選單中外掛提供的動作只彈出提示而不執行的問題
 * `修復` project.json 的 permissions 未包含前臺服務權限時, 打包應用在設定頁開啟 "前臺服務" 即崩潰的問題; 現在打包時始終保留 FOREGROUND_SERVICE 與 FOREGROUND_SERVICE_SPECIAL_USE 兩項權限 (打包頁中這兩項固定勾選), 應用缺少這兩項權限時不再開啟前臺服務, 改為提示原因 _[`issue #594`](http://issues.autojs6.com/594)_
 * `修復` project.json 的 permissions 未包含 FOREGROUND_SERVICE_MEDIA_PROJECTION 時, 打包應用在 Android 14 及以上版本呼叫 images.requestScreenCapture 仍彈出截圖授權, 同意後才因系統拒絕啟動前臺服務而失敗的問題; 現在缺少該權限時不再彈出授權, images.requestScreenCapture 直接拋出寫明所缺權限的異常; 已打包的應用需用 6.8.1 或更高版本的 APK Builder Template 外掛重新打包 _[`issue #594`](http://issues.autojs6.com/594)_
 * `修復` 打包應用在 Android 11 及以上看不到其他應用, app.launch / launchPackage / launchApp 對已安裝的應用傳回 false 且不開啟介面, app.isInstalled 與 app.getPackageName 等也按未安裝處理的問題 (打包時未勾選 QUERY_ALL_PACKAGES 權限時出現); 現在打包應用可以看到有桌面圖示的應用, 操作沒有桌面圖示的應用時仍需勾選該權限; 已打包的應用需用 6.8.1 或更高版本的 APK Builder Template 外掛重新打包

@@ -51,12 +51,12 @@ internal object ExplorerActionRegistry : ExplorerPluginActionProvider {
 
     private val snapshot = AtomicReference<List<ResolvedExplorerAction>>(emptyList())
 
-    // PackageManager-only fingerprint of the last clean refresh. While unchanged, plugin
-    // services are not re-bound: binding may spawn plugin processes and starve the UI for
-    // hundreds of milliseconds right after the host returns to the foreground.
-    // zh-CN: 上次完整刷新的轻量 PackageManager 指纹. 指纹未变化时跳过插件服务重新绑定,
+    // PackageManager-only fingerprint of the last clean refresh, with the language its titles were resolved in
+    // (Q328 (a)). While unchanged, plugin services are not re-bound: binding may spawn plugin processes and starve
+    // the UI for hundreds of milliseconds right after the host returns to the foreground.
+    // zh-CN: 上次完整刷新的轻量 PackageManager 指纹, 含解析标题所用的语言 (Q328 (a)). 指纹未变化时跳过插件服务重新绑定,
     // 因为绑定可能拉起插件进程, 在宿主回到前台后造成数百毫秒的界面卡顿.
-    private val refreshStamps = AtomicReference<List<ExplorerActionRefreshStamp>?>(null)
+    private val refreshKey = AtomicReference<ExplorerActionRefreshKey?>(null)
 
     // Packages of the snapshot that serve ods files (the official sheet plugin from 1.1.0 on, plugin roadmap P12.3).
     // zh-CN: 快照中支持 ods 文件的包 (官方表格插件 1.1.0 起, 插件路线图 P12.3).
@@ -65,17 +65,24 @@ internal object ExplorerActionRegistry : ExplorerPluginActionProvider {
     /**
      * Rebuilds the action snapshot and reports whether consumers must rebind their action
      * references. Discovery and catalog IPC run only when the installed/enabled/authorized
-     * plugin set changed since the last clean refresh; otherwise the existing snapshot stays
-     * valid because launches re-validate components and re-bind services on demand.
+     * plugin set or the host language changed since the last clean refresh; otherwise the
+     * existing snapshot stays valid because launches re-validate components and re-bind
+     * services on demand.
      *
-     * A completed refresh always replaces the backing action objects, even when their visible
-     * catalog presentation is unchanged. Consumers must therefore rebind after every completed
-     * refresh so a row cannot retain a pre-update action that fails launch-time membership checks.
+     * A completed refresh always replaces the backing action objects and may change their
+     * titles (a language change). Consumers must therefore rebind after every completed
+     * refresh so rows show the current titles; an action held from an older snapshot still
+     * launches as long as the current snapshot has the same action
+     * ([ExplorerActionSnapshotPolicy.isSameAction], Q328 (a)).
+     * zh-CN: 重建动作快照, 并返回消费者是否需要重新绑定动作引用. 只有已安装 / 已启用 / 已授权的插件集合或宿主语言自上次完整刷新后
+     * 发生变化时才重新发现并读取 catalog; 否则现有快照仍然有效, 因为启动时会重新校验组件并按需重新绑定服务. 完成的刷新总会替换动作对象,
+     * 并可能改变其标题 (语言变化), 因此每次完成刷新后消费者都要重新绑定, 让各行显示当前的标题; 按较早快照持有的动作只要当前快照中有
+     * 相同的动作就仍能启动 ([ExplorerActionSnapshotPolicy.isSameAction], Q328 (a)).
      */
     suspend fun refresh(context: Context): Boolean = withContext(Dispatchers.IO) {
         val appContext = context.applicationContext
-        val stamps = collectRefreshStamps(appContext)
-        if (stamps != null && stamps == refreshStamps.get()) {
+        val key = collectRefreshKey(appContext)
+        if (!ExplorerActionSnapshotPolicy.needsRefresh(refreshKey.get(), key)) {
             return@withContext false
         }
         var discoveryClean = true
@@ -173,13 +180,18 @@ internal object ExplorerActionRegistry : ExplorerPluginActionProvider {
                 XlsxOdsSupport.refresh(appContext, packageName)
                 XlsxOdsSupport.declared(appContext, packageName)
             }
-        refreshStamps.set(stamps.takeIf { discoveryClean })
+        refreshKey.set(key.takeIf { discoveryClean })
         odsPackages.set(odsDeclared)
         snapshot.set(next)
         true
     }
 
-    private fun collectRefreshStamps(context: Context): List<ExplorerActionRefreshStamp>? = runCatching {
+    /**
+     * The fingerprint of the snapshot: the language plugin titles resolve in now and the stamps of the services.
+     * zh-CN: 快照的指纹: 当前解析插件标题所用的语言与各服务的指纹.
+     */
+    private fun collectRefreshKey(context: Context): ExplorerActionRefreshKey? = runCatching {
+        val language = PluginResourceResolver.currentLocale().toLanguageTag()
         val packageManager = context.packageManager
         val intent = Intent(ExplorerActionPluginHost.ACTION_EXPLORER_ACTION).apply {
             addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES)
@@ -209,6 +221,7 @@ internal object ExplorerActionRegistry : ExplorerPluginActionProvider {
                 )
             }
             .sortedWith(compareBy({ it.packageName }, { it.serviceName }))
+            .let { stamps -> ExplorerActionRefreshKey(language, stamps) }
     }.getOrNull()
 
     override fun actionsFor(
@@ -334,25 +347,27 @@ internal object ExplorerActionRegistry : ExplorerPluginActionProvider {
                 ExplorerActionArgumentException(ACTION_UNAVAILABLE, "Explorer Action is not allowed on $surface from $entryPoint"),
             )
         }
-        if (action !in matchingActionsFor(items)) {
-            return Result.failure(
+        // An action of a menu built before the last refresh (new titles after a language change, a new discovery
+        // handle) still launches; the current snapshot's object is launched in its place (Q328 (a)).
+        // zh-CN: 上次刷新之前建立的菜单中的动作 (语言变化后标题不同, 发现句柄是新的) 仍可启动, 启动的是当前快照中的对应对象 (Q328 (a)).
+        val current = ExplorerActionSnapshotPolicy.currentOf(action, matchingActionsFor(items))
+            ?: return Result.failure(
                 ExplorerActionStateException(ACTION_OUTDATED, "Explorer Action no longer matches the target: ${action.descriptor.id}"),
             )
-        }
-        if (!PluginEnableStore.isEnabled(context, action.packageName, true)) {
+        if (!PluginEnableStore.isEnabled(context, current.packageName, true)) {
             return Result.failure(
-                ExplorerActionStateException(PLUGIN_DISABLED, "Explorer Action plugin is disabled: ${action.packageName}"),
+                ExplorerActionStateException(PLUGIN_DISABLED, "Explorer Action plugin is disabled: ${current.packageName}"),
             )
         }
-        if (!PluginTrustManager.isAuthorized(context, action.packageName)) {
+        if (!PluginTrustManager.isAuthorized(context, current.packageName)) {
             return Result.failure(
-                ExplorerActionStateException(PLUGIN_NOT_AUTHORIZED, "Explorer Action plugin is not authorized: ${action.packageName}"),
+                ExplorerActionStateException(PLUGIN_NOT_AUTHORIZED, "Explorer Action plugin is not authorized: ${current.packageName}"),
             )
         }
-        if (ExplorerHostEngineActionPolicy.isHostEngine(action.descriptor)) {
-            return runHostEngineAction(context, items, action)
+        if (ExplorerHostEngineActionPolicy.isHostEngine(current.descriptor)) {
+            return runHostEngineAction(context, items, current)
         }
-        return ExplorerActionLauncher.launch(context, surface, items, action)
+        return ExplorerActionLauncher.launch(context, surface, items, current)
     }
 
     /**
@@ -388,14 +403,15 @@ internal object ExplorerActionRegistry : ExplorerPluginActionProvider {
         requireExplorerAction(ExplorerActionPolicy.allows(surface, entryPoint, action.descriptor), ACTION_UNAVAILABLE) {
             "Explorer Action is not allowed on $surface from $entryPoint"
         }
-        requireExplorerAction(action in matchingActionsFor(listOf(item)), ACTION_OUTDATED) {
-            "Explorer Action no longer matches the target: ${action.descriptor.id}"
+        // As in launch: the current snapshot's object stands in for an action held from an older one (Q328 (a)).
+        // zh-CN: 与 launch 相同: 用当前快照中的对应对象代替按较早快照持有的动作 (Q328 (a)).
+        val current = ExplorerActionSnapshotPolicy.currentOf(action, matchingActionsFor(listOf(item)))
+            ?: throw ExplorerActionArgumentException(ACTION_OUTDATED, "Explorer Action no longer matches the target: ${action.descriptor.id}")
+        checkExplorerAction(PluginEnableStore.isEnabled(context, current.packageName, true), PLUGIN_DISABLED) {
+            "Explorer Action plugin is disabled: ${current.packageName}"
         }
-        checkExplorerAction(PluginEnableStore.isEnabled(context, action.packageName, true), PLUGIN_DISABLED) {
-            "Explorer Action plugin is disabled: ${action.packageName}"
-        }
-        checkExplorerAction(PluginTrustManager.isAuthorized(context, action.packageName), PLUGIN_NOT_AUTHORIZED) {
-            "Explorer Action plugin is not authorized: ${action.packageName}"
+        checkExplorerAction(PluginTrustManager.isAuthorized(context, current.packageName), PLUGIN_NOT_AUTHORIZED) {
+            "Explorer Action plugin is not authorized: ${current.packageName}"
         }
 
         val source = File(item.path).canonicalFile
@@ -411,10 +427,10 @@ internal object ExplorerActionRegistry : ExplorerPluginActionProvider {
         val requestPassword = options.passwordChars()
         var volumeSource: ExplorerArchiveVolumeSource? = null
         try {
-            if (action.descriptor.protocolVersion >= ARCHIVE_VOLUME_PROTOCOL_VERSION) {
+            if (current.descriptor.protocolVersion >= ARCHIVE_VOLUME_PROTOCOL_VERSION) {
                 volumeSource = ExplorerArchiveVolumeSource.create(
                     source = source,
-                    expectedUid = action.pluginTarget.serviceInfo.applicationInfo.uid,
+                    expectedUid = current.pluginTarget.serviceInfo.applicationInfo.uid,
                 )
                 volumeSource?.let { sourceProvider ->
                     request.putBinder(
@@ -430,14 +446,14 @@ internal object ExplorerActionRegistry : ExplorerPluginActionProvider {
                 val leased = try {
                     ExplorerActionPluginHost.openArchive(
                         context = context.applicationContext,
-                        target = action.pluginTarget,
+                        target = current.pluginTarget,
                         source = descriptor,
                         request = request,
-                        protocolVersion = action.descriptor.protocolVersion,
+                        protocolVersion = current.descriptor.protocolVersion,
                     )
                 } catch (error: ExplorerArchiveOpenRemoteFailure) {
                     val interaction = archiveOpenInteractionForServiceError(
-                        action.descriptor.protocolVersion,
+                        current.descriptor.protocolVersion,
                         error.errorCode,
                     ) ?: throw error
                     throw ExplorerArchiveOpenInteractionException(
@@ -453,9 +469,9 @@ internal object ExplorerActionRegistry : ExplorerPluginActionProvider {
                 }
                 ExplorerArchiveSessionConnection.create(
                     context = context,
-                    pluginPackageName = action.packageName,
-                    pluginUid = action.pluginTarget.serviceInfo.applicationInfo.uid,
-                    protocolVersion = action.descriptor.protocolVersion,
+                    pluginPackageName = current.packageName,
+                    pluginUid = current.pluginTarget.serviceInfo.applicationInfo.uid,
+                    protocolVersion = current.descriptor.protocolVersion,
                     remote = leased.value,
                     bindingLease = leased.bindingLease,
                     sourcePath = source.path,
@@ -552,12 +568,3 @@ internal object ExplorerActionRegistry : ExplorerPluginActionProvider {
     private const val DIRECTORY_MIME_TYPE = "inode/directory"
     private const val ARCHIVE_VOLUME_PROTOCOL_VERSION = 12
 }
-
-private data class ExplorerActionRefreshStamp(
-    val packageName: String,
-    val serviceName: String,
-    val versionCode: Long,
-    val lastUpdateTime: Long,
-    val enabled: Boolean,
-    val authorized: Boolean,
-)
