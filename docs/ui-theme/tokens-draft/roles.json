@@ -1,0 +1,187 @@
+{
+  "version": "draft-2026-11-21",
+  "note": "语义角色清单 (roadmap T2 的分组). 每个风格文件的 tokens 必须为这里的每个角色给出取值; 经典另有只给 View 界面用的 aliases, 不在此列.",
+  "groups": {
+    "surface": {
+      "title": "表面",
+      "roles": {
+        "surface.page": "页面底色 (窗口背景). 玻璃风格是背景层之下的兜底色",
+        "surface.container": "列表行, 分组, 卡片的底色",
+        "surface.containerHigh": "比容器高一级的表面 (搜索栏, 选中前的标签, 输入框底)",
+        "surface.selected": "选中行 / 按下态的底色",
+        "surface.appbar": "顶栏 (含标签页) 的底色",
+        "surface.drawer": "抽屉的底色",
+        "surface.dialog": "对话框的底色",
+        "surface.menu": "弹出菜单 / 溢出菜单的底色",
+        "surface.snackbar": "提示条的底色",
+        "surface.floating": "宿主自有悬浮窗 (独立系统窗口) 的底色",
+        "surface.scrim": "抽屉与对话框后面的遮罩"
+      }
+    },
+    "content": {
+      "title": "内容",
+      "roles": {
+        "content.primary": "主文字",
+        "content.secondary": "次文字 (摘要, 日期, 大小)",
+        "content.disabled": "禁用文字",
+        "content.icon": "中性图标 (行尾操作, 装饰图标)",
+        "content.onAppbar": "顶栏上的文字与图标",
+        "content.onAccent": "强调色填充之上的文字与图标",
+        "content.onSnackbar": "提示条上的文字",
+        "content.link": "链接文字"
+      }
+    },
+    "accent": {
+      "title": "强调 (主题色的落点)",
+      "roles": {
+        "accent.primary": "控件强调色: 选中态, 光标, 文字按钮, 分组标题",
+        "accent.container": "强调色容器: 徽标底, 选中芯片底",
+        "accent.onContainer": "强调色容器上的文字与图标",
+        "accent.indicator": "标签页指示条",
+        "accent.fab": "悬浮按钮底色",
+        "accent.onFab": "悬浮按钮图标",
+        "accent.progress": "进度条前景",
+        "accent.progressTrack": "进度条轨道",
+        "accent.switchTrackOn": "开关轨道 (开)",
+        "accent.switchThumbOn": "开关滑块 (开)",
+        "accent.switchTrackOff": "开关轨道 (关)",
+        "accent.switchThumbOff": "开关滑块 (关)"
+      }
+    },
+    "outline": {
+      "title": "轮廓与分隔线",
+      "roles": {
+        "outline.divider": "列表与分组内的分隔线",
+        "outline.border": "非交互轮廓 (卡片描边, 图标边框, 面板边缘)",
+        "outline.focus": "键盘焦点环"
+      }
+    },
+    "state": {
+      "title": "状态",
+      "roles": {
+        "state.error": "错误 / 危险",
+        "state.warning": "警告",
+        "state.success": "成功 / 完成",
+        "state.info": "提示"
+      }
+    },
+    "action": {
+      "title": "对话框按钮语义 (对应宿主 dialog_button_*)",
+      "roles": {
+        "action.default": "普通按钮",
+        "action.caution": "危险操作 (删除, 覆盖)",
+        "action.warn": "需要注意",
+        "action.attraction": "吸引注意 (推荐操作)",
+        "action.hint": "提示性操作",
+        "action.manager": "管理入口",
+        "action.reset": "重置",
+        "action.notRecommended": "不推荐的选项",
+        "action.unavailable": "不可用",
+        "action.finish": "完成",
+        "action.success": "成功",
+        "action.error": "错误后的操作 (经典里是蓝色)",
+        "action.failure": "失败后的操作",
+        "action.advancedSettings": "高级设置"
+      }
+    },
+    "console": {
+      "title": "日志级别 (日志页, 悬浮控制台)",
+      "roles": {
+        "console.verbose": "verbose",
+        "console.debug": "debug",
+        "console.info": "info",
+        "console.warn": "warn",
+        "console.error": "error",
+        "console.assert": "assert"
+      }
+    },
+    "shape": {
+      "title": "形状 (圆角)",
+      "roles": {
+        "shape.appbar": "顶栏",
+        "shape.group": "分组 (外角)",
+        "shape.row": "分组内的行 (内角)",
+        "shape.card": "卡片",
+        "shape.button": "按钮",
+        "shape.fab": "悬浮按钮",
+        "shape.dialog": "对话框",
+        "shape.drawer": "抽屉 (靠内容一侧的两个角)",
+        "shape.menu": "弹出菜单",
+        "shape.snackbar": "提示条",
+        "shape.badge": "徽标",
+        "shape.chip": "胶囊 / 芯片",
+        "shape.input": "输入框",
+        "shape.floating": "宿主悬浮窗",
+        "shape.switchTrack": "开关轨道"
+      }
+    },
+    "elevation": {
+      "title": "高度与阴影",
+      "roles": {
+        "elevation.appbar": "顶栏",
+        "elevation.card": "卡片",
+        "elevation.fab": "悬浮按钮",
+        "elevation.dialog": "对话框",
+        "elevation.drawer": "抽屉",
+        "elevation.menu": "弹出菜单",
+        "elevation.snackbar": "提示条",
+        "elevation.floating": "宿主悬浮窗",
+        "shadow.style": "阴影形态: soft (柔和投影), hard (硬偏移色块), none",
+        "shadow.offset": "硬阴影的偏移 (只对 hard)",
+        "shadow.color": "硬阴影颜色 (只对 hard)"
+      }
+    },
+    "space": {
+      "title": "间距与尺寸",
+      "roles": {
+        "space.gutter": "页面左右留白",
+        "space.listPad": "列表与分组的外边距",
+        "space.groupGap": "分组之间的间距",
+        "space.rowVertical": "行的上下内边距",
+        "space.rowStart": "行的起始内边距",
+        "space.iconSlot": "行首图标槽宽度 (图标加右间距)",
+        "space.groupTitleTop": "分组标题上方留白",
+        "space.groupTitleBottom": "分组标题下方留白",
+        "size.appbar": "顶栏工具条高度 (不含状态栏与标签页)",
+        "size.tabIndicator": "标签页指示条高度",
+        "size.fab": "悬浮按钮直径 / 边长",
+        "size.rowMin": "单行行高下限",
+        "size.rowMinTwoLine": "双行行高下限",
+        "size.touch": "最小触控目标",
+        "size.drawerWidth": "抽屉宽度",
+        "size.divider": "分隔线粗细",
+        "size.border": "描边粗细"
+      }
+    },
+    "type": {
+      "title": "文字",
+      "roles": {
+        "type.familyUi": "界面字体族",
+        "type.familyMono": "等宽字体族 (日志, 代码片段; 终端风格也用于界面)",
+        "type.appbarTitle": "顶栏标题: 字号 / 字重",
+        "type.dialogTitle": "对话框标题: 字号 / 字重",
+        "type.groupTitle": "分组标题: 字号 / 字重",
+        "type.rowTitle": "行标题: 字号 / 字重",
+        "type.rowSubtitle": "行副标题: 字号 / 字重",
+        "type.body": "正文: 字号 / 字重",
+        "type.button": "按钮文字: 字号 / 字重",
+        "type.caption": "说明文字: 字号 / 字重"
+      }
+    },
+    "effect": {
+      "title": "效果 (玻璃为主, 其他风格多为 0 / none)",
+      "roles": {
+        "effect.backdrop": "背景层来源: none / gradient / builtin / gallery / wallpaper",
+        "effect.panelAlpha": "面板底色的不透明度",
+        "effect.blurBackdrop": "背景层预模糊的 sigma (0 档基线)",
+        "effect.blurPanel": "面板实时模糊的 sigma (1 档)",
+        "effect.blurWindow": "独立窗口 setBackgroundBlurRadius",
+        "effect.saturation": "模糊后的饱和度倍数",
+        "effect.edgeAlpha": "面板边缘高光的不透明度",
+        "effect.lens": "2 档折射高光是否启用",
+        "effect.separator": "分隔线样式: solid / dashed",
+        "effect.textDecor": "文字装饰: none / prompt (终端的 > [ ] # 前缀)"
+      }
+    }
+  }
+}
