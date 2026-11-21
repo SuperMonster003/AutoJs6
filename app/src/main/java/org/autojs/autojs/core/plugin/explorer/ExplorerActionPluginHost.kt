@@ -80,11 +80,12 @@ object ExplorerActionPluginHost {
                     check(sessionBinder == null) {
                         "Explorer Action plugin returned both a session and an archive-open error"
                     }
+                    val pluginMessage = result.getString(ExplorerArchiveOpenKeys.ERROR_MESSAGE)
+                        ?.takeIf(String::isNotBlank)
                     throw ExplorerArchiveOpenRemoteFailure(
                         errorCode = errorCode,
-                        message = result.getString(ExplorerArchiveOpenKeys.ERROR_MESSAGE)
-                            ?.takeIf(String::isNotBlank)
-                            ?: "Explorer Action plugin could not open the archive",
+                        message = pluginMessage ?: "Explorer Action plugin could not open the archive",
+                        pluginMessage = pluginMessage,
                     )
                 }
             }

@@ -12,11 +12,21 @@ import android.os.ParcelFileDescriptor
 import androidx.core.content.FileProvider
 import org.autojs.autojs.core.plugin.center.PluginEnableStore
 import org.autojs.autojs.core.plugin.center.PluginTrustManager
+import org.autojs.autojs.core.plugin.explorer.ExplorerActionFailureReason.ACTION_OUTDATED
+import org.autojs.autojs.core.plugin.explorer.ExplorerActionFailureReason.ACTION_UNAVAILABLE
+import org.autojs.autojs.core.plugin.explorer.ExplorerActionFailureReason.FOLDER_NOT_WRITABLE
+import org.autojs.autojs.core.plugin.explorer.ExplorerActionFailureReason.INSUFFICIENT_STORAGE
+import org.autojs.autojs.core.plugin.explorer.ExplorerActionFailureReason.PLUGIN_DISABLED
+import org.autojs.autojs.core.plugin.explorer.ExplorerActionFailureReason.PLUGIN_NOT_AUTHORIZED
+import org.autojs.autojs.core.plugin.explorer.ExplorerActionFailureReason.TARGET_UNREADABLE
 import org.autojs.autojs.core.plugin.explorer.ExplorerActionLauncher
 import org.autojs.autojs.core.plugin.explorer.ExplorerActionOutputPolicy
 import org.autojs.autojs.core.plugin.explorer.ExplorerActionPolicy
 import org.autojs.autojs.core.plugin.explorer.ExplorerSurface
 import org.autojs.autojs.core.plugin.explorer.ResolvedExplorerAction
+import org.autojs.autojs.core.plugin.explorer.checkExplorerAction
+import org.autojs.autojs.core.plugin.explorer.explorerActionError
+import org.autojs.autojs.core.plugin.explorer.requireExplorerAction
 import org.autojs.autojs.model.explorer.ExplorerDirPage
 import org.autojs.autojs.model.explorer.ExplorerFileItem
 import org.autojs.autojs.model.explorer.ExplorerItem
@@ -51,27 +61,28 @@ internal object ExplorerActionOutputCoordinator {
         item: ExplorerItem,
         action: ResolvedExplorerAction,
     ): Result<Unit> = runCatching {
-        require(supports(action)) { "Explorer Action does not declare a transactional output" }
-        require(action.descriptor.placement == ExplorerActionValues.PLACEMENT_OVERFLOW) {
+        requireExplorerAction(supports(action), ACTION_UNAVAILABLE) { "Explorer Action does not declare a transactional output" }
+        requireExplorerAction(action.descriptor.placement == ExplorerActionValues.PLACEMENT_OVERFLOW, ACTION_UNAVAILABLE) {
             "Explorer Action transactional outputs are limited to overflow actions"
         }
         val sourceSurface = ExplorerActionPolicy.sourceSurfaceValue(surface)
-            ?: error("Explorer Action output surface is not allowed: $surface")
+            ?: explorerActionError(ACTION_UNAVAILABLE, "Explorer Action output surface is not allowed: $surface")
         val descriptor = action.descriptor
-        require(
+        requireExplorerAction(
             descriptor.outputMimeTypes.isNotEmpty() &&
-                descriptor.outputMimeTypes.all(ExplorerActionOutputPolicy.SUPPORTED_IMAGE_MIME_TYPES::contains)
+                descriptor.outputMimeTypes.all(ExplorerActionOutputPolicy.SUPPORTED_IMAGE_MIME_TYPES::contains),
+            ACTION_UNAVAILABLE,
         ) {
             "Explorer Action output MIME types are not supported by the host validator"
         }
         val maxOutputBytes = descriptor.maxOutputBytes
-            ?: error("Explorer Action output size limit is missing")
-        require(maxOutputBytes in 1L..ExplorerActionBoundedOutputPolicy.HOST_MAX_BYTES) {
+            ?: explorerActionError(ACTION_UNAVAILABLE, "Explorer Action output size limit is missing")
+        requireExplorerAction(maxOutputBytes in 1L..ExplorerActionBoundedOutputPolicy.HOST_MAX_BYTES, ACTION_UNAVAILABLE) {
             "Explorer Action output size limit exceeds the host image limit"
         }
         val requiredUsableBytes = maxOutputBytes * 2L +
             ExplorerActionBoundedOutputPolicy.MINIMUM_USABLE_BYTES
-        require(context.cacheDir.usableSpace >= requiredUsableBytes) {
+        requireExplorerAction(context.cacheDir.usableSpace >= requiredUsableBytes, INSUFFICIENT_STORAGE) {
             "Insufficient storage for an Explorer Action output transaction"
         }
         requirePluginAllowed(context, action.packageName)
@@ -98,7 +109,7 @@ internal object ExplorerActionOutputCoordinator {
                 sourceSurface = sourceSurface,
                 allowedOutputMimeTypes = descriptor.outputMimeTypes,
                 outputNameSuffix = descriptor.outputNameSuffix
-                    ?: error("Explorer Action output suffix is missing"),
+                    ?: explorerActionError(ACTION_UNAVAILABLE, "Explorer Action output suffix is missing"),
                 maxOutputBytes = maxOutputBytes,
             ),
         )
@@ -624,19 +635,29 @@ internal object ExplorerActionOutputCoordinator {
 
     private fun validateSourceIdentity(transaction: ExplorerActionOutputTransaction): File {
         val source = File(transaction.sourcePath).canonicalFile
-        require(source.isFile && source.canRead()) { "Explorer Action output source is no longer readable" }
+        requireExplorerAction(source.isFile && source.canRead(), TARGET_UNREADABLE) {
+            "Explorer Action output source is no longer readable"
+        }
         val expectedParent = File(transaction.sourceParentPath).canonicalFile
         val actualParent = source.parentFile?.canonicalFile
-        require(actualParent == expectedParent) {
+        requireExplorerAction(actualParent == expectedParent, ACTION_OUTDATED) {
             "Explorer Action output source directory changed"
         }
-        require(ExplorerActionAndroidFileIdentityReader.stat(expectedParent) == sourceParentIdentity(transaction)) {
+        requireExplorerAction(
+            ExplorerActionAndroidFileIdentityReader.stat(expectedParent) == sourceParentIdentity(transaction),
+            ACTION_OUTDATED,
+        ) {
             "Explorer Action output source directory identity changed"
         }
-        require(source.length() == transaction.sourceSize && source.lastModified() == transaction.sourceLastModified) {
+        requireExplorerAction(
+            source.length() == transaction.sourceSize && source.lastModified() == transaction.sourceLastModified,
+            ACTION_OUTDATED,
+        ) {
             "Explorer Action output source changed while the plugin was running"
         }
-        require(expectedParent.canWrite()) { "Explorer Action output source directory is no longer writable" }
+        requireExplorerAction(expectedParent.canWrite(), FOLDER_NOT_WRITABLE) {
+            "Explorer Action output source directory is no longer writable"
+        }
         return source
     }
 
@@ -720,10 +741,10 @@ internal object ExplorerActionOutputCoordinator {
         )
 
     private fun requirePluginAllowed(context: Context, packageName: String) {
-        check(PluginEnableStore.isEnabled(context, packageName, defaultEnabled = true)) {
+        checkExplorerAction(PluginEnableStore.isEnabled(context, packageName, defaultEnabled = true), PLUGIN_DISABLED) {
             "Explorer Action plugin is disabled"
         }
-        check(PluginTrustManager.isAuthorized(context, packageName)) {
+        checkExplorerAction(PluginTrustManager.isAuthorized(context, packageName), PLUGIN_NOT_AUTHORIZED) {
             "Explorer Action plugin is not trusted"
         }
     }
@@ -732,7 +753,7 @@ internal object ExplorerActionOutputCoordinator {
         context: Context,
         transaction: ExplorerActionOutputTransaction,
     ) {
-        check(ExplorerActionPluginIdentityResolver.matches(context, transaction)) {
+        checkExplorerAction(ExplorerActionPluginIdentityResolver.matches(context, transaction), ACTION_OUTDATED) {
             "Explorer Action plugin identity changed after the output transaction started"
         }
     }

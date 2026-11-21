@@ -868,7 +868,8 @@ internal class ExplorerItemViewHolder(
             )
                 .onSuccess { host.notifyItemOperated(mExplorerItem) }
                 .onFailure { error ->
-                    ViewUtils.showToast(host.context, error.message ?: error.toString(), true)
+                    Log.w(LOG_TAG, "Failed to launch Explorer plugin action from the file menu", error)
+                    ExplorerActionFailureText.showToast(host.context, error, pluginAction)
                 }
             true
         }

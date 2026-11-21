@@ -16,6 +16,11 @@ import org.autojs.autojs.core.plugin.PluginAutoWake
 import org.autojs.autojs.core.plugin.center.PluginEnableStore
 import org.autojs.autojs.core.plugin.center.PluginResourceResolver
 import org.autojs.autojs.core.plugin.center.PluginTrustManager
+import org.autojs.autojs.core.plugin.explorer.ExplorerActionFailureReason.ACTION_OUTDATED
+import org.autojs.autojs.core.plugin.explorer.ExplorerActionFailureReason.ACTION_UNAVAILABLE
+import org.autojs.autojs.core.plugin.explorer.ExplorerActionFailureReason.PLUGIN_DISABLED
+import org.autojs.autojs.core.plugin.explorer.ExplorerActionFailureReason.PLUGIN_NOT_AUTHORIZED
+import org.autojs.autojs.core.plugin.explorer.ExplorerActionFailureReason.TARGET_UNREADABLE
 import org.autojs.autojs.model.explorer.ExplorerItem
 import org.autojs.autojs.core.plugin.explorer.archive.ExplorerArchiveSessionConnection
 import org.autojs.autojs.core.plugin.explorer.archive.ExplorerArchiveOpenInteractionException
@@ -320,19 +325,29 @@ internal object ExplorerActionRegistry : ExplorerPluginActionProvider {
         action: ResolvedExplorerAction,
     ): Result<Unit> {
         if (action.descriptor.presentation == ExplorerActionValues.PRESENTATION_HOST_EXPLORER) {
-            return Result.failure(IllegalArgumentException("Explorer Action requires host presentation: ${action.descriptor.id}"))
+            return Result.failure(
+                ExplorerActionArgumentException(ACTION_UNAVAILABLE, "Explorer Action requires host presentation: ${action.descriptor.id}"),
+            )
         }
         if (!ExplorerActionPolicy.allows(surface, entryPoint, action.descriptor)) {
-            return Result.failure(IllegalArgumentException("Explorer Action is not allowed on $surface from $entryPoint"))
+            return Result.failure(
+                ExplorerActionArgumentException(ACTION_UNAVAILABLE, "Explorer Action is not allowed on $surface from $entryPoint"),
+            )
         }
         if (action !in matchingActionsFor(items)) {
-            return Result.failure(IllegalStateException("Explorer Action no longer matches the target: ${action.descriptor.id}"))
+            return Result.failure(
+                ExplorerActionStateException(ACTION_OUTDATED, "Explorer Action no longer matches the target: ${action.descriptor.id}"),
+            )
         }
         if (!PluginEnableStore.isEnabled(context, action.packageName, true)) {
-            return Result.failure(IllegalStateException("Explorer Action plugin is disabled: ${action.packageName}"))
+            return Result.failure(
+                ExplorerActionStateException(PLUGIN_DISABLED, "Explorer Action plugin is disabled: ${action.packageName}"),
+            )
         }
         if (!PluginTrustManager.isAuthorized(context, action.packageName)) {
-            return Result.failure(IllegalStateException("Explorer Action plugin is not authorized: ${action.packageName}"))
+            return Result.failure(
+                ExplorerActionStateException(PLUGIN_NOT_AUTHORIZED, "Explorer Action plugin is not authorized: ${action.packageName}"),
+            )
         }
         if (ExplorerHostEngineActionPolicy.isHostEngine(action.descriptor)) {
             return runHostEngineAction(context, items, action)
@@ -354,7 +369,7 @@ internal object ExplorerActionRegistry : ExplorerPluginActionProvider {
             }
             ExplorerActionHostEngineIds.AUTOJS4_COMPARE -> AutoJs4Comparison.start(context, file)
             ExplorerActionHostEngineIds.PDF_MAKE_SEARCHABLE -> ExplorerPdfSearchableUi.show(context, file)
-            else -> throw IllegalArgumentException("Unknown host engine action: ${action.descriptor.id}")
+            else -> throw ExplorerActionArgumentException(ACTION_UNAVAILABLE, "Unknown host engine action: ${action.descriptor.id}")
         }
         Unit
     }
@@ -367,24 +382,24 @@ internal object ExplorerActionRegistry : ExplorerPluginActionProvider {
         action: ResolvedExplorerAction,
         options: ExplorerArchiveOpenRequestOptions,
     ): ExplorerArchiveSessionConnection = openingExplorerArchiveSession {
-        require(action.descriptor.presentation == ExplorerActionValues.PRESENTATION_HOST_EXPLORER) {
+        requireExplorerAction(action.descriptor.presentation == ExplorerActionValues.PRESENTATION_HOST_EXPLORER, ACTION_UNAVAILABLE) {
             "Explorer Action does not provide a host archive session"
         }
-        require(ExplorerActionPolicy.allows(surface, entryPoint, action.descriptor)) {
+        requireExplorerAction(ExplorerActionPolicy.allows(surface, entryPoint, action.descriptor), ACTION_UNAVAILABLE) {
             "Explorer Action is not allowed on $surface from $entryPoint"
         }
-        require(action in matchingActionsFor(listOf(item))) {
+        requireExplorerAction(action in matchingActionsFor(listOf(item)), ACTION_OUTDATED) {
             "Explorer Action no longer matches the target: ${action.descriptor.id}"
         }
-        check(PluginEnableStore.isEnabled(context, action.packageName, true)) {
+        checkExplorerAction(PluginEnableStore.isEnabled(context, action.packageName, true), PLUGIN_DISABLED) {
             "Explorer Action plugin is disabled: ${action.packageName}"
         }
-        check(PluginTrustManager.isAuthorized(context, action.packageName)) {
+        checkExplorerAction(PluginTrustManager.isAuthorized(context, action.packageName), PLUGIN_NOT_AUTHORIZED) {
             "Explorer Action plugin is not authorized: ${action.packageName}"
         }
 
         val source = File(item.path).canonicalFile
-        require(source.isFile && source.canRead()) { "Archive source is not a readable file: ${item.name}" }
+        requireExplorerAction(source.isFile && source.canRead(), TARGET_UNREADABLE) { "Archive source is not a readable file: ${item.name}" }
         val request = Bundle().apply {
             putString(
                 ExplorerArchiveRequestKeys.DISPLAY_NAME,

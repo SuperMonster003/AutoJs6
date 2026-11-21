@@ -9,6 +9,12 @@ import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import org.autojs.autojs.core.plugin.explorer.ExplorerActionFailureReason.ACTION_OUTDATED
+import org.autojs.autojs.core.plugin.explorer.ExplorerActionFailureReason.ACTION_UNAVAILABLE
+import org.autojs.autojs.core.plugin.explorer.ExplorerActionFailureReason.SINGLE_TARGET_ONLY
+import org.autojs.autojs.core.plugin.explorer.ExplorerActionFailureReason.TARGETS_IN_DIFFERENT_FOLDERS
+import org.autojs.autojs.core.plugin.explorer.ExplorerActionFailureReason.TARGET_UNREADABLE
+import org.autojs.autojs.core.plugin.explorer.ExplorerActionFailureReason.TOO_MANY_TARGETS
 import org.autojs.autojs.core.plugin.explorer.output.ExplorerActionOutputCoordinator
 import org.autojs.autojs.core.plugin.explorer.session.ExplorerActionHostSession
 import org.autojs.autojs.core.plugin.explorer.session.ExplorerActionHostSessionTarget
@@ -53,7 +59,7 @@ internal object ExplorerActionLauncher {
         action: ResolvedExplorerAction,
     ): Result<Unit> {
         if (ExplorerActionOutputCoordinator.supports(action)) {
-            require(items.size == 1) { "Explorer Action output transactions require one target" }
+            requireExplorerAction(items.size == 1, SINGLE_TARGET_ONLY) { "Explorer Action output transactions require one target" }
             return ExplorerActionOutputCoordinator.launch(context, surface, items.single(), action)
         }
         return launchReadOnly(context, surface, items, action)
@@ -66,28 +72,35 @@ internal object ExplorerActionLauncher {
         action: ResolvedExplorerAction,
     ): Result<Unit> = runCatching {
         val sourceSurface = ExplorerActionPolicy.sourceSurfaceValue(surface)
-            ?: error("Explorer Action surface is not allowed: $surface")
+            ?: explorerActionError(ACTION_UNAVAILABLE, "Explorer Action surface is not allowed: $surface")
         val component = resolveAndValidateActivity(
             context = context,
             packageName = action.packageName,
             activityClassName = action.descriptor.activityClassName,
-        ) ?: error("Explorer Action activity is unavailable: ${action.packageName}/${action.descriptor.activityClassName}")
-        check(component == action.component) {
+        ) ?: explorerActionError(
+            ACTION_UNAVAILABLE,
+            "Explorer Action activity is unavailable: ${action.packageName}/${action.descriptor.activityClassName}",
+        )
+        checkExplorerAction(component == action.component, ACTION_OUTDATED) {
             "Explorer Action activity changed since discovery: ${action.packageName}/${action.descriptor.activityClassName}"
         }
 
-        require(items.isNotEmpty() && items.size <= ExplorerActionProtocol.MAX_TARGETS_PER_REQUEST) {
+        requireExplorerAction(items.isNotEmpty() && items.size <= ExplorerActionProtocol.MAX_TARGETS_PER_REQUEST, TOO_MANY_TARGETS) {
             "Explorer Action target count is invalid"
         }
         val targets = items.map { item -> resolveTarget(context, item, action.packageName) }
         val parent = targets.first().file.parentFile
             ?: error("Explorer Action target has no parent directory: ${targets.first().item.name}")
         val canonicalParent = parent.canonicalFile
-        require(targets.all { target -> target.file.parentFile?.canonicalFile == canonicalParent }) {
+        requireExplorerAction(
+            targets.all { target -> target.file.parentFile?.canonicalFile == canonicalParent },
+            TARGETS_IN_DIFFERENT_FOLDERS,
+        ) {
             "Explorer Action targets do not share one parent directory"
         }
-        require(
+        requireExplorerAction(
             action.descriptor.cardinality == ExplorerActionValues.CARDINALITY_MULTIPLE || targets.size == 1,
+            SINGLE_TARGET_ONLY,
         ) {
             "Explorer Action descriptor does not accept multiple targets"
         }
@@ -99,7 +112,12 @@ internal object ExplorerActionLauncher {
         // zh-CN: v23: 所选单个目录的规范路径取代宿主文件会话 (此类动作不需要), 不披露文件系统的其它信息.
         val filesystemPath = if (action.descriptor.filesystemPath) {
             val directory = targets.single().file
-            require(directory.isDirectory && directory.path.length <= ExplorerActionProtocol.MAX_FILESYSTEM_PATH_LENGTH) {
+            // The menu offered the action for a directory; a target that is no longer one means the files changed.
+            // zh-CN: 菜单是针对目录提供此动作的; 目标已不是目录说明文件发生了变化.
+            requireExplorerAction(
+                directory.isDirectory && directory.path.length <= ExplorerActionProtocol.MAX_FILESYSTEM_PATH_LENGTH,
+                ACTION_OUTDATED,
+            ) {
                 "Explorer Action filesystem path is unavailable for ${targets.single().item.name}"
             }
             directory.path
@@ -213,7 +231,7 @@ internal object ExplorerActionLauncher {
 
     private fun resolveTarget(context: Context, item: ExplorerItem, packageName: String): ResolvedTarget {
         val file = File(item.path).canonicalFile
-        require(file.canRead() && (file.isFile || file.isDirectory)) {
+        requireExplorerAction(file.canRead() && (file.isFile || file.isDirectory), TARGET_UNREADABLE) {
             "Explorer Action target is not readable: ${item.name}"
         }
         val kind = if (file.isDirectory) {

@@ -16,7 +16,7 @@ internal object ExplorerActionIntentSizePolicy {
         require(!measurement.hasFileDescriptors) {
             "Explorer Action request must not carry file descriptors"
         }
-        require(measurement.byteCount <= MAX_REQUEST_BYTES) {
+        requireExplorerAction(measurement.byteCount <= MAX_REQUEST_BYTES, ExplorerActionFailureReason.REQUEST_TOO_LARGE) {
             "Explorer Action request is too large: ${measurement.byteCount} bytes"
         }
     }

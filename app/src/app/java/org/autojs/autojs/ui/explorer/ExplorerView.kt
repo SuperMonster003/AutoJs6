@@ -1283,7 +1283,7 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
             .onSuccess { clearSelection() }
             .onFailure { error ->
                 Log.e(LOG_TAG, "Failed to launch Explorer selection plugin action", error)
-                ViewUtils.showToast(context, error.message ?: error.toString(), true)
+                ExplorerActionFailureText.showToast(context, error, action)
             }
     }
 
@@ -1325,7 +1325,7 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
             dispatchPluginAction(context, surface, ExplorerActionEntryPoint.RENAME_DIALOG, listOf(item), action)
                 .onFailure { error ->
                     Log.e(LOG_TAG, "Failed to launch Explorer rename dialog plugin action", error)
-                    ViewUtils.showToast(context, error.message ?: error.toString(), true)
+                    ExplorerActionFailureText.showToast(context, error, action)
                 }
         }
     }

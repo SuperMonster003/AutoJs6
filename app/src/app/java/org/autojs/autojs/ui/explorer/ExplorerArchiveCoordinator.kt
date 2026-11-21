@@ -499,7 +499,7 @@ internal class ExplorerArchiveCoordinator(
             } catch (error: Throwable) {
                 Log.e(LOG_TAG, "Failed to open host archive session", error)
                 finishOpenUi(uiState)
-                ViewUtils.showToast(host.archiveContext, error.message ?: error.toString(), true)
+                ExplorerActionFailureText.showToast(host.archiveContext, error, uiState.action)
             } finally {
                 options?.close()
                 connection?.close()

@@ -2,7 +2,10 @@ package org.autojs.autojs.ui.explorer
 
 import android.content.Context
 import android.util.Log
+import org.autojs.autojs.core.plugin.explorer.ExplorerActionArgumentException
 import org.autojs.autojs.core.plugin.explorer.ExplorerActionEntryPoint
+import org.autojs.autojs.core.plugin.explorer.ExplorerActionFailureReason
+import org.autojs.autojs.core.plugin.explorer.ExplorerActionStateException
 import org.autojs.autojs.core.plugin.explorer.ExplorerM3uPlaylistPolicy
 import org.autojs.autojs.core.plugin.explorer.ExplorerSurface
 import org.autojs.autojs.core.plugin.explorer.ResolvedExplorerAction
@@ -135,12 +138,16 @@ internal class ExplorerPluginActionController(
         action: ResolvedExplorerAction,
     ): Result<Unit> {
         val currentProvider = provider
-            ?: return Result.failure(IllegalStateException("Explorer Action provider is unavailable"))
+            ?: return Result.failure(
+                ExplorerActionStateException(ExplorerActionFailureReason.ACTION_UNAVAILABLE, "Explorer Action provider is unavailable"),
+            )
         if (action.descriptor.presentation != ExplorerActionValues.PRESENTATION_HOST_EXPLORER) {
             return currentProvider.launch(context, surface, entryPoint, items, action)
         }
         if (items.size != 1) {
-            return Result.failure(IllegalArgumentException("Host archive sessions require one file"))
+            return Result.failure(
+                ExplorerActionArgumentException(ExplorerActionFailureReason.SINGLE_TARGET_ONLY, "Host archive sessions require one file"),
+            )
         }
         return openHostAction(currentProvider, surface, entryPoint, items.single(), action)
     }
