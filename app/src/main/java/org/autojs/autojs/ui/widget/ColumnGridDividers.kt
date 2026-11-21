@@ -13,13 +13,18 @@ import kotlin.math.roundToInt
 /**
  * Thin dividers of a list that may have several columns (docs/plugin-center/ROADMAP.md T27): a line under every cell,
  * as `DividerItemDecoration` draws under every row of a single column (which this reproduces), and a line on the end
- * side of a cell that has a neighbour in the same grid row. Cells of one grid row are equally high
- * (`GridLayoutManager` measures them to the highest), so the lines between columns run from the top of the row to
- * its divider. The end side follows the layout direction, so RTL draws the lines on the left of each cell.
+ * side of a cell that ends before the last column, also when no cell follows it in its grid row: the last cell of a
+ * list or of a group that does not fill its row is closed like the cells above it (9 cells in 4 columns: the ninth
+ * has the line too; maintainer, 2026-11-22). A cell that reaches the last column, as a header across the row does,
+ * has none. Cells of one grid row are equally high (`GridLayoutManager` measures them to the highest), so the lines
+ * between columns run from the top of the row to its divider. The end side follows the layout direction, so RTL draws
+ * the lines on the left of each cell.
  *
  * zh-CN: 可能分为多列的列表的细分隔线 (docs/plugin-center/ROADMAP.md T27): 每个单元格下方一条横线 (单列时与
- * `DividerItemDecoration` 在每行下方画的相同), 同一网格行里后面还有单元格时, 在单元格的末端一侧画一条竖线. 同一网格行的单元格等高
- * (`GridLayoutManager` 按最高者测量), 因此列间竖线从行顶延伸到行下的横线. 末端一侧跟随布局方向, RTL 下竖线在各单元格左侧.
+ * `DividerItemDecoration` 在每行下方画的相同), 单元格没有排到最后一列时, 在它的末端一侧画一条竖线, 同一网格行里后面没有单元格时
+ * 也画: 列表或分组的最后一个单元格没有排满一行时, 与上方的单元格一样有右侧的线 (4 列 9 个单元格时第 9 个也有; 维护者 2026-11-22).
+ * 排到最后一列的单元格 (例如占满整行的标题) 不画. 同一网格行的单元格等高 (`GridLayoutManager` 按最高者测量), 因此列间竖线从行顶
+ * 延伸到行下的横线. 末端一侧跟随布局方向, RTL 下竖线在各单元格左侧.
  *
  * With [insetInColumns], the lines of a grid of two or more columns stop short of the cell edges: the line under a cell
  * leaves [INSET_HORIZONTAL_DP] free on both sides, the line between columns [INSET_VERTICAL_DP] at the top and the bottom,
@@ -83,7 +88,7 @@ internal class ColumnGridDividers(
             val bottom = bounds.bottom + offsetY
             divider.setBounds(bounds.left + horizontal, bottom - lineHeight, bounds.right - horizontal, bottom)
             divider.draw(canvas)
-            if (grid != null && spanCount > 1 && hasNeighbourAtEnd(parent, child, grid, spanCount)) {
+            if (grid != null && spanCount > 1 && endsBeforeLastColumn(child, spanCount)) {
                 val x = if (rtl) bounds.left else bounds.right - lineWidth
                 val top = bounds.top + offsetY + vertical
                 val end = bottom - lineHeight - vertical
@@ -104,13 +109,10 @@ internal class ColumnGridDividers(
         const val INSET_VERTICAL_DP = 12
     }
 
-    private fun hasNeighbourAtEnd(parent: RecyclerView, child: View, grid: GridLayoutManager, spanCount: Int): Boolean {
+    // The spans of the cell as laid out: a cell being removed keeps them while it leaves, so its line stays until then.
+    // zh-CN: 取单元格布局时所占的格: 正在移除的单元格在离开期间保留这些值, 它的线也保留到那时.
+    private fun endsBeforeLastColumn(child: View, spanCount: Int): Boolean {
         val params = child.layoutParams as? GridLayoutManager.LayoutParams ?: return false
-        if (params.spanIndex < 0 || params.spanIndex + params.spanSize >= spanCount) return false
-        val position = parent.getChildAdapterPosition(child)
-        val itemCount = parent.adapter?.itemCount ?: 0
-        if (position == RecyclerView.NO_POSITION || position + 1 >= itemCount) return false
-        val lookup = grid.spanSizeLookup
-        return lookup.getSpanGroupIndex(position + 1, spanCount) == lookup.getSpanGroupIndex(position, spanCount)
+        return params.spanIndex >= 0 && params.spanIndex + params.spanSize < spanCount
     }
 }

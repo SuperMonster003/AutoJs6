@@ -277,6 +277,54 @@ class PluginCenterRowPolishDeviceTest {
     }
 
     /**
+     * Maintainer, 2026-11-22: the last cell of a row that is not full has the line on its end side as the cells above it
+     * (9 cells in 4 columns: the ninth), a cell in the last column has none, and RTL draws the line on the left.
+     * zh-CN: 维护者 2026-11-22: 没有排满的一行里, 最后一个单元格与上方的单元格一样在末端一侧有竖线 (4 列 9 个单元格时为第 9 个), 最后一列的
+     * 单元格没有, RTL 下竖线在左侧.
+     */
+    @Test
+    fun theLastCellOfARowThatIsNotFullHasTheLineAtItsEnd() {
+        instrumentation.runOnMainSync {
+            listOf(false, true).forEach { rtl ->
+                val list = RecyclerView(context).apply {
+                    layoutDirection = if (rtl) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+                    layoutManager = GridLayoutManager(context, 4)
+                    itemAnimator = null
+                    adapter = object : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+                        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) = object : RecyclerView.ViewHolder(
+                            View(parent.context).apply { layoutParams = RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(100f)) },
+                        ) {}
+
+                        override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) = Unit
+                        override fun getItemCount() = 9
+                    }
+                }
+                val decoration = ColumnGridDividers(context, R.style.AppTheme, insetInColumns = true)
+                list.addItemDecoration(decoration)
+                val width = px(800f)
+                val height = px(500f)
+                list.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY))
+                list.layout(0, 0, width, height)
+                assertEquals("All nine cells are laid out", 9, list.childCount)
+                val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                decoration.onDraw(Canvas(bitmap), list, RecyclerView.State())
+                fun lineAtEnd(position: Int): Boolean {
+                    val cell = list.findViewHolderForAdapterPosition(position)!!.itemView
+                    val bounds = Rect().also { list.getDecoratedBoundsWithMargins(cell, it) }
+                    val x = if (rtl) bounds.left else bounds.right - 1
+                    return Color.alpha(bitmap.getPixel(x.coerceIn(0, width - 1), bounds.centerY())) > 0
+                }
+                val label = if (rtl) "RTL" else "LTR"
+                assertTrue("$label: a cell with a neighbour has the line", lineAtEnd(4))
+                assertTrue("$label: the ninth cell, alone in its row, has the line", lineAtEnd(8))
+                assertFalse("$label: a cell of the last column has no line", lineAtEnd(3))
+                assertFalse("$label: nor the one above the empty part of the last row", lineAtEnd(7))
+                bitmap.recycle()
+            }
+        }
+    }
+
+    /**
      * Q209, Q214, Q215, T111, T112: a cell of 360dp shows the large icon, 320 and 300dp a 22dp icon before the title, 180dp
      * an 18dp one; the small icon starts 2dp before the texts, takes no taps, shows the image of the large one and is
      * desaturated with it while the plugin is off; a narrow cell ends 4dp closer to its edge and keeps "More" centered on
