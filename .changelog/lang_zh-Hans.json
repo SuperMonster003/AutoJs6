@@ -1,7 +1,7 @@
 {
   "$data": {
     "v6.8.1": {
-      "released_date": "2026/11/20",
+      "released_date": "2026/11/21",
       "feature": [
         "\"需要安装插件\" 对话框, 用于在脚本因缺少插件而失败时 (如未安装 OpenCV 插件时调用 images 模块的找色方法) 列出缺少的插件, 点 \"去安装\" 打开插件安装向导并预先选中这些插件; 没有前台界面时 (如在后台运行脚本) 改为发送通知, 并在日志中打印带 \"去安装\" 链接的提示",
         "插件中心与主页插件标签页的插件列表支持按分类筛选, 列表上方的标签行列出 \"全部\" 及有插件的分类并显示插件数, 可与搜索, 筛选及排序同时使用 (分类与插件安装向导相同, AutoJs4 Runtime 由 \"其他\" 改列入 \"脚本运行时\", Bundled Libraries 与 Java Libraries 改列入新增的 \"脚本库\"; 每次进入时为 \"全部\"; \"第三方插件库\" 与 \"其他插件变体\" 页面不显示标签行)",
@@ -189,6 +189,7 @@
         "打包应用中布局分析的菜单不再提供 \"生成代码\" (该功能只在 AutoJs6 中提供), 布局分析的其余功能不变",
         "打包应用不再自带 DEX 编译器 (R8), 体积约减小 6 MB: 项目内的 jar 与 aar 在打包时预先转换为 DEX, 运行时照常加载; 脚本在运行时才得到的 class jar (下载的或脚本写出的) 需要在 \"打包应用\" 页面勾选新增的 \"运行时 DEX 编译\" 选项, 未勾选时加载会报错并说明处理方法; 打包前发现项目源码调用了 loadJar / loadAar / loadDex 而未勾选该选项时给出提示",
         "打包应用不再包含只供 AutoJs6 使用的界面代码, 资源与文字 (主页, 设置, 编辑器, 插件中心等), 体积约减小 5 MB, 每种界面语言的文字也约为此前的一半; 连同不再自带 DEX 编译器, 打包应用比此前约小 11 MB; 脚本按类名引用这些 AutoJs6 界面类时得到的是 Java 包对象 (参阅 项目文档 > [打包应用中没有的 AutoJs6 页面与类](https://docs.autojs6.com/#/qa?id=%e6%89%93%e5%8c%85%e5%ba%94%e7%94%a8%e4%b8%ad%e6%b2%a1%e6%9c%89%e7%9a%84-autojs6-%e9%a1%b5%e9%9d%a2%e4%b8%8e%e7%b1%bb))",
+        "打包应用不再包含只供 AutoJs6 使用的伴生包代码, 以及只供 AutoJs6 自身页面使用的库 (ZXing, ZXing Android Embedded, LicensesDialog, JDeferred, ColorPicker 与 AnimatedSvgView), 体积约减小 0.6 MB; 打包应用中的脚本用到这些库的类时, 错误消息之后说明该库只在 AutoJs6 中可用, ZXing 另附替代办法 (把它的核心 jar 放进项目并用 runtime.loadJar 加载) (参阅 项目文档 > [打包应用不包含的库](https://docs.autojs6.com/#/scriptingJava?id=%e6%89%93%e5%8c%85%e5%ba%94%e7%94%a8%e4%b8%8d%e5%8c%85%e5%90%ab%e7%9a%84%e5%ba%93))",
         "示例代码中 \"布局\" 下 3 个项目的 project.json 改用规范键名 (如 \"hideLogs\": true 改为 \"logsVisible\": false, splashText 改为 slug), 并去掉不起作用的 stableMode 与 scripts (by [X-SCI-TECH](https://github.com/X-SCI-TECH)) _[`issue #598`](http://issues.autojs6.com/598)_ _[`pr #599`](http://pr.autojs6.com/599)_",
         "项目配置页去掉不起作用的 \"稳定模式\" 复选框 (by [X-SCI-TECH](https://github.com/X-SCI-TECH)) _[`issue #598`](http://issues.autojs6.com/598)_ _[`pr #599`](http://pr.autojs6.com/599)_",
         "项目配置页增加更多可直接编辑的项: 项目类型, 续体, 运行配置 (开机时运行脚本, 启动时显示日志与启动页, 在启动器中显示应用图标, 启动需要共享存储访问等) 与启动页标语, 以及默认折叠的 \"打包选项\" (支持 ABI, 支持库, 需要的权限, 签名方案, 保留语言, 排除目录, 系统服务); project.json 中页面不认识的取值 (如手写的权限名) 保留并显示为已勾选项",
