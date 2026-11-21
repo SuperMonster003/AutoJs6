@@ -8,6 +8,12 @@ import android.system.ErrnoException
 import android.system.Os
 import android.system.OsConstants
 import android.system.StructStat
+import org.autojs.autojs.core.plugin.explorer.ExplorerActionFailureReason.ARCHIVE_INPUT_CHANGED
+import org.autojs.autojs.core.plugin.explorer.ExplorerActionFailureReason.ARCHIVE_INPUT_TOO_LARGE
+import org.autojs.autojs.core.plugin.explorer.ExplorerActionFailureReason.ARCHIVE_INPUT_UNREADABLE
+import org.autojs.autojs.core.plugin.explorer.ExplorerActionIOException
+import org.autojs.autojs.core.plugin.explorer.checkExplorerAction
+import org.autojs.autojs.core.plugin.explorer.requireExplorerAction
 import org.autojs.plugin.explorer.api.ExplorerActionProtocol
 import org.autojs.plugin.explorer.api.ExplorerArchiveInputKeys
 import org.autojs.plugin.explorer.api.ExplorerArchiveInputValues
@@ -215,16 +221,16 @@ internal class ExplorerArchiveInputSession private constructor(
             check(parent.kind == ExplorerArchiveInputValues.KIND_DIRECTORY) {
                 "Archive input parent is not a directory"
             }
-            check(parent.identity.matches(lstat(parent.file), parent.file.lastModified())) {
+            checkExplorerAction(parent.identity.matches(lstat(parent.file), parent.file.lastModified()), ARCHIVE_INPUT_CHANGED) {
                 "Archive input parent changed while the tree was scanned"
             }
         }
 
         fun schedule(file: File, parentId: String, depth: Int): String {
-            require(depth in 1..ExplorerActionProtocol.MAX_ARCHIVE_INPUT_DEPTH) {
+            requireExplorerAction(depth in 1..ExplorerActionProtocol.MAX_ARCHIVE_INPUT_DEPTH, ARCHIVE_INPUT_TOO_LARGE) {
                 "Archive input tree exceeds the depth limit"
             }
-            check(scheduledNodes < ExplorerActionProtocol.MAX_ARCHIVE_INPUT_NODES) {
+            checkExplorerAction(scheduledNodes < ExplorerActionProtocol.MAX_ARCHIVE_INPUT_NODES, ARCHIVE_INPUT_TOO_LARGE) {
                 "Archive input tree exceeds the node limit"
             }
             val name = requireValidName(file.name)
@@ -232,7 +238,7 @@ internal class ExplorerArchiveInputSession private constructor(
                 cumulativeNameBytes,
                 name.toByteArray(StandardCharsets.UTF_8).size.toLong(),
             )
-            require(cumulativeNameBytes <= ExplorerActionProtocol.MAX_ARCHIVE_INPUT_NAME_BYTES) {
+            requireExplorerAction(cumulativeNameBytes <= ExplorerActionProtocol.MAX_ARCHIVE_INPUT_NAME_BYTES, ARCHIVE_INPUT_TOO_LARGE) {
                 "Archive input names exceed the text limit"
             }
             scheduledNodes += 1
@@ -252,15 +258,15 @@ internal class ExplorerArchiveInputSession private constructor(
             val next = pending.removeFirst()
             requireFrozenParentIdentity(next.parentId)
             val stat = lstat(next.file)
-            require(!OsConstants.S_ISLNK(stat.st_mode)) {
+            requireExplorerAction(!OsConstants.S_ISLNK(stat.st_mode), ARCHIVE_INPUT_UNREADABLE) {
                 "Archive input contains a symbolic link"
             }
             val kind = when {
                 OsConstants.S_ISREG(stat.st_mode) -> ExplorerArchiveInputValues.KIND_FILE
                 OsConstants.S_ISDIR(stat.st_mode) -> ExplorerArchiveInputValues.KIND_DIRECTORY
-                else -> throw IOException("Archive input contains a special file")
+                else -> throw ExplorerActionIOException(ARCHIVE_INPUT_UNREADABLE, "Archive input contains a special file")
             }
-            require(next.file.canRead()) { "Archive input contains an unreadable node" }
+            requireExplorerAction(next.file.canRead(), ARCHIVE_INPUT_UNREADABLE) { "Archive input contains an unreadable node" }
             val identity = FrozenIdentity.capture(stat, next.file.lastModified())
             val size = if (kind == ExplorerArchiveInputValues.KIND_FILE) stat.st_size else -1L
             val node = FrozenNode(
@@ -284,7 +290,7 @@ internal class ExplorerArchiveInputSession private constructor(
                     schedule(child, node.id, next.depth + 1)
                 }
                 childrenByParentId[node.id] = childIds
-                check(identity.matches(lstat(next.file), next.file.lastModified())) {
+                checkExplorerAction(identity.matches(lstat(next.file), next.file.lastModified()), ARCHIVE_INPUT_CHANGED) {
                     "Archive input directory changed while it was scanned"
                 }
                 requireFrozenParentIdentity(node.parentId)
@@ -304,12 +310,12 @@ internal class ExplorerArchiveInputSession private constructor(
     private fun validatedRoot(selected: File): File {
         val absolute = selected.absoluteFile
         val stat = lstat(absolute)
-        require(!OsConstants.S_ISLNK(stat.st_mode)) { "Archive input root is a symbolic link" }
+        requireExplorerAction(!OsConstants.S_ISLNK(stat.st_mode), ARCHIVE_INPUT_UNREADABLE) { "Archive input root is a symbolic link" }
         requireNoUntrustedSymbolicLinkAncestors(absolute)
         val canonical = try {
             absolute.canonicalFile
         } catch (error: IOException) {
-            throw IOException("Archive input root cannot be resolved", error)
+            throw ExplorerActionIOException(ARCHIVE_INPUT_UNREADABLE, "Archive input root cannot be resolved", error)
         }
         return canonical
     }
@@ -318,7 +324,7 @@ internal class ExplorerArchiveInputSession private constructor(
         var ancestor = file.parentFile
         while (ancestor != null) {
             val stat = lstat(ancestor)
-            require(!OsConstants.S_ISLNK(stat.st_mode) || stat.st_uid == ROOT_UID) {
+            requireExplorerAction(!OsConstants.S_ISLNK(stat.st_mode) || stat.st_uid == ROOT_UID, ARCHIVE_INPUT_UNREADABLE) {
                 "Archive input root traverses a symbolic link"
             }
             ancestor = ancestor.parentFile
@@ -333,14 +339,14 @@ internal class ExplorerArchiveInputSession private constructor(
         check(parent.kind == ExplorerArchiveInputValues.KIND_DIRECTORY) {
             "Archive input parent is not a directory"
         }
-        check(parent.identity.matches(lstat(parent.file), parent.file.lastModified())) {
+        checkExplorerAction(parent.identity.matches(lstat(parent.file), parent.file.lastModified()), ARCHIVE_INPUT_CHANGED) {
             "Archive input parent changed before file open"
         }
     }
 
     private fun listDirectoryChildren(directory: File): List<File> {
         val children = directory.listFiles()
-            ?: throw IOException("Archive input directory cannot be listed")
+            ?: throw ExplorerActionIOException(ARCHIVE_INPUT_UNREADABLE, "Archive input directory cannot be listed")
         val result = children.sortedWith(
             compareBy<File>({ collisionKey(it.name) }, File::getName),
         )
@@ -349,25 +355,25 @@ internal class ExplorerArchiveInputSession private constructor(
     }
 
     private fun requireUnambiguousNames(files: List<File>) {
-        require(files.map { file -> collisionKey(requireValidName(file.name)) }.distinct().size == files.size) {
+        requireExplorerAction(files.map { file -> collisionKey(requireValidName(file.name)) }.distinct().size == files.size, ARCHIVE_INPUT_UNREADABLE) {
             "Archive input contains ambiguous sibling names"
         }
     }
 
     private fun requireValidName(value: String): String {
-        require(value.length in 1..ExplorerActionProtocol.MAX_ARCHIVE_DISPLAY_NAME_LENGTH) {
+        requireExplorerAction(value.length in 1..ExplorerActionProtocol.MAX_ARCHIVE_DISPLAY_NAME_LENGTH, ARCHIVE_INPUT_UNREADABLE) {
             "Archive input contains an invalid name"
         }
-        require(value != "." && value != ".." && value.isNotBlank()) {
+        requireExplorerAction(value != "." && value != ".." && value.isNotBlank(), ARCHIVE_INPUT_UNREADABLE) {
             "Archive input contains an invalid name"
         }
-        require(value.none { character ->
+        requireExplorerAction(value.none { character ->
             character == '/' ||
                 character == '\\' ||
                 character == '\u0000' ||
                 character.code < 0x20 ||
                 character.code == 0x7F
-        }) { "Archive input contains an invalid name" }
+        }, ARCHIVE_INPUT_UNREADABLE) { "Archive input contains an invalid name" }
         return value
     }
 
@@ -379,7 +385,7 @@ internal class ExplorerArchiveInputSession private constructor(
     private fun lstat(file: File): StructStat = try {
         Os.lstat(file.path)
     } catch (error: ErrnoException) {
-        throw IOException("Archive input identity is unavailable", error)
+        throw ExplorerActionIOException(ARCHIVE_INPUT_UNREADABLE, "Archive input identity is unavailable", error)
     }
 
     private fun isAtOrBelow(root: File, candidate: File): Boolean =

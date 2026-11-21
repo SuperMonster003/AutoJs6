@@ -43,8 +43,11 @@ internal class ExplorerArchiveOpenInteractionException(
 ) : IllegalStateException(message, cause)
 
 /**
- * The plugin answered an archive opening with an error. [pluginMessage] is the text the plugin sent, if any; [message] stays
- * English when it sent none. zh-CN: 插件对打开压缩包回应了错误. [pluginMessage] 为插件发来的文字 (若有); 未发来时 [message] 保持英文.
+ * The plugin answered an archive opening with an error. [pluginMessage] is the text the plugin sent, if any, and [message]
+ * too (it stays English when the plugin sent none). The host shows neither (3-Tally Sheet Q286 (a)): the official archive
+ * plugin sends an English diagnostic, which goes to the log.
+ * zh-CN: 插件对打开压缩包回应了错误. [pluginMessage] 为插件发来的文字 (若有), 也作为 [message] (未发来时保持英文). 宿主都不显示
+ * (3-Tally Sheet Q286 (a)): 官方压缩包插件发来的是英文诊断信息, 只写进日志.
  */
 internal class ExplorerArchiveOpenRemoteFailure(
     val errorCode: Int,

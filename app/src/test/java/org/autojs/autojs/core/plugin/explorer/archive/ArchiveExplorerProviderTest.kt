@@ -1,6 +1,8 @@
 package org.autojs.autojs.core.plugin.explorer.archive
 
 import android.os.ParcelFileDescriptor
+import org.autojs.autojs.core.plugin.explorer.ExplorerActionFailureReason
+import org.autojs.autojs.core.plugin.explorer.explorerArchiveFailureReason
 import org.autojs.autojs.model.explorer.ExplorerItem
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -126,6 +128,41 @@ class ArchiveExplorerProviderTest {
                 provider.startExtraction(listOf(root), options, NoOpExtractionListener)
             }
         }
+        provider.close()
+    }
+
+    @Test
+    fun refusedOperationsCarryReasonsAndKeepTheirMessages() {
+        // 3-Tally Sheet Q286 (a): the host explorer picks its text by the reason; the exception types and messages stay.
+        // zh-CN: 3-Tally Sheet Q286 (a): 宿主文件管理器按原因选择文字; 异常类型与 message 不变.
+        val readOnly = ArchiveExplorerProvider(FakeClient(canExtractEntries = false), temporaryFolder.newFolder("refused-cache"))
+        val readOnlyRoot = readOnly.rootPage
+        readOnlyRoot.copyChildren(readOnly.getExplorerPage(readOnlyRoot).blockingGet())
+        val extraction = assertThrows(IllegalStateException::class.java) {
+            ExplorerArchiveExtractionRequestOptions().use { options ->
+                readOnly.startExtraction(listOf(readOnlyRoot), options, NoOpExtractionListener)
+            }
+        }
+        assertEquals("Archive session does not support host extraction", extraction.message)
+        assertEquals(ExplorerActionFailureReason.ARCHIVE_UNSUPPORTED, extraction.explorerArchiveFailureReason())
+        val deletion = assertThrows(IllegalStateException::class.java) {
+            readOnly.startDeletion(readOnlyRoot.map { it as ArchiveExplorerItem }, NoOpMutationListener)
+        }
+        assertEquals("Archive session does not support deletion", deletion.message)
+        assertEquals(ExplorerActionFailureReason.ARCHIVE_UNSUPPORTED, deletion.explorerArchiveFailureReason())
+        readOnly.close()
+
+        val client = FakeClient(canMutateEntries = true, filenameCharsets = true)
+        val provider = ArchiveExplorerProvider(client, temporaryFolder.newFolder("outdated-cache"))
+        val root = provider.rootPage
+        root.copyChildren(provider.getExplorerPage(root).blockingGet())
+        val stale = root.filterIsInstance<ArchiveExplorerFileItem>().single()
+        provider.reindexFilenameCharset("IBM437")
+        val outdated = assertThrows(IllegalStateException::class.java) {
+            provider.startRename(stale, "renamed.txt", NoOpMutationListener)
+        }
+        assertEquals("Archive entry does not belong to this session", outdated.message)
+        assertEquals(ExplorerActionFailureReason.ACTION_OUTDATED, outdated.explorerArchiveFailureReason())
         provider.close()
     }
 

@@ -13,6 +13,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.autojs.autojs.core.plugin.explorer.ExplorerActionEntryPoint
+import org.autojs.autojs.core.plugin.explorer.ExplorerActionFailureReason
 import org.autojs.autojs.core.plugin.explorer.ExplorerSurface
 import org.autojs.autojs.core.plugin.explorer.ResolvedExplorerAction
 import org.autojs.autojs.core.plugin.explorer.archive.ArchiveExplorerFileItem
@@ -32,8 +33,10 @@ import org.autojs.autojs.core.plugin.explorer.archive.ExplorerArchiveMutationRes
 import org.autojs.autojs.core.plugin.explorer.archive.ExplorerArchiveOpenInteractionException
 import org.autojs.autojs.core.plugin.explorer.archive.ExplorerArchiveOpenRequestOptions
 import org.autojs.autojs.core.plugin.explorer.archive.ExplorerArchiveSessionConnection
+import org.autojs.autojs.core.plugin.explorer.explorerArchiveFailureReason
 import org.autojs.autojs.model.explorer.ExplorerItem
 import org.autojs.autojs.pio.PFiles
+import org.autojs.autojs.ui.explorer.ExplorerActionFailureText.ArchiveOperation
 import org.autojs.autojs.ui.filechooser.FileChooserDialogBuilder
 import org.autojs.autojs.util.DialogUtils
 import org.autojs.autojs.util.ViewUtils
@@ -258,7 +261,7 @@ internal class ExplorerArchiveCoordinator(
                 if (!host.isArchiveProviderActive(provider) || extractionUiState != null) return@singleChoice
                 val destination = runCatching { directory.canonicalFile }.getOrNull()
                 if (destination == null || !destination.isDirectory || !destination.canWrite()) {
-                    ViewUtils.showToast(host.archiveContext, R.string.text_unavailable)
+                    ViewUtils.showToast(host.archiveContext, R.string.error_explorer_action_archive_write_failed, true)
                     return@singleChoice
                 }
                 val uiState = ArchiveExtractionUiState(provider, selectedItems, destination)
@@ -623,7 +626,7 @@ internal class ExplorerArchiveCoordinator(
             } catch (error: Throwable) {
                 if (host.isArchiveProviderActive(provider)) {
                     Log.e(LOG_TAG, "Failed to rebuild archive filename index", error)
-                    ViewUtils.showToast(host.archiveContext, error.message ?: error.toString(), true)
+                    ExplorerActionFailureText.showArchiveToast(host.archiveContext, error.explorerArchiveFailureReason(), ArchiveOperation.REINDEX)
                     host.refreshArchivePage()
                     refreshStarted = true
                 }
@@ -697,6 +700,7 @@ internal class ExplorerArchiveCoordinator(
             }
 
             override fun onFailed(failure: ExplorerArchiveMutationFailure) {
+                Log.w(LOG_TAG, "Archive mutation failed (code ${failure.code}): ${failure.message}")
                 host.postArchiveUi { failMutation(uiState, failure) }
             }
         }
@@ -749,6 +753,7 @@ internal class ExplorerArchiveCoordinator(
                         },
                         error.message ?: error.toString(),
                     ),
+                    error.explorerArchiveFailureReason(),
                 )
             } finally {
                 if (mutationStartJob === startingJob) mutationStartJob = null
@@ -831,7 +836,7 @@ internal class ExplorerArchiveCoordinator(
                 if (host.isArchiveProviderActive(uiState.provider)) {
                     Log.e(LOG_TAG, "Failed to reload archive after mutation", error)
                     finishMutationUi(uiState)
-                    ViewUtils.showToast(host.archiveContext, error.message ?: error.toString(), true)
+                    ViewUtils.showToast(host.archiveContext, R.string.error_explorer_action_archive_reload_failed, true)
                     host.refreshArchivePage()
                     refreshStarted = true
                 }
@@ -842,9 +847,11 @@ internal class ExplorerArchiveCoordinator(
         }
     }
 
+    /** [reason] is that of the failure code, or of the exception that kept the mutation from starting. */
     private fun failMutation(
         uiState: ArchiveMutationUiState,
         failure: ExplorerArchiveMutationFailure,
+        reason: ExplorerActionFailureReason? = failure.reason,
     ) {
         if (mutationUiState !== uiState) return
         finishMutationUi(uiState)
@@ -853,7 +860,7 @@ internal class ExplorerArchiveCoordinator(
             if (failure.code == ExplorerArchiveSessionValues.MUTATION_ERROR_CANCELLED) {
                 host.archiveContext.getString(R.string.text_operation_aborted)
             } else {
-                failure.message
+                ExplorerActionFailureText.archiveMessage(host.archiveContext, reason, ArchiveOperation.MODIFY)
             },
             failure.code != ExplorerArchiveSessionValues.MUTATION_ERROR_CANCELLED,
         )
@@ -909,6 +916,7 @@ internal class ExplorerArchiveCoordinator(
             }
 
             override fun onFailed(failure: ExplorerArchiveExtractionFailure) {
+                Log.w(LOG_TAG, "Archive extraction failed (code ${failure.code}): ${failure.message}")
                 host.postArchiveUi { failExtraction(uiState, attempt, failure) }
             }
         }
@@ -936,6 +944,7 @@ internal class ExplorerArchiveCoordinator(
                         ExplorerArchiveSessionValues.EXTRACTION_ERROR_UNKNOWN,
                         error.message ?: error.toString(),
                     ),
+                    error.explorerArchiveFailureReason(),
                 )
             } finally {
                 options?.close()
@@ -1004,10 +1013,12 @@ internal class ExplorerArchiveCoordinator(
         )
     }
 
+    /** [reason] is that of the failure code, or of the exception that kept the extraction from starting. */
     private fun failExtraction(
         uiState: ArchiveExtractionUiState,
         attempt: ArchiveExtractionAttempt,
         failure: ExplorerArchiveExtractionFailure,
+        reason: ExplorerActionFailureReason? = failure.reason,
     ) {
         if (extractionUiState !== uiState || uiState.attempt !== attempt) return
         if (
@@ -1024,7 +1035,7 @@ internal class ExplorerArchiveCoordinator(
                 host.archiveContext.getString(R.string.text_archive_extraction_cancelled)
             ExplorerArchiveSessionValues.EXTRACTION_ERROR_INTERACTION_REQUIRED ->
                 host.archiveContext.getString(R.string.error_archive_extraction_requires_interaction)
-            else -> host.archiveContext.getString(R.string.error_archive_extraction_failed, failure.message)
+            else -> ExplorerActionFailureText.archiveMessage(host.archiveContext, reason, ArchiveOperation.EXTRACT)
         }
         ViewUtils.showToast(
             host.archiveContext,

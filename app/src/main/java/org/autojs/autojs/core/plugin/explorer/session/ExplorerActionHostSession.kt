@@ -25,6 +25,8 @@ import org.autojs.autojs.core.plugin.batchrename.BatchRenamePathMap
 import org.autojs.autojs.core.plugin.batchrename.BatchRenameSource
 import org.autojs.autojs.core.plugin.batchrename.BatchRenameVolumeTraits
 import org.autojs.autojs.core.plugin.explorer.ExplorerActionCatalogPolicy
+import org.autojs.autojs.core.plugin.explorer.ExplorerActionFailureReason
+import org.autojs.autojs.core.plugin.explorer.requireExplorerAction
 import org.autojs.autojs.model.explorer.ExplorerDirPage
 import org.autojs.autojs.model.explorer.ExplorerFileItem
 import org.autojs.autojs.model.explorer.Explorers
@@ -2266,11 +2268,11 @@ internal class ExplorerActionHostSession private constructor(
             }
             val canonicalParent = commonParent.canonicalFile
             val outputDirectory = selectedOutputDirectory?.canonicalFile
-            require(outputDirectory == null || (
+            requireExplorerAction(outputDirectory == null || (
                 allowCreateOutput && !allowReplaceTarget && !allowReadSiblings &&
                     !allowPlaybackProgress && relatedFileSuffixes.isEmpty() &&
                     outputDirectory.isDirectory && outputDirectory.canWrite()
-                )) { "Selected extraction destination is unavailable or incompatible with this session" }
+                ), ExplorerActionFailureReason.ARCHIVE_WRITE_FAILED) { "Selected extraction destination is unavailable or incompatible with this session" }
             val applicationContext = context.applicationContext
             val store = ExplorerActionOutputTreeStore(applicationContext)
             ExplorerActionOutputRecovery.recoverOutputTrees(store, clock())

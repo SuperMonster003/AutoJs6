@@ -8,11 +8,11 @@ import org.autojs.autojs.core.plugin.explorer.checkExplorerAction
 import org.autojs.autojs.core.plugin.explorer.explorerActionError
 import org.autojs.autojs.core.plugin.explorer.explorerActionFailureReason
 import org.autojs.autojs.core.plugin.explorer.requireExplorerAction
+import org.autojs.autojs.ui.explorer.ExplorerActionFailureText.ArchiveOperation
 import org.autojs.autojs6.R
 import org.autojs.plugin.explorer.api.ExplorerActionProtocol
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -23,11 +23,12 @@ import java.util.Locale
  * language. Every failure reason (and an unclassified failure) has its own string in the 11 values directories of the app
  * flavor, with the same placeholders as the default resource (the plugin name `%1$s` where the remedy concerns the plugin),
  * no English left in other languages and short enough for the two lines of a toast; the exceptions keep their types and
- * English messages.
+ * English messages. 3-Tally Sheet Q286 (a) extends this to the operations in an archive session an action opened (with a
+ * general text for each operation and none of the plugin's own text).
  *
  * zh-CN: 3-Tally Sheet Q254 (a): 文件管理器中插件动作无法启动时的提示使用界面语言. 每种失败原因 (以及未归类的失败) 在 app 风味的
  * 11 个 values 目录中都有自己的字符串, 占位符与默认资源相同 (处理办法与插件有关时以 `%1$s` 带插件名), 其他语言没有遗留英文, 长度不超过 toast 的两行;
- * 异常的类型与英文 message 保持不变.
+ * 异常的类型与英文 message 保持不变. 3-Tally Sheet Q286 (a) 把它扩展到动作打开的压缩包会话中的操作 (每种操作有通用文字, 不显示插件自己的文字).
  */
 class ExplorerActionFailureTextTest {
 
@@ -38,9 +39,39 @@ class ExplorerActionFailureTextTest {
         val reasons: List<ExplorerActionFailureReason?> = ExplorerActionFailureReason.entries + null
         val ids = reasons.map(ExplorerActionFailureText::stringRes)
         assertEquals(ids.toString(), reasons.size, ids.toSet().size)
-        assertTrue(R.string.error_explorer_action_archive_open_failed_with_detail !in ids)
         assertEquals(R.string.error_explorer_action_launch_failed, ExplorerActionFailureText.stringRes(null))
-        assertEquals(NAMES.sorted(), (ids + R.string.error_explorer_action_archive_open_failed_with_detail).map(::nameOf).sorted())
+        val archiveTexts = ArchiveOperation.entries.map { ExplorerActionFailureText.archiveStringRes(null, it) } +
+                R.string.error_explorer_action_archive_reload_failed
+        val all = ids + archiveTexts
+        assertEquals(all.toString(), all.size, all.toSet().size)
+        assertEquals(NAMES.sorted(), all.map(::nameOf).sorted())
+    }
+
+    @Test
+    fun archiveOperationsUseTheirReasonsOrGeneralTexts() {
+        // 3-Tally Sheet Q286 (a). zh-CN: 压缩包会话中的操作失败使用原因的文字, 没有可用原因时使用该操作的通用文字.
+        val reasons = ExplorerActionFailureText.ARCHIVE_OPERATION_REASONS
+        val archiveReasons = ExplorerActionFailureReason.entries.filter { it.name.startsWith("ARCHIVE_") } - ExplorerActionFailureReason.ARCHIVE_OPEN_FAILED
+        assertTrue(reasons.containsAll(archiveReasons))
+        assertTrue(ExplorerActionFailureReason.ARCHIVE_OPEN_FAILED !in reasons)
+        (ExplorerActionFailureReason.entries + null).forEach { reason ->
+            ArchiveOperation.entries.forEach { operation ->
+                val expected = if (reason != null && reason in reasons) {
+                    ExplorerActionFailureText.stringRes(reason)
+                } else {
+                    ExplorerActionFailureText.archiveStringRes(null, operation)
+                }
+                assertEquals("$reason / $operation", expected, ExplorerActionFailureText.archiveStringRes(reason, operation))
+            }
+        }
+        // archiveMessage passes no plugin name, so none of these texts may name the plugin.
+        // zh-CN: archiveMessage 不传插件名, 因此这些文字都不能含插件名.
+        val texts = reasons.map(ExplorerActionFailureText::stringRes) +
+                ArchiveOperation.entries.map { ExplorerActionFailureText.archiveStringRes(null, it) } +
+                R.string.error_explorer_action_archive_reload_failed
+        texts.map(::nameOf).forEach { name -> assertTrue(name, name !in WITH_PLUGIN_NAME) }
+        assertEquals(ExplorerActionProtocol.MAX_ARCHIVE_EXTRACTION_TARGETS, ArchiveOperation.EXTRACT.targetLimit)
+        assertEquals(ExplorerActionProtocol.MAX_ARCHIVE_MUTATION_TARGETS, ArchiveOperation.MODIFY.targetLimit)
     }
 
     @Test
@@ -86,14 +117,11 @@ class ExplorerActionFailureTextTest {
         (listOf("values") + LANGUAGES).forEach { dir ->
             val strings = stringsOf(dir)
             NAMES.forEach { name ->
-                // As ExplorerActionFailureText.message passes them: the detail is the second argument of its own text.
-                // zh-CN: 与 ExplorerActionFailureText.message 的传参一致: 插件原文是其专用文字的第二个参数.
-                val args: Array<Any> = if (name.endsWith("_with_detail")) arrayOf(PLUGIN, DETAIL) else arrayOf(PLUGIN, limit)
-                val text = String.format(Locale.ROOT, unescape(strings.getValue(name)), *args)
+                // As ExplorerActionFailureText.message passes them. zh-CN: 与 ExplorerActionFailureText.message 的传参一致.
+                val text = String.format(Locale.ROOT, unescape(strings.getValue(name)), PLUGIN, limit)
                 assertEquals("$dir: $name: $text", name in WITH_PLUGIN_NAME, text.contains(PLUGIN))
                 assertTrue("$dir: $name: $text", !text.contains("%"))
                 if (name == "error_explorer_action_too_many_targets") assertTrue("$dir: $text", text.contains(limit.toString()))
-                if (name.endsWith("_with_detail")) assertTrue("$dir: $text", text.contains(DETAIL))
             }
         }
     }
@@ -133,19 +161,38 @@ class ExplorerActionFailureTextTest {
     }
 
     @Test
-    fun archiveOpenFailuresCarryThePluginTextOnly() {
-        val withText = ExplorerArchiveOpenRemoteFailure(errorCode = 2, message = "Bad header", pluginMessage = " Bad\u0000header\n")
-        assertEquals("Bad header", withText.message)
-        assertEquals(ExplorerActionFailureReason.ARCHIVE_OPEN_FAILED, withText.explorerActionFailureReason())
-        assertEquals("Bad header", ExplorerActionFailureText.pluginDetail(withText))
-        assertEquals("Bad header", ExplorerActionFailureText.pluginDetail(IllegalStateException("outer", withText)))
+    fun archiveOpenFailuresShowNoPluginText() {
+        // The official archive plugin sends an English diagnostic; it stays in the message for the log (Q286 (a)).
+        // zh-CN: \u5B98\u65B9\u538B\u7F29\u5305\u63D2\u4EF6\u53D1\u6765\u7684\u662F\u82F1\u6587\u8BCA\u65AD\u4FE1\u606F, \u7559\u5728 message \u4E2D\u4F9B\u65E5\u5FD7\u4F7F\u7528 (Q286 (a)).
+        val diagnostic = "Format: ZIP; Stage: INDEX; Code: MALFORMED_ARCHIVE; Reason: Bad header"
+        val failure = ExplorerArchiveOpenRemoteFailure(errorCode = 11_000, message = diagnostic, pluginMessage = diagnostic)
+        assertEquals(diagnostic, failure.message)
+        assertEquals(ExplorerActionFailureReason.ARCHIVE_OPEN_FAILED, failure.explorerActionFailureReason())
+        assertEquals(ExplorerActionFailureReason.ARCHIVE_OPEN_FAILED, IllegalStateException("outer", failure).explorerActionFailureReason())
+        assertEquals(R.string.error_explorer_action_archive_open_failed, ExplorerActionFailureText.stringRes(failure.explorerActionFailureReason()))
+        val source = File("src/app/java/org/autojs/autojs/ui/explorer/ExplorerActionFailureText.kt").readText()
+        assertTrue(!source.contains("pluginMessage") && !source.contains("_with_detail"))
+    }
 
-        val withoutText = ExplorerArchiveOpenRemoteFailure(errorCode = 2, message = "Explorer Action plugin could not open the archive")
-        assertNull(ExplorerActionFailureText.pluginDetail(withoutText))
-        assertNull(ExplorerActionFailureText.pluginDetail(ExplorerArchiveOpenRemoteFailure(2, "m", pluginMessage = "\u200B ")))
-        val long = ExplorerArchiveOpenRemoteFailure(2, "m", pluginMessage = "x".repeat(ExplorerActionProtocol.MAX_ARCHIVE_OPERATION_MESSAGE_LENGTH + 10))
-        assertEquals(ExplorerActionProtocol.MAX_ARCHIVE_OPERATION_MESSAGE_LENGTH, ExplorerActionFailureText.pluginDetail(long)!!.length)
-        assertSame(null, ExplorerActionFailureText.pluginDetail(IllegalStateException("plain")))
+    @Test
+    fun archiveSessionToastsNoLongerShowExceptionMessages() {
+        // 3-Tally Sheet Q286 (a): the texts the plugin sent and the exception messages only reach the log.
+        // zh-CN: 3-Tally Sheet Q286 (a): \u63D2\u4EF6\u53D1\u6765\u7684\u6587\u5B57\u4E0E\u5F02\u5E38 message \u53EA\u8FDB\u5165\u65E5\u5FD7.
+        val lines = File("src/app/java/org/autojs/autojs/ui/explorer/ExplorerArchiveCoordinator.kt").readLines()
+        val failureMessages = lines.filter { "failure.message" in it }
+        assertEquals(failureMessages.joinToString("\n"), 2, failureMessages.size)
+        assertTrue(failureMessages.joinToString("\n"), failureMessages.all { "Log.w(LOG_TAG," in it })
+        // An exception message is only kept in the failure object of a start that failed (it is logged before).
+        // zh-CN: \u5F02\u5E38 message \u53EA\u4FDD\u5B58\u5728\u542F\u52A8\u5931\u8D25\u65F6\u751F\u6210\u7684\u5931\u8D25\u5BF9\u8C61\u4E2D (\u6B64\u524D\u5DF2\u5199\u8FDB\u65E5\u5FD7).
+        val errorMessages = lines.filter { "error.message" in it }
+        assertEquals(errorMessages.joinToString("\n"), 2, errorMessages.size)
+        assertTrue(errorMessages.joinToString("\n"), errorMessages.all { it.trim() == "error.message ?: error.toString()," })
+        assertTrue(lines.none { "showToast(" in it && ".message" in it.substringAfter("showToast(") })
+        assertTrue(lines.none { "error_archive_extraction_failed" in it })
+        val text = lines.joinToString("\n")
+        assertEquals(2, Regex("ExplorerActionFailureText\\.archiveMessage\\(").findAll(text).count())
+        assertEquals(1, Regex("ExplorerActionFailureText\\.showArchiveToast\\(").findAll(text).count())
+        assertEquals(3, Regex("error\\.explorerArchiveFailureReason\\(\\)").findAll(text).count())
     }
 
     @Test
@@ -244,11 +291,23 @@ class ExplorerActionFailureTextTest {
     private companion object {
 
         const val PLUGIN = "3-Tally Sheet"
-        const val DETAIL = "Bad header"
 
         val NAMES = listOf(
+            "error_explorer_action_archive_busy",
+            "error_explorer_action_archive_changed",
+            "error_explorer_action_archive_connection_lost",
+            "error_explorer_action_archive_extract_failed",
+            "error_explorer_action_archive_input_changed",
+            "error_explorer_action_archive_input_too_large",
+            "error_explorer_action_archive_input_unreadable",
+            "error_explorer_action_archive_invalid_name",
+            "error_explorer_action_archive_modify_failed",
             "error_explorer_action_archive_open_failed",
-            "error_explorer_action_archive_open_failed_with_detail",
+            "error_explorer_action_archive_reindex_failed",
+            "error_explorer_action_archive_reload_failed",
+            "error_explorer_action_archive_request_rejected",
+            "error_explorer_action_archive_unsupported",
+            "error_explorer_action_archive_write_failed",
             "error_explorer_action_folder_not_writable",
             "error_explorer_action_insufficient_storage",
             "error_explorer_action_launch_failed",

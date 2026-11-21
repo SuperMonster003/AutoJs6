@@ -1,12 +1,17 @@
 package org.autojs.autojs.core.plugin.explorer
 
-// Why an Explorer Action could not start (3-Tally Sheet Q254 (a)): the launch path keeps its exception types and English
-// messages (logs and tests read them), and the host explorer shows a text in the interface language chosen by the reason
+import android.os.RemoteException
+import java.io.IOException
+
+// Why an Explorer Action could not start (3-Tally Sheet Q254 (a)), or why an operation in the archive session an action opened
+// failed (3-Tally Sheet Q286 (a)): the launch path and the archive session keep their exception types and English messages
+// (logs and tests read them), and the host explorer shows a text in the interface language chosen by the reason
 // (ExplorerActionFailureText in the app flavor).
-// zh-CN: 文件管理器动作无法启动的原因 (3-Tally Sheet Q254 (a)): 启动链路的异常类型与英文 message 保持不变 (日志与测试读取它们),
-// 宿主文件管理器按原因显示界面语言的文字 (app 风味的 ExplorerActionFailureText).
+// zh-CN: 文件管理器动作无法启动的原因 (3-Tally Sheet Q254 (a)), 以及动作打开的压缩包会话中操作失败的原因 (3-Tally Sheet Q286 (a)):
+// 启动链路与压缩包会话的异常类型与英文 message 保持不变 (日志与测试读取它们), 宿主文件管理器按原因显示界面语言的文字 (app 风味的 ExplorerActionFailureText).
 //
 // Created by Claude (Opus 5.5) on Nov 21, 2026.
+// Modified by Claude (Opus 5.5) on Nov 22, 2026.
 
 internal enum class ExplorerActionFailureReason {
     /** The plugin is disabled in Plugin Center. zh-CN: 插件已在插件中心停用. */
@@ -49,6 +54,42 @@ internal enum class ExplorerActionFailureReason {
 
     /** The plugin reported that it could not open the archive. zh-CN: 插件报告无法打开压缩包. */
     ARCHIVE_OPEN_FAILED,
+
+    /** Another operation of the archive session is still running. zh-CN: 压缩包会话的另一项操作尚未结束. */
+    ARCHIVE_BUSY,
+
+    /** The archive file was changed, moved or deleted, or cannot be read any more. zh-CN: 压缩包文件已被修改, 移动或删除, 或已无法读取. */
+    ARCHIVE_CHANGED,
+
+    /** The archive session is closed: the connection to the plugin was lost. zh-CN: 压缩包会话已关闭: 与插件的连接已断开. */
+    ARCHIVE_CONNECTION_LOST,
+
+    /** The archive or the plugin does not support the operation. zh-CN: 压缩包或插件不支持该操作. */
+    ARCHIVE_UNSUPPORTED,
+
+    /** A new name for an archive entry is not allowed (`/`, `\`, control characters, `.` or `..`). zh-CN: 压缩包条目的新名称不允许使用. */
+    ARCHIVE_INVALID_NAME,
+
+    /**
+     * The plugin rejected the request: the name exists or is invalid, or the selected entries are gone.
+     * zh-CN: 插件拒绝了请求: 名称已存在或无效, 或所选条目已不存在.
+     */
+    ARCHIVE_REQUEST_REJECTED,
+
+    /** Writing the archive or the extracted files failed. zh-CN: 写入压缩包或解压出的文件失败. */
+    ARCHIVE_WRITE_FAILED,
+
+    /**
+     * An item selected for adding to the archive cannot be read or added (a symbolic link, a special file, an invalid or
+     * ambiguous name). zh-CN: 选择加入压缩包的项目无法读取或不能加入 (符号链接, 特殊文件, 无效或有歧义的名称).
+     */
+    ARCHIVE_INPUT_UNREADABLE,
+
+    /** The items selected for adding exceed the count, depth or name limits. zh-CN: 选择加入的项目超出数量, 层级或名称长度上限. */
+    ARCHIVE_INPUT_TOO_LARGE,
+
+    /** The items selected for adding changed while they were read. zh-CN: 选择加入的项目在读取时发生了变化. */
+    ARCHIVE_INPUT_CHANGED,
 }
 
 /** An exception of the Explorer Action launch path that knows its [reason]. zh-CN: 知道自身 [reason] 的文件管理器动作启动链路异常. */
@@ -65,6 +106,12 @@ internal class ExplorerActionArgumentException(
     override val reason: ExplorerActionFailureReason,
     message: String,
 ) : IllegalArgumentException(message), ExplorerActionFailure
+
+internal class ExplorerActionIOException(
+    override val reason: ExplorerActionFailureReason,
+    message: String,
+    cause: Throwable? = null,
+) : IOException(message, cause), ExplorerActionFailure
 
 /** [require] with a [reason]: throws [ExplorerActionArgumentException]. zh-CN: 带 [reason] 的 [require]. */
 internal inline fun requireExplorerAction(value: Boolean, reason: ExplorerActionFailureReason, lazyMessage: () -> Any) {
@@ -85,8 +132,20 @@ internal fun explorerActionError(reason: ExplorerActionFailureReason, message: A
  * zh-CN: 本异常或其 cause 链上携带的原因; 启动链路没有归类的失败返回 null.
  */
 internal fun Throwable.explorerActionFailureReason(): ExplorerActionFailureReason? =
-    generateSequence(this) { error -> error.cause?.takeUnless { it === error } }
-        .take(MAX_CAUSE_DEPTH)
-        .firstNotNullOfOrNull { error -> (error as? ExplorerActionFailure)?.reason }
+    causes().firstNotNullOfOrNull { error -> (error as? ExplorerActionFailure)?.reason }
+
+/**
+ * The reason of a failed operation in an archive session: the reason this throwable or one of its causes carries, else
+ * [ExplorerActionFailureReason.ARCHIVE_CONNECTION_LOST] for a failed Binder call to the plugin ([RemoteException], such as
+ * a dead plugin process), else null.
+ * zh-CN: 压缩包会话中操作失败的原因: 本异常或其 cause 链上携带的原因; 否则, 对插件的 Binder 调用失败 ([RemoteException], 如插件进程已退出)
+ * 视为 [ExplorerActionFailureReason.ARCHIVE_CONNECTION_LOST]; 都不是时返回 null.
+ */
+internal fun Throwable.explorerArchiveFailureReason(): ExplorerActionFailureReason? =
+    explorerActionFailureReason()
+        ?: ExplorerActionFailureReason.ARCHIVE_CONNECTION_LOST.takeIf { causes().any { it is RemoteException } }
+
+private fun Throwable.causes(): Sequence<Throwable> =
+    generateSequence(this) { error -> error.cause?.takeUnless { it === error } }.take(MAX_CAUSE_DEPTH)
 
 private const val MAX_CAUSE_DEPTH = 8

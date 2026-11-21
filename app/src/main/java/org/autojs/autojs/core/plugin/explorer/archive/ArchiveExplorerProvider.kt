@@ -3,6 +3,9 @@ package org.autojs.autojs.core.plugin.explorer.archive
 import android.os.ParcelFileDescriptor
 import io.reactivex.Single
 import java.io.File
+import org.autojs.autojs.core.plugin.explorer.ExplorerActionFailureReason.ACTION_OUTDATED
+import org.autojs.autojs.core.plugin.explorer.ExplorerActionFailureReason.ARCHIVE_UNSUPPORTED
+import org.autojs.autojs.core.plugin.explorer.checkExplorerAction
 import org.autojs.autojs.model.explorer.ExplorerItem
 import org.autojs.autojs.model.explorer.ExplorerPage
 import org.autojs.autojs.model.explorer.ExplorerProvider
@@ -345,13 +348,13 @@ internal class ArchiveExplorerProvider(
         options: ExplorerArchiveExtractionRequestOptions,
         listener: ExplorerArchiveExtractionListener,
     ): String {
-        check(canExtractEntries) { "Archive session does not support host extraction" }
+        checkExplorerAction(canExtractEntries, ARCHIVE_UNSUPPORTED) { "Archive session does not support host extraction" }
         require(items.isNotEmpty()) { "Archive extraction selection is empty" }
         val entryIds = items.map { item ->
-            check(item.canExtractEntry) { "Archive entry cannot be extracted" }
+            checkExplorerAction(item.canExtractEntry, ARCHIVE_UNSUPPORTED) { "Archive entry cannot be extracted" }
             val knownPath = pageById[item.entryId]?.path
                 ?: itemInfoById[item.entryId]?.let { syntheticPath(it.id) }
-            check(knownPath == item.path) { "Archive entry does not belong to this session" }
+            checkExplorerAction(knownPath == item.path, ACTION_OUTDATED) { "Archive entry does not belong to this session" }
             item.entryId
         }
         return connection.startExtraction(entryIds, options, listener)
@@ -365,10 +368,10 @@ internal class ArchiveExplorerProvider(
         items: List<ArchiveExplorerItem>,
         listener: ExplorerArchiveMutationListener,
     ): String {
-        check(canDeleteEntries) { "Archive session does not support deletion" }
+        checkExplorerAction(canDeleteEntries, ARCHIVE_UNSUPPORTED) { "Archive session does not support deletion" }
         require(items.isNotEmpty()) { "Archive deletion selection is empty" }
         val entryIds = items.map { item ->
-            check(item.canDeleteEntry) { "Archive entry cannot be deleted" }
+            checkExplorerAction(item.canDeleteEntry, ARCHIVE_UNSUPPORTED) { "Archive entry cannot be deleted" }
             requireKnownItem(item)
             item.entryId
         }
@@ -380,7 +383,7 @@ internal class ArchiveExplorerProvider(
         newName: String,
         listener: ExplorerArchiveMutationListener,
     ): String {
-        check(canRenameEntries && item.canRenameEntry) { "Archive entry cannot be renamed" }
+        checkExplorerAction(canRenameEntries && item.canRenameEntry, ARCHIVE_UNSUPPORTED) { "Archive entry cannot be renamed" }
         requireKnownItem(item)
         return connection.startMutation(
             ExplorerArchiveMutationRequest.Rename(item.entryId, newName),
@@ -393,7 +396,7 @@ internal class ArchiveExplorerProvider(
         newName: String,
         listener: ExplorerArchiveMutationListener,
     ): String {
-        check(canCreateDirectory && parent.canCreateChildren) {
+        checkExplorerAction(canCreateDirectory && parent.canCreateChildren, ARCHIVE_UNSUPPORTED) {
             "Archive directory does not support child creation"
         }
         requireKnownItem(parent)
@@ -409,7 +412,7 @@ internal class ArchiveExplorerProvider(
         checkCancelled: () -> Unit,
         listener: ExplorerArchiveMutationListener,
     ): String {
-        check(canAddEntries && parent.canAddChildren) {
+        checkExplorerAction(canAddEntries && parent.canAddChildren, ARCHIVE_UNSUPPORTED) {
             "Archive directory does not support adding entries"
         }
         require(selectedRoots.isNotEmpty()) { "Archive input selection is empty" }
@@ -483,7 +486,7 @@ internal class ArchiveExplorerProvider(
     private fun requireKnownItem(item: ArchiveExplorerItem) {
         val knownPath = pageById[item.entryId]?.path
             ?: itemInfoById[item.entryId]?.let { syntheticPath(it.id) }
-        check(knownPath == item.path) { "Archive entry does not belong to this session" }
+        checkExplorerAction(knownPath == item.path, ACTION_OUTDATED) { "Archive entry does not belong to this session" }
     }
 
     private fun ensurePageLoaded(page: ArchiveExplorerPage) {

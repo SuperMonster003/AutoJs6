@@ -6,6 +6,18 @@ import android.os.Bundle
 import android.os.IBinder
 import android.os.ParcelFileDescriptor
 import androidx.core.os.BundleCompat
+import org.autojs.autojs.core.plugin.explorer.ExplorerActionArgumentException
+import org.autojs.autojs.core.plugin.explorer.ExplorerActionFailureReason
+import org.autojs.autojs.core.plugin.explorer.ExplorerActionFailureReason.ARCHIVE_BUSY
+import org.autojs.autojs.core.plugin.explorer.ExplorerActionFailureReason.ARCHIVE_CHANGED
+import org.autojs.autojs.core.plugin.explorer.ExplorerActionFailureReason.ARCHIVE_CONNECTION_LOST
+import org.autojs.autojs.core.plugin.explorer.ExplorerActionFailureReason.ARCHIVE_INVALID_NAME
+import org.autojs.autojs.core.plugin.explorer.ExplorerActionFailureReason.ARCHIVE_REQUEST_REJECTED
+import org.autojs.autojs.core.plugin.explorer.ExplorerActionFailureReason.ARCHIVE_UNSUPPORTED
+import org.autojs.autojs.core.plugin.explorer.ExplorerActionFailureReason.ARCHIVE_WRITE_FAILED
+import org.autojs.autojs.core.plugin.explorer.ExplorerActionFailureReason.TOO_MANY_TARGETS
+import org.autojs.autojs.core.plugin.explorer.checkExplorerAction
+import org.autojs.autojs.core.plugin.explorer.requireExplorerAction
 import org.autojs.autojs.core.plugin.explorer.session.ExplorerActionHostSession
 import org.autojs.autojs.core.plugin.explorer.session.ExplorerActionHostSessionTarget
 import org.autojs.plugin.explorer.api.ExplorerActionProtocol
@@ -106,7 +118,22 @@ internal data class ExplorerArchiveMutationResult(
 internal data class ExplorerArchiveMutationFailure(
     val code: Int,
     val message: String,
-)
+) {
+    /**
+     * The reason [code] stands for; null for an unknown failure or a cancellation. [message] is the plugin's own text (an
+     * English diagnostic of the official archive plugin), which goes to the log only (3-Tally Sheet Q286 (a)).
+     * zh-CN: [code] 代表的原因; 未知失败或取消时为 null. [message] 是插件自己的文字 (官方压缩包插件发来的是英文诊断信息), 只写进日志.
+     */
+    val reason: ExplorerActionFailureReason?
+        get() = when (code) {
+            ExplorerArchiveSessionValues.MUTATION_ERROR_SOURCE_CHANGED -> ARCHIVE_CHANGED
+            ExplorerArchiveSessionValues.MUTATION_ERROR_UNSUPPORTED -> ARCHIVE_UNSUPPORTED
+            ExplorerArchiveSessionValues.MUTATION_ERROR_INVALID_REQUEST -> ARCHIVE_REQUEST_REJECTED
+            ExplorerArchiveSessionValues.MUTATION_ERROR_OUTPUT -> ARCHIVE_WRITE_FAILED
+            ExplorerArchiveSessionValues.MUTATION_ERROR_PLUGIN_UNAVAILABLE -> ARCHIVE_CONNECTION_LOST
+            else -> null
+        }
+}
 
 internal interface ExplorerArchiveMutationListener {
     fun onProgress(progress: ExplorerArchiveMutationProgress)
@@ -136,7 +163,21 @@ internal data class ExplorerArchiveExtractionFailure(
     val code: Int,
     val message: String,
     val interactionKind: Int = ExplorerArchiveSessionValues.EXTRACTION_INTERACTION_NONE,
-)
+) {
+    /**
+     * The reason [code] stands for; null for an unknown failure, a cancellation or a required interaction. [message] goes to
+     * the log only, as for [ExplorerArchiveMutationFailure]. zh-CN: [code] 代表的原因; 未知失败, 取消或需要交互时为 null. [message] 只写进日志.
+     */
+    val reason: ExplorerActionFailureReason?
+        get() = when (code) {
+            ExplorerArchiveSessionValues.EXTRACTION_ERROR_SOURCE_CHANGED -> ARCHIVE_CHANGED
+            ExplorerArchiveSessionValues.EXTRACTION_ERROR_UNSUPPORTED -> ARCHIVE_UNSUPPORTED
+            ExplorerArchiveSessionValues.EXTRACTION_ERROR_INVALID_REQUEST -> ARCHIVE_REQUEST_REJECTED
+            ExplorerArchiveSessionValues.EXTRACTION_ERROR_OUTPUT -> ARCHIVE_WRITE_FAILED
+            ExplorerArchiveSessionValues.EXTRACTION_ERROR_PLUGIN_UNAVAILABLE -> ARCHIVE_CONNECTION_LOST
+            else -> null
+        }
+}
 
 internal interface ExplorerArchiveExtractionListener {
     fun onProgress(progress: ExplorerArchiveExtractionProgress)
@@ -173,7 +214,7 @@ internal class ExplorerArchiveSessionConnection private constructor(
     }
 
     override fun listAllChildren(parentId: String): List<ExplorerArchiveItemInfo> {
-        check(!closed.get()) { "Archive session is closed" }
+        checkExplorerAction(!closed.get(), ARCHIVE_CONNECTION_LOST) { "Archive session is closed" }
         requireValidId(parentId, "archive parent")
         val result = ArrayList<ExplorerArchiveItemInfo>()
         val seenEntryIds = HashSet<String>()
@@ -213,7 +254,7 @@ internal class ExplorerArchiveSessionConnection private constructor(
     }
 
     override fun openEntry(entryId: String): ParcelFileDescriptor {
-        check(!closed.get()) { "Archive session is closed" }
+        checkExplorerAction(!closed.get(), ARCHIVE_CONNECTION_LOST) { "Archive session is closed" }
         check(info.canOpenEntries) { "Archive session does not support opening entries" }
         requireValidId(entryId, "archive entry")
         val descriptor = requireNotNull(remote.openEntry(entryId)) {
@@ -231,23 +272,24 @@ internal class ExplorerArchiveSessionConnection private constructor(
     }
 
     override fun reindexFilenameCharset(filenameCharsetName: String?): ExplorerArchiveSessionInfo {
-        check(!closed.get()) { "Archive session is closed" }
-        check(protocolVersion >= FILENAME_CHARSET_PROTOCOL_VERSION) {
+        checkExplorerAction(!closed.get(), ARCHIVE_CONNECTION_LOST) { "Archive session is closed" }
+        checkExplorerAction(protocolVersion >= FILENAME_CHARSET_PROTOCOL_VERSION, ARCHIVE_UNSUPPORTED) {
             "Archive session does not support filename charset overrides"
         }
         val previous = info
-        check(previous.filenameCharsetNames.isNotEmpty()) {
+        checkExplorerAction(previous.filenameCharsetNames.isNotEmpty(), ARCHIVE_UNSUPPORTED) {
             "Archive format does not support filename charset overrides"
         }
-        check(synchronized(operationLock) {
-            activeExtractions.isEmpty() && activeMutations.isEmpty()
-        }) {
+        checkExplorerAction(
+            synchronized(operationLock) { activeExtractions.isEmpty() && activeMutations.isEmpty() },
+            ARCHIVE_BUSY,
+        ) {
             "Another archive operation is still running"
         }
         val canonicalOverride = filenameCharsetName?.let { requested ->
-            requireNotNull(previous.filenameCharsetNames.firstOrNull { supported ->
-                supported.equals(requested, ignoreCase = true)
-            }) { "Archive filename charset is not supported" }
+            val supported = previous.filenameCharsetNames.firstOrNull { name -> name.equals(requested, ignoreCase = true) }
+            requireExplorerAction(supported != null, ARCHIVE_UNSUPPORTED) { "Archive filename charset is not supported" }
+            supported
         }
         val bundle = remote.reindexFilenameCharset(canonicalOverride)
         val metadata = decodeFilenameCharsetMetadata(bundle, protocolVersion)
@@ -257,15 +299,19 @@ internal class ExplorerArchiveSessionConnection private constructor(
         require(bundle.getString(ExplorerArchiveSessionKeys.ROOT_ID) == previous.rootId) {
             "Archive root ID changed while rebuilding the filename index"
         }
-        require(sanitizeDisplayName(bundle.getString(ExplorerArchiveSessionKeys.DISPLAY_NAME)) == previous.displayName) {
+        requireExplorerAction(
+            sanitizeDisplayName(bundle.getString(ExplorerArchiveSessionKeys.DISPLAY_NAME)) == previous.displayName,
+            ARCHIVE_CHANGED,
+        ) {
             "Archive display name changed while rebuilding the filename index"
         }
-        require(bundle.getLong(ExplorerArchiveSessionKeys.SOURCE_SIZE, -1L) == previous.sourceSize) {
+        requireExplorerAction(bundle.getLong(ExplorerArchiveSessionKeys.SOURCE_SIZE, -1L) == previous.sourceSize, ARCHIVE_CHANGED) {
             "Archive source size changed while rebuilding the filename index"
         }
-        require(
+        requireExplorerAction(
             bundle.getLong(ExplorerArchiveSessionKeys.SOURCE_LAST_MODIFIED, -1L) ==
                 previous.sourceLastModified,
+            ARCHIVE_CHANGED,
         ) { "Archive source identity changed while rebuilding the filename index" }
         val updated = previous.copy(
             canOpenEntries = bundle.getBoolean(ExplorerArchiveSessionKeys.CAN_OPEN_ENTRIES, false),
@@ -294,11 +340,14 @@ internal class ExplorerArchiveSessionConnection private constructor(
         options: ExplorerArchiveExtractionRequestOptions,
         listener: ExplorerArchiveExtractionListener,
     ): String {
-        check(!closed.get()) { "Archive session is closed" }
-        check(protocolVersion >= EXTRACTION_PROTOCOL_VERSION && info.canExtractEntries) {
+        checkExplorerAction(!closed.get(), ARCHIVE_CONNECTION_LOST) { "Archive session is closed" }
+        checkExplorerAction(protocolVersion >= EXTRACTION_PROTOCOL_VERSION && info.canExtractEntries, ARCHIVE_UNSUPPORTED) {
             "Archive session does not support host extraction"
         }
-        require(entryIds.isNotEmpty() && entryIds.size <= ExplorerActionProtocol.MAX_ARCHIVE_EXTRACTION_TARGETS) {
+        requireExplorerAction(
+            entryIds.isNotEmpty() && entryIds.size <= ExplorerActionProtocol.MAX_ARCHIVE_EXTRACTION_TARGETS,
+            TOO_MANY_TARGETS,
+        ) {
             "Archive extraction target count is invalid"
         }
         val normalizedEntryIds = entryIds.map { entryId ->
@@ -307,12 +356,15 @@ internal class ExplorerArchiveSessionConnection private constructor(
         require(normalizedEntryIds.distinct().size == normalizedEntryIds.size) {
             "Archive extraction contains duplicate entry IDs"
         }
-        require(protocolVersion >= EXTRACTION_RECOVERY_PROTOCOL_VERSION || !options.hasRecoveryOptions) {
+        requireExplorerAction(
+            protocolVersion >= EXTRACTION_RECOVERY_PROTOCOL_VERSION || !options.hasRecoveryOptions,
+            ARCHIVE_UNSUPPORTED,
+        ) {
             "Archive session does not support recoverable extraction options"
         }
 
         val source = File(sourcePath).canonicalFile
-        require(source.isFile && source.canRead()) { "Archive source is no longer readable" }
+        requireExplorerAction(source.isFile && source.canRead(), ARCHIVE_CHANGED) { "Archive source is no longer readable" }
         val parent = requireNotNull(source.parentFile?.canonicalFile) {
             "Archive source has no parent directory"
         }
@@ -347,8 +399,8 @@ internal class ExplorerArchiveSessionConnection private constructor(
                 )
             }
             synchronized(operationLock) {
-                check(!closed.get()) { "Archive session is closed" }
-                check(activeExtractions.isEmpty() && activeMutations.isEmpty()) {
+                checkExplorerAction(!closed.get(), ARCHIVE_CONNECTION_LOST) { "Archive session is closed" }
+                checkExplorerAction(activeExtractions.isEmpty() && activeMutations.isEmpty(), ARCHIVE_BUSY) {
                     "Another archive operation is already running"
                 }
                 activeExtractions[operationId] = active
@@ -370,7 +422,7 @@ internal class ExplorerArchiveSessionConnection private constructor(
     }
 
     override fun cancelExtraction(operationId: String) {
-        check(!closed.get()) { "Archive session is closed" }
+        checkExplorerAction(!closed.get(), ARCHIVE_CONNECTION_LOST) { "Archive session is closed" }
         requireCanonicalOperationId(operationId)
         if (synchronized(operationLock) { operationId in activeExtractions }) {
             remote.cancelExtraction(operationId)
@@ -381,22 +433,23 @@ internal class ExplorerArchiveSessionConnection private constructor(
         request: ExplorerArchiveMutationRequest,
         listener: ExplorerArchiveMutationListener,
     ): String {
-        check(!closed.get()) { "Archive session is closed" }
-        check(protocolVersion >= MUTATION_PROTOCOL_VERSION) {
+        checkExplorerAction(!closed.get(), ARCHIVE_CONNECTION_LOST) { "Archive session is closed" }
+        checkExplorerAction(protocolVersion >= MUTATION_PROTOCOL_VERSION, ARCHIVE_UNSUPPORTED) {
             "Archive session does not support host mutations"
         }
         val source = File(sourcePath).canonicalFile
-        require(source.isFile && source.canRead()) { "Archive source is no longer readable" }
+        requireExplorerAction(source.isFile && source.canRead(), ARCHIVE_CHANGED) { "Archive source is no longer readable" }
         val parent = requireNotNull(source.parentFile?.canonicalFile) {
             "Archive source has no parent directory"
         }
         val requestBundle = Bundle()
         val maximumMutatedEntries = when (request) {
             is ExplorerArchiveMutationRequest.Delete -> {
-                check(info.canDeleteEntries) { "Archive session does not support deletion" }
-                require(
+                checkExplorerAction(info.canDeleteEntries, ARCHIVE_UNSUPPORTED) { "Archive session does not support deletion" }
+                requireExplorerAction(
                     request.entryIds.isNotEmpty() &&
                         request.entryIds.size <= ExplorerActionProtocol.MAX_ARCHIVE_MUTATION_TARGETS,
+                    TOO_MANY_TARGETS,
                 ) { "Archive mutation target count is invalid" }
                 val entryIds = request.entryIds.map { entryId ->
                     requireValidId(entryId, "archive mutation entry")
@@ -415,7 +468,7 @@ internal class ExplorerArchiveSessionConnection private constructor(
                 entryIds.size
             }
             is ExplorerArchiveMutationRequest.Rename -> {
-                check(info.canRenameEntries) { "Archive session does not support rename" }
+                checkExplorerAction(info.canRenameEntries, ARCHIVE_UNSUPPORTED) { "Archive session does not support rename" }
                 val entryId = requireValidId(request.entryId, "archive mutation entry")
                 val newName = requireValidMutationName(request.newName)
                 requestBundle.putInt(
@@ -427,9 +480,10 @@ internal class ExplorerArchiveSessionConnection private constructor(
                 1
             }
             is ExplorerArchiveMutationRequest.CreateDirectory -> {
-                check(
+                checkExplorerAction(
                     protocolVersion >= DIRECTORY_CREATION_PROTOCOL_VERSION &&
                         info.canCreateDirectory,
+                    ARCHIVE_UNSUPPORTED,
                 ) { "Archive session does not support directory creation" }
                 val parentEntryId = requireValidId(
                     request.parentEntryId,
@@ -448,12 +502,14 @@ internal class ExplorerArchiveSessionConnection private constructor(
                 1
             }
             is ExplorerArchiveMutationRequest.AddEntries -> {
-                check(
+                checkExplorerAction(
                     protocolVersion >= ARCHIVE_INPUT_PROTOCOL_VERSION &&
                         info.canAddEntries,
+                    ARCHIVE_UNSUPPORTED,
                 ) { "Archive session does not support adding entries" }
-                require(
+                requireExplorerAction(
                     request.selectedRoots.size in 1..ExplorerActionProtocol.MAX_ARCHIVE_INPUT_ROOTS,
+                    TOO_MANY_TARGETS,
                 ) { "Archive input root count is invalid" }
                 val parentEntryId = requireValidId(
                     request.parentEntryId,
@@ -495,8 +551,8 @@ internal class ExplorerArchiveSessionConnection private constructor(
         try {
             requestBundle.putString(ExplorerArchiveMutationKeys.OPERATION_ID, operationId)
             synchronized(operationLock) {
-                check(!closed.get()) { "Archive session is closed" }
-                check(activeExtractions.isEmpty() && activeMutations.isEmpty()) {
+                checkExplorerAction(!closed.get(), ARCHIVE_CONNECTION_LOST) { "Archive session is closed" }
+                checkExplorerAction(activeExtractions.isEmpty() && activeMutations.isEmpty(), ARCHIVE_BUSY) {
                     "Another archive operation is already running"
                 }
                 activeMutations[operationId] = active
@@ -527,7 +583,7 @@ internal class ExplorerArchiveSessionConnection private constructor(
     }
 
     override fun cancelMutation(operationId: String) {
-        check(!closed.get()) { "Archive session is closed" }
+        checkExplorerAction(!closed.get(), ARCHIVE_CONNECTION_LOST) { "Archive session is closed" }
         requireCanonicalOperationId(operationId)
         if (synchronized(operationLock) { operationId in activeMutations }) {
             remote.cancelMutation(operationId)
@@ -901,7 +957,7 @@ internal class ExplorerArchiveSessionConnection private constructor(
         sanitizeOperationText(value ?: "Archive mutation failed")
     }.getOrDefault("Archive mutation failed")
 
-    private fun requireValidMutationName(value: String): String = requireNotNull(
+    private fun requireValidMutationName(value: String): String =
         value.takeIf { name ->
             name.length in 1..ExplorerActionProtocol.MAX_ARCHIVE_MUTATION_NAME_LENGTH &&
                 name != "." &&
@@ -914,8 +970,7 @@ internal class ExplorerArchiveSessionConnection private constructor(
                         character.code < 0x20 ||
                         character.code == 0x7F
                 }
-        },
-    ) { "Archive mutation entry name is invalid" }
+        } ?: throw ExplorerActionArgumentException(ARCHIVE_INVALID_NAME, "Archive mutation entry name is invalid")
 
     private fun enforcePluginCaller() {
         if (Binder.getCallingUid() != pluginUid) {
