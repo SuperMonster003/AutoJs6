@@ -23,4 +23,10 @@ object ExplorerArchiveMutationKeys {
 
     const val ERROR_CODE = "errorCode"
     const val ERROR_MESSAGE = "errorMessage"
+
+    /**
+     * Optional user-facing sentence of a mutation failure (not sent for cancellation). Same name as
+     * [ExplorerArchiveOpenKeys.ERROR_USER_MESSAGE].
+     */
+    const val ERROR_USER_MESSAGE = "errorUserMessage"
 }

@@ -118,11 +118,14 @@ internal data class ExplorerArchiveMutationResult(
 internal data class ExplorerArchiveMutationFailure(
     val code: Int,
     val message: String,
+    val userMessage: String? = null,
 ) {
     /**
      * The reason [code] stands for; null for an unknown failure or a cancellation. [message] is the plugin's own text (an
-     * English diagnostic of the official archive plugin), which goes to the log only (3-Tally Sheet Q286 (a)).
+     * English diagnostic of the official archive plugin), which goes to the log only (3-Tally Sheet Q286 (a)). [userMessage]
+     * is the sanitized `errorUserMessage` sentence, shown instead of the host's text when present (3-Tally Sheet Q288 (c)).
      * zh-CN: [code] 代表的原因; 未知失败或取消时为 null. [message] 是插件自己的文字 (官方压缩包插件发来的是英文诊断信息), 只写进日志.
+     * [userMessage] 为清洗后的 `errorUserMessage` 句子, 有则代替宿主的文字显示 (3-Tally Sheet Q288 (c)).
      */
     val reason: ExplorerActionFailureReason?
         get() = when (code) {
@@ -163,10 +166,12 @@ internal data class ExplorerArchiveExtractionFailure(
     val code: Int,
     val message: String,
     val interactionKind: Int = ExplorerArchiveSessionValues.EXTRACTION_INTERACTION_NONE,
+    val userMessage: String? = null,
 ) {
     /**
      * The reason [code] stands for; null for an unknown failure, a cancellation or a required interaction. [message] goes to
-     * the log only, as for [ExplorerArchiveMutationFailure]. zh-CN: [code] 代表的原因; 未知失败, 取消或需要交互时为 null. [message] 只写进日志.
+     * the log only and [userMessage] is shown when present, as for [ExplorerArchiveMutationFailure].
+     * zh-CN: [code] 代表的原因; 未知失败, 取消或需要交互时为 null. [message] 只写进日志, [userMessage] 有则显示.
      */
     val reason: ExplorerActionFailureReason?
         get() = when (code) {
@@ -795,6 +800,8 @@ internal class ExplorerArchiveSessionConnection private constructor(
             message = safeMutationFailureMessage(
                 bundle.getString(ExplorerArchiveMutationKeys.ERROR_MESSAGE),
             ),
+            userMessage = userMessageOf(bundle, ExplorerArchiveMutationKeys.ERROR_USER_MESSAGE)
+                .takeUnless { code == ExplorerArchiveSessionValues.MUTATION_ERROR_CANCELLED },
         )
     }
 
@@ -924,8 +931,21 @@ internal class ExplorerArchiveSessionConnection private constructor(
             code = code,
             message = safeFailureMessage(bundle.getString(ExplorerArchiveOperationKeys.ERROR_MESSAGE)),
             interactionKind = interactionKind,
+            // A cancellation or a required interaction is answered by the host itself. zh-CN: 取消与需要交互时由宿主自己处理.
+            userMessage = userMessageOf(bundle, ExplorerArchiveOperationKeys.ERROR_USER_MESSAGE).takeIf {
+                code != ExplorerArchiveSessionValues.EXTRACTION_ERROR_CANCELLED &&
+                    code != ExplorerArchiveSessionValues.EXTRACTION_ERROR_INTERACTION_REQUIRED
+            },
         )
     }
+
+    /**
+     * The optional `errorUserMessage` of a failure Bundle, read whatever protocol version the plugin declares (3-Tally Sheet
+     * Q288 (c)); null when absent, not a string or rejected by [ExplorerArchiveUserMessage.sanitize].
+     * zh-CN: 失败 Bundle 中可选的 `errorUserMessage`, 不看插件声明的协议版本 (3-Tally Sheet Q288 (c)); 缺失, 不是字符串或被清洗拒绝时为 null.
+     */
+    private fun userMessageOf(bundle: Bundle, key: String): String? =
+        runCatching { ExplorerArchiveUserMessage.sanitize(bundle.getString(key)) }.getOrNull()
 
     private fun requireOperationId(bundle: Bundle, expectedOperationId: String) {
         require(bundle.getString(ExplorerArchiveOperationKeys.OPERATION_ID) == expectedOperationId) {

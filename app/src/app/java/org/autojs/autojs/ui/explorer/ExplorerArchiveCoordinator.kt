@@ -886,7 +886,7 @@ internal class ExplorerArchiveCoordinator(
             if (failure.code == ExplorerArchiveSessionValues.MUTATION_ERROR_CANCELLED) {
                 host.archiveContext.getString(R.string.text_operation_aborted)
             } else {
-                ExplorerActionFailureText.archiveMessage(host.archiveContext, reason, ArchiveOperation.MODIFY)
+                ExplorerActionFailureText.archiveMessage(host.archiveContext, reason, ArchiveOperation.MODIFY, failure.userMessage)
             },
             failure.code != ExplorerArchiveSessionValues.MUTATION_ERROR_CANCELLED,
         )
@@ -1061,7 +1061,7 @@ internal class ExplorerArchiveCoordinator(
                 host.archiveContext.getString(R.string.text_archive_extraction_cancelled)
             ExplorerArchiveSessionValues.EXTRACTION_ERROR_INTERACTION_REQUIRED ->
                 host.archiveContext.getString(R.string.error_archive_extraction_requires_interaction)
-            else -> ExplorerActionFailureText.archiveMessage(host.archiveContext, reason, ArchiveOperation.EXTRACT)
+            else -> ExplorerActionFailureText.archiveMessage(host.archiveContext, reason, ArchiveOperation.EXTRACT, failure.userMessage)
         }
         ViewUtils.showToast(
             host.archiveContext,

@@ -48,11 +48,17 @@ internal class ExplorerArchiveOpenInteractionException(
  * plugin sends an English diagnostic, which goes to the log.
  * zh-CN: 插件对打开压缩包回应了错误. [pluginMessage] 为插件发来的文字 (若有), 也作为 [message] (未发来时保持英文). 宿主都不显示
  * (3-Tally Sheet Q286 (a)): 官方压缩包插件发来的是英文诊断信息, 只写进日志.
+ *
+ * [userMessage] is the sentence for the user that the plugin sent under `errorUserMessage`, already sanitized by
+ * [ExplorerArchiveUserMessage]; the host shows it instead of its own text when present (3-Tally Sheet Q288 (c)).
+ * zh-CN: [userMessage] 为插件在 `errorUserMessage` 下发来的给用户看的句子, 已经 [ExplorerArchiveUserMessage] 清洗; 有则宿主显示它,
+ * 不显示自己的文字 (3-Tally Sheet Q288 (c)).
  */
 internal class ExplorerArchiveOpenRemoteFailure(
     val errorCode: Int,
     message: String,
     val pluginMessage: String? = null,
+    val userMessage: String? = null,
 ) : IllegalStateException(message), ExplorerActionFailure {
     override val reason: ExplorerActionFailureReason
         get() = ExplorerActionFailureReason.ARCHIVE_OPEN_FAILED

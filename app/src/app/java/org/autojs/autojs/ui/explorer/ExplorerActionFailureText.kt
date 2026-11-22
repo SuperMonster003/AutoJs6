@@ -28,6 +28,7 @@ import org.autojs.autojs.core.plugin.explorer.ExplorerActionFailureReason.TARGET
 import org.autojs.autojs.core.plugin.explorer.ExplorerActionFailureReason.TARGET_UNREADABLE
 import org.autojs.autojs.core.plugin.explorer.ExplorerActionFailureReason.TOO_MANY_TARGETS
 import org.autojs.autojs.core.plugin.explorer.ResolvedExplorerAction
+import org.autojs.autojs.core.plugin.explorer.archive.ExplorerArchiveOpenRemoteFailure
 import org.autojs.autojs.core.plugin.explorer.explorerActionFailureReason
 import org.autojs.autojs.util.ViewUtils
 import org.autojs.autojs6.R
@@ -38,15 +39,18 @@ import java.util.Locale
  * The toast shown when a plugin action of the file manager cannot start (3-Tally Sheet Q254 (a)), or when an operation in
  * the archive session an action opened fails (3-Tally Sheet Q286 (a)): a short text in the interface language chosen by
  * [ExplorerActionFailureReason] (with the plugin name where the remedy concerns the plugin); a failure without a reason gets
- * a general text instead of the English exception message (which stays in the log and for tests). The text a plugin sends
- * with a failure is not shown either: the official archive plugin sends English diagnostics, which go to the log.
+ * a general text instead of the English exception message (which stays in the log and for tests). The diagnostic a plugin
+ * sends with a failure (`errorMessage`) is not shown either: the official archive plugin sends English diagnostics, which go
+ * to the log. A plugin may also send one sentence for the user in the interface language (`errorUserMessage`, 3-Tally Sheet
+ * Q288 (c)); when it does, an archive failure shows that sentence instead of the text of the reason.
  *
  * The directory access panel of a folder in such a session that cannot be listed names the cause the same way
  * (3-Tally Sheet Q287 (a)).
  *
  * zh-CN: 文件管理器的插件动作无法启动时 (3-Tally Sheet Q254 (a)), 以及动作打开的压缩包会话中操作失败时 (3-Tally Sheet Q286 (a)) 显示的提示:
  * 按 [ExplorerActionFailureReason] 选择的界面语言短句 (处理办法与插件有关时带插件名); 没有原因的失败显示通用句子, 不再显示英文异常信息
- * (它仍留在日志中供排查与测试使用). 插件随失败发来的文字同样不显示: 官方压缩包插件发来的是英文诊断信息, 只写进日志.
+ * (它仍留在日志中供排查与测试使用). 插件随失败发来的诊断信息 (`errorMessage`) 同样不显示: 官方压缩包插件发来的是英文诊断信息, 只写进日志.
+ * 插件还可以发来一句界面语言的给用户看的话 (`errorUserMessage`, 3-Tally Sheet Q288 (c)); 发来时压缩包失败显示这句话, 不显示按原因的文字.
  * 这类会话中的文件夹无法列出时, 目录访问面板以同样的方式写明原因 (3-Tally Sheet Q287 (a)).
  *
  * Created by Claude (Opus 5.5) on Nov 21, 2026.
@@ -142,8 +146,25 @@ internal object ExplorerActionFailureText {
      * 且不超过 toast 的两行 (Android 12 起超出部分会被截断).
      */
     fun message(context: Context, error: Throwable, pluginTitle: String): String {
+        userMessage(error)?.let { return it }
         val plugin = BidiFormatter.getInstance(locale(context)).unicodeWrap(pluginTitle)
         return context.getString(stringRes(error.explorerActionFailureReason()), plugin, ExplorerActionProtocol.MAX_TARGETS_PER_REQUEST)
+    }
+
+    /**
+     * The sentence an archive plugin sent for the user with a failed opening (`errorUserMessage`, already sanitized and
+     * checked to fit two toast lines; 3-Tally Sheet Q288 (c)), found in the cause chain of [error]; null when it sent none.
+     * zh-CN: 压缩包插件随打开失败发来的给用户看的句子 (`errorUserMessage`, 已清洗并确认在 toast 两行以内; 3-Tally Sheet Q288 (c)),
+     * 在 [error] 的原因链中查找; 插件未发送时为 null.
+     */
+    fun userMessage(error: Throwable): String? {
+        val visited = HashSet<Throwable>()
+        var current: Throwable? = error
+        while (current != null && visited.add(current)) {
+            (current as? ExplorerArchiveOpenRemoteFailure)?.userMessage?.let { return it }
+            current = current.cause
+        }
+        return null
     }
 
     fun showToast(context: Context, error: Throwable, action: ResolvedExplorerAction) {
@@ -151,12 +172,18 @@ internal object ExplorerActionFailureText {
     }
 
     /**
-     * The text of a failed [operation] in an archive session ([archiveStringRes]), formatted like [message] with the
-     * operation's target limit; the texts it picks do not name the plugin.
-     * zh-CN: 压缩包会话中 [operation] 失败时的文字 ([archiveStringRes]), 与 [message] 一样格式化, 目标上限取该操作的上限; 选出的文字都不含插件名.
+     * The text of a failed [operation] in an archive session: the plugin's [userMessage] when it sent one (3-Tally Sheet
+     * Q288 (c)), else [archiveStringRes] formatted like [message] with the operation's target limit; the texts it picks do
+     * not name the plugin.
+     * zh-CN: 压缩包会话中 [operation] 失败时的文字: 插件发来了 [userMessage] 时用它 (3-Tally Sheet Q288 (c)), 否则为 [archiveStringRes],
+     * 与 [message] 一样格式化, 目标上限取该操作的上限; 选出的文字都不含插件名.
      */
-    fun archiveMessage(context: Context, reason: ExplorerActionFailureReason?, operation: ArchiveOperation): String =
-        context.getString(archiveStringRes(reason, operation), "", operation.targetLimit)
+    fun archiveMessage(
+        context: Context,
+        reason: ExplorerActionFailureReason?,
+        operation: ArchiveOperation,
+        userMessage: String? = null,
+    ): String = userMessage ?: context.getString(archiveStringRes(reason, operation), "", operation.targetLimit)
 
     fun showArchiveToast(context: Context, reason: ExplorerActionFailureReason?, operation: ArchiveOperation) {
         ViewUtils.showToast(context, archiveMessage(context, reason, operation), true)

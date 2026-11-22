@@ -68,6 +68,12 @@ object ExplorerActionProtocol {
     const val MAX_ARCHIVE_INPUT_NAME_BYTES = 16 * 1024 * 1024
     const val MAX_ARCHIVE_PASSWORD_LENGTH = 1_024
     const val MAX_ARCHIVE_OPERATION_MESSAGE_LENGTH = 1_024
+
+    /**
+     * Upper bound, in Unicode code points, of the optional `errorUserMessage` of archive failures. Hosts
+     * also ignore a sentence that would take more than two lines of a toast and show their own text.
+     */
+    const val MAX_ARCHIVE_USER_MESSAGE_LENGTH = 120
     const val MAX_ARCHIVE_VOLUMES = 128
     const val MAX_ARCHIVE_VOLUME_ID_LENGTH = 128
     const val MAX_ARCHIVE_VOLUME_DISPLAY_NAME_LENGTH = 255

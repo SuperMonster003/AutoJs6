@@ -7,6 +7,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import org.autojs.autojs.core.plugin.AidlPluginHost
 import org.autojs.autojs.core.plugin.explorer.archive.ExplorerArchiveOpenRemoteFailure
+import org.autojs.autojs.core.plugin.explorer.archive.ExplorerArchiveUserMessage
 import org.autojs.plugin.common.api.PluginInfo
 import org.autojs.plugin.explorer.api.ExplorerActionPluginActions
 import org.autojs.plugin.explorer.api.ExplorerArchiveOpenKeys
@@ -86,6 +87,9 @@ object ExplorerActionPluginHost {
                         errorCode = errorCode,
                         message = pluginMessage ?: "Explorer Action plugin could not open the archive",
                         pluginMessage = pluginMessage,
+                        userMessage = ExplorerArchiveUserMessage.sanitize(
+                            result.getString(ExplorerArchiveOpenKeys.ERROR_USER_MESSAGE),
+                        ),
                     )
                 }
             }

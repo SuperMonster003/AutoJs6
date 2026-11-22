@@ -176,6 +176,28 @@ class ExplorerActionFailureTextTest {
     }
 
     @Test
+    fun archiveFailuresShowTheSentenceThePluginSentForTheUser() {
+        // 3-Tally Sheet Q288 (c): `errorUserMessage` replaces the text of the reason when present, the diagnostic stays in the log.
+        // zh-CN: 3-Tally Sheet Q288 (c): 插件发来 `errorUserMessage` 时代替按原因的文字显示, 诊断信息仍只进日志.
+        val diagnostic = "Format: ZIP; Stage: INDEX; Code: MALFORMED_ARCHIVE; Reason: Bad header"
+        val sentence = "The archive is damaged or incomplete."
+        val withSentence = ExplorerArchiveOpenRemoteFailure(11_000, diagnostic, diagnostic, sentence)
+        assertEquals(sentence, ExplorerActionFailureText.userMessage(withSentence))
+        assertEquals(sentence, ExplorerActionFailureText.userMessage(IllegalStateException("outer", withSentence)))
+        assertEquals(ExplorerActionFailureReason.ARCHIVE_OPEN_FAILED, withSentence.explorerActionFailureReason())
+        assertNull(ExplorerActionFailureText.userMessage(ExplorerArchiveOpenRemoteFailure(11_000, diagnostic, diagnostic)))
+        assertNull(ExplorerActionFailureText.userMessage(IllegalStateException(diagnostic)))
+        // The extraction and mutation failures pass theirs; cancellations and interactions keep the host's texts.
+        // zh-CN: 解压与变更失败传入各自的句子; 取消与需要交互时仍用宿主的文字.
+        val coordinator = File("src/app/java/org/autojs/autojs/ui/explorer/ExplorerArchiveCoordinator.kt").readText()
+        assertTrue(coordinator.contains("archiveMessage(host.archiveContext, reason, ArchiveOperation.MODIFY, failure.userMessage)"))
+        assertTrue(coordinator.contains("archiveMessage(host.archiveContext, reason, ArchiveOperation.EXTRACT, failure.userMessage)"))
+        val text = File("src/app/java/org/autojs/autojs/ui/explorer/ExplorerActionFailureText.kt").readText()
+        assertTrue(text.contains("userMessage(error)?.let { return it }"))
+        assertTrue(text.contains("): String = userMessage ?: context.getString(archiveStringRes(reason, operation), \"\", operation.targetLimit)"))
+    }
+
+    @Test
     fun archiveSessionToastsNoLongerShowExceptionMessages() {
         // 3-Tally Sheet Q286 (a): the texts the plugin sent and the exception messages only reach the log.
         // zh-CN: 3-Tally Sheet Q286 (a): \u63D2\u4EF6\u53D1\u6765\u7684\u6587\u5B57\u4E0E\u5F02\u5E38 message \u53EA\u8FDB\u5165\u65E5\u5FD7.
