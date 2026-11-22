@@ -79,6 +79,34 @@ class ExplorerAccessErrorPolicyTest {
         assertEquals(State.MISSING, panel(workingDirectory = false, restricted = true).state)
     }
 
+    // 3-Tally Sheet Q287 (a). zh-CN: 压缩包会话中的文件夹.
+    @Test
+    fun `a folder in an archive offers to reopen the archive or to go back whatever the failure`() {
+        Failure.entries.forEach { failure ->
+            val archive = ExplorerAccessErrorPolicy.resolve(Input(failure, false, false, false, 35, isArchivePage = true))
+            assertEquals(State.ARCHIVE_FAILED, archive.state)
+            assertEquals(Action.REOPEN_ARCHIVE, archive.primary)
+            assertEquals(Action.GO_BACK, archive.secondary)
+            assertFalse("the English message is not shown", archive.showErrorDetail)
+            assertFalse(archive.restrictedHint)
+            assertFalse(archive.legacyStoragePermission)
+        }
+        // Even a page that would otherwise ask for the storage permission. zh-CN: 即使页面本应申请存储权限.
+        assertEquals(State.ARCHIVE_FAILED, ExplorerAccessErrorPolicy.resolve(Input(Failure.NOT_FOUND, true, false, true, 29, isArchivePage = true)).state)
+        // Other pages keep their panels. zh-CN: 其他页面的面板不变.
+        val other = panel(failure = Failure.OTHER)
+        assertEquals(State.FAILED, other.state)
+        assertEquals(Action.ACCESS_OPTIONS, other.primary)
+        assertEquals(Action.REFRESH, other.secondary)
+        assertTrue(other.showErrorDetail)
+    }
+
+    @Test
+    fun `the location in an archive is the archive name followed by the folder names`() {
+        assertEquals("sample.zip", ExplorerAccessErrorPolicy.archiveLocation("sample.zip", emptyList()))
+        assertEquals("sample.zip/docs/inner", ExplorerAccessErrorPolicy.archiveLocation("sample.zip", listOf("docs", "inner")))
+    }
+
     @Test
     fun `silent creation only for a missing working directory with permission and once`() {
         assertTrue(ExplorerAccessErrorPolicy.shouldCreateSilently(Failure.NOT_FOUND, true, true, false))

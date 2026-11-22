@@ -7,6 +7,7 @@ import org.autojs.autojs.core.plugin.explorer.archive.ExplorerArchiveOpenRemoteF
 import org.autojs.autojs.core.plugin.explorer.checkExplorerAction
 import org.autojs.autojs.core.plugin.explorer.explorerActionError
 import org.autojs.autojs.core.plugin.explorer.explorerActionFailureReason
+import org.autojs.autojs.core.plugin.explorer.explorerArchiveFailureReason
 import org.autojs.autojs.core.plugin.explorer.requireExplorerAction
 import org.autojs.autojs.ui.explorer.ExplorerActionFailureText.ArchiveOperation
 import org.autojs.autojs6.R
@@ -196,6 +197,62 @@ class ExplorerActionFailureTextTest {
     }
 
     @Test
+    fun theArchiveListingPanelNamesOnlyTheReasonsOfAListing() {
+        // 3-Tally Sheet Q287 (a): the directory access panel of a folder in an archive explains a lost connection, a
+        // changed archive or a running operation, and shows no explanation (not the English message) otherwise.
+        // zh-CN: 3-Tally Sheet Q287 (a): 压缩包中文件夹的目录访问面板说明连接断开, 压缩包已变化或另一项操作尚未结束; 其他情况不显示说明 (不显示英文信息).
+        val reasons = ExplorerActionFailureText.ARCHIVE_LISTING_REASONS
+        assertEquals(
+            setOf(
+                ExplorerActionFailureReason.ARCHIVE_BUSY,
+                ExplorerActionFailureReason.ARCHIVE_CHANGED,
+                ExplorerActionFailureReason.ARCHIVE_CONNECTION_LOST,
+            ),
+            reasons,
+        )
+        (ExplorerActionFailureReason.entries + null).forEach { reason ->
+            val expected = if (reason != null && reason in reasons) ExplorerActionFailureText.stringRes(reason) else null
+            assertEquals("$reason", expected, ExplorerActionFailureText.archiveListingStringRes(reason))
+        }
+        val closed = ExplorerActionStateException(ExplorerActionFailureReason.ARCHIVE_CONNECTION_LOST, "Archive session is closed")
+        assertEquals(
+            R.string.error_explorer_action_archive_connection_lost,
+            ExplorerActionFailureText.archiveListingStringRes(RuntimeException("outer", closed).explorerArchiveFailureReason()),
+        )
+        assertEquals("Archive session is closed", closed.message)
+        assertNull(ExplorerActionFailureText.archiveListingStringRes(IllegalStateException("Archive session returned an oversized page").explorerArchiveFailureReason()))
+        reasons.map { nameOf(ExplorerActionFailureText.stringRes(it)) }.forEach { name -> assertTrue(name, name !in WITH_PLUGIN_NAME) }
+    }
+
+    @Test
+    fun theArchiveListingPanelTextsExistInEveryLanguage() {
+        // 3-Tally Sheet Q287 (a): the title (with the location in the archive) and the button "Reopen archive".
+        // zh-CN: 3-Tally Sheet Q287 (a): 标题 (含压缩包内的位置) 与 "重新打开压缩包" 按钮.
+        val names = mapOf("text_explorer_access_archive_failed" to listOf("%1\$s"), "text_explorer_access_reopen_archive" to emptyList())
+        val pattern = Regex("<string name=\"(text_explorer_access_[a-z_]+)\">(.*?)</string>")
+        fun panelStrings(dir: String) = pattern.findAll(File(res, "$dir/strings.xml").readText()).associate { it.groupValues[1] to it.groupValues[2] }
+        val default = panelStrings("values")
+        val problems = mutableListOf<String>()
+        names.forEach { (name, expectedPlaceholders) ->
+            val english = default[name]
+            if (english.isNullOrBlank() || placeholders(english) != expectedPlaceholders) problems += "values: $name: $english"
+            LANGUAGES.forEach { dir ->
+                val value = panelStrings(dir)[name]
+                when {
+                    value.isNullOrBlank() -> problems += "$dir: $name missing"
+                    placeholders(value) != expectedPlaceholders -> problems += "$dir: $name placeholders ${placeholders(value)}"
+                    dir == "values-en" && value != english -> problems += "$dir: $name differs from values"
+                    dir != "values-en" && value == english -> problems += "$dir: $name left in English"
+                    dir in NON_LATIN && ENGLISH_WORDS.containsMatchIn(withoutNames(value)) -> problems += "$dir: $name has English words: $value"
+                    FULL_WIDTH_PUNCTUATION.containsMatchIn(value) -> problems += "$dir: $name has non-ASCII punctuation: $value"
+                    "archive-session" in value -> problems += "$dir: $name names the synthetic path"
+                }
+            }
+        }
+        assertEquals(problems.joinToString("\n"), emptyList<String>(), problems)
+    }
+
+    @Test
     fun launchFailureToastsNoLongerShowExceptionMessages() {
         val dir = File("src/app/java/org/autojs/autojs/ui/explorer")
         val sources = listOf("ExplorerView.kt", "ExplorerItemViewHolder.kt", "ExplorerPageViewHolder.kt", "ExplorerArchiveCoordinator.kt")
@@ -205,7 +262,9 @@ class ExplorerActionFailureTextTest {
             assertTrue("$file uses ExplorerActionFailureText $uses times", uses >= 1)
             assertTrue(file, !Regex("dispatchPluginAction\\([^}]*?showToast\\([^,]+, error\\.message", RegexOption.DOT_MATCHES_ALL).containsMatchIn(text))
         }
-        assertEquals(2, Regex("ExplorerActionFailureText\\.showToast\\(").findAll(sources.getValue("ExplorerView.kt")).count())
+        // Two plugin actions and "Reopen archive" of the directory access panel (Q287 (a)).
+        // zh-CN: 两处插件动作, 以及目录访问面板的 "重新打开压缩包" (Q287 (a)).
+        assertEquals(3, Regex("ExplorerActionFailureText\\.showToast\\(").findAll(sources.getValue("ExplorerView.kt")).count())
         val archive = sources.getValue("ExplorerArchiveCoordinator.kt")
         val openFailure = archive.substringAfter("\"Failed to open host archive session\"").substringBefore("} finally")
         assertTrue(openFailure, openFailure.contains("ExplorerActionFailureText.showToast(") && !openFailure.contains("error.message"))

@@ -90,6 +90,9 @@ private data class ArchiveNavigationState(
     val previousHistory: List<ExplorerView.ExplorerPageState>,
     val previousForwardHistory: List<ExplorerView.ExplorerPageState>,
     val sourceParentSegments: List<ExplorerPathSegment>,
+    // What opened the session, for "Reopen archive" of the directory access panel (3-Tally Sheet Q287 (a)).
+    // zh-CN: 打开该会话的请求, 供目录访问面板的 "重新打开压缩包" 使用 (3-Tally Sheet Q287 (a)).
+    val openRequest: ExplorerArchiveOpenRequest,
 )
 
 /**
@@ -280,8 +283,8 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
                     post { action() }
                 }
 
-                override fun onArchiveOpened(connection: ExplorerArchiveSessionConnection) {
-                    enterArchiveNavigation(connection)
+                override fun onArchiveOpened(connection: ExplorerArchiveSessionConnection, request: ExplorerArchiveOpenRequest) {
+                    enterArchiveNavigation(connection, request)
                 }
 
                 override fun isArchiveProviderActive(provider: ArchiveExplorerProvider): Boolean {
@@ -1393,7 +1396,7 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
     }
 
 
-    private fun enterArchiveNavigation(connection: ExplorerArchiveSessionConnection) {
+    private fun enterArchiveNavigation(connection: ExplorerArchiveSessionConnection, request: ExplorerArchiveOpenRequest) {
         val wasInArchive = mArchiveNavigationState != null
         closeArchiveNavigation(restorePrevious = true)
         if (!wasInArchive) saveCurrentScrollPosition()
@@ -1410,6 +1413,7 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
             previousHistory = mNavigationHistory.backwardEntries,
             previousForwardHistory = mNavigationHistory.forwardEntries,
             sourceParentSegments = sourceParentSegments,
+            openRequest = request.copy(folderNames = emptyList()),
         )
 
         previousExplorer.unregisterChangeListener(this)
@@ -1418,10 +1422,65 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
         mExplorerRootPath = provider.rootPage.path
         mNavigationHistory.clear()
         mExplorer?.registerChangeListener(this)
-        setRootPage(provider.rootPage)
+        if (request.folderNames.isEmpty()) setRootPage(provider.rootPage) else restoreArchiveFolder(provider, request.folderNames)
         updateProjectToolbarVisibility()
         mOnArchiveModeStateChangeListener?.invoke(true)
     }
+
+    /**
+     * After "Reopen archive" (Q287 (a)): loads the folders named [folderNames] below the root of the reopened session and
+     * shows the deepest one found, with the folders above it as the back history (the root when the first one is gone).
+     * zh-CN: "重新打开压缩包" 之后 (Q287 (a)): 在重新打开的会话中逐级加载根目录以下名为 [folderNames] 的文件夹, 显示找到的最深一级,
+     * 其上各级作为返回历史 (第一级已不存在时显示根目录).
+     */
+    private fun restoreArchiveFolder(provider: ArchiveExplorerProvider, folderNames: List<String>) {
+        clearSelection()
+        setCurrentPageState(ExplorerPageState(provider.rootPage))
+        mRefreshDisposable?.dispose()
+        isRefreshing = true
+        val explorer = mExplorer
+        mRefreshDisposable = Single.fromCallable { provider.restorePageByNames(folderNames) }
+            .subscribeOn(Schedulers.io())
+            .observeOn(AndroidSchedulers.mainThread())
+            .subscribe({ pages ->
+                if (mArchiveNavigationState?.provider !== provider || mExplorer !== explorer) return@subscribe
+                applyArchiveReindexResult(
+                    ExplorerArchiveReindexResult(
+                        restoredPages = pages,
+                        restoredSelection = emptyList(),
+                        exactPageRestored = false,
+                        previousScrollY = 0,
+                        previousDirsCollapsed = false,
+                        previousFilesCollapsed = false,
+                    ),
+                )
+            }, { error ->
+                if (mArchiveNavigationState?.provider !== provider || mExplorer !== explorer) return@subscribe
+                Log.w(LOG_TAG, "Failed to return to the archive folder after reopening", error)
+                refreshCurrentPage()
+            })
+    }
+
+    /**
+     * "Reopen archive" of the directory access panel (3-Tally Sheet Q287 (a)): opens the archive of the session again
+     * with the plugin action that opened it and returns to the folder of the current page. The coordinator shows the
+     * password dialog and the open failure toast as for the first open.
+     * zh-CN: 目录访问面板的 "重新打开压缩包" (3-Tally Sheet Q287 (a)): 用打开该会话的插件动作重新打开压缩包, 并回到当前页面所在的文件夹.
+     * 密码对话框与打开失败的提示由协调器按首次打开的方式显示.
+     */
+    private fun reopenArchive() {
+        val state = mArchiveNavigationState ?: return
+        val page = currentPageState.page as? ArchiveExplorerPage
+        val request = state.openRequest.copy(folderNames = page?.let { archiveFolderNames(state.provider, it) }.orEmpty())
+        mArchiveCoordinator.openArchive(request).onFailure { error ->
+            Log.e(LOG_TAG, "Failed to reopen the archive", error)
+            ExplorerActionFailureText.showToast(context, error, request.action)
+        }
+    }
+
+    /** The names of the folders below the archive root down to [page]. zh-CN: 压缩包根目录以下直到 [page] 的各级文件夹名. */
+    private fun archiveFolderNames(provider: ArchiveExplorerProvider, page: ArchiveExplorerPage): List<String> =
+        runCatching { provider.ancestors(page).drop(1).map { it.name } }.getOrDefault(emptyList())
 
     private fun closeArchiveNavigation(restorePrevious: Boolean) {
         val state = mArchiveNavigationState ?: return
@@ -1844,6 +1903,8 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
         ExplorerAccessErrorPolicy.Action.GRANT_PERMISSION -> mDirectoryAccessUi.requestAllFilesAccess()
         ExplorerAccessErrorPolicy.Action.REFRESH -> refreshFromPathMenu()
         ExplorerAccessErrorPolicy.Action.ACCESS_OPTIONS -> showDirectoryAccessOptions()
+        ExplorerAccessErrorPolicy.Action.REOPEN_ARCHIVE -> reopenArchive()
+        ExplorerAccessErrorPolicy.Action.GO_BACK -> goBackFromPathMenu()
     }
 
     /** The page is the stored working directory inside shared storage, read with standard access (D1 / D2). */
@@ -1855,6 +1916,8 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
 
     private fun showAccessError(page: ExplorerPage, error: Throwable) {
         val failure = ExplorerDirectoryAccessUi.failureOf(error)
+        val archiveState = mArchiveNavigationState
+        val archivePage = (page as? ArchiveExplorerPage)?.takeIf { archiveState != null }
         val panel = ExplorerAccessErrorPolicy.resolve(
             ExplorerAccessErrorPolicy.Input(
                 failure = failure,
@@ -1862,11 +1925,17 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
                 hasStoragePermission = AllFilesAccessPermission(context).has(),
                 isRestrictedPath = ExplorerStorageCatalog.isAndroidRestrictedPath(page.path),
                 apiLevel = Build.VERSION.SDK_INT,
+                isArchivePage = archivePage != null,
             ),
         )
         mAccessErrorPanel = panel
         val binding = binding ?: return
-        binding.explorerAccessErrorMessage.text = ExplorerDirectoryAccessUi.errorMessage(context, page.path, panel, error)
+        // A folder in an archive shows its location in the archive, not the synthetic session path (Q287 (a)).
+        // zh-CN: 压缩包中的文件夹显示其在压缩包内的位置, 而不是合成的会话路径 (Q287 (a)).
+        val location = if (archiveState != null && archivePage != null) {
+            ExplorerAccessErrorPolicy.archiveLocation(archiveState.provider.rootPage.name, archiveFolderNames(archiveState.provider, archivePage))
+        } else page.path
+        binding.explorerAccessErrorMessage.text = ExplorerDirectoryAccessUi.errorMessage(context, location, panel, error)
         binding.explorerAccessPrimary.apply {
             setText(ExplorerDirectoryAccessUi.actionText(panel.primary))
             val color = ThemeColorManager.colorPrimary

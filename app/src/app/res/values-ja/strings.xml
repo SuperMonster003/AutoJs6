@@ -1196,6 +1196,7 @@
     <string name="text_expand_all">すべて展開する</string>
     <string name="text_expired">期限切れ</string>
     <string name="text_expires_at">期限</string>
+    <string name="text_explorer_access_archive_failed">アーカイブ内のこのフォルダーを読み取れません.\n%1$s</string>
     <string name="text_explorer_access_failed">このディレクトリを読み取れません.\n%1$s</string>
     <string name="text_explorer_access_grant">権限を付与</string>
     <string name="text_explorer_access_missing">ディレクトリが存在しないか, ストレージが取り外されています.\n%1$s</string>
@@ -1208,6 +1209,7 @@
     <string name="text_explorer_access_options">ディレクトリへのアクセス</string>
     <string name="text_explorer_access_permission_required">%1$s を作成して表示するには, 全ファイルアクセスの権限が必要です</string>
     <string name="text_explorer_access_permission_required_legacy">%1$s を作成して表示するには, ストレージの権限が必要です</string>
+    <string name="text_explorer_access_reopen_archive">アーカイブを開き直す</string>
     <string name="text_explorer_access_restricted">Android によってこのディレクトリへのアクセスが制限されています. すべてのファイルへのアクセス権限には, 他のアプリの Android/data や Android/obb ディレクトリへのアクセスは含まれません. ディレクトリへのアクセス設定から Shizuku または Root をお試しください.</string>
     <string name="text_explorer_access_root">Root</string>
     <string name="text_explorer_access_shizuku">Shizuku</string>

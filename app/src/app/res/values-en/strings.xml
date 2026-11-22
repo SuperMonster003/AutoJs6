@@ -1192,6 +1192,7 @@
     <string name="text_expand_all">Expand all</string>
     <string name="text_expired">Expired</string>
     <string name="text_expires_at">Expires</string>
+    <string name="text_explorer_access_archive_failed">Unable to read this folder in the archive.\n%1$s</string>
     <string name="text_explorer_access_failed">Unable to read this directory.\n%1$s</string>
     <string name="text_explorer_access_grant">Grant permission</string>
     <string name="text_explorer_access_missing">The directory does not exist or the storage was removed.\n%1$s</string>
@@ -1204,6 +1205,7 @@
     <string name="text_explorer_access_options">Directory access</string>
     <string name="text_explorer_access_permission_required">All files access is required to create and browse %1$s</string>
     <string name="text_explorer_access_permission_required_legacy">Storage permission is required to create and browse %1$s</string>
+    <string name="text_explorer_access_reopen_archive">Reopen archive</string>
     <string name="text_explorer_access_restricted">Android restricts access to this directory. All files access does not grant access to other apps\' Android/data or Android/obb directories. Try Shizuku or Root from Directory access.</string>
     <string name="text_explorer_access_root">Root</string>
     <string name="text_explorer_access_shizuku">Shizuku</string>

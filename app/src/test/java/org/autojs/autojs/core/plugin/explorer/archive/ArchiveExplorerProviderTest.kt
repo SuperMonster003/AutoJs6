@@ -308,6 +308,28 @@ class ArchiveExplorerProviderTest {
         provider.close()
     }
 
+    // 3-Tally Sheet Q287 (a): a session opened again returns to the folder by its names, stopping at the first one
+    // that is gone. zh-CN: 重新打开的会话按名称回到文件夹, 遇到第一个已不存在的名称即停止.
+    @Test
+    fun restorePageByNamesWalksTheFolderNamesAndStopsAtTheFirstMissingOne() {
+        val provider = ArchiveExplorerProvider(FakeClient(), temporaryFolder.newFolder("cache"))
+
+        assertEquals(listOf("root"), provider.restorePageByNames(emptyList()).map(ArchiveExplorerItem::entryId))
+        assertEquals(listOf("root", "folder"), provider.restorePageByNames(listOf("folder")).map(ArchiveExplorerItem::entryId))
+        assertEquals(
+            "a file is not a folder to return to",
+            listOf("root"),
+            provider.restorePageByNames(listOf("root.txt")).map(ArchiveExplorerItem::entryId),
+        )
+        assertEquals(
+            "the deepest folder found is the last page",
+            listOf("root", "folder"),
+            provider.restorePageByNames(listOf("folder", "gone", "deeper")).map(ArchiveExplorerItem::entryId),
+        )
+        assertEquals(listOf("sample.zip", "folder"), provider.ancestors(provider.restorePageByNames(listOf("folder")).last()).map { it.name })
+        provider.close()
+    }
+
     private class FakeClient(
         canOpenEntries: Boolean = true,
         canExtractEntries: Boolean = true,

@@ -328,6 +328,29 @@ internal class ArchiveExplorerProvider(
         return restored
     }
 
+    /**
+     * The pages from the root down to the folder named by [folderNames] (the names of the folders below the root), for a
+     * session opened again (3-Tally Sheet Q287 (a)), whose entry IDs may differ from the previous session; each level is
+     * loaded, and the walk stops at the first name that is not a folder of the level above, so the last page is the deepest
+     * one found (the root when none is).
+     * zh-CN: 从根目录到 [folderNames] (根目录以下各级文件夹名) 所指文件夹的各级页面, 用于重新打开的会话 (3-Tally Sheet Q287 (a)), 其条目 ID
+     * 可能与之前的会话不同; 逐级加载, 遇到上一级中不存在的文件夹名即停止, 因此最后一页是找到的最深一级 (一级都没找到时为根目录).
+     */
+    fun restorePageByNames(folderNames: List<String>): List<ArchiveExplorerPage> {
+        val restored = arrayListOf(rootPage)
+        var current = rootPage
+        folderNames.forEach { name ->
+            ensurePageLoaded(current)
+            val child = current
+                .filterIsInstance<ArchiveExplorerPage>()
+                .firstOrNull { page -> page.name == name }
+                ?: return restored
+            restored += child
+            current = child
+        }
+        return restored
+    }
+
     fun restoreItem(locator: List<String>): ArchiveExplorerItem? {
         if (locator.firstOrNull() != rootPage.entryId || locator.size < 2) return null
         var current = rootPage

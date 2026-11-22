@@ -1197,6 +1197,7 @@
     <string name="text_expand_all">모두 펼치기</string>
     <string name="text_expired">만료됨</string>
     <string name="text_expires_at">만료</string>
+    <string name="text_explorer_access_archive_failed">압축 파일 안의 이 폴더를 읽을 수 없습니다.\n%1$s</string>
     <string name="text_explorer_access_failed">이 디렉터리를 읽을 수 없습니다.\n%1$s</string>
     <string name="text_explorer_access_grant">권한 부여</string>
     <string name="text_explorer_access_missing">디렉터리가 없거나 저장 장치가 제거되었습니다.\n%1$s</string>
@@ -1209,6 +1210,7 @@
     <string name="text_explorer_access_options">디렉터리 접근</string>
     <string name="text_explorer_access_permission_required">%1$s 디렉터리를 만들고 탐색하려면 모든 파일 접근 권한이 필요합니다</string>
     <string name="text_explorer_access_permission_required_legacy">%1$s 디렉터리를 만들고 탐색하려면 저장소 권한이 필요합니다</string>
+    <string name="text_explorer_access_reopen_archive">압축 파일 다시 열기</string>
     <string name="text_explorer_access_restricted">Android에서 이 디렉터리에 대한 접근을 제한합니다. 모든 파일 접근 권한은 다른 앱의 Android/data 또는 Android/obb 디렉터리에 대한 접근을 허용하지 않습니다. 디렉터리 접근 설정에서 Shizuku 또는 Root를 시도하세요.</string>
     <string name="text_explorer_access_root">Root</string>
     <string name="text_explorer_access_shizuku">Shizuku</string>

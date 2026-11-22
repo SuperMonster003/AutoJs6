@@ -1195,6 +1195,7 @@
     <string name="text_expand_all">Tout développer</string>
     <string name="text_expired">Expiré</string>
     <string name="text_expires_at">Expire</string>
+    <string name="text_explorer_access_archive_failed">Impossible de lire ce dossier de l\'archive.\n%1$s</string>
     <string name="text_explorer_access_failed">Impossible de lire ce dossier.\n%1$s</string>
     <string name="text_explorer_access_grant">Accorder l\'autorisation</string>
     <string name="text_explorer_access_missing">Le dossier n\'existe pas ou le support de stockage a été retiré.\n%1$s</string>
@@ -1207,6 +1208,7 @@
     <string name="text_explorer_access_options">Accès aux dossiers</string>
     <string name="text_explorer_access_permission_required">L\'accès à tous les fichiers est requis pour créer et parcourir %1$s</string>
     <string name="text_explorer_access_permission_required_legacy">L\'autorisation de stockage est requise pour créer et parcourir %1$s</string>
+    <string name="text_explorer_access_reopen_archive">Rouvrir l\'archive</string>
     <string name="text_explorer_access_restricted">Android restreint l\'accès à ce dossier. L\'autorisation d\'accès à tous les fichiers ne donne pas accès aux dossiers Android/data ou Android/obb des autres applications. Essayez Shizuku ou Root depuis Accès aux dossiers.</string>
     <string name="text_explorer_access_root">Root</string>
     <string name="text_explorer_access_shizuku">Shizuku</string>

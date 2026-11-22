@@ -16,6 +16,8 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.graphics.ColorUtils
+import androidx.core.os.ConfigurationCompat
+import androidx.core.text.BidiFormatter
 import androidx.core.view.AccessibilityDelegateCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
@@ -25,6 +27,7 @@ import io.reactivex.android.schedulers.AndroidSchedulers
 import io.reactivex.disposables.Disposable
 import io.reactivex.functions.BiFunction
 import io.reactivex.schedulers.Schedulers
+import org.autojs.autojs.core.plugin.explorer.explorerArchiveFailureReason
 import org.autojs.autojs.model.explorer.ExplorerDirectoryAccessException
 import org.autojs.autojs.model.explorer.ExplorerItem
 import org.autojs.autojs.model.explorer.ExplorerPage
@@ -45,6 +48,7 @@ import org.autojs.autojs.util.ViewUtils
 import org.autojs.autojs.util.WorkingDirectoryUtils
 import org.autojs.autojs6.R
 import rikka.shizuku.Shizuku
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 import kotlin.math.roundToInt
 
@@ -382,6 +386,13 @@ internal class ExplorerDirectoryAccessUi(private val explorer: ExplorerView) {
             null -> ExplorerAccessErrorPolicy.Failure.OTHER
         }
 
+        /**
+         * The text of the panel for [path]; for [ExplorerAccessErrorPolicy.State.ARCHIVE_FAILED] [path] is the location in
+         * the archive ([ExplorerAccessErrorPolicy.archiveLocation]) and the explanation is the text of the cause when it is
+         * known, the exception message only going to the log (3-Tally Sheet Q287 (a)).
+         * zh-CN: [path] 的面板文字; [ExplorerAccessErrorPolicy.State.ARCHIVE_FAILED] 时 [path] 为压缩包内的位置
+         * ([ExplorerAccessErrorPolicy.archiveLocation]), 说明为已知原因的文字, 异常信息只写进日志 (3-Tally Sheet Q287 (a)).
+         */
         fun errorMessage(context: Context, path: String, panel: ExplorerAccessErrorPolicy.Panel, error: Throwable): String {
             val text = when (panel.state) {
                 ExplorerAccessErrorPolicy.State.PERMISSION_REQUIRED -> if (panel.legacyStoragePermission) {
@@ -389,16 +400,27 @@ internal class ExplorerDirectoryAccessUi(private val explorer: ExplorerView) {
                 } else R.string.text_explorer_access_permission_required
                 ExplorerAccessErrorPolicy.State.MISSING -> R.string.text_explorer_access_missing
                 ExplorerAccessErrorPolicy.State.FAILED -> R.string.text_explorer_access_failed
+                ExplorerAccessErrorPolicy.State.ARCHIVE_FAILED -> R.string.text_explorer_access_archive_failed
             }
-            // The permission text names the path inline; keep it from breaking right after a slash.
-            // zh-CN: 授权文案在句中给出路径; 避免在斜杠后折行.
-            val argument = if (panel.state == ExplorerAccessErrorPolicy.State.PERMISSION_REQUIRED) unbreakablePath(path) else path
+            // The permission text names the path inline; keep it from breaking right after a slash. Names in an archive may
+            // be written right to left, so the location is isolated from the text around it.
+            // zh-CN: 授权文案在句中给出路径; 避免在斜杠后折行. 压缩包内的名称可能从右到左书写, 因此位置与周围文字隔离.
+            val argument = when (panel.state) {
+                ExplorerAccessErrorPolicy.State.PERMISSION_REQUIRED -> unbreakablePath(path)
+                ExplorerAccessErrorPolicy.State.ARCHIVE_FAILED -> BidiFormatter.getInstance(locale(context)).unicodeWrap(path)
+                else -> path
+            }
             return context.getString(text, argument) + when {
+                panel.state == ExplorerAccessErrorPolicy.State.ARCHIVE_FAILED ->
+                    ExplorerActionFailureText.archiveListingMessage(context, error.explorerArchiveFailureReason())?.let { "\n\n$it" }.orEmpty()
                 panel.restrictedHint -> "\n\n" + context.getString(R.string.text_explorer_access_restricted)
                 panel.showErrorDetail -> error.message?.let { "\n\n$it" }.orEmpty()
                 else -> ""
             }
         }
+
+        private fun locale(context: Context): Locale =
+            ConfigurationCompat.getLocales(context.resources.configuration)[0] ?: Locale.getDefault()
 
         /** Joins the segments with WORD JOINER (U+2060), so the line breaks before the path, not inside it. */
         private fun unbreakablePath(path: String) = path.replace("/", "/" + Char(0x2060))
@@ -407,6 +429,8 @@ internal class ExplorerDirectoryAccessUi(private val explorer: ExplorerView) {
             ExplorerAccessErrorPolicy.Action.GRANT_PERMISSION -> R.string.text_explorer_access_grant
             ExplorerAccessErrorPolicy.Action.REFRESH -> R.string.text_refresh
             ExplorerAccessErrorPolicy.Action.ACCESS_OPTIONS -> R.string.text_explorer_access_options
+            ExplorerAccessErrorPolicy.Action.REOPEN_ARCHIVE -> R.string.text_explorer_access_reopen_archive
+            ExplorerAccessErrorPolicy.Action.GO_BACK -> R.string.text_back
         }
 
         fun showFileInfo(explorer: ExplorerView, item: ExplorerItem) {

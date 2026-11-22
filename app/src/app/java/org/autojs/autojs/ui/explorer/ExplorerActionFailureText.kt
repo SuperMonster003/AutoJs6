@@ -41,9 +41,13 @@ import java.util.Locale
  * a general text instead of the English exception message (which stays in the log and for tests). The text a plugin sends
  * with a failure is not shown either: the official archive plugin sends English diagnostics, which go to the log.
  *
+ * The directory access panel of a folder in such a session that cannot be listed names the cause the same way
+ * (3-Tally Sheet Q287 (a)).
+ *
  * zh-CN: 文件管理器的插件动作无法启动时 (3-Tally Sheet Q254 (a)), 以及动作打开的压缩包会话中操作失败时 (3-Tally Sheet Q286 (a)) 显示的提示:
  * 按 [ExplorerActionFailureReason] 选择的界面语言短句 (处理办法与插件有关时带插件名); 没有原因的失败显示通用句子, 不再显示英文异常信息
  * (它仍留在日志中供排查与测试使用). 插件随失败发来的文字同样不显示: 官方压缩包插件发来的是英文诊断信息, 只写进日志.
+ * 这类会话中的文件夹无法列出时, 目录访问面板以同样的方式写明原因 (3-Tally Sheet Q287 (a)).
  *
  * Created by Claude (Opus 5.5) on Nov 21, 2026.
  * Modified by Claude (Opus 5.5) on Nov 22, 2026.
@@ -74,6 +78,17 @@ internal object ExplorerActionFailureText {
         ARCHIVE_INPUT_UNREADABLE,
         ARCHIVE_INPUT_TOO_LARGE,
         ARCHIVE_INPUT_CHANGED,
+    )
+
+    /**
+     * The reasons a folder of an archive session may fail to list with that the directory access panel names (3-Tally
+     * Sheet Q287 (a)); the panel shows no explanation for any other failure.
+     * zh-CN: 压缩包会话中的文件夹无法列出时, 目录访问面板会写明的原因 (3-Tally Sheet Q287 (a)); 其他失败不显示说明.
+     */
+    val ARCHIVE_LISTING_REASONS: Set<ExplorerActionFailureReason> = setOf(
+        ARCHIVE_BUSY,
+        ARCHIVE_CHANGED,
+        ARCHIVE_CONNECTION_LOST,
     )
 
     /** The text of each reason; null is a failure the launch path did not classify. zh-CN: 各原因的文字; null 为启动链路未归类的失败. */
@@ -146,6 +161,19 @@ internal object ExplorerActionFailureText {
     fun showArchiveToast(context: Context, reason: ExplorerActionFailureReason?, operation: ArchiveOperation) {
         ViewUtils.showToast(context, archiveMessage(context, reason, operation), true)
     }
+
+    /**
+     * The explanation of the directory access panel when a folder of an archive session cannot be listed: the text of
+     * [reason] when it is one of [ARCHIVE_LISTING_REASONS], else null (no explanation; the exception message only goes
+     * to the log). zh-CN: 压缩包会话中的文件夹无法列出时目录访问面板的说明: [reason] 属于 [ARCHIVE_LISTING_REASONS] 时用其文字,
+     * 否则为 null (不显示说明; 异常信息只写进日志).
+     */
+    @StringRes
+    fun archiveListingStringRes(reason: ExplorerActionFailureReason?): Int? =
+        reason?.takeIf { it in ARCHIVE_LISTING_REASONS }?.let(::stringRes)
+
+    fun archiveListingMessage(context: Context, reason: ExplorerActionFailureReason?): String? =
+        archiveListingStringRes(reason)?.let { context.getString(it, "", ExplorerActionProtocol.MAX_TARGETS_PER_REQUEST) }
 
     private fun locale(context: Context): Locale =
         ConfigurationCompat.getLocales(context.resources.configuration)[0] ?: Locale.getDefault()

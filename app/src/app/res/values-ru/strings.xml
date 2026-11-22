@@ -1195,6 +1195,7 @@
     <string name="text_expand_all">Развернуть всё</string>
     <string name="text_expired">Истек</string>
     <string name="text_expires_at">Истекает</string>
+    <string name="text_explorer_access_archive_failed">Не удалось прочитать эту папку в архиве.\n%1$s</string>
     <string name="text_explorer_access_failed">Не удалось прочитать этот каталог.\n%1$s</string>
     <string name="text_explorer_access_grant">Предоставить разрешение</string>
     <string name="text_explorer_access_missing">Каталог не существует или накопитель извлечён.\n%1$s</string>
@@ -1207,6 +1208,7 @@
     <string name="text_explorer_access_options">Доступ к каталогам</string>
     <string name="text_explorer_access_permission_required">Для создания и просмотра %1$s требуется доступ ко всем файлам</string>
     <string name="text_explorer_access_permission_required_legacy">Для создания и просмотра %1$s требуется разрешение на доступ к хранилищу</string>
+    <string name="text_explorer_access_reopen_archive">Открыть архив заново</string>
     <string name="text_explorer_access_restricted">Android ограничивает доступ к этому каталогу. Разрешение на доступ ко всем файлам не предоставляет доступ к каталогам Android/data или Android/obb других приложений. Попробуйте Shizuku или Root в разделе доступа к каталогам.</string>
     <string name="text_explorer_access_root">Root</string>
     <string name="text_explorer_access_shizuku">Shizuku</string>

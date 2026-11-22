@@ -1197,6 +1197,7 @@
     <string name="text_expand_all">توسيع الكل</string>
     <string name="text_expired">منتهي</string>
     <string name="text_expires_at">ينتهي</string>
+    <string name="text_explorer_access_archive_failed">تعذرت قراءة هذا المجلد في الأرشيف.\n%1$s</string>
     <string name="text_explorer_access_failed">تعذرت قراءة هذا الدليل.\n%1$s</string>
     <string name="text_explorer_access_grant">منح الإذن</string>
     <string name="text_explorer_access_missing">الدليل غير موجود أو تمت إزالة وحدة التخزين.\n%1$s</string>
@@ -1209,6 +1210,7 @@
     <string name="text_explorer_access_options">الوصول إلى الأدلة</string>
     <string name="text_explorer_access_permission_required">يلزم إذن الوصول إلى جميع الملفات لإنشاء %1$s وتصفحه</string>
     <string name="text_explorer_access_permission_required_legacy">يلزم إذن التخزين لإنشاء %1$s وتصفحه</string>
+    <string name="text_explorer_access_reopen_archive">إعادة فتح الأرشيف</string>
     <string name="text_explorer_access_restricted">يقيد Android الوصول إلى هذا الدليل. إذن الوصول إلى جميع الملفات لا يتيح الوصول إلى أدلة Android/data أو Android/obb الخاصة بالتطبيقات الأخرى. جرب Shizuku أو Root من إعدادات الوصول إلى الأدلة.</string>
     <string name="text_explorer_access_root">Root</string>
     <string name="text_explorer_access_shizuku">Shizuku</string>

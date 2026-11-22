@@ -58,6 +58,23 @@ internal data class ExplorerArchiveReindexResult(
 )
 
 /**
+ * What opened an archive session, kept with its navigation so that the session can be opened again from the directory
+ * access panel (3-Tally Sheet Q287 (a)). [folderNames] are the names of the folders below the archive root to return to
+ * once the session is open again; empty for the root. The password is not kept: an archive that needs one asks again.
+ *
+ * zh-CN: 打开压缩包会话的请求, 随导航状态保存, 以便从目录访问面板重新打开该会话 (3-Tally Sheet Q287 (a)). [folderNames] 为重新打开后要回到的
+ * 压缩包根目录以下各级文件夹名; 根目录为空. 密码不保存: 需要密码的压缩包会再次询问.
+ */
+internal data class ExplorerArchiveOpenRequest(
+    val provider: ExplorerPluginActionProvider,
+    val surface: ExplorerSurface,
+    val entryPoint: ExplorerActionEntryPoint,
+    val item: ExplorerItem,
+    val action: ResolvedExplorerAction,
+    val folderNames: List<String> = emptyList(),
+)
+
+/**
  * Narrow bridge from the archive workflow into [ExplorerView]. Navigation remains owned by the
  * view, while jobs, dialogs, password lifetime and extraction retry state remain owned here.
  */
@@ -67,7 +84,7 @@ internal interface ExplorerArchiveCoordinatorHost {
 
     fun setArchiveBusy(busy: Boolean)
     fun postArchiveUi(action: () -> Unit)
-    fun onArchiveOpened(connection: ExplorerArchiveSessionConnection)
+    fun onArchiveOpened(connection: ExplorerArchiveSessionConnection, request: ExplorerArchiveOpenRequest)
     fun isArchiveProviderActive(provider: ArchiveExplorerProvider): Boolean
     fun cancelExplorerRefresh()
     fun applyArchiveReindex(result: ExplorerArchiveReindexResult)
@@ -116,14 +133,23 @@ internal class ExplorerArchiveCoordinator(
         entryPoint: ExplorerActionEntryPoint,
         item: ExplorerItem,
         action: ResolvedExplorerAction,
-    ): Result<Unit> {
+    ): Result<Unit> = openArchive(ExplorerArchiveOpenRequest(provider, surface, entryPoint, item, action))
+
+    /**
+     * Opens the archive of [request] (again, from the directory access panel, Q287 (a)): the same flow as the first open,
+     * so an archive that needs a password asks for it and a failure shows the open failure toast; once open, the
+     * navigation returns to [ExplorerArchiveOpenRequest.folderNames].
+     * zh-CN: 打开 [request] 的压缩包 (从目录访问面板重新打开, Q287 (a)): 流程与首次打开相同, 需要密码的压缩包会询问密码, 失败时显示打开失败的提示;
+     * 打开后导航回到 [ExplorerArchiveOpenRequest.folderNames].
+     */
+    fun openArchive(request: ExplorerArchiveOpenRequest): Result<Unit> {
         if (host.archiveLifecycleOwner == null) {
             return Result.failure(IllegalStateException("Explorer lifecycle is unavailable"))
         }
         if (openUiState != null || openJob?.isActive == true) return Result.success(Unit)
-        val uiState = ArchiveOpenUiState(surface, entryPoint, item, action)
+        val uiState = ArchiveOpenUiState(request)
         openUiState = uiState
-        startArchiveOpenAttempt(provider, uiState)
+        startArchiveOpenAttempt(request.provider, uiState)
         return Result.success(Unit)
     }
 
@@ -487,7 +513,7 @@ internal class ExplorerArchiveCoordinator(
                     action = uiState.action,
                     options = requestOptions,
                 )
-                host.onArchiveOpened(connection)
+                host.onArchiveOpened(connection, uiState.request)
                 connection = null
                 finishOpenUi(uiState)
             } catch (error: CancellationException) {
@@ -1186,11 +1212,13 @@ internal class ExplorerArchiveCoordinator(
     private fun stateChanged() = host.onArchiveWorkflowStateChanged()
 
     private class ArchiveOpenUiState(
-        val surface: ExplorerSurface,
-        val entryPoint: ExplorerActionEntryPoint,
-        val item: ExplorerItem,
-        val action: ResolvedExplorerAction,
+        val request: ExplorerArchiveOpenRequest,
     ) : AutoCloseable {
+        val surface: ExplorerSurface get() = request.surface
+        val entryPoint: ExplorerActionEntryPoint get() = request.entryPoint
+        val item: ExplorerItem get() = request.item
+        val action: ResolvedExplorerAction get() = request.action
+
         var interactionDialog: MaterialDialog? = null
         private var passwordValue: CharArray? = null
 

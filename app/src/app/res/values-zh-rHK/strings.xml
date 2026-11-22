@@ -1192,6 +1192,7 @@
     <string name="text_expand_all">展開全部</string>
     <string name="text_expired">已到期</string>
     <string name="text_expires_at">到期時間</string>
+    <string name="text_explorer_access_archive_failed">無法讀取壓縮檔中的這個文件夾.\n%1$s</string>
     <string name="text_explorer_access_failed">無法讀取此目錄.\n%1$s</string>
     <string name="text_explorer_access_grant">授予權限</string>
     <string name="text_explorer_access_missing">目錄不存在或存儲裝置已移除.\n%1$s</string>
@@ -1204,6 +1205,7 @@
     <string name="text_explorer_access_options">目錄存取權限</string>
     <string name="text_explorer_access_permission_required">需要所有檔案存取權才能建立並瀏覽 %1$s</string>
     <string name="text_explorer_access_permission_required_legacy">需要存儲權限才能建立並瀏覽 %1$s</string>
+    <string name="text_explorer_access_reopen_archive">重新開啟壓縮檔</string>
     <string name="text_explorer_access_restricted">Android 限制了此目錄的存取. 所有檔案存取權不包含其他應用程式的 Android/data 或 Android/obb 目錄. 可在目錄存取權限中嘗試 Shizuku 或 Root.</string>
     <string name="text_explorer_access_root">Root</string>
     <string name="text_explorer_access_shizuku">Shizuku</string>

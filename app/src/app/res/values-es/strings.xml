@@ -1195,6 +1195,7 @@
     <string name="text_expand_all">Expandir todo</string>
     <string name="text_expired">Caducado</string>
     <string name="text_expires_at">Caduca</string>
+    <string name="text_explorer_access_archive_failed">No se puede leer esta carpeta del archivo comprimido.\n%1$s</string>
     <string name="text_explorer_access_failed">No se puede leer este directorio.\n%1$s</string>
     <string name="text_explorer_access_grant">Conceder permiso</string>
     <string name="text_explorer_access_missing">El directorio no existe o se ha retirado el almacenamiento.\n%1$s</string>
@@ -1207,6 +1208,7 @@
     <string name="text_explorer_access_options">Acceso a directorios</string>
     <string name="text_explorer_access_permission_required">Se requiere acceso a todos los archivos para crear y explorar %1$s</string>
     <string name="text_explorer_access_permission_required_legacy">Se requiere el permiso de almacenamiento para crear y explorar %1$s</string>
+    <string name="text_explorer_access_reopen_archive">Reabrir el archivo comprimido</string>
     <string name="text_explorer_access_restricted">Android restringe el acceso a este directorio. El permiso de acceso a todos los archivos no permite acceder a los directorios Android/data o Android/obb de otras aplicaciones. Prueba Shizuku o Root desde Acceso a directorios.</string>
     <string name="text_explorer_access_root">Root</string>
     <string name="text_explorer_access_shizuku">Shizuku</string>
