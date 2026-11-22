@@ -16,7 +16,8 @@ Each case starts from a cold host (am force-stop, MainActivity) and runs scripts
 - stove: ThreeStoveAgentConnectionOwner.connect() / disconnect() on the main thread, the 3-Stove Agent link and its disconnect;
 - archive: ExplorerActionRegistry.openArchive() (the host-explorer action of the archive plugin, as the file list opens an
   archive) for a generated zip of --archive-entries entries, in runBlocking; the script engine is stopped to cancel it (leaving
-  the archive view cancels the same boundary);
+  the archive view cancels the same boundary). The archive plugin is the one installed: 3-Stack Archive, or Archive Manager
+  (the package it was renamed from) when only that is; the case reports SKIP when neither is installed;
 - apkbuild: ApkBuilderTemplatePluginHost.openBuildSession() in runBlocking(Dispatchers.IO) as RemoteApkBuildClient does; the
   stop interrupts the waiting thread as aborting a build interrupts the build thread.
 For these four a calibration script opens and closes twice and measures the second (warm) opening; then one script per delay
@@ -69,12 +70,13 @@ CASES = ("mcp", "stove", "archive", "apkbuild", "q60")
 PLUGINS = {
     "mcp": "io.github.supermonster003.autojs6.plugin.mcp.server",
     "stove": "io.github.supermonster003.autojs6.plugin.three.stove.agent",
-    "archive": "io.github.supermonster003.autojs6.plugin.archivemanager",
     "apkbuild": "org.autojs.plugin.apkbuilder.template",
     "q60": "io.github.supermonster003.autojs6.plugin.mcp.server",
 }
-ARCHIVE_PLUGINS = ("io.github.supermonster003.autojs6.plugin.archivemanager",
-                   "io.github.supermonster003.autojs6.plugin.three.stack.archive")
+# The archive case drives the first of these that is installed: 3-Stack Archive, then Archive Manager, its package before
+# the rename. zh-CN: archive 场景使用其中第一个已安装的插件: 3-Stack Archive, 其次是改名之前的 Archive Manager.
+ARCHIVE_PLUGINS = ("io.github.supermonster003.autojs6.plugin.three.stack.archive",
+                   "io.github.supermonster003.autojs6.plugin.archivemanager")
 Q60_FRACTIONS = tuple(round(0.7 + 0.02 * i, 2) for i in range(16))
 Q60_TAG = "McpServerHost"
 
@@ -426,14 +428,31 @@ class CaseResult(q59.CaseResult):
         return sum(1 for run in self.runs if run.get("openError") or run.get("phaseAtStop") in ("FAILED", "failed"))
 
 
-def prepare(dev, case, args):
+def plugin_for(dev, case):
+    """The plugin package [case] drives on [dev]: for the archive case the first of ARCHIVE_PLUGINS that is installed, or
+    None when neither is; PLUGINS[case] for the others."""
+    if case == "archive":
+        return next((package for package in ARCHIVE_PLUGINS if q59.installed_version(dev, package) is not None), None)
+    return PLUGINS[case]
+
+
+def plugin_label(dev, case):
+    """The case and the version of its plugin for the evidence header; the archive case also names the plugin it found."""
+    package = plugin_for(dev, case)
+    version = q59.installed_version(dev, package) if package else None
+    if version is None:
+        return f"{case} not installed"
+    return f"{case} {version}" + (f" ({package})" if case == "archive" else "")
+
+
+def prepare(dev, case, args, package):
     if case == "archive":
         local = HERE / "__pycache__" / "q59r.zip"
         local.parent.mkdir(exist_ok=True)
         local.write_bytes(large_zip(args.archive_entries))
         dev.adb("push", str(local), f"{DEVICE_DIR}/q59r.zip", check=True)
         local.unlink()
-        return {"__ARCHIVE__": js(f"{DEVICE_DIR}/q59r.zip"), "__PLUGIN__": js(PLUGINS["archive"])}
+        return {"__ARCHIVE__": js(f"{DEVICE_DIR}/q59r.zip"), "__PLUGIN__": js(package)}
     return {}
 
 
@@ -451,14 +470,13 @@ def stopped(dev, package):
     return "stopped=true" in line
 
 
-def run_sweep(case, dev, app, args, result):
-    package = PLUGINS[case]
+def run_sweep(case, dev, app, args, result, package):
     if case not in ("mcp", "stove"):
         # A cold plugin process. The owner cases leave the plugin as it is: their inspections report a force-stopped package
         # as not activated (ACTIVATION_REQUIRED) until something binds it again.
         dev.shell(f"am force-stop {package}")
     app.start_main(cold=True)
-    subs = prepare(dev, case, args)
+    subs = prepare(dev, case, args, package)
     baseline = records(dev, package)
     result.baseline = counts(baseline)
     calibration = q59.run_and_read(dev, app, f"q59r-{case}-calibrate.js", script_for(case, -1, subs),
@@ -548,11 +566,17 @@ def run_q60(dev, app, args, result):
 def run_case(case, dev, app, args):
     result = CaseResult(case)
     result.normally_closed = None
-    package = PLUGINS[case]
+    package = plugin_for(dev, case)
+    if package is None:
+        result.verdict = "SKIP"
+        result.note = f"no archive plugin is installed (none of {', '.join(ARCHIVE_PLUGINS)})"
+        return result
     if q59.installed_version(dev, package) is None:
         result.verdict = "SKIP"
         result.note = f"{package} is not installed"
         return result
+    if case == "archive":
+        result.note = f"plugin {package}; "
     was_stopped = stopped(dev, package)
     try:
         if case == "q60":
@@ -562,14 +586,14 @@ def run_case(case, dev, app, args):
             result.verdict = "HELD" if left > 0 else ("RELEASED" if window else "MISSED")
             result.note = f"cancelled after the connection and before the call returned in {window} of {len(result.runs)} trials; "
         else:
-            result.verdict, left = verdict(*run_sweep(case, dev, app, args, result))
+            result.verdict, left = verdict(*run_sweep(case, dev, app, args, result, package))
         result.note = (result.note or "") + f"held={left}" + (f" refused={result.refused}" if result.refused else "")
     except Skip as e:
         result.verdict = "SKIP"
-        result.note = str(e)
+        result.note += str(e)
     except (walk.WalkError, subprocess.CalledProcessError, KeyError, ValueError) as e:
         result.verdict = "FAIL"
-        result.note = str(e)
+        result.note += str(e)
     finally:
         dev.shell(f"am force-stop {walk.PACKAGE}")
         time.sleep(1)
@@ -662,7 +686,7 @@ def main():
         "Host": version_code,
         "Tag": args.tag,
         "Date": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
-        "Plugins": ", ".join(f"{c} {q59.installed_version(dev, PLUGINS[c]) or 'not installed'}" for c in cases),
+        "Plugins": ", ".join(plugin_label(dev, c) for c in cases),
         "Sweep": f"{args.steps} delays ({args.owner_steps} for mcp / stove, from {args.owner_from:g}) from 0 to 1.2 x the warm "
                  f"opening; q60: cold call "
                  f"cancelled at {Q60_FRACTIONS[0]:.2f} to {Q60_FRACTIONS[-1]:.2f} x its duration ({len(Q60_FRACTIONS)} trials); "

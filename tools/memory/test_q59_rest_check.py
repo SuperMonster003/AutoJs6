@@ -65,6 +65,61 @@ class FakeDevice:
         return self.output
 
 
+THREE_STACK_ARCHIVE = "io.github.supermonster003.autojs6.plugin.three.stack.archive"
+ARCHIVE_MANAGER = "io.github.supermonster003.autojs6.plugin.archivemanager"
+
+
+class InstalledDevice:
+    """Answers `dumpsys package <name>` with a version for the installed packages and nothing for the others."""
+
+    def __init__(self, *installed):
+        self.installed = installed
+        self.commands = []
+
+    def shell(self, command, timeout=60):
+        self.commands.append(command)
+        package = command.split()[-1]
+        if command.startswith("dumpsys package ") and package in self.installed:
+            return f"Packages:\n  Package [{package}] (1a2b3c4):\n    versionCode=138 minSdk=24 targetSdk=37\n    versionName=3.1.5\n"
+        return "Unable to find package: " + package
+
+
+class PluginForTest(unittest.TestCase):
+    def test_the_archive_case_prefers_3_stack_archive(self):
+        self.assertEqual(rest.plugin_for(InstalledDevice(THREE_STACK_ARCHIVE, ARCHIVE_MANAGER), "archive"), THREE_STACK_ARCHIVE)
+        self.assertEqual(rest.plugin_for(InstalledDevice(THREE_STACK_ARCHIVE), "archive"), THREE_STACK_ARCHIVE)
+
+    def test_the_archive_case_falls_back_to_archive_manager(self):
+        self.assertEqual(rest.plugin_for(InstalledDevice(ARCHIVE_MANAGER), "archive"), ARCHIVE_MANAGER)
+
+    def test_the_archive_case_has_no_plugin_when_neither_is_installed(self):
+        self.assertIsNone(rest.plugin_for(InstalledDevice(), "archive"))
+        self.assertNotIn("archive", rest.PLUGINS)
+
+    def test_the_other_cases_keep_their_package_whatever_is_installed(self):
+        for case in ("mcp", "stove", "apkbuild", "q60"):
+            device = InstalledDevice()
+            self.assertEqual(rest.plugin_for(device, case), rest.PLUGINS[case])
+            self.assertEqual(device.commands, [])
+
+    def test_the_archive_case_is_skipped_without_an_archive_plugin(self):
+        result = rest.run_case("archive", InstalledDevice(), None, None)
+        self.assertEqual(result.verdict, "SKIP")
+        self.assertEqual(result.note, f"no archive plugin is installed (none of {THREE_STACK_ARCHIVE}, {ARCHIVE_MANAGER})")
+
+    def test_a_missing_plugin_of_another_case_is_skipped_as_before(self):
+        result = rest.run_case("stove", InstalledDevice(), None, None)
+        self.assertEqual(result.verdict, "SKIP")
+        self.assertEqual(result.note, f"{rest.PLUGINS['stove']} is not installed")
+
+    def test_the_evidence_header_names_the_archive_plugin_it_found(self):
+        self.assertEqual(rest.plugin_label(InstalledDevice(THREE_STACK_ARCHIVE), "archive"), f"archive 3.1.5 (138) ({THREE_STACK_ARCHIVE})")
+        self.assertEqual(rest.plugin_label(InstalledDevice(ARCHIVE_MANAGER), "archive"), f"archive 3.1.5 (138) ({ARCHIVE_MANAGER})")
+        self.assertEqual(rest.plugin_label(InstalledDevice(), "archive"), "archive not installed")
+        self.assertEqual(rest.plugin_label(InstalledDevice(rest.PLUGINS["mcp"]), "mcp"), "mcp 3.1.5 (138)")
+        self.assertEqual(rest.plugin_label(InstalledDevice(), "mcp"), "mcp not installed")
+
+
 class RecordsTest(unittest.TestCase):
     def test_records_of_the_host_by_service_ignoring_other_clients_and_the_all_connections_list(self):
         found = rest.records(FakeDevice(SERVICES), "io.github.supermonster003.autojs6.plugin.archivemanager")
@@ -134,7 +189,7 @@ class SweepTest(unittest.TestCase):
 
 
 class ScriptTest(unittest.TestCase):
-    SUBS = {"__ARCHIVE__": '"/sdcard/Download/aj6-q59/q59r.zip"', "__PLUGIN__": '"io.github.supermonster003.autojs6.plugin.archivemanager"'}
+    SUBS = {"__ARCHIVE__": '"/sdcard/Download/aj6-q59/q59r.zip"', "__PLUGIN__": '"io.github.supermonster003.autojs6.plugin.three.stack.archive"'}
 
     def test_every_case_fills_every_placeholder(self):
         for case in rest.CASES:
