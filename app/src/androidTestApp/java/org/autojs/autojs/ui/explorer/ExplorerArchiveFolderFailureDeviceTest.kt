@@ -1,10 +1,12 @@
 package org.autojs.autojs.ui.explorer
 
+import android.Manifest
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Bitmap
+import android.os.Build
 import android.os.SystemClock
 import android.view.ContextThemeWrapper
 import android.view.View
@@ -21,6 +23,7 @@ import kotlinx.coroutines.runBlocking
 import org.autojs.autojs.core.plugin.center.PluginTrustManager
 import org.autojs.autojs.core.plugin.explorer.ExplorerActionRegistry
 import org.autojs.autojs.core.plugin.explorer.ExplorerSurface
+import org.autojs.autojs.core.plugin.explorer.ForeignAnrDialog
 import org.autojs.autojs.core.plugin.explorer.archive.ArchiveExplorerPage
 import org.autojs.autojs.model.explorer.Explorer
 import org.autojs.autojs.model.explorer.ExplorerDirPage
@@ -65,6 +68,7 @@ class ExplorerArchiveFolderFailureDeviceTest {
 
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val targetContext = instrumentation.targetContext
+    private val hostLabel: CharSequence by lazy { targetContext.applicationInfo.loadLabel(targetContext.packageManager) }
     private lateinit var activity: ExplorerPathMenuProbeActivity
     private lateinit var explorer: ExplorerView
     private lateinit var localized: Context
@@ -78,6 +82,7 @@ class ExplorerArchiveFolderFailureDeviceTest {
         val installed = runCatching { targetContext.packageManager.getPackageInfo(PLUGIN_PACKAGE, 0) }.isSuccess
         assumeTrue("3-Stack Archive is not installed", installed)
         assertTrue("3-Stack Archive is not authorized in Plugin Center", PluginTrustManager.isAuthorized(targetContext, PLUGIN_PACKAGE))
+        grantNotificationPermission()
         directory = File(targetContext.cacheDir, "archive-folder-failure-${UUID.randomUUID()}").apply { check(mkdirs()) }
         archive = createArchive(File(directory, ARCHIVE_NAME))
         runBlocking { ExplorerActionRegistry.refresh(targetContext) }
@@ -144,6 +149,20 @@ class ExplorerArchiveFolderFailureDeviceTest {
                 explorer.currentPage.path == directory.path && !explorer.isRefreshing && listIsShown() && ARCHIVE_NAME in fileNames()
             }
             onMain { closeExplorer() }
+        }
+    }
+
+    /**
+     * On Android 13+ a fresh install of the debug host asks for the notification permission once it comes to the foreground:
+     * LeakCanary starts its RequestPermissionActivity, which opens the system permission dialog. The dialog becomes the active
+     * window and covers the Explorer, so the permission is granted before the probe activity starts.
+     *
+     * zh-CN: Android 13 起, 新安装的 debug 宿主来到前台时会请求通知权限: LeakCanary 启动它的 RequestPermissionActivity, 再由它打开系统的权限对话框.
+     * 这个对话框成为活动窗口并盖住 Explorer, 所以在启动探针活动之前先授予该权限.
+     */
+    private fun grantNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            instrumentation.uiAutomation.grantRuntimePermission(targetContext.packageName, Manifest.permission.POST_NOTIFICATIONS)
         }
     }
 
@@ -255,6 +274,7 @@ class ExplorerArchiveFolderFailureDeviceTest {
         val deadline = SystemClock.elapsedRealtime() + TIMEOUT_MS
         while (SystemClock.elapsedRealtime() < deadline) {
             instrumentation.uiAutomation.rootInActiveWindow?.let(find)?.let { return it }
+            ForeignAnrDialog.dismiss(instrumentation.uiAutomation, hostLabel)
             SystemClock.sleep(100)
         }
         throw AssertionError("$what not found")

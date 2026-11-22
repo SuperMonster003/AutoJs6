@@ -30,7 +30,7 @@ class ExplorerActionUriGrantInstrumentationTest {
 
     @Test
     fun everyClipItemIsReadableOnlyForTheReceivingActivityLifetime() {
-        assumeTrue("Archive Manager Debug URI probe is not installed", probeIsInstalled())
+        assumeTrue("the URI probe of a 3-Stack Archive debug build is not installed", probeIsInstalled())
         val root = File(targetContext.cacheDir, "archive-manager-uri-grant-${System.nanoTime()}")
         check(root.mkdir()) { "Could not create URI grant fixture directory" }
         val files = listOf(
@@ -57,7 +57,7 @@ class ExplorerActionUriGrantInstrumentationTest {
 
     private fun probeIntent(uris: List<Uri>, grantRead: Boolean): Intent {
         require(uris.isNotEmpty())
-        val clipData = ClipData.newRawUri("Archive Manager URI grant probe", uris.first()).apply {
+        val clipData = ClipData.newRawUri("3-Stack Archive URI grant probe", uris.first()).apply {
             uris.drop(1).forEach { uri -> addItem(ClipData.Item(uri)) }
         }
         return Intent()
@@ -122,7 +122,7 @@ class ExplorerActionUriGrantInstrumentationTest {
 
     private companion object {
         const val PLUGIN_PACKAGE =
-            "io.github.supermonster003.autojs6.plugin.archivemanager"
+            "io.github.supermonster003.autojs6.plugin.three.stack.archive"
         const val PROBE_ACTIVITY =
             "$PLUGIN_PACKAGE.UriGrantProbeActivity"
         const val EXTRA_CALLBACK =

@@ -39,7 +39,7 @@ class ExplorerArchiveProbeIntegrationInstrumentationTest {
 
     @Test
     fun androidPackagesExposeArchiveMenusWithoutClaimingTheirRowButtons() = runBlocking {
-        assumeTrue("Archive Manager is not installed", pluginIsInstalled())
+        assumeTrue("3-Stack Archive is not installed", pluginIsInstalled())
         assertTrue(PluginTrustManager.isAuthorized(context, PLUGIN_PACKAGE))
         val root = File(context.cacheDir, "archive-packages-${UUID.randomUUID()}").apply { mkdirs() }
         try {
@@ -74,7 +74,7 @@ class ExplorerArchiveProbeIntegrationInstrumentationTest {
 
     @Test
     fun aSingleMaterializedScriptRunsAfterTheArchiveIsClosed() = runBlocking {
-        assumeTrue("Archive Manager is not installed", pluginIsInstalled())
+        assumeTrue("3-Stack Archive is not installed", pluginIsInstalled())
         assertTrue(PluginTrustManager.isAuthorized(context, PLUGIN_PACKAGE))
         val root = File(context.cacheDir, "archive-run-${UUID.randomUUID()}").apply { mkdirs() }
         val marker = File(root, "executed.txt")
@@ -115,9 +115,9 @@ class ExplorerArchiveProbeIntegrationInstrumentationTest {
 
     @Test
     fun installedArchiveManagerRoutesUnmatchedNamesThroughOneReadOnlySession() = runBlocking {
-        assumeTrue("Archive Manager is not installed", pluginIsInstalled())
+        assumeTrue("3-Stack Archive is not installed", pluginIsInstalled())
         assumeTrue(
-            "Archive Manager is not trusted by this host build",
+            "3-Stack Archive is not trusted by this host build",
             PluginTrustManager.isAuthorized(context, PLUGIN_PACKAGE),
         )
         val root = File(context.cacheDir, "archive-probe-${UUID.randomUUID()}")
@@ -209,9 +209,9 @@ class ExplorerArchiveProbeIntegrationInstrumentationTest {
     @Test
     fun installedArchiveManagerCreatesAddsRenamesAndDeletesZipEntriesThroughTheHostSession() =
         runBlocking {
-        assumeTrue("Archive Manager is not installed", pluginIsInstalled())
+        assumeTrue("3-Stack Archive is not installed", pluginIsInstalled())
         assumeTrue(
-            "Archive Manager is not trusted by this host build",
+            "3-Stack Archive is not trusted by this host build",
             PluginTrustManager.isAuthorized(context, PLUGIN_PACKAGE),
         )
         val root = File(context.cacheDir, "archive-mutation-${UUID.randomUUID()}")
@@ -512,7 +512,7 @@ class ExplorerArchiveProbeIntegrationInstrumentationTest {
 
     private companion object {
         const val PLUGIN_PACKAGE =
-            "io.github.supermonster003.autojs6.plugin.archivemanager"
+            "io.github.supermonster003.autojs6.plugin.three.stack.archive"
         const val ACTION_OPEN_ARCHIVE = "open-archive"
         const val ACTION_OPEN_AS_ARCHIVE = "open-as-archive"
         const val ENTRY_NAME = "payload.txt"

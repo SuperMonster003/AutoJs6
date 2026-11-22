@@ -9,16 +9,19 @@ import android.view.accessibility.AccessibilityNodeInfo
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.runBlocking
+import org.autojs.autojs.core.plugin.explorer.ExplorerActionPluginHost
+import org.autojs.autojs.core.plugin.explorer.ForeignAnrDialog
 import org.autojs.autojs.external.fileprovider.AppFileProvider
 import org.autojs.autojs.storage.history.HistoryDatabase
 import org.autojs.autojs.storage.history.TrashEntities
 import org.autojs.autojs.storage.history.TrashRepository
 import org.autojs.autojs.util.DialogUtils
+import org.autojs.plugin.explorer.api.ExplorerActionCatalogKeys
 import org.autojs.plugin.explorer.api.ExplorerActionHostSessionKeys
 import org.autojs.plugin.explorer.api.ExplorerActionIntentExtras
 import org.autojs.plugin.explorer.api.ExplorerActionIntentValues
 import org.autojs.plugin.explorer.api.ExplorerActionPluginActions
-import org.autojs.plugin.explorer.api.ExplorerActionProtocol
 import org.autojs.plugin.explorer.api.ExplorerActionTargetKeys
 import org.autojs.plugin.explorer.api.ExplorerActionValues
 import org.junit.Assert.assertArrayEquals
@@ -41,7 +44,7 @@ class ArchiveManagerPluginIntegrationInstrumentationTest {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
         assumeTrue(
-            "Archive Manager test APK is not installed",
+            "3-Stack Archive is not installed",
             runCatching {
                 @Suppress("DEPRECATION")
                 context.packageManager.getPackageInfo(PLUGIN_PACKAGE_NAME, 0)
@@ -84,7 +87,7 @@ class ArchiveManagerPluginIntegrationInstrumentationTest {
             assertTrue(createButton.performAction(AccessibilityNodeInfo.ACTION_CLICK))
 
             assertTrue(
-                "Archive Manager did not request source Trash within the deadline",
+                "3-Stack Archive did not request source Trash within the deadline",
                 sourcesTrashed.await(OPERATION_TIMEOUT_SECONDS, TimeUnit.SECONDS),
             )
             waitUntil("committed archive output was not published") { output.isFile }
@@ -98,7 +101,11 @@ class ArchiveManagerPluginIntegrationInstrumentationTest {
                 resourceName = "createButton",
             ) { node -> node.isEnabled }
             assertTrue(restoreButton.performAction(AccessibilityNodeInfo.ACTION_CLICK))
-            waitUntil("source was not restored through the v21 plugin action") { source.isFile }
+            // The host reserves the destination with an empty file before it renames the restored copy over it
+            // (TrashRepository.restoreTrashItemToPathWithoutOverwrite), so an empty file is not restored yet.
+            // zh-CN: 宿主先用空文件占住目标位置, 再把还原好的副本改名覆盖过去 (TrashRepository.restoreTrashItemToPathWithoutOverwrite),
+            // 所以空文件还不算还原完成.
+            waitUntil("source was not restored through the v21 plugin action") { source.isFile && source.length() > 0 }
             assertTrue("restoring sources removed the created archive", output.isFile)
             assertArrayEquals(sourceBytes, source.readBytes())
             assertArrayEquals(sourceBytes, readZipEntry(output, source.name))
@@ -169,7 +176,7 @@ class ArchiveManagerPluginIntegrationInstrumentationTest {
             clipData = ClipData.newRawUri(source.name, sourceUri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PREFIX_URI_PERMISSION)
             putExtra(ExplorerActionIntentExtras.ACTION_ID, COMPRESS_ACTION_ID)
-            putExtra(ExplorerActionIntentExtras.PROTOCOL_VERSION, ExplorerActionProtocol.VERSION)
+            putExtra(ExplorerActionIntentExtras.PROTOCOL_VERSION, pluginProtocolVersion(context))
             putExtra(ExplorerActionIntentExtras.REQUEST_ID, UUID.randomUUID().toString())
             putExtra(ExplorerActionIntentExtras.PARENT_URI, parentUri)
             putExtra(ExplorerActionIntentExtras.PARENT_DISPLAY_PATH, requireNotNull(source.parentFile).path)
@@ -201,11 +208,26 @@ class ArchiveManagerPluginIntegrationInstrumentationTest {
                 .orEmpty()
                 .firstOrNull(predicate)
             if (node != null) return node
+            if (ForeignAnrDialog.dismiss(instrumentation.uiAutomation, hostLabel(instrumentation.targetContext))) continue
             root?.let(::scrollFirstScrollableNodeForward)
             SystemClock.sleep(POLL_INTERVAL_MILLIS)
         }
-        throw AssertionError("Archive Manager view did not become ready: $viewId")
+        throw AssertionError("3-Stack Archive view did not become ready: $viewId")
     }
+
+    /**
+     * The protocol version of the plugin's action catalog. The host launches a plugin action with the version the plugin
+     * declares (ExplorerActionLauncher), and the plugin rejects any other, so the request carries the same.
+     *
+     * zh-CN: 插件动作目录的协议版本. 宿主以插件声明的版本启动插件动作 (ExplorerActionLauncher), 插件拒绝其他版本, 因此请求带同一版本.
+     */
+    private fun pluginProtocolVersion(context: android.content.Context): Int = runBlocking {
+        val target = ExplorerActionPluginHost.discover(context, PLUGIN_PACKAGE_NAME).single()
+        ExplorerActionPluginHost.getActionCatalog(context, target).getInt(ExplorerActionCatalogKeys.PROTOCOL_VERSION)
+    }
+
+    private fun hostLabel(context: android.content.Context): CharSequence =
+        context.applicationInfo.loadLabel(context.packageManager)
 
     private fun scrollFirstScrollableNodeForward(node: AccessibilityNodeInfo): Boolean {
         if (
@@ -252,9 +274,9 @@ class ArchiveManagerPluginIntegrationInstrumentationTest {
 
     private companion object {
         const val PLUGIN_PACKAGE_NAME =
-            "io.github.supermonster003.autojs6.plugin.archivemanager"
+            "io.github.supermonster003.autojs6.plugin.three.stack.archive"
         const val CREATE_ACTIVITY_CLASS_NAME =
-            "io.github.supermonster003.autojs6.plugin.archivemanager.CreateArchiveActivity"
+            "io.github.supermonster003.autojs6.plugin.three.stack.archive.CreateArchiveActivity"
         const val COMPRESS_ACTION_ID = "compress"
         const val TARGET_ID = "target-1"
         const val OPERATION_TIMEOUT_SECONDS = 30L

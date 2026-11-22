@@ -54,7 +54,7 @@ class ArchivePluginToolRoundTripTest {
         val installed = runCatching {
             context.packageManager.queryIntentServices(Intent("org.autojs.plugin.TOOL_PROVIDER").setPackage(PLUGIN_PACKAGE), 0).isNotEmpty()
         }.getOrDefault(false)
-        assumeTrue("install the Archive Manager plugin with its tool service to run this test", installed)
+        assumeTrue("install the 3-Stack Archive plugin with its tool service to run this test", installed)
         fixtures.deleteRecursively()
         assumeTrue("AutoJs6 needs storage access to ${fixtures.path}", fixtures.mkdirs())
         ZipOutputStream(FileOutputStream(File(fixtures, "sample.zip"))).use { output ->
