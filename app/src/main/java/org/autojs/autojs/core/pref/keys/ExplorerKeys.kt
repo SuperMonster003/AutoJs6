@@ -13,6 +13,8 @@ import org.autojs.autojs.model.explorer.ExplorerFavoriteList
 import org.autojs.autojs.model.explorer.ExplorerRecentList
 import org.autojs.autojs.model.explorer.ExplorerShortcutClickAction
 import org.autojs.autojs.ui.explorer.ExplorerMenuCustomization
+import org.autojs.autojs.ui.widget.MultiColumnPolicy
+import org.autojs.autojs.ui.widget.MultiColumnStore
 import org.autojs.autojs6.R
 
 /**
@@ -191,6 +193,78 @@ object ExplorerKeys : SettingsDomain {
         keyResource(R.string.default_key_explorer_columns, "default_key_explorer_columns"),
     )
 
+    // The multi-column display of the main file page (docs/multi-column/ROADMAP.md T3, P2.1): the display mode and the
+    // groups "Panes" and "Columns per pane" for portrait and landscape; "Columns" are the two keys above. They are read
+    // and written through MULTI_COLUMN below; the existing column keys are not migrated.
+    // zh-CN: 主界面文件页的多栏显示 (docs/multi-column/ROADMAP.md T3, P2.1): 显示模式, 以及竖屏 / 横屏的 "分栏数" 与 "每栏列数" 两组;
+    // "列数" 即上方两个键. 经下方的 MULTI_COLUMN 读写; 现有的列数键不迁移.
+
+    // The choices of the display mode in the order of MultiColumnMode (tiled, split, split + tiled).
+    // zh-CN: 显示模式的候选项, 顺序与 MultiColumnMode 一致 (平铺, 分栏, 分栏 + 平铺).
+    private val EXPLORER_DISPLAY_MODE_VALUES = intArrayOf(
+        R.string.key_explorer_display_mode_tiled,
+        R.string.key_explorer_display_mode_split,
+        R.string.key_explorer_display_mode_split_tiled,
+    )
+
+    /**
+     * The display mode of the file list: tiled (the default), split or split + tiled (D2). A host that cannot split
+     * lays a stored split mode out as tiled without rewriting it (T18).
+     * zh-CN: 文件列表的显示模式: 平铺 (默认), 分栏或分栏 + 平铺 (D2). 不支持分栏的宿主把存储的分栏模式按平铺排版, 不改写存储值 (T18).
+     */
+    @JvmField
+    val EXPLORER_DISPLAY_MODE = SettingKey.Enum(
+        R.string.key_explorer_display_mode, EXPLORER, keyChoices(*EXPLORER_DISPLAY_MODE_VALUES),
+        keyResource(R.string.default_key_explorer_display_mode, "default_key_explorer_display_mode"),
+    )
+
+    /**
+     * Panes of the split modes in portrait: 1 to 16 (2 by default), laid out up to what the list holds (T5).
+     * zh-CN: 竖屏时分栏模式的分栏数: 1 到 16 (默认 2), 排版时不超过列表能容纳的栏数 (T5).
+     */
+    @JvmField
+    val EXPLORER_PANES_PORTRAIT = SettingKey.Int(R.string.key_explorer_panes_portrait, EXPLORER, SettingDefault.of(MultiColumnPolicy.DEFAULT_PANES))
+
+    /**
+     * Panes of the split modes in landscape: 1 to 16 (2 by default), laid out up to what the list holds (T5).
+     * zh-CN: 横屏时分栏模式的分栏数: 1 到 16 (默认 2), 排版时不超过列表能容纳的栏数 (T5).
+     */
+    @JvmField
+    val EXPLORER_PANES_LANDSCAPE = SettingKey.Int(R.string.key_explorer_panes_landscape, EXPLORER, SettingDefault.of(MultiColumnPolicy.DEFAULT_PANES))
+
+    /**
+     * Columns per pane of "Split + tiled" in portrait: "auto" (the default) or 1 to 16, laid out up to what a pane holds.
+     * zh-CN: 竖屏时 "分栏 + 平铺" 的每栏列数: "自动" (默认) 或 1 到 16, 排版时不超过每栏能容纳的列数.
+     */
+    @JvmField
+    val EXPLORER_PANE_COLUMNS_PORTRAIT = SettingKey.Enum(
+        R.string.key_explorer_pane_columns_portrait, EXPLORER, keyChoices(*EXPLORER_COLUMNS_VALUES),
+        keyResource(R.string.default_key_explorer_columns, "default_key_explorer_columns"),
+    )
+
+    /**
+     * Columns per pane of "Split + tiled" in landscape: "auto" (the default) or 1 to 16, laid out up to what a pane holds.
+     * zh-CN: 横屏时 "分栏 + 平铺" 的每栏列数: "自动" (默认) 或 1 到 16, 排版时不超过每栏能容纳的列数.
+     */
+    @JvmField
+    val EXPLORER_PANE_COLUMNS_LANDSCAPE = SettingKey.Enum(
+        R.string.key_explorer_pane_columns_landscape, EXPLORER, keyChoices(*EXPLORER_COLUMNS_VALUES),
+        keyResource(R.string.default_key_explorer_columns, "default_key_explorer_columns"),
+    )
+
+    /**
+     * The multi-column settings of the main file page (mode, columns, panes, columns per pane), for the dialog
+     * "Multi-column" and the pinch gesture.
+     * zh-CN: 主界面文件页的多栏显示设置 (模式, 列数, 分栏数, 每栏列数), 供对话框 "多栏显示" 与双指缩放使用.
+     */
+    internal val MULTI_COLUMN: MultiColumnStore = MultiColumnKeys(
+        EXPLORER_DISPLAY_MODE, EXPLORER_DISPLAY_MODE_VALUES,
+        EXPLORER_COLUMNS_PORTRAIT, EXPLORER_COLUMNS_LANDSCAPE,
+        EXPLORER_PANES_PORTRAIT, EXPLORER_PANES_LANDSCAPE,
+        EXPLORER_PANE_COLUMNS_PORTRAIT, EXPLORER_PANE_COLUMNS_LANDSCAPE,
+        EXPLORER_COLUMNS_VALUES,
+    )
+
     // The second-level pages of the favorites and the recent items (docs/explorer/ROADMAP.md D17 / T21, P6.4), read
     // through shortcutClickAction() / setShortcutClickAction() and recordRecentItem() below.
     // zh-CN: 收藏夹与最近访问二级页的设置 (docs/explorer/ROADMAP.md D17 / T21, P6.4), 经下方的 shortcutClickAction() /
@@ -237,12 +311,14 @@ object ExplorerKeys : SettingsDomain {
         EXPLORER_FILE_SORT_TYPE, EXPLORER_DIR_SORT_TYPE, EXPLORER_FILE_ASCENDING, EXPLORER_DIR_ASCENDING,
         EXPLORER_FAVORITES, EXPLORER_RECENT_ITEMS, EXPLORER_RECENT_HISTORY,
         EXPLORER_COLUMNS_PORTRAIT, EXPLORER_COLUMNS_LANDSCAPE,
+        EXPLORER_DISPLAY_MODE, EXPLORER_PANES_PORTRAIT, EXPLORER_PANES_LANDSCAPE, EXPLORER_PANE_COLUMNS_PORTRAIT, EXPLORER_PANE_COLUMNS_LANDSCAPE,
         EXPLORER_SHORTCUT_CLICK_ACTION, EXPLORER_RECENT_RECORDS_DIRECTORIES,
         EXPLORER_MENU_CUSTOMIZATION,
     )
 
     override val names: List<RegisteredName> = valueConstants(
         *HIDDEN_FILES_VALUES, *FILE_EXTENSIONS_VALUES, *EXPLORER_COLUMNS_VALUES, *EXPLORER_SHORTCUT_CLICK_ACTION_VALUES,
+        *EXPLORER_DISPLAY_MODE_VALUES,
     ) +
             // Entries of the page that hold no value.
             excludedNames(

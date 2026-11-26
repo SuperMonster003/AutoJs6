@@ -12,6 +12,8 @@ import org.autojs.autojs.core.pref.SettingType
 import org.autojs.autojs.core.pref.SettingsDomain
 import org.autojs.autojs.core.pref.SettingsJson
 import org.autojs.autojs.core.pref.StateKey
+import org.autojs.autojs.ui.widget.MultiColumnPolicy
+import org.autojs.autojs.ui.widget.MultiColumnStore
 import org.autojs.autojs6.R
 
 /**
@@ -115,6 +117,83 @@ object PluginCenterKeys : SettingsDomain {
     val PLUGIN_CENTER_COLUMNS_LANDSCAPE = SettingKey.Enum(
         R.string.key_plugin_center_columns_landscape, PLUGIN_CENTER, keyChoices(*COLUMNS_VALUES),
         keyResource(R.string.default_key_explorer_columns, "default_key_explorer_columns"),
+    )
+
+    // The multi-column display of the plugin lists (docs/multi-column/ROADMAP.md T3, P2.1): the display mode and the
+    // groups "Panes" and "Columns per pane" for portrait and landscape; "Columns" are the two keys above. They are read
+    // and written through MULTI_COLUMN below. Choices and defaults are those of the file list (ExplorerKeys, which
+    // registers them).
+    // zh-CN: 插件列表的多栏显示 (docs/multi-column/ROADMAP.md T3, P2.1): 显示模式, 以及竖屏 / 横屏的 "分栏数" 与 "每栏列数" 两组;
+    // "列数" 即上方两个键. 经下方的 MULTI_COLUMN 读写. 候选项与默认值同文件列表 (由 ExplorerKeys 登记).
+
+    // The choices of the display mode in the order of MultiColumnMode (tiled, split, split + tiled).
+    // zh-CN: 显示模式的候选项, 顺序与 MultiColumnMode 一致 (平铺, 分栏, 分栏 + 平铺).
+    private val DISPLAY_MODE_VALUES = intArrayOf(
+        R.string.key_explorer_display_mode_tiled,
+        R.string.key_explorer_display_mode_split,
+        R.string.key_explorer_display_mode_split_tiled,
+    )
+
+    /**
+     * The display mode of the plugin lists: tiled (the default), split or split + tiled (D2). A host that cannot split
+     * lays a stored split mode out as tiled without rewriting it (T18).
+     * zh-CN: 插件列表的显示模式: 平铺 (默认), 分栏或分栏 + 平铺 (D2). 不支持分栏的宿主把存储的分栏模式按平铺排版, 不改写存储值 (T18).
+     */
+    @JvmField
+    val PLUGIN_CENTER_DISPLAY_MODE = SettingKey.Enum(
+        R.string.key_plugin_center_display_mode, PLUGIN_CENTER, keyChoices(*DISPLAY_MODE_VALUES),
+        keyResource(R.string.default_key_explorer_display_mode, "default_key_explorer_display_mode"),
+    )
+
+    /**
+     * Panes of the split modes in portrait: 1 to 16 (2 by default), laid out up to what the list holds (T5).
+     * zh-CN: 竖屏时分栏模式的分栏数: 1 到 16 (默认 2), 排版时不超过列表能容纳的栏数 (T5).
+     */
+    @JvmField
+    val PLUGIN_CENTER_PANES_PORTRAIT = SettingKey.Int(
+        R.string.key_plugin_center_panes_portrait, PLUGIN_CENTER, SettingDefault.of(MultiColumnPolicy.DEFAULT_PANES),
+    )
+
+    /**
+     * Panes of the split modes in landscape: 1 to 16 (2 by default), laid out up to what the list holds (T5).
+     * zh-CN: 横屏时分栏模式的分栏数: 1 到 16 (默认 2), 排版时不超过列表能容纳的栏数 (T5).
+     */
+    @JvmField
+    val PLUGIN_CENTER_PANES_LANDSCAPE = SettingKey.Int(
+        R.string.key_plugin_center_panes_landscape, PLUGIN_CENTER, SettingDefault.of(MultiColumnPolicy.DEFAULT_PANES),
+    )
+
+    /**
+     * Columns per pane of "Split + tiled" in portrait: "auto" (the default) or 1 to 16, laid out up to what a pane holds.
+     * zh-CN: 竖屏时 "分栏 + 平铺" 的每栏列数: "自动" (默认) 或 1 到 16, 排版时不超过每栏能容纳的列数.
+     */
+    @JvmField
+    val PLUGIN_CENTER_PANE_COLUMNS_PORTRAIT = SettingKey.Enum(
+        R.string.key_plugin_center_pane_columns_portrait, PLUGIN_CENTER, keyChoices(*COLUMNS_VALUES),
+        keyResource(R.string.default_key_explorer_columns, "default_key_explorer_columns"),
+    )
+
+    /**
+     * Columns per pane of "Split + tiled" in landscape: "auto" (the default) or 1 to 16, laid out up to what a pane holds.
+     * zh-CN: 横屏时 "分栏 + 平铺" 的每栏列数: "自动" (默认) 或 1 到 16, 排版时不超过每栏能容纳的列数.
+     */
+    @JvmField
+    val PLUGIN_CENTER_PANE_COLUMNS_LANDSCAPE = SettingKey.Enum(
+        R.string.key_plugin_center_pane_columns_landscape, PLUGIN_CENTER, keyChoices(*COLUMNS_VALUES),
+        keyResource(R.string.default_key_explorer_columns, "default_key_explorer_columns"),
+    )
+
+    /**
+     * The multi-column settings of the plugin lists (mode, columns, panes, columns per pane), for the dialog
+     * "Multi-column" and the pinch gesture.
+     * zh-CN: 插件列表的多栏显示设置 (模式, 列数, 分栏数, 每栏列数), 供对话框 "多栏显示" 与双指缩放使用.
+     */
+    internal val MULTI_COLUMN: MultiColumnStore = MultiColumnKeys(
+        PLUGIN_CENTER_DISPLAY_MODE, DISPLAY_MODE_VALUES,
+        PLUGIN_CENTER_COLUMNS_PORTRAIT, PLUGIN_CENTER_COLUMNS_LANDSCAPE,
+        PLUGIN_CENTER_PANES_PORTRAIT, PLUGIN_CENTER_PANES_LANDSCAPE,
+        PLUGIN_CENTER_PANE_COLUMNS_PORTRAIT, PLUGIN_CENTER_PANE_COLUMNS_LANDSCAPE,
+        COLUMNS_VALUES,
     )
 
     // --------------------------------------------------------------------- plugin_center_filter_state (P3.1)
@@ -377,6 +456,8 @@ object PluginCenterKeys : SettingsDomain {
     override val keys: List<PrefKey<*>> = listOf(
         PLUGIN_CENTER_SHOW_OFFICIAL_PLUGINS, PLUGIN_CENTER_SHOW_THIRD_PARTY_PLUGINS, PLUGIN_CENTER_AUTO_CHECK_UPDATES, PLUGIN_CENTER_PREFETCH_UPDATES,
         PLUGIN_CENTER_COLUMNS_PORTRAIT, PLUGIN_CENTER_COLUMNS_LANDSCAPE,
+        PLUGIN_CENTER_DISPLAY_MODE, PLUGIN_CENTER_PANES_PORTRAIT, PLUGIN_CENTER_PANES_LANDSCAPE,
+        PLUGIN_CENTER_PANE_COLUMNS_PORTRAIT, PLUGIN_CENTER_PANE_COLUMNS_LANDSCAPE,
         FILTER_LEGACY_ORDINAL, FILTER_INSTALL_STATE, FILTER_ENABLED_STATE, FILTER_MECHANISM_STATE, FILTER_SOURCE_STATE, FILTER_UPDATABLE_ONLY,
     ) + SORT_ALL.keys + SORT_OFFICIAL.keys + SORT_THIRD_PARTY.keys + listOf(
         HIDDEN_PACKAGES, MOUNT_PACKAGES, JVM_SOURCE_EXACT_COMPONENT_JAVA, JVM_SOURCE_EXACT_COMPONENT_KOTLIN,

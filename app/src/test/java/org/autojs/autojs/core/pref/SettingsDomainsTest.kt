@@ -229,6 +229,19 @@ class SettingsDomainsTest {
             // default as the file list (docs/plugin-center/ROADMAP.md P9.2, D19 / T28).
             "key_plugin_center_columns_portrait" to "R.string.default_key_explorer_columns",
             "key_plugin_center_columns_landscape" to "R.string.default_key_explorer_columns",
+            // The multi-column display of the file list and the plugin lists (docs/multi-column/ROADMAP.md P2.1, T3): the
+            // display mode (tiled by default), the panes (2 by default) and the columns per pane ("auto" by default), one
+            // set per page; the plugin lists share the choices and defaults of the file list.
+            "key_explorer_display_mode" to "R.string.default_key_explorer_display_mode",
+            "key_explorer_panes_portrait" to "2",
+            "key_explorer_panes_landscape" to "2",
+            "key_explorer_pane_columns_portrait" to "R.string.default_key_explorer_columns",
+            "key_explorer_pane_columns_landscape" to "R.string.default_key_explorer_columns",
+            "key_plugin_center_display_mode" to "R.string.default_key_explorer_display_mode",
+            "key_plugin_center_panes_portrait" to "2",
+            "key_plugin_center_panes_landscape" to "2",
+            "key_plugin_center_pane_columns_portrait" to "R.string.default_key_explorer_columns",
+            "key_plugin_center_pane_columns_landscape" to "R.string.default_key_explorer_columns",
         )
 
         /**
