@@ -2,7 +2,7 @@
 
     py -3.12 -I tools/explorer/device_wide_layout_check.py SERIAL [--apk PATH] [--package org.autojs.autojs6]
         [--values values-zh] [--locale ar] [--orientations portrait,landscape] [--shots DIR] [--prefix p4-tablet]
-        [--dialogs access,backups,rename] [--no-chooser]
+        [--dialogs access,backups,favorites] [--no-chooser]
 
 Preconditions:
   - a debug build of AutoJs6 with the P4 changes, installed or passed with --apk (install -r keeps the data); run-as
@@ -24,8 +24,9 @@ Steps (each prints PASS / FAIL with the key values only):
      (right in LTR, left in RTL); on a narrow list it is the row width minus 16dp, starting 8dp from the left edge
      (screenshot <prefix>-<orientation>-panel.png);
   4. dialogs (--dialogs): directory access (panel > access method), privileged edit backups (panel > More > the
-     backups row) and renaming a favorite (panel > add p4check to the favorites, long-press it > Rename; the favorite is
-     removed afterwards) are no wider than 560dp and otherwise keep the width material-dialogs gives them
+     backups row) and the tap action of the favorites page (panel > Favorites > overflow > Tap action, canceled; it took
+     the place of renaming a favorite, which went away with that page, docs/explorer/ROADMAP.md appendix B Q30) are no
+     wider than 560dp and otherwise keep the width material-dialogs gives them
      (md_dialog_max_width: 356dp, 446dp from sw600dp, 496dp from sw720dp, 564dp in sw720dp landscape, or the screen
      minus 2 x 28dp) (screenshot <prefix>-<orientation>-<dialog>.png);
   5. the file chooser of "Move to" (f01.js > row menu; skipped with --no-chooser), a dialog no wider than 560dp, keeps a
@@ -243,25 +244,28 @@ def open_backups_dialog(serial):
     return True
 
 
-def open_rename_dialog(serial, values):
+def open_favorites_dialog(serial, values):
+    """The tap action dialog of the favorites page (panel > Favorites > overflow > Tap action), limited like the other
+    dialogs of the panel (ExplorerDialogWidth). It took the place of the rename dialog of a favorite, which went away
+    with the favorites page (docs/explorer/ROADMAP.md appendix B Q30 (a)); check_dialog cancels it, so the stored tap
+    action stays as it was."""
     nodes = open_panel(serial)
-    favorite = base.find(nodes, rid="explorer_menu_favorite")
-    if favorite is None:
+    button = base.find(nodes, rid="explorer_menu_favorites")
+    if button is None:
         return False
-    base.tap(serial, favorite)
-    row = base.reveal(serial, text="p4check")
-    if row is None:
+    base.tap(serial, button)
+    overflow = base.wait_node(serial, timeout=6, rid="explorer_shortcut_overflow")
+    if overflow is None:
         return False
-    base.tap(serial, row, long=True)
-    return base.tap_text(serial, text(values, "text_rename"), timeout=8)
+    base.tap(serial, overflow)
+    return base.tap_text(serial, text(values, "text_explorer_click_action"), timeout=6)
 
 
-def remove_favorite(serial):
-    nodes = open_panel(serial)
-    favorite = base.find(nodes, rid="explorer_menu_favorite")
-    if favorite is not None:
-        base.tap(serial, favorite)
-    base.close_panel(serial)
+def leave_favorites_page(serial):
+    """Back to the first page of the panel, which keeps its page when it closes (docs/explorer/ROADMAP.md P6.2)."""
+    back = base.wait_node(serial, timeout=4, rid="explorer_shortcut_back")
+    if back is not None:
+        base.tap(serial, back)
 
 
 def check_chooser(serial, values, rtl, density, label, shots, shot):
@@ -298,7 +302,7 @@ def main():
     parser.add_argument("--values", default="values")
     parser.add_argument("--locale")
     parser.add_argument("--orientations", default="portrait,landscape")
-    parser.add_argument("--dialogs", default="access,backups,rename")
+    parser.add_argument("--dialogs", default="access,backups,favorites")
     parser.add_argument("--no-chooser", dest="chooser", action="store_false")
     parser.add_argument("--shots")
     parser.add_argument("--prefix", default="p4")
@@ -359,15 +363,15 @@ def main():
                 opened = {
                     "access": lambda: open_access_dialog(serial, args.values),
                     "backups": lambda: open_backups_dialog(serial),
-                    "rename": lambda: open_rename_dialog(serial, args.values),
+                    "favorites": lambda: open_favorites_dialog(serial, args.values),
                 }[dialog]()
                 if not opened:
                     base.report(f"{label}: {dialog} dialog", False, "could not open")
                     base.close_panel(serial)
                     continue
                 check_dialog(serial, dialog, width_px, height_px, density, label, args.shots, f"{args.prefix}-{orientation}-{dialog}.png")
-                if dialog == "rename":
-                    remove_favorite(serial)
+                if dialog == "favorites":
+                    leave_favorites_page(serial)
                 base.close_panel(serial)
             if args.chooser:
                 check_chooser(serial, args.values, rtl, density, label, args.shots, f"{args.prefix}-{orientation}-chooser.png")
