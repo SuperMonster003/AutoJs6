@@ -210,9 +210,21 @@
     <string name="key_enable_observe_key" translatable="false">key_$_enable_observe_key</string>
     <string name="key_explorer_columns" translatable="false">key_$_explorer_columns</string>
     <string name="key_explorer_columns_1" translatable="false">key_$_explorer_columns_1</string>
+    <string name="key_explorer_columns_10" translatable="false">key_$_explorer_columns_10</string>
+    <string name="key_explorer_columns_11" translatable="false">key_$_explorer_columns_11</string>
+    <string name="key_explorer_columns_12" translatable="false">key_$_explorer_columns_12</string>
+    <string name="key_explorer_columns_13" translatable="false">key_$_explorer_columns_13</string>
+    <string name="key_explorer_columns_14" translatable="false">key_$_explorer_columns_14</string>
+    <string name="key_explorer_columns_15" translatable="false">key_$_explorer_columns_15</string>
+    <string name="key_explorer_columns_16" translatable="false">key_$_explorer_columns_16</string>
     <string name="key_explorer_columns_2" translatable="false">key_$_explorer_columns_2</string>
     <string name="key_explorer_columns_3" translatable="false">key_$_explorer_columns_3</string>
     <string name="key_explorer_columns_4" translatable="false">key_$_explorer_columns_4</string>
+    <string name="key_explorer_columns_5" translatable="false">key_$_explorer_columns_5</string>
+    <string name="key_explorer_columns_6" translatable="false">key_$_explorer_columns_6</string>
+    <string name="key_explorer_columns_7" translatable="false">key_$_explorer_columns_7</string>
+    <string name="key_explorer_columns_8" translatable="false">key_$_explorer_columns_8</string>
+    <string name="key_explorer_columns_9" translatable="false">key_$_explorer_columns_9</string>
     <string name="key_explorer_columns_auto" translatable="false">key_$_explorer_columns_auto</string>
     <string name="key_explorer_columns_landscape" translatable="false">key_$_explorer_columns_landscape</string>
     <string name="key_explorer_columns_portrait" translatable="false">key_$_explorer_columns_portrait</string>

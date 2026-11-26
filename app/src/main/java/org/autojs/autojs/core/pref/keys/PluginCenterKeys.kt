@@ -39,14 +39,28 @@ import org.autojs.autojs6.R
  */
 object PluginCenterKeys : SettingsDomain {
 
-    // The choices of the column settings by index: 0 = auto, then 1 to 4 columns (the values of the file list).
-    // zh-CN: 列数设置的候选项, 下标即取值: 0 = 自动, 其后为 1 到 4 列 (与文件列表相同的值).
+    // The choices of the column settings by index: 0 = auto, then 1 to 16 columns (the values of the file list; up to 16
+    // since docs/multi-column/ROADMAP.md P1.2).
+    // zh-CN: 列数设置的候选项, 下标即取值: 0 = 自动, 其后为 1 到 16 列 (与文件列表相同的值; docs/multi-column/ROADMAP.md P1.2 起最多
+    // 16).
     private val COLUMNS_VALUES = intArrayOf(
         R.string.key_explorer_columns_auto,
         R.string.key_explorer_columns_1,
         R.string.key_explorer_columns_2,
         R.string.key_explorer_columns_3,
         R.string.key_explorer_columns_4,
+        R.string.key_explorer_columns_5,
+        R.string.key_explorer_columns_6,
+        R.string.key_explorer_columns_7,
+        R.string.key_explorer_columns_8,
+        R.string.key_explorer_columns_9,
+        R.string.key_explorer_columns_10,
+        R.string.key_explorer_columns_11,
+        R.string.key_explorer_columns_12,
+        R.string.key_explorer_columns_13,
+        R.string.key_explorer_columns_14,
+        R.string.key_explorer_columns_15,
+        R.string.key_explorer_columns_16,
     )
 
     // ------------------------------------------------------------------------------------- settings page (P2.6)
@@ -83,8 +97,8 @@ object PluginCenterKeys : SettingsDomain {
     // 经下方的 columnsSetting() / setColumnsSetting() 读写. 候选项与默认值同文件列表 (由 ExplorerKeys 登记).
 
     /**
-     * Columns of the plugin lists in portrait: "auto" (the default) or 1 to 4.
-     * zh-CN: 竖屏时插件列表的列数: "自动" (默认) 或 1 到 4.
+     * Columns of the plugin lists in portrait: "auto" (the default) or 1 to 16, laid out up to what the list holds.
+     * zh-CN: 竖屏时插件列表的列数: "自动" (默认) 或 1 到 16, 排版时不超过列表能容纳的列数.
      */
     @JvmField
     val PLUGIN_CENTER_COLUMNS_PORTRAIT = SettingKey.Enum(
@@ -93,8 +107,9 @@ object PluginCenterKeys : SettingsDomain {
     )
 
     /**
-     * Columns of the plugin lists in landscape (the list wider than high): "auto" (the default) or 1 to 4.
-     * zh-CN: 横屏 (列表宽大于高) 时插件列表的列数: "自动" (默认) 或 1 到 4.
+     * Columns of the plugin lists in landscape (the list wider than high): "auto" (the default) or 1 to 16, laid out up
+     * to what the list holds.
+     * zh-CN: 横屏 (列表宽大于高) 时插件列表的列数: "自动" (默认) 或 1 到 16, 排版时不超过列表能容纳的列数.
      */
     @JvmField
     val PLUGIN_CENTER_COLUMNS_LANDSCAPE = SettingKey.Enum(
@@ -376,9 +391,11 @@ object PluginCenterKeys : SettingsDomain {
     )
 
     /**
-     * The column setting of the plugin lists for [landscape] or portrait: 0 for "auto", else 1 to 4. A stored key that
-     * is no choice (an old or hand-written value) reads as "auto".
-     * zh-CN: 插件列表横屏或竖屏的列数设置: "自动" 为 0, 否则为 1 到 4. 存储的键不在候选项中 (旧值或手工写入) 时读作 "自动".
+     * The column setting of the plugin lists for [landscape] or portrait: 0 for "auto", else 1 to 16. A stored key that
+     * is no choice (an old or hand-written value) reads as "auto". A value above what the display holds is kept and
+     * tightened when laid out (docs/multi-column/ROADMAP.md D1).
+     * zh-CN: 插件列表横屏或竖屏的列数设置: "自动" 为 0, 否则为 1 到 16. 存储的键不在候选项中 (旧值或手工写入) 时读作 "自动". 超过
+     * 显示屏能容纳的值照样保留, 排版时收紧 (docs/multi-column/ROADMAP.md D1).
      */
     @JvmStatic
     fun columnsSetting(landscape: Boolean): Int {
@@ -391,8 +408,8 @@ object PluginCenterKeys : SettingsDomain {
     }
 
     /**
-     * Stores the column setting [columns] (0 for "auto", 1 to 4) of the plugin lists for [landscape] or portrait.
-     * zh-CN: 为插件列表的横屏或竖屏写入列数设置 [columns] ("自动" 为 0, 或 1 到 4).
+     * Stores the column setting [columns] (0 for "auto", 1 to 16) of the plugin lists for [landscape] or portrait.
+     * zh-CN: 为插件列表的横屏或竖屏写入列数设置 [columns] ("自动" 为 0, 或 1 到 16).
      */
     @JvmStatic
     fun setColumnsSetting(landscape: Boolean, columns: Int) {

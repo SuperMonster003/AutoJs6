@@ -42,14 +42,28 @@ object ExplorerKeys : SettingsDomain {
         R.string.key_file_extensions_show_all_but_executable,
     )
 
-    // The choices of the column settings by index: 0 = auto, then 1 to 4 columns (docs/explorer/ROADMAP.md D13).
-    // zh-CN: 列数设置的候选项, 下标即取值: 0 = 自动, 其后为 1 到 4 列 (docs/explorer/ROADMAP.md D13).
+    // The choices of the column settings by index: 0 = auto, then 1 to 16 columns (docs/explorer/ROADMAP.md D13; up to 16
+    // since docs/multi-column/ROADMAP.md P1.2, the dialogs offer what the display holds, D1 / T1).
+    // zh-CN: 列数设置的候选项, 下标即取值: 0 = 自动, 其后为 1 到 16 列 (docs/explorer/ROADMAP.md D13; docs/multi-column/ROADMAP.md
+    // P1.2 起最多 16, 对话框只提供显示屏能容纳的列数, D1 / T1).
     private val EXPLORER_COLUMNS_VALUES = intArrayOf(
         R.string.key_explorer_columns_auto,
         R.string.key_explorer_columns_1,
         R.string.key_explorer_columns_2,
         R.string.key_explorer_columns_3,
         R.string.key_explorer_columns_4,
+        R.string.key_explorer_columns_5,
+        R.string.key_explorer_columns_6,
+        R.string.key_explorer_columns_7,
+        R.string.key_explorer_columns_8,
+        R.string.key_explorer_columns_9,
+        R.string.key_explorer_columns_10,
+        R.string.key_explorer_columns_11,
+        R.string.key_explorer_columns_12,
+        R.string.key_explorer_columns_13,
+        R.string.key_explorer_columns_14,
+        R.string.key_explorer_columns_15,
+        R.string.key_explorer_columns_16,
     )
 
     // The choices of the tap action of the favorites and the recent items in the order of ExplorerShortcutClickAction
@@ -157,8 +171,8 @@ object ExplorerKeys : SettingsDomain {
     // 读写; 文件选择对话框等其他宿主始终使用自动列数.
 
     /**
-     * Columns of the file list in portrait: "auto" (the default) or 1 to 4.
-     * zh-CN: 竖屏时文件列表的列数: "自动" (默认) 或 1 到 4.
+     * Columns of the file list in portrait: "auto" (the default) or 1 to 16, laid out up to what the list holds.
+     * zh-CN: 竖屏时文件列表的列数: "自动" (默认) 或 1 到 16, 排版时不超过列表能容纳的列数.
      */
     @JvmField
     val EXPLORER_COLUMNS_PORTRAIT = SettingKey.Enum(
@@ -167,8 +181,9 @@ object ExplorerKeys : SettingsDomain {
     )
 
     /**
-     * Columns of the file list in landscape (the list wider than high): "auto" (the default) or 1 to 4.
-     * zh-CN: 横屏 (列表宽大于高) 时文件列表的列数: "自动" (默认) 或 1 到 4.
+     * Columns of the file list in landscape (the list wider than high): "auto" (the default) or 1 to 16, laid out up to
+     * what the list holds.
+     * zh-CN: 横屏 (列表宽大于高) 时文件列表的列数: "自动" (默认) 或 1 到 16, 排版时不超过列表能容纳的列数.
      */
     @JvmField
     val EXPLORER_COLUMNS_LANDSCAPE = SettingKey.Enum(
@@ -271,8 +286,13 @@ object ExplorerKeys : SettingsDomain {
         BATCH_RENAME_HISTORY_RETENTION.set(value)
     }
 
-    /** The largest fixed column count (D13). zh-CN: 固定列数的上限 (D13). */
-    const val EXPLORER_COLUMNS_MAX = 4
+    /**
+     * The largest fixed column count that can be stored (D13, 16 since docs/multi-column/ROADMAP.md P1.2), the same as
+     * `ColumnPolicy.STORED_MAX`; the dialogs offer at most what the display holds.
+     * zh-CN: 可保存的固定列数上限 (D13, docs/multi-column/ROADMAP.md P1.2 起为 16), 与 `ColumnPolicy.STORED_MAX` 相同; 对话框只提供
+     * 显示屏能容纳的列数.
+     */
+    const val EXPLORER_COLUMNS_MAX = 16
 
     /**
      * The column setting for [landscape] or portrait: 0 for "auto", else 1 to [EXPLORER_COLUMNS_MAX]. A stored key that

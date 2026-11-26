@@ -5,6 +5,7 @@ import org.autojs.autojs.core.pref.SettingCategory
 import org.autojs.autojs.core.pref.SettingKind
 import org.autojs.autojs.model.explorer.ExplorerFavoriteList
 import org.autojs.autojs.model.explorer.ExplorerShortcutClickAction
+import org.autojs.autojs.ui.widget.ColumnPolicy
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
@@ -106,7 +107,8 @@ class ExplorerKeysTest : DomainKeysTestBase() {
 
     @Test
     fun columnSettingsAreAutoByDefaultAndReadOutOfRangeValuesAsAuto() {
-        // docs/explorer/ROADMAP.md P4.6 (D13): two Enum settings of the file manager category, "auto" (0) by default.
+        // docs/explorer/ROADMAP.md P4.6 (D13): two Enum settings of the file manager category, "auto" (0) by default;
+        // 1 to 16 since docs/multi-column/ROADMAP.md P1.2 (the dialogs offer what the display holds, D1 / T1).
         val portrait = ExplorerKeys.EXPLORER_COLUMNS_PORTRAIT
         val landscape = ExplorerKeys.EXPLORER_COLUMNS_LANDSCAPE
         assertEquals(key("key_explorer_columns_portrait"), portrait.name)
@@ -115,8 +117,9 @@ class ExplorerKeysTest : DomainKeysTestBase() {
             assertEquals(it.name, SettingCategory.EXPLORER, it.category)
             assertFalse(it.name, it.isStored())
             assertEquals(it.name, key("key_explorer_columns_auto"), it.storedKeyOrDefault())
-            assertEquals(it.name, (listOf("auto") + (1..4).map(Int::toString)).map { suffix -> key("key_explorer_columns_$suffix") }, it.candidates)
+            assertEquals(it.name, (listOf("auto") + (1..16).map(Int::toString)).map { suffix -> key("key_explorer_columns_$suffix") }, it.candidates)
         }
+        assertEquals(ColumnPolicy.STORED_MAX, ExplorerKeys.EXPLORER_COLUMNS_MAX)
         assertEquals(0, ExplorerKeys.columnsSetting(landscape = false))
         assertEquals(0, ExplorerKeys.columnsSetting(landscape = true))
         // Each orientation keeps its own value.
@@ -130,17 +133,56 @@ class ExplorerKeysTest : DomainKeysTestBase() {
         assertEquals(key("key_explorer_columns_auto"), store.getString(landscape.name, null))
         assertEquals(0, ExplorerKeys.columnsSetting(landscape = true))
         assertEquals(3, ExplorerKeys.columnsSetting(landscape = false))
-        // A key out of the candidates (an old or hand-written value) or a value of another type reads as auto.
-        store.put(portrait.name, "key_\$_explorer_columns_5")
+        // The keys written before (auto, 1 to 4) read back as they were; 5 to 16 are stored as their own keys.
+        (0..ExplorerKeys.EXPLORER_COLUMNS_MAX).forEach { columns ->
+            ExplorerKeys.setColumnsSetting(landscape = false, columns = columns)
+            val suffix = if (columns == 0) "auto" else "$columns"
+            assertEquals(key("key_explorer_columns_$suffix"), store.getString(portrait.name, null))
+            assertEquals(columns, ExplorerKeys.columnsSetting(landscape = false))
+        }
+        listOf("auto", "1", "2", "3", "4").forEachIndexed { index, suffix ->
+            store.put(portrait.name, "key_\$_explorer_columns_$suffix")
+            assertEquals(index, ExplorerKeys.columnsSetting(landscape = false))
+        }
+        // A key out of the candidates (a hand-written value) or a value of another type reads as auto.
+        store.put(portrait.name, "key_\$_explorer_columns_17")
+        assertEquals(0, ExplorerKeys.columnsSetting(landscape = false))
+        store.put(portrait.name, "key_\$_explorer_columns_0")
         assertEquals(0, ExplorerKeys.columnsSetting(landscape = false))
         store.put(portrait.name, 2)
         assertEquals(0, ExplorerKeys.columnsSetting(landscape = false))
-        assertThrows(IllegalArgumentException::class.java) { ExplorerKeys.setColumnsSetting(landscape = false, columns = 5) }
+        assertThrows(IllegalArgumentException::class.java) { ExplorerKeys.setColumnsSetting(landscape = false, columns = 17) }
         assertThrows(IllegalArgumentException::class.java) { ExplorerKeys.setColumnsSetting(landscape = false, columns = -1) }
-        // The five choices are registered value constants (10 with the hidden files and the extensions, 13 with the
+        // The 17 choices are registered value constants (22 with the hidden files and the extensions, 25 with the
         // three tap actions of P6.4).
         val constants = ExplorerKeys.names.filter { it.kind == SettingKind.VALUE_CONSTANT }.size
-        assertEquals(13, constants)
+        assertEquals(25, constants)
+    }
+
+    @Test
+    fun theColumnSettingsOfThePluginListsShareTheChoicesOfTheFileList() {
+        // docs/plugin-center/ROADMAP.md D19 / D25 with the values of the file list, 1 to 16 since docs/multi-column/ROADMAP.md P1.2.
+        listOf(PluginCenterKeys.PLUGIN_CENTER_COLUMNS_PORTRAIT, PluginCenterKeys.PLUGIN_CENTER_COLUMNS_LANDSCAPE).forEach {
+            assertEquals(it.name, SettingCategory.PLUGIN_CENTER, it.category)
+            assertEquals(it.name, key("key_explorer_columns_auto"), it.storedKeyOrDefault())
+            assertEquals(it.name, ExplorerKeys.EXPLORER_COLUMNS_PORTRAIT.candidates, it.candidates)
+        }
+        val portrait = PluginCenterKeys.PLUGIN_CENTER_COLUMNS_PORTRAIT.name
+        assertEquals(0, PluginCenterKeys.columnsSetting(landscape = false))
+        (0..ColumnPolicy.STORED_MAX).forEach { columns ->
+            PluginCenterKeys.setColumnsSetting(landscape = true, columns = columns)
+            assertEquals(columns, PluginCenterKeys.columnsSetting(landscape = true))
+        }
+        // Stored 1 to 4 (before P1.2) read back as they were; a stored 4 stays 4 on a phone that shows 2 in portrait
+        // (the tightening is done when laid out, docs/multi-column/ROADMAP.md D1).
+        listOf("auto", "1", "2", "3", "4").forEachIndexed { index, suffix ->
+            store.put(portrait, "key_\$_explorer_columns_$suffix")
+            assertEquals(index, PluginCenterKeys.columnsSetting(landscape = false))
+        }
+        store.put(portrait, "key_\$_explorer_columns_17")
+        assertEquals(0, PluginCenterKeys.columnsSetting(landscape = false))
+        assertThrows(IllegalArgumentException::class.java) { PluginCenterKeys.setColumnsSetting(landscape = false, columns = 17) }
+        assertThrows(IllegalArgumentException::class.java) { PluginCenterKeys.setColumnsSetting(landscape = false, columns = -1) }
     }
 
     @Test
