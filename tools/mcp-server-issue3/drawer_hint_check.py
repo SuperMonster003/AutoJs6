@@ -2,7 +2,7 @@
 
 Usage:
   py -3.12 -I tools/mcp-server-issue3/drawer_hint_check.py SERIAL [--cases normal,settings,disabled,stopped,blocked]
-      [--no-reset] [--shots DIR]
+      [--no-reset] [--shots DIR] [--expect-wake]
 
 Drives the host's own UI with adb input and uiautomator dumps (emulators only: no system dialog is touched), so it
 works the same on a release host (6.8.0) and a debug build. The expected texts come from this repository's string
@@ -18,6 +18,8 @@ Cases (each prints one PASS / FAIL / SKIP line with the key values):
             the switch fails with the "blocked by the system" dialog (naming vivo, ColorOS and Flyme) and its
             "Go to settings" button, the subtitle names the blocked connection, and the button opens the plugin's app
             info page. The rule is removed afterwards and the plugin is enabled and started once more.
+            The line also reports whether the host woke the plugin and bound it once more before the dialog (log tag
+            PluginAutoWake, docs/issues/ROADMAP.md D26, from 6.8.1); with --expect-wake that wake is part of the verdict.
 
 Unless --no-reset is given, the host's data is cleared first (pm clear), as after a fresh install. The host is
 force-stopped at the end. The three animation scales are set to 0 for the run (uiautomator waits for an idle screen)
@@ -481,7 +483,16 @@ def case_stopped(serial, drawer, s, shots):
                                         f"running after activating: {bool(running)}")
 
 
-def case_blocked(serial, drawer, s, shots):
+def wake_log(serial):
+    """The host's PluginAutoWake lines since the last logcat -c (D26: one wake, then still refused)."""
+    out = adb(serial, 'logcat', '-d', '-s', 'PluginAutoWake:*', timeout=30)
+    lines = [line for line in out.splitlines() if PLUGIN in line]
+    woke = sum(1 for line in lines if 'woke ' in line and '(SecurityException)' in line)
+    refused = sum(1 for line in lines if 'still refused after the wake' in line)
+    return woke, refused
+
+
+def case_blocked(serial, drawer, s, shots, expect_wake=False):
     if not is_root(serial):
         return 'SKIP', 'needs a root adb shell (adb root) for the IntentFirewall rule'
     drawer.turn_off()
@@ -495,9 +506,12 @@ def case_blocked(serial, drawer, s, shots):
         r = drawer.open()
         if not r or not r['switch']:
             return 'FAIL', 'MCP Server item not found in the drawer'
+        adb(serial, 'logcat', '-c', timeout=30)
         tap(serial, r['switch'])
         d = wait_for(lambda: dialog(dump(serial)), 25, 1)
         shot(serial, shots, 'blocked-dialog')
+        woke, refused = wake_log(serial)
+        wake_ok = woke == 1 and refused == 1
         if not d:
             st = drawer.state() or {}
             return 'FAIL', f"no dialog after turning the switch on (subtitle \"{short(st.get('subtitle'))}\")"
@@ -518,11 +532,12 @@ def case_blocked(serial, drawer, s, shots):
         shot(serial, shots, 'blocked-subtitle')
         sub_ok = norm(st.get('subtitle')) == norm(s['mcp_server_state_bind_blocked'])
         info_ok = 'settings' in info.lower()
-        ok = text_ok and flyme and neutral_ok and sub_ok and info_ok
+        ok = text_ok and flyme and neutral_ok and sub_ok and info_ok and (wake_ok or not expect_wake)
         return ('PASS' if ok else 'FAIL'), (
             f"dialog \"{short(d['content'])}\" (text {'ok' if text_ok else 'differs'}, Flyme {flyme}), neutral button "
             f"{'ok' if neutral_ok else 'missing'} -> {info}, subtitle \"{short(st.get('subtitle'))}\" "
-            f"({'ok' if sub_ok else 'differs'})")
+            f"({'ok' if sub_ok else 'differs'}), wake before the dialog: woke {woke}, still refused {refused}"
+            f"{'' if not expect_wake else (' (ok)' if wake_ok else ' (expected 1 / 1)')}")
     finally:
         shell(serial, f'rm -f {IFW}')
         time.sleep(2)
@@ -550,6 +565,8 @@ def main():
     parser.add_argument('--cases', default=','.join(ALL_CASES))
     parser.add_argument('--no-reset', action='store_true')
     parser.add_argument('--shots', default='')
+    parser.add_argument('--expect-wake', action='store_true',
+                        help='blocked: require the D26 wake (one wake, then still refused) before the dialog')
     args = parser.parse_args()
     serial = args.serial
     cases = [c for c in args.cases.split(',') if c]
@@ -590,7 +607,8 @@ def main():
     try:
         for name in cases:
             try:
-                verdict, detail = globals()[f'case_{name}'](serial, drawer, strings, args.shots)
+                extra = {'expect_wake': args.expect_wake} if name == 'blocked' else {}
+                verdict, detail = globals()[f'case_{name}'](serial, drawer, strings, args.shots, **extra)
             except Exception as e:  # noqa: BLE001 - one broken case must not hide the others
                 verdict, detail = 'FAIL', f'error {type(e).__name__}: {e}'
             results.append(verdict)
