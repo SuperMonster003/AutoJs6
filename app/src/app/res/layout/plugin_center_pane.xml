@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One pane of Plugin Center (docs/multi-column/ROADMAP.md P4.1): its category row, its list and its empty hint. In the
+     "Grid" mode the page has this pane only; in "Split" modes each further pane is a copy of it. zh-CN: 插件中心的一栏
+     (docs/multi-column/ROADMAP.md P4.1): 分类行, 列表与空状态提示. "平铺" 模式下页面只有这一栏; "分栏" 模式下其余各栏都是它的副本. -->
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/plugin_center_pane"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <org.autojs.autojs.theme.widget.ThemeColorHorizontalScrollView
+        android:id="@+id/plugin_center_category_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:clipToPadding="false"
+        android:contentDescription="@string/text_category_filter"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="4dp"
+        android:scrollbars="none"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <LinearLayout
+            android:id="@+id/plugin_center_category_chips"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal" />
+    </org.autojs.autojs.theme.widget.ThemeColorHorizontalScrollView>
+
+    <FrameLayout
+        android:id="@+id/plugin_center_pane_list"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <org.autojs.autojs.theme.widget.ThemeColorSwipeRefreshLayout
+            android:id="@+id/plugin_center_swipe_refresh"
+            tools:visibility="gone"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
+
+            <androidx.recyclerview.widget.ThemeColorRecyclerView
+                android:id="@+id/plugin_center_recycler_view"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:fadeScrollbars="true"
+                android:scrollbarDefaultDelayBeforeFade="600"
+                android:scrollbarFadeDuration="500"
+                android:scrollbars="vertical" />
+        </org.autojs.autojs.theme.widget.ThemeColorSwipeRefreshLayout>
+
+        <TextView
+            android:id="@+id/plugin_center_empty_hint"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:textColor="@color/text_color_primary_alpha_70"
+            android:textSize="14sp"
+            android:lineSpacingMultiplier="1.5"
+            android:layout_gravity="center"
+            android:paddingHorizontal="24dp"
+            android:visibility="gone"
+            tools:visibility="visible"
+            tools:text="@string/text_retrieving_plugin_list_data" />
+    </FrameLayout>
+</LinearLayout>

@@ -1,0 +1,444 @@
+package org.autojs.autojs.core.plugin.center
+
+import android.view.View
+import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.RecyclerView
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import org.autojs.autojs.core.plugin.center.PluginCenterFragment.Sort
+import org.autojs.autojs.core.plugin.center.category.PluginCenterCategoryController
+import org.autojs.autojs.core.pref.keys.PluginCenterKeys
+import org.autojs.autojs.ui.widget.ColumnGridDividers
+import org.autojs.autojs.ui.widget.ColumnGridLayoutManager
+import org.autojs.autojs6.R
+import org.autojs.autojs6.databinding.PluginCenterPaneBinding
+
+/**
+ * One pane of Plugin Center (docs/multi-column/ROADMAP.md P4.1): what belongs to one list, namely the list view, its
+ * adapter, the chunked submission and the preloading of its first rows, the category row, the empty hint, the query,
+ * the filter, the sort, the rows kept where the user acted on them, and the scroll position its list view keeps. It turns
+ * the rows of the page into its own rows ([render], then [show]). The page keeps what all panes share: the data, the
+ * banner, the notice of the "Deferred plugins" page, pull-to-refresh, the selection and its toolbar, the batch actions and
+ * the pinch. In the "Grid" mode the page has pane 0 only, whose views, keys and behaviour are those of the list before
+ * the panes.
+ *
+ * zh-CN: 插件中心的一栏 (docs/multi-column/ROADMAP.md P4.1): 属于一份列表的内容, 即列表视图, 其适配器, 分块提交与首批行的预加载,
+ * 分类行, 空状态提示, 搜索词, 筛选, 排序, 在用户操作处保留的行, 以及列表视图自身保存的滚动位置. 它把页面的数据变成本栏的行 ([render], 然后
+ * [show]). 页面保留所有栏共用的内容: 数据, 横幅, "暂缓的插件" 页面的说明, 下拉刷新, 选择及其工具栏, 批量操作与双指缩放. "平铺" 模式下页面只有第
+ * 0 栏, 其视图, 键与行为同分栏之前的列表.
+ */
+internal class PluginCenterPane(
+    val index: Int,
+    val binding: PluginCenterPaneBinding,
+    val adapter: PluginCenterItemAdapter,
+    private val host: Host,
+    private val prefs: Prefs,
+    private val state: State,
+    preload: Boolean,
+) {
+
+    /**
+     * What the pane asks of its page. zh-CN: 栏向其页面询问的内容.
+     */
+    interface Host {
+        val fragment: Fragment
+        val sourceScope: PluginIndexSource?
+        val variantDisplayMode: PluginVariantDisplayMode
+        val isDeferredPage: Boolean
+
+        /** Whether the page still has its view. zh-CN: 页面是否仍有视图. */
+        fun isViewAlive(): Boolean
+
+        /** Whether the local and the index stages of the loading have ended. zh-CN: 加载的本地与索引阶段是否都已结束. */
+        fun isIndexLoaded(): Boolean
+
+        /** The user picked a category in [pane], or its choice was reset. zh-CN: 用户在 [pane] 中选择了分类, 或其选择被重置. */
+        fun onCategoryChanged(pane: PluginCenterPane)
+    }
+
+    /**
+     * Where the pane reads its sort and its filter. zh-CN: 栏读取其排序与筛选的来源.
+     */
+    interface Prefs {
+        fun sort(): Sort
+        fun ascending(sort: Sort): Boolean
+        fun secondary(primary: Sort): Sort
+        fun filter(): PluginFilterStore.FilterState
+    }
+
+    /**
+     * What the pane keeps through a recreated view of its page (the query); the page owns it. zh-CN: 栏在其页面重建视图后仍保留的内容
+     * (搜索词); 由页面持有.
+     */
+    class State(var query: String? = null)
+
+    val recyclerView: RecyclerView get() = binding.pluginCenterRecyclerView
+    val grid: ColumnGridLayoutManager get() = recyclerView.layoutManager as ColumnGridLayoutManager
+
+    val query: String? get() = state.query
+    var sort: Sort = prefs.sort()
+        private set
+    var filter: PluginFilterStore.FilterState = prefs.filter()
+        private set
+
+    private val sortPolicy = PluginCenterSortPolicy()
+    private val actionPositionPolicy = PluginCenterActionPositionPolicy()
+    private var renderedSortSelection: SortSelection? = null
+    private val categoryController: PluginCenterCategoryController
+    private val listSubmitter: PluginCenterFrameChunkedListSubmitter<PluginCenterItem>
+    private var itemViewPreloader: PluginCenterItemViewPreloader? = null
+    private var pendingInitialRenderItems: List<PluginCenterItem>? = null
+    private var isInitialViewportReady = !preload
+
+    // Job for delaying the display of empty state hint. zh-CN: 用于延迟显示空态提示的 Job.
+    private var emptyHintJob: Job? = null
+    private var isFirstEnter: Boolean = true
+
+    init {
+        val context = recyclerView.context
+        recyclerView.apply {
+            // One column per PluginCenterColumns.COLUMN_MIN_WIDTH_DP on a wide list, or as set for portrait and landscape
+            // (D19 / T27); the count follows the width, the settings, rotation and split screen without binding again.
+            // zh-CN: 宽列表每 PluginCenterColumns.COLUMN_MIN_WIDTH_DP 一列, 或按竖屏与横屏的设置 (D19 / T27); 列数随宽度, 设置,
+            // 旋转与分屏更新, 不重新绑定.
+            layoutManager = ColumnGridLayoutManager(context, PluginCenterColumns.policy, PluginCenterKeys::columnsSetting).also { grid ->
+                grid.onColumnsChanged = { columns ->
+                    recycledViewPool.setMaxRecycledViews(0, maxOf(RECYCLED_ROWS_PER_COLUMN * columns, RECYCLED_ROWS_SINGLE_COLUMN))
+                }
+            }
+            adapter = this@PluginCenterPane.adapter
+            // The lines of the home "Plugins" tab on the standalone page too, whose settings theme has no visible divider (Q58 A);
+            // in columns they stop short of the cell edges (Q202, T101).
+            // zh-CN: 独立页也画主页 "插件" 标签的线, 其设置页主题没有可见的分隔线 (Q58 A); 多列时线条不触及单元格边缘 (Q202, T101).
+            addItemDecoration(ColumnGridDividers(context, R.style.AppTheme, insetInColumns = true))
+            // Data snapshots can arrive exactly when the user starts dragging. RecyclerView's
+            // structural animations retain and relayout both old and new holders in that frame,
+            // so keep snapshot publication visually stable and leave motion to page/scroll UI.
+            // zh-CN: 数据快照可能恰在用户开始拖动时到达. RecyclerView 的结构动画会在该帧
+            // 同时保留并重新布局新旧 ViewHolder, 因此列表快照保持静态更新, 动效交由页面与滚动 UI.
+            itemAnimator = null
+            setHasFixedSize(true)
+        }
+
+        // RecyclerView keeps the first visible row anchored, so a row inserted or moved above it (a pinned plugin) would
+        // land above the viewport: follow it while the list is at the top.
+        // zh-CN: RecyclerView 会锚定第一个可见行, 插入或移动到其上方的行 (置顶插件) 会落在可视区上方: 列表位于顶部时跟随显示.
+        adapter.registerAdapterDataObserver(object : RecyclerView.AdapterDataObserver() {
+            override fun onItemRangeInserted(positionStart: Int, itemCount: Int) = followRowAboveTheTop(positionStart)
+            override fun onItemRangeMoved(fromPosition: Int, toPosition: Int, itemCount: Int) = followRowAboveTheTop(toPosition)
+        })
+
+        listSubmitter = PluginCenterFrameChunkedListSubmitter(
+            submitList = adapter::updateData,
+            postNextFrame = recyclerView::postOnAnimation,
+            removeFrameCallback = recyclerView::removeCallbacks,
+        )
+        categoryController = PluginCenterCategoryController.attach(
+            fragment = host.fragment,
+            scrollView = binding.pluginCenterCategoryBar,
+            container = binding.pluginCenterCategoryChips,
+            sourceScope = host.sourceScope,
+            variantDisplayMode = host.variantDisplayMode,
+        ) {
+            if (!host.isViewAlive()) return@attach
+            actionPositionPolicy.clear()
+            host.onCategoryChanged(this)
+            recyclerView.scrollToPosition(0)
+        }
+
+        if (preload) {
+            // The first rows of the viewport times the columns the list is expected to get (T27).
+            // zh-CN: 视口首批行数乘以列表预计的列数 (T27).
+            val counts = PluginCenterItemViewPreloader.counts(context.resources.configuration.screenHeightDp, PluginCenterColumns.expectedColumns(context))
+            itemViewPreloader = PluginCenterItemViewPreloader(
+                context = context,
+                parent = recyclerView,
+                preloadItemCount = counts.preload,
+                viewportReadyItemCount = counts.viewportReady,
+                onItemViewReady = adapter::offerPreloadedItemView,
+                onViewportReady = {
+                    if (host.isViewAlive()) {
+                        isInitialViewportReady = true
+                        pendingInitialRenderItems?.let { items ->
+                            pendingInitialRenderItems = null
+                            listSubmitter.submit(items)
+                        }
+                    }
+                },
+            ).also(PluginCenterItemViewPreloader::start)
+        }
+    }
+
+    /**
+     * The rows of the pane: [visible] are the rows of the page it may list (not hidden, of the variant mode of the page, or
+     * kept where the user acted on them), [sorted] those that pass its query, filter and category, in its order.
+     * zh-CN: 栏的行: [visible] 为本栏可以列出的页面行 (未隐藏, 符合页面的变体模式, 或在用户操作处保留), [sorted] 为通过其搜索词, 筛选与分类的行,
+     * 按其顺序排列.
+     */
+    class Rendered(val visible: List<PluginCenterItem>, val sorted: List<PluginCenterItem>)
+
+    /**
+     * Turns [fullItems] (the unfiltered list of the page) into the rows of this pane, pinning [pins] first; nothing is
+     * submitted until [show].
+     * zh-CN: 把 [fullItems] (页面未过滤的完整列表) 变成本栏的行, [pins] 置顶在前; 在 [show] 之前不提交任何内容.
+     */
+    fun render(fullItems: List<PluginCenterItem>, pins: Map<String, PluginCenterAttentionLedger.Pin>): Rendered {
+        val context = recyclerView.context
+        val comparator = buildSortComparator()
+        val q = state.query
+        val visibleItems = fullItems
+            .filterNot { PluginVisibilityStore.isHidden(context, it.packageName) }
+            .filter {
+                actionPositionPolicy.isRetained(it.packageName) ||
+                        PluginVariantDisplayPolicy.shouldDisplay(it.isFeatured, it.isInstalled, host.variantDisplayMode)
+            }
+
+        val filteredByQuery = if (q.isNullOrBlank()) {
+            visibleItems
+        } else {
+            // @formatter:off
+            visibleItems.filter { item ->
+                actionPositionPolicy.isRetained(item.packageName) ||
+                item.title.contains(q, ignoreCase = true) ||
+                item.packageName.contains(q, ignoreCase = true) ||
+                item.author?.contains(q, ignoreCase = true) == true ||
+                item.description?.contains(q, ignoreCase = true) == true
+            }
+            // @formatter:on
+        }
+
+        val filteredByState = filteredByQuery.filter { actionPositionPolicy.isRetained(it.packageName) || matchesFilter(it) }
+        val filtered = categoryController.narrow(filteredByState, visibleItems.isNotEmpty(), actionPositionPolicy::isRetained)
+
+        val sorted = actionPositionPolicy.apply(
+            PluginCenterAttentionPolicy.apply(filtered.sortedWith(comparator), pins, actionPositionPolicy::isRetained),
+        )
+        return Rendered(visibleItems, sorted)
+    }
+
+    /**
+     * Submits [rendered] to the list (after the preloaded first rows are ready) and updates the empty hint.
+     * zh-CN: 把 [rendered] 提交给列表 (首批预加载的行就绪之后), 并更新空状态提示.
+     */
+    fun show(rendered: Rendered) {
+        val sorted = rendered.sorted
+        if (sorted.isEmpty() || isInitialViewportReady) {
+            pendingInitialRenderItems = null
+            listSubmitter.submit(sorted)
+        } else {
+            pendingInitialRenderItems = sorted
+        }
+        updateEmptyHint(sorted, host.isIndexLoaded(), rendered.visible)
+    }
+
+    /** The rows the list shows now. zh-CN: 列表当前显示的行. */
+    fun items(): List<PluginCenterItem> = adapter.items()
+
+    /**
+     * Sets the query; the page renders again. zh-CN: 设置搜索词; 由页面重新渲染.
+     */
+    fun setQuery(query: String?) {
+        actionPositionPolicy.clear()
+        state.query = query?.takeIf { it.isNotBlank() }
+    }
+
+    /** Sets the sort; the page renders again. zh-CN: 设置排序; 由页面重新渲染. */
+    fun setSort(sort: Sort) {
+        actionPositionPolicy.clear()
+        this.sort = sort
+    }
+
+    /** Sets the filter; the page renders again. zh-CN: 设置筛选; 由页面重新渲染. */
+    fun setFilter(filter: PluginFilterStore.FilterState) {
+        actionPositionPolicy.clear()
+        this.filter = filter
+    }
+
+    /**
+     * Reads the stored sort and filter again (the page starts); rows kept where the user acted stay unless the filter
+     * changed, so returning from an installer or plugin settings keeps them.
+     * zh-CN: 重新读取已存储的排序与筛选 (页面开始时); 筛选未变化时保留用户操作处的行, 从安装器或插件设置返回后仍然保留.
+     */
+    fun reloadPrefs() {
+        sort = prefs.sort()
+        val filter = prefs.filter()
+        if (filter != this.filter) actionPositionPolicy.clear()
+        this.filter = filter
+    }
+
+    /** Keeps [item] where the list shows it now (the user acts on it). zh-CN: 把 [item] 保留在列表当前显示的位置 (用户正在操作它). */
+    fun retainActionPosition(item: PluginCenterItem) {
+        actionPositionPolicy.retain(item.packageName, adapter.items())
+    }
+
+    /** Lets rows kept where the user acted take their sorted places again. zh-CN: 让用户操作处保留的行回到其排序位置. */
+    fun clearActionPositions() = actionPositionPolicy.clear()
+
+    /** The user left the page (another tab): the category starts from "All" next time (D14). zh-CN: 用户离开页面 (其他标签): 下次分类从 "全部" 开始 (D14). */
+    fun resetCategory() = categoryController.reset()
+
+    /**
+     * Updates the empty hint for [filteredItems] (the rows of the pane), [indexLoaded] and [fullItems] (the rows before the
+     * query, the filter and the category).
+     * zh-CN: 根据 [filteredItems] (本栏的行), [indexLoaded] 与 [fullItems] (搜索词, 筛选与分类之前的行) 更新空状态提示.
+     */
+    fun updateEmptyHint(filteredItems: List<PluginCenterItem>, indexLoaded: Boolean, fullItems: List<PluginCenterItem>) {
+        val hintView = binding.pluginCenterEmptyHint
+
+        // A category narrows the list like a search does. zh-CN: 分类与搜索一样会缩小列表.
+        val hasQuery = !state.query.isNullOrBlank() || categoryController.isNarrowing
+
+        when {
+            filteredItems.isNotEmpty() -> {
+                // Has data: hide hint immediately and cancel any waiting tasks.
+                // zh-CN: 有数据: 立即隐藏提示, 并取消任何等待任务.
+                emptyHintJob?.cancel()
+                emptyHintJob = null
+                hintView.visibility = View.GONE
+                isFirstEnter = false
+            }
+            hasQuery && fullItems.isNotEmpty() -> {
+                // Search filtering produced empty results, do not show misleading "no plugins" hint.
+                // zh-CN: 搜索过滤导致结果为空时, 不显示可能误导的 "没有插件" 提示.
+                emptyHintJob?.cancel()
+                emptyHintJob = null
+                hintView.visibility = View.GONE
+                isFirstEnter = false
+            }
+            indexLoaded -> {
+                // Local and index stages have ended, list is still empty, immediately show "no plugins" hint.
+                // zh-CN: 本地与索引阶段已结束, 列表仍为空, 立即显示 "没有插件" 提示.
+                emptyHintJob?.cancel()
+                emptyHintJob = null
+                hintView.visibility = View.VISIBLE
+                when {
+                    host.isDeferredPage -> hintView.setText(R.string.text_plugin_deferred_empty_hint)
+                    host.sourceScope != null -> hintView.setText(R.string.text_no_available_plugins_found_hint)
+                    else -> hintView.setText(R.string.text_no_plugins_installed_hint)
+                }
+                isFirstEnter = false
+            }
+            else -> {
+                // Local is empty, index still being fetched.
+                // zh-CN: 本地为空, 索引仍在获取.
+                hintView.visibility = View.GONE
+
+                if (isFirstEnter) {
+                    // First entry: wait at most 0.5 seconds, if still no data then show "retrieving..." hint.
+                    // zh-CN: 首次进入: 最多等待 0.5 秒, 若仍无数据再显示 "正在获取..." 提示.
+                    if (emptyHintJob == null || emptyHintJob?.isCancelled == true) {
+                        emptyHintJob = host.fragment.viewLifecycleOwner.lifecycleScope.launch {
+                            delay(500L)
+                            if (host.isViewAlive()) {
+                                if (adapter.items().isEmpty() && !host.isIndexLoaded()) {
+                                    hintView.visibility = View.VISIBLE
+                                    hintView.setText(R.string.text_retrieving_plugin_list_data)
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    // Not first time (including pull-to-refresh/auto refresh when returning to page): show loading hint immediately without delay.
+                    // zh-CN: 非首次 (包括下拉刷新/返回页面自动刷新): 立即显示加载提示, 不做延迟.
+                    emptyHintJob?.cancel()
+                    emptyHintJob = null
+                    hintView.visibility = View.VISIBLE
+                    hintView.setText(R.string.text_retrieving_plugin_list_data)
+                }
+            }
+        }
+    }
+
+    /**
+     * The view of the page is gone: stops the submission and the preloading, drops the preloaded rows and the chip views;
+     * the category choice stays for a recreated view.
+     * zh-CN: 页面视图已销毁: 停止提交与预加载, 释放预加载的行与标签视图; 所选分类保留给重建的视图.
+     */
+    fun release() {
+        actionPositionPolicy.clear()
+        renderedSortSelection = null
+        categoryController.release()
+        listSubmitter.cancel()
+        itemViewPreloader?.cancel()
+        itemViewPreloader = null
+        adapter.clearPreloadedItemViews()
+        pendingInitialRenderItems = null
+        isInitialViewportReady = false
+        emptyHintJob?.cancel()
+        emptyHintJob = null
+    }
+
+    private data class SortSelection(
+        val primary: Sort,
+        val primaryAscending: Boolean,
+        val secondary: Sort,
+        val secondaryAscending: Boolean,
+    )
+
+    private fun buildSortComparator(): Comparator<PluginCenterItem> {
+        val secondary = prefs.secondary(sort)
+        val selection = SortSelection(
+            primary = sort,
+            primaryAscending = prefs.ascending(sort),
+            secondary = secondary,
+            secondaryAscending = prefs.ascending(secondary),
+        )
+        if (renderedSortSelection != null && renderedSortSelection != selection) {
+            actionPositionPolicy.clear()
+        }
+        renderedSortSelection = selection
+        return sortPolicy.comparator(selection.primary, selection.primaryAscending, selection.secondary, selection.secondaryAscending)
+    }
+
+    private fun matchesFilter(item: PluginCenterItem): Boolean {
+        val filter = filter
+
+        if (filter.installState == PluginFilterStore.InstallState.INSTALLED && !item.isInstalled) {
+            return false
+        }
+        if (filter.installState == PluginFilterStore.InstallState.NOT_INSTALLED && item.isInstalled) {
+            return false
+        }
+
+        if (filter.enabledState == PluginFilterStore.EnabledState.ENABLED && !item.isEnabled) {
+            return false
+        }
+        if (filter.enabledState == PluginFilterStore.EnabledState.DISABLED && item.isEnabled) {
+            return false
+        }
+
+        if (filter.updatableOnly && item.updatableVersionCode == null) {
+            return false
+        }
+
+        if (filter.mechanismState == PluginFilterStore.MechanismState.AIDL && item.mechanism != PluginMechanism.AIDL) {
+            return false
+        }
+        if (filter.mechanismState == PluginFilterStore.MechanismState.SDK && item.mechanism != PluginMechanism.SDK) {
+            return false
+        }
+
+        if (filter.sourceState == PluginFilterStore.SourceState.OFFICIAL && item.source != PluginIndexSource.OFFICIAL) {
+            return false
+        }
+        if (filter.sourceState == PluginFilterStore.SourceState.THIRD_PARTY && item.source != PluginIndexSource.THIRD_PARTY) {
+            return false
+        }
+
+        return true
+    }
+
+    private fun followRowAboveTheTop(position: Int) {
+        if (!host.isViewAlive()) return
+        if (position == 0 && !recyclerView.canScrollVertically(-1)) recyclerView.scrollToPosition(0)
+    }
+
+    private companion object {
+        // Rows kept for reuse: RecyclerView's default for one column, three grid rows' worth with several.
+        // zh-CN: 留作复用的行: 单列时为 RecyclerView 的默认值, 多列时为三个网格行的数量.
+        const val RECYCLED_ROWS_SINGLE_COLUMN = 5
+        const val RECYCLED_ROWS_PER_COLUMN = 3
+    }
+}

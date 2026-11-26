@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Rect
 import android.os.SystemClock
 import android.view.View
+import android.view.ViewGroup
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.RecyclerView
@@ -177,8 +178,10 @@ class PluginCenterActionPositionDeviceTest {
                 val row = list.getChildAt(index)
                 val holder = list.getChildViewHolder(row) as PluginCenterItemViewHolder
                 val title = it.adapter.items()[holder.bindingAdapterPosition].title
+                // In the coordinates of the row: rows in other columns of the grid sit elsewhere (docs/multi-column/ROADMAP.md P4.1).
+                // zh-CN: 使用行内坐标: 网格中其他列的行位于别处 (docs/multi-column/ROADMAP.md P4.1).
                 fun rect(id: Int): Rect = row.findViewById<View>(id).let { child ->
-                    Rect(0, 0, child.width, child.height).also { r -> list.offsetDescendantRectToMyCoords(child, r) }
+                    Rect(0, 0, child.width, child.height).also { r -> (row as ViewGroup).offsetDescendantRectToMyCoords(child, r) }
                 }
                 assertTrue("$title: More shows", row.findViewById<View>(R.id.more).isShown)
                 // The menu of the row, as shown on the screen. zh-CN: 行的菜单, 与屏幕上显示的一致.

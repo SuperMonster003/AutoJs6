@@ -26,60 +26,16 @@
         android:inflatedId="@+id/plugin_center_deferred_notice"
         android:layout="@layout/plugin_center_deferred_notice" />
 
-    <org.autojs.autojs.theme.widget.ThemeColorHorizontalScrollView
-        android:id="@+id/plugin_center_category_bar"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:clipToPadding="false"
-        android:contentDescription="@string/text_category_filter"
-        android:paddingHorizontal="12dp"
-        android:paddingVertical="4dp"
-        android:scrollbars="none"
-        android:visibility="gone"
-        tools:visibility="visible">
-
-        <LinearLayout
-            android:id="@+id/plugin_center_category_chips"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal" />
-    </org.autojs.autojs.theme.widget.ThemeColorHorizontalScrollView>
-
     <FrameLayout
         android:id="@+id/plugin_center_list_area"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1">
 
-        <org.autojs.autojs.theme.widget.ThemeColorSwipeRefreshLayout
-            android:id="@+id/plugin_center_swipe_refresh"
-            tools:visibility="gone"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent">
-
-            <androidx.recyclerview.widget.ThemeColorRecyclerView
-                android:id="@+id/plugin_center_recycler_view"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:fadeScrollbars="true"
-                android:scrollbarDefaultDelayBeforeFade="600"
-                android:scrollbarFadeDuration="500"
-                android:scrollbars="vertical" />
-        </org.autojs.autojs.theme.widget.ThemeColorSwipeRefreshLayout>
-
-        <TextView
-            android:id="@+id/plugin_center_empty_hint"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:gravity="center"
-            android:textColor="@color/text_color_primary_alpha_70"
-            android:textSize="14sp"
-            android:lineSpacingMultiplier="1.5"
-            android:layout_gravity="center"
-            android:paddingHorizontal="24dp"
-            android:visibility="gone"
-            tools:visibility="visible"
-            tools:text="@string/text_retrieving_plugin_list_data" />
+        <!-- The pane of the list (docs/multi-column/ROADMAP.md P4.1): its category row, its list and its empty hint. zh-CN: 列表所在的栏 (docs/multi-column/ROADMAP.md P4.1): 分类行, 列表与空状态提示. -->
+        <include
+            android:id="@+id/plugin_center_pane"
+            layout="@layout/plugin_center_pane" />
 
         <!-- The selection toolbar (plugin-center P25), shown while plugins are selected. zh-CN: 选择工具栏 (plugin-center P25), 有插件被选中时显示. -->
         <include

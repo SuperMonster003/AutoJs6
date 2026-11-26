@@ -588,8 +588,7 @@ class PluginCenterColumnsDeviceTest {
             // is inserted once the list has not changed for 500ms, and again when a later refresh replaces the rows.
             // zh-CN: 页面的列表可能仍在加载: 首批行分帧提交, 刷新时整体替换, 并取代其间提交的列表 (被取代的提交不再回调).
             // 因此等列表 500ms 不变后再插入, 之后的刷新替换各行时再插入一次.
-            @Suppress("UNCHECKED_CAST")
-            val pageAdapter = { field(fragment, "adapter") as PluginCenterItemAdapter }
+            val pageAdapter = { fragment.paneAdapterForTest()!! }
             var shownList: List<PluginCenterItem>? = null
             var unchangedSince = SystemClock.uptimeMillis()
             val settleDeadline = SystemClock.uptimeMillis() + 10_000L

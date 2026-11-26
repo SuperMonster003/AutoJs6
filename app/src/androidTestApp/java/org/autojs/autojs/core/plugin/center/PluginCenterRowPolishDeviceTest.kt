@@ -614,7 +614,7 @@ class PluginCenterRowPolishDeviceTest {
             if (page != "deferred") {
                 (field(model, "loadJob") as? Job)?.cancel()
                 fragment.setFilterState(PluginFilterStore.defaultFilterState())
-                val adapter = field(fragment, "adapter") as PluginCenterItemAdapter
+                val adapter = fragment.paneAdapterForTest()!!
                 PluginCenterItemAdapter::class.java.getDeclaredField("downloads").apply { isAccessible = true }.set(adapter, downloads)
                 // The preloaded rows observe the real downloads. zh-CN: 预加载的行观察的是真实的下载.
                 adapter.clearPreloadedItemViews()

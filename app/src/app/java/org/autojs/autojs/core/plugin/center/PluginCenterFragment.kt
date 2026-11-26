@@ -15,7 +15,6 @@ import androidx.core.net.toUri
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
-import androidx.recyclerview.widget.RecyclerView
 import com.afollestad.materialdialogs.MaterialDialog
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -30,7 +29,6 @@ import org.autojs.autojs.core.pref.Pref
 import org.autojs.autojs.core.pref.StateKey
 import org.autojs.autojs.core.plugin.PluginAutoWake
 import org.autojs.autojs.core.plugin.barcode.BarcodePluginHost
-import org.autojs.autojs.core.plugin.center.category.PluginCenterCategoryController
 import org.autojs.autojs.core.plugin.center.download.PluginDownloadState
 import org.autojs.autojs.core.plugin.center.download.PluginDownloads
 import org.autojs.autojs.core.plugin.center.selection.PluginCenterBatchAction
@@ -70,8 +68,6 @@ import org.autojs.autojs.core.plugin.yolo.YoloPluginHost
 import org.autojs.autojs.core.pref.keys.DialogStateKeys
 import org.autojs.autojs.core.pref.keys.PluginCenterKeys
 import org.autojs.autojs.ui.common.NotAskAgainDialog
-import org.autojs.autojs.ui.widget.ColumnGridDividers
-import org.autojs.autojs.ui.widget.ColumnGridLayoutManager
 import org.autojs.autojs.ui.widget.MultiColumnGroup
 import org.autojs.autojs.ui.widget.MultiColumnPinch
 import org.autojs.autojs.util.AndroidUtils
@@ -94,22 +90,25 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
     private val binding get() = _binding!!
 
     private val vm: PluginCenterViewModel by viewModels()
-    private lateinit var adapter: PluginCenterItemAdapter
-    private lateinit var listSubmitter: PluginCenterFrameChunkedListSubmitter<PluginCenterItem>
-    private lateinit var itemViewPreloader: PluginCenterItemViewPreloader
     private lateinit var contextRef: Context
 
-    private var pkgReceiver: BroadcastReceiver? = null
+    // The panes of the list (docs/multi-column/ROADMAP.md P4.1) while the page has its view: pane 0 is the list of the
+    // layout, the only pane in the "Grid" mode. What each pane keeps through a recreated view is in paneStates.
+    // zh-CN: 页面有视图期间列表的各栏 (docs/multi-column/ROADMAP.md P4.1): 第 0 栏是布局中的列表, "平铺" 模式下只有这一栏.
+    // 各栏在视图重建后仍保留的内容在 paneStates 中.
+    private val panes = ArrayList<PluginCenterPane>()
+    private val paneStates = arrayListOf(PluginCenterPane.State())
+    private var activePaneIndex = 0
 
-    // Job for delaying the display of empty state hint.
-    // zh-CN: 用于延迟显示空态提示的 Job.
-    private var emptyHintJob: Job? = null
+    /** The pane the toolbar acts on (search, sort, filter). zh-CN: 工具栏 (搜索, 排序, 筛选) 作用的栏. */
+    private val activePane: PluginCenterPane? get() = panes.getOrNull(activePaneIndex) ?: panes.firstOrNull()
+
+    private var pkgReceiver: BroadcastReceiver? = null
 
     // Job for debouncing package change refresh during replacing install/update.
     // zh-CN: 用于在替换安装/更新期间对包变更刷新进行去抖的 Job.
     private var pkgChangeRefreshJob: Job? = null
 
-    private var isFirstEnter: Boolean = true
     private val resumeRefreshPolicy = PluginCenterResumeRefreshPolicy()
     private var latestIndexLoaded: Boolean = false
     private var lastNightModeEnabled: Boolean? = null
@@ -119,12 +118,6 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
     // Latest full list from ViewModel (unfiltered).
     // zh-CN: 来自 ViewModel 的最新完整列表 (未过滤).
     private var latestFullItems: List<PluginCenterItem> = emptyList()
-    private var pendingInitialRenderItems: List<PluginCenterItem>? = null
-    private var isInitialViewportReady = false
-
-    // Current query used by UI filtering, null means "no filtering".
-    // zh-CN: 当前用于 UI 过滤的查询串, null 表示 "不做过滤".
-    private var currentQuery: String? = null
 
     private var sourceScope: PluginIndexSource? = null
     private var variantDisplayMode: PluginVariantDisplayMode = PluginVariantDisplayMode.STANDARD
@@ -141,12 +134,6 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
      * zh-CN: 菜单项 "暂缓的插件 (N)" 统计的暂缓插件数, 未知时为 null (plugin-center P23.2).
      */
     val deferredCount: Int? get() = vm.deferredCount.value
-
-    private lateinit var currentSort: Sort
-    private var currentFilterState = PluginFilterStore.defaultFilterState()
-    private val sortPolicy = PluginCenterSortPolicy()
-    private val actionPositionPolicy = PluginCenterActionPositionPolicy()
-    private var categoryController: PluginCenterCategoryController? = null
 
     // This page carries the installations of finished downloads while its list is shown (plugin-center D5, P2.4).
     // zh-CN: 列表显示期间本页面承载下载完成后的安装 (plugin-center D5, P2.4).
@@ -250,13 +237,35 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
     // closed page). Visiting another Activity or the background does not end it.
     // zh-CN: 用户是否处于本次插件中心会话; 期间展示的置顶在会话结束 (切换标签, 关闭页面) 时消耗. 访问其他 Activity 或进入后台不结束会话.
     private var attentionSessionActive = true
-    private var renderedSortSelection: SortSelection? = null
+
+    private val paneHost = object : PluginCenterPane.Host {
+        override val fragment: Fragment get() = this@PluginCenterFragment
+        override val sourceScope: PluginIndexSource? get() = this@PluginCenterFragment.sourceScope
+        override val variantDisplayMode: PluginVariantDisplayMode get() = this@PluginCenterFragment.variantDisplayMode
+        override val isDeferredPage: Boolean get() = this@PluginCenterFragment.isDeferredPage
+        override fun isViewAlive() = _binding != null
+        override fun isIndexLoaded() = vm.indexLoaded.value
+        override fun onCategoryChanged(pane: PluginCenterPane) = renderList()
+    }
+
+    // Pane 0 reads the sort and the filter of the page, as the list did before the panes; a page of one library (scoped)
+    // always uses the default filter.
+    // zh-CN: 第 0 栏读取页面的排序与筛选, 同分栏之前的列表; 单个插件库的页面 (限定范围) 始终使用默认筛选.
+    private val pagePrefs = object : PluginCenterPane.Prefs {
+        override fun sort() = loadPersistedSort(contextRef)
+        override fun ascending(sort: Sort) = loadPersistedSortAscending(contextRef, sort)
+        override fun secondary(primary: Sort) = loadPersistedSecondarySort(contextRef, primary)
+        override fun filter() = loadFilterState(contextRef)
+    }
 
     private val sortPrefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
         if (!isAdded || _binding == null) return@OnSharedPreferenceChangeListener
         val ctx = contextRef
         viewLifecycleOwner.lifecycleScope.launch {
-            setSort(loadPersistedSort(ctx))
+            panes.firstOrNull()?.let { pane0 ->
+                pane0.setSort(loadPersistedSort(ctx))
+                renderList()
+            }
         }
     }
 
@@ -264,7 +273,10 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
         if (!isAdded || _binding == null) return@OnSharedPreferenceChangeListener
         val ctx = contextRef
         viewLifecycleOwner.lifecycleScope.launch {
-            setFilterState(PluginFilterStore.getFilterState(ctx))
+            panes.firstOrNull()?.let { pane0 ->
+                pane0.setFilter(PluginFilterStore.getFilterState(ctx))
+                renderList()
+            }
         }
     }
 
@@ -291,7 +303,7 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
         sourceScope = arguments?.getString(ARG_SOURCE_SCOPE)
             ?.runCatching { PluginIndexSource.valueOf(this) }
             ?.getOrNull()
-        currentQuery = arguments?.getString(ARG_INITIAL_QUERY)?.takeIf { it.isNotBlank() }
+        paneStates[0].query = arguments?.getString(ARG_INITIAL_QUERY)?.takeIf { it.isNotBlank() }
         variantDisplayMode = arguments?.getString(ARG_VARIANT_DISPLAY_MODE)
             ?.runCatching { PluginVariantDisplayMode.valueOf(this) }
             ?.getOrNull()
@@ -307,145 +319,22 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
         val context = requireContext().also { contextRef = it }
         lastNightModeEnabled = isNightModeEnabled()
 
-        currentSort = loadPersistedSort(context)
-        currentFilterState = loadFilterState(context)
         latestIndexLoaded = false
 
-        adapter = PluginCenterItemAdapter(object : PluginCenterItemAdapter.Listener {
-            override fun onInstall(item: PluginCenterItem) {
-                // Nothing on the "Deferred plugins" page installs (P23.2). zh-CN: "暂缓的插件" 页面上的任何操作都不安装 (P23.2).
-                if (isDeferredPage) return
-                retainActionPosition(item)
-                actOnDownload(item, downloadStateOf(item))
-            }
-
-            override fun onToggleEnable(item: PluginCenterItem, enabled: Boolean) {
-                retainActionPosition(item)
-                if (!enabled) {
-                    disablePlugin(item)
-                    return
-                }
-
-                if (!item.isInstalled) {
-                    disablePlugin(item)
-                    ViewUtils.showToast(contextRef, getString(R.string.text_unavailable), true)
-                    return
-                }
-
-                enableWithPrompts(item, quiet = false) {}
-            }
-
-            override fun onUninstall(item: PluginCenterItem) {
-                MaterialDialog.Builder(context)
-                    .title(R.string.text_prompt)
-                    .content(R.string.text_confirm_to_uninstall)
-                    .negativeText(R.string.dialog_button_cancel)
-                    .neutralColorRes(R.color.dialog_button_default)
-                    .positiveText(R.string.dialog_button_confirm)
-                    .positiveColorRes(R.color.dialog_button_caution)
-                    .onPositive { _, _ ->
-                        retainActionPosition(item)
-                        val uri = "package:${item.packageName}".toUri()
-                        val intent = Intent(Intent.ACTION_DELETE, uri)
-                        startActivity(intent)
-                    }
-                    .show()
-            }
-
-            override fun onDetails(item: PluginCenterItem) {
-                if (isDeferredPage) {
-                    PluginInfoDialogManager.showDeferredPluginInfoDialog(contextRef, item, vm.deferredPage.value.rows[item.packageName])
-                    return
-                }
-                PluginInfoDialogManager.showPluginInfoDialog(contextRef, item, ::retainActionPosition)
-            }
-
-            // The warning icon of a narrow cell shows the error of the last enabling again, else the details (T104).
-            // A plugin Plugin Center suspended shows why instead, from the icon or the reason line of a wide cell
-            // (docs/issues/ROADMAP.md P25, D25).
-            // zh-CN: 窄单元格的警告图标再次显示上次启用的错误, 没有记录时显示详情 (T104).
-            // 被插件中心挂起的插件改为说明原因, 由该图标或宽单元格的原因行打开 (docs/issues/ROADMAP.md P25, D25).
-            override fun onEnableFailure(item: PluginCenterItem) {
-                item.suspension?.let { return showSuspensionDialog(item, it) }
-                val error = item.lastError ?: return onDetails(item)
-                showEnableErrorDialog(item, error, IllegalStateException(error.message ?: error.recoverHint ?: getString(R.string.text_unknown)))
-            }
-
-            override fun onUpdate(item: PluginCenterItem) {
-                val state = downloadStateOf(item)
-                val action = PluginCenterRowDownloadPolicy.actionOf(item, state)
-                // A downgrade goes through the update dialog even when downloaded: it uninstalls first (P3.5).
-                // zh-CN: 降级即使已下载也经过更新对话框: 需要先卸载 (P3.5).
-                if (action == PluginCenterRowDownloadPolicy.Action.START ||
-                    (item.requiresDowngradeReinstall && action == PluginCenterRowDownloadPolicy.Action.INSTALL_DOWNLOADED)
-                ) {
-                    PluginInfoDialogManager.showUpdatablePluginInfoDialog(
-                        contextRef, PluginInfoDialogManager.PluginInfoUpdatable(item), onUserAction = ::retainActionPosition,
-                    )
-                    return
-                }
-                retainActionPosition(item)
-                actOnDownload(item, state)
-            }
-
-            override fun onSettings(item: PluginCenterItem) {
-                retainActionPosition(item)
-                resumeRefreshPolicy.onPluginSettingsOpened()
-                if (item.packageName == ThreeStoveAgentIds.DEFAULT_PACKAGE_NAME) {
-                    org.autojs.autojs.ui.settings.ThreeStoveAgentLauncher.launch(contextRef)
-                    return
-                }
-                if (item.packageName == org.autojs.plugin.mcp.server.api.McpServerIds.DEFAULT_PACKAGE_NAME) {
-                    org.autojs.autojs.ui.settings.McpServerSettingsLauncher.launch(contextRef)
-                    return
-                }
-                if (item.packageName == ThreeShellTerminalOfficialPlugin.PACKAGE_NAME) {
-                    org.autojs.autojs.ui.settings.TerminalPluginSettingsLauncher.launch(contextRef)
-                    return
-                }
-                val installedCountForEngine = item.engine
-                    ?.takeIf { it.isNotBlank() }
-                    ?.let { engineName ->
-                        latestFullItems.count { current ->
-                            current.isInstalled && current.engine == engineName
-                        }
-                    } ?: 0
-                PluginSettingsActivity.launch(contextRef, item, installedCountForEngine)
-            }
-        }, if (isDeferredPage) PluginCenterRowDownloads.NONE else rowDownloads, deferredRowLock.takeIf { isDeferredPage }, rowSelection.takeIf { !isDeferredPage })
-
-        binding.pluginCenterRecyclerView.apply {
-            // One column per PluginCenterColumns.COLUMN_MIN_WIDTH_DP on a wide list, or as set for portrait and landscape
-            // (D19 / T27); the count follows the width, the settings, rotation and split screen without binding again.
-            // zh-CN: 宽列表每 PluginCenterColumns.COLUMN_MIN_WIDTH_DP 一列, 或按竖屏与横屏的设置 (D19 / T27); 列数随宽度, 设置,
-            // 旋转与分屏更新, 不重新绑定.
-            layoutManager = ColumnGridLayoutManager(context, PluginCenterColumns.policy, PluginCenterKeys::columnsSetting).also { grid ->
-                grid.onColumnsChanged = { columns ->
-                    recycledViewPool.setMaxRecycledViews(0, maxOf(RECYCLED_ROWS_PER_COLUMN * columns, RECYCLED_ROWS_SINGLE_COLUMN))
-                }
-            }
-            adapter = this@PluginCenterFragment.adapter
-            // The lines of the home "Plugins" tab on the standalone page too, whose settings theme has no visible divider (Q58 A);
-            // in columns they stop short of the cell edges (Q202, T101).
-            // zh-CN: 独立页也画主页 "插件" 标签的线, 其设置页主题没有可见的分隔线 (Q58 A); 多列时线条不触及单元格边缘 (Q202, T101).
-            addItemDecoration(ColumnGridDividers(context, R.style.AppTheme, insetInColumns = true))
-            // Data snapshots can arrive exactly when the user starts dragging. RecyclerView's
-            // structural animations retain and relayout both old and new holders in that frame,
-            // so keep snapshot publication visually stable and leave motion to page/scroll UI.
-            // zh-CN: 数据快照可能恰在用户开始拖动时到达. RecyclerView 的结构动画会在该帧
-            // 同时保留并重新布局新旧 ViewHolder, 因此列表快照保持静态更新, 动效交由页面与滚动 UI.
-            itemAnimator = null
-            setHasFixedSize(true)
-        }
+        // Pane 0: the list of the layout with the query of the arguments, the sort and the filter of the page (P4.1).
+        // zh-CN: 第 0 栏: 布局中的列表, 使用参数中的搜索词与页面的排序和筛选 (P4.1).
+        val pane0 = PluginCenterPane(0, binding.pluginCenterPane, newAdapter(), paneHost, pagePrefs, paneStates[0], preload = true)
+        panes += pane0
+        activePaneIndex = 0
 
         // The selection toolbar keeps the list clear of the navigation bar, or of itself while it shows (plugin-center P25).
         // zh-CN: 选择工具栏让列表避开导航栏, 显示期间避开工具栏自身 (plugin-center P25).
         selectionToolbar = PluginCenterSelectionToolbar(
             context = context,
             binding = binding.pluginCenterSelection,
-            recyclerView = binding.pluginCenterRecyclerView,
+            recyclerView = pane0.recyclerView,
             isSelectionActive = { selection.isActive },
-            setRefreshEnabled = { enabled -> _binding?.pluginCenterSwipeRefresh?.isEnabled = enabled },
+            setRefreshEnabled = { enabled -> panes.forEach { it.binding.pluginCenterSwipeRefresh.isEnabled = enabled } },
             onAction = ::runBatchAction,
             onSelectAll = { select -> if (select) selection.selectAll(selectableItems) else selection.clear() },
             onClose = { selection.clear() },
@@ -455,14 +344,14 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
         // A pinch on the list changes the number of columns and shows the floating bar (docs/multi-column/ROADMAP.md T8 / T9).
         // zh-CN: 在列表上双指缩放改变列数并显示浮动条 (docs/multi-column/ROADMAP.md T8 / T9).
         if (!isDeferredPage) {
-            val grid = binding.pluginCenterRecyclerView.layoutManager as ColumnGridLayoutManager
+            val grid = pane0.grid
             multiColumnPinch = MultiColumnPinch(
-                recyclerView = binding.pluginCenterRecyclerView,
+                recyclerView = pane0.recyclerView,
                 container = binding.pluginCenterListArea,
                 store = PluginCenterKeys.MULTI_COLUMN,
                 supportsSplit = PluginCenterColumns.SUPPORTS_SPLIT,
                 page = object : MultiColumnPinch.Page {
-                    override fun canPinch() = _binding?.pluginCenterSwipeRefresh?.isRefreshing == false && adapter.itemCount > 0
+                    override fun canPinch() = _binding != null && !isRefreshing() && panes.any { it.adapter.itemCount > 0 }
                     override fun landscape() = grid.isLandscape
                     override fun current(group: MultiColumnGroup) = grid.columns
                     override fun limit(group: MultiColumnGroup) = grid.maxColumns()
@@ -480,64 +369,19 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
             )
         }
 
-        // RecyclerView keeps the first visible row anchored, so a row inserted or moved above it (a pinned plugin) would
-        // land above the viewport: follow it while the list is at the top.
-        // zh-CN: RecyclerView 会锚定第一个可见行, 插入或移动到其上方的行 (置顶插件) 会落在可视区上方: 列表位于顶部时跟随显示.
-        adapter.registerAdapterDataObserver(object : RecyclerView.AdapterDataObserver() {
-            override fun onItemRangeInserted(positionStart: Int, itemCount: Int) = followRowAboveTheTop(positionStart)
-            override fun onItemRangeMoved(fromPosition: Int, toPosition: Int, itemCount: Int) = followRowAboveTheTop(toPosition)
-        })
-
-        listSubmitter = PluginCenterFrameChunkedListSubmitter(
-            submitList = adapter::updateData,
-            postNextFrame = binding.pluginCenterRecyclerView::postOnAnimation,
-            removeFrameCallback = binding.pluginCenterRecyclerView::removeCallbacks,
-        )
-        categoryController = PluginCenterCategoryController.attach(
-            fragment = this,
-            scrollView = binding.pluginCenterCategoryBar,
-            container = binding.pluginCenterCategoryChips,
-            sourceScope = sourceScope,
-            variantDisplayMode = variantDisplayMode,
-        ) {
-            if (_binding == null) return@attach
-            actionPositionPolicy.clear()
-            renderList()
-            binding.pluginCenterRecyclerView.scrollToPosition(0)
-        }
-
         installHost = PluginDownloads.hosts(context).register(this) { it.attentionSessionActive }
         updateAllBanner = PluginUpdateAllBanner(binding.pluginCenterUpdateAllBannerStub) { showUpdateAll() }
 
-        isInitialViewportReady = false
-        pendingInitialRenderItems = null
-        // The first rows of the viewport times the columns the list is expected to get (T27).
-        // zh-CN: 视口首批行数乘以列表预计的列数 (T27).
-        val preload = PluginCenterItemViewPreloader.counts(context.resources.configuration.screenHeightDp, PluginCenterColumns.expectedColumns(context))
-        itemViewPreloader = PluginCenterItemViewPreloader(
-            context = context,
-            parent = binding.pluginCenterRecyclerView,
-            preloadItemCount = preload.preload,
-            viewportReadyItemCount = preload.viewportReady,
-            onItemViewReady = adapter::offerPreloadedItemView,
-            onViewportReady = {
-                if (_binding != null) {
-                    isInitialViewportReady = true
-                    pendingInitialRenderItems?.let { items ->
-                        pendingInitialRenderItems = null
-                        listSubmitter.submit(items)
-                    }
-                }
-            },
-        ).also(PluginCenterItemViewPreloader::start)
-
-        // Pull-to-refresh: force refresh index every time (still respects backoff window).
-        // zh-CN: 下拉刷新: 每次都强制刷新索引 (仍遵守退避窗口).
-        binding.pluginCenterSwipeRefresh.setOnRefreshListener {
-            actionPositionPolicy.clear()
-            renderList()
-            scheduleSwipeRefreshIndicatorTimeout()
-            vm.load(contextRef, forceRefreshIndex = true, sourceScope = sourceScope, showRefreshErrors = true)
+        // Pull-to-refresh: force refresh index every time (still respects backoff window). The indicator shows on the pane
+        // pulled; the page loads once for all panes.
+        // zh-CN: 下拉刷新: 每次都强制刷新索引 (仍遵守退避窗口). 指示器显示在被下拉的栏上; 页面为所有栏只加载一次.
+        panes.forEach { pane ->
+            pane.binding.pluginCenterSwipeRefresh.setOnRefreshListener {
+                panes.forEach(PluginCenterPane::clearActionPositions)
+                renderList()
+                scheduleSwipeRefreshIndicatorTimeout(pane)
+                vm.load(contextRef, forceRefreshIndex = true, sourceScope = sourceScope, showRefreshErrors = true)
+            }
         }
 
         // First entry: local priority + index async.
@@ -550,7 +394,7 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
             vm.items.collectLatest { list ->
                 latestFullItems = list
                 renderList()
-                if (list.isNotEmpty() && binding.pluginCenterSwipeRefresh.isRefreshing) {
+                if (list.isNotEmpty() && isRefreshing()) {
                     stopSwipeRefreshIndicator()
                 }
             }
@@ -564,12 +408,7 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
                 if (loaded) {
                     stopSwipeRefreshIndicator()
                 }
-                updateEmptyHint(
-                    filteredItems = adapter.items(),
-                    indexLoaded = loaded,
-                    fullItems = latestFullItems,
-                    query = currentQuery,
-                )
+                panes.forEach { pane -> pane.updateEmptyHint(pane.items(), loaded, latestFullItems) }
             }
         }
 
@@ -602,7 +441,7 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
             viewLifecycleOwner.lifecycleScope.launch {
                 vm.deferredPage.collectLatest { state ->
                     notice.text = PluginDeferredPage.noticeOf(contextRef, state.publishedHost)
-                    if (adapter.itemCount > 0) adapter.notifyItemRangeChanged(0, adapter.itemCount)
+                    panes.forEach { pane -> pane.adapter.let { if (it.itemCount > 0) it.notifyItemRangeChanged(0, it.itemCount) } }
                 }
             }
         } else {
@@ -614,18 +453,129 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
         }
     }
 
+    /**
+     * The adapter of a pane: its rows act on the plugins of the page; every pane gets its own (P4.1).
+     * zh-CN: 一栏的适配器: 其各行对页面的插件进行操作; 每栏各有一个 (P4.1).
+     */
+    private fun newAdapter() = PluginCenterItemAdapter(object : PluginCenterItemAdapter.Listener {
+        override fun onInstall(item: PluginCenterItem) {
+            // Nothing on the "Deferred plugins" page installs (P23.2). zh-CN: "暂缓的插件" 页面上的任何操作都不安装 (P23.2).
+            if (isDeferredPage) return
+            retainActionPosition(item)
+            actOnDownload(item, downloadStateOf(item))
+        }
+
+        override fun onToggleEnable(item: PluginCenterItem, enabled: Boolean) {
+            retainActionPosition(item)
+            if (!enabled) {
+                disablePlugin(item)
+                return
+            }
+
+            if (!item.isInstalled) {
+                disablePlugin(item)
+                ViewUtils.showToast(contextRef, getString(R.string.text_unavailable), true)
+                return
+            }
+
+            enableWithPrompts(item, quiet = false) {}
+        }
+
+        override fun onUninstall(item: PluginCenterItem) {
+            MaterialDialog.Builder(contextRef)
+                .title(R.string.text_prompt)
+                .content(R.string.text_confirm_to_uninstall)
+                .negativeText(R.string.dialog_button_cancel)
+                .neutralColorRes(R.color.dialog_button_default)
+                .positiveText(R.string.dialog_button_confirm)
+                .positiveColorRes(R.color.dialog_button_caution)
+                .onPositive { _, _ ->
+                    retainActionPosition(item)
+                    val uri = "package:${item.packageName}".toUri()
+                    val intent = Intent(Intent.ACTION_DELETE, uri)
+                    startActivity(intent)
+                }
+                .show()
+        }
+
+        override fun onDetails(item: PluginCenterItem) {
+            if (isDeferredPage) {
+                PluginInfoDialogManager.showDeferredPluginInfoDialog(contextRef, item, vm.deferredPage.value.rows[item.packageName])
+                return
+            }
+            PluginInfoDialogManager.showPluginInfoDialog(contextRef, item, ::retainActionPosition)
+        }
+
+        // The warning icon of a narrow cell shows the error of the last enabling again, else the details (T104).
+        // A plugin Plugin Center suspended shows why instead, from the icon or the reason line of a wide cell
+        // (docs/issues/ROADMAP.md P25, D25).
+        // zh-CN: 窄单元格的警告图标再次显示上次启用的错误, 没有记录时显示详情 (T104).
+        // 被插件中心挂起的插件改为说明原因, 由该图标或宽单元格的原因行打开 (docs/issues/ROADMAP.md P25, D25).
+        override fun onEnableFailure(item: PluginCenterItem) {
+            item.suspension?.let { return showSuspensionDialog(item, it) }
+            val error = item.lastError ?: return onDetails(item)
+            showEnableErrorDialog(item, error, IllegalStateException(error.message ?: error.recoverHint ?: getString(R.string.text_unknown)))
+        }
+
+        override fun onUpdate(item: PluginCenterItem) {
+            val state = downloadStateOf(item)
+            val action = PluginCenterRowDownloadPolicy.actionOf(item, state)
+            // A downgrade goes through the update dialog even when downloaded: it uninstalls first (P3.5).
+            // zh-CN: 降级即使已下载也经过更新对话框: 需要先卸载 (P3.5).
+            if (action == PluginCenterRowDownloadPolicy.Action.START ||
+                (item.requiresDowngradeReinstall && action == PluginCenterRowDownloadPolicy.Action.INSTALL_DOWNLOADED)
+            ) {
+                PluginInfoDialogManager.showUpdatablePluginInfoDialog(
+                    contextRef, PluginInfoDialogManager.PluginInfoUpdatable(item), onUserAction = ::retainActionPosition,
+                )
+                return
+            }
+            retainActionPosition(item)
+            actOnDownload(item, state)
+        }
+
+        override fun onSettings(item: PluginCenterItem) {
+            retainActionPosition(item)
+            resumeRefreshPolicy.onPluginSettingsOpened()
+            if (item.packageName == ThreeStoveAgentIds.DEFAULT_PACKAGE_NAME) {
+                org.autojs.autojs.ui.settings.ThreeStoveAgentLauncher.launch(contextRef)
+                return
+            }
+            if (item.packageName == org.autojs.plugin.mcp.server.api.McpServerIds.DEFAULT_PACKAGE_NAME) {
+                org.autojs.autojs.ui.settings.McpServerSettingsLauncher.launch(contextRef)
+                return
+            }
+            if (item.packageName == ThreeShellTerminalOfficialPlugin.PACKAGE_NAME) {
+                org.autojs.autojs.ui.settings.TerminalPluginSettingsLauncher.launch(contextRef)
+                return
+            }
+            val installedCountForEngine = item.engine
+                ?.takeIf { it.isNotBlank() }
+                ?.let { engineName ->
+                    latestFullItems.count { current ->
+                        current.isInstalled && current.engine == engineName
+                    }
+                } ?: 0
+            PluginSettingsActivity.launch(contextRef, item, installedCountForEngine)
+        }
+    }, if (isDeferredPage) PluginCenterRowDownloads.NONE else rowDownloads, deferredRowLock.takeIf { isDeferredPage }, rowSelection.takeIf { !isDeferredPage })
+
     // The notes of the rows of the "Deferred plugins" page (P23.2). zh-CN: "暂缓的插件" 页面各行的注明 (P23.2).
     private val deferredRowLock = PluginCenterRowLock { item ->
         PluginDeferredPage.noteOf(contextRef, vm.deferredPage.value.rows[item.packageName])
     }
 
     /**
-     * Update query for filtering current list.
-     * zh-CN: 更新用于过滤当前列表的查询串.
+     * Update query for filtering the list of the active pane.
+     * zh-CN: 更新用于过滤活动栏列表的查询串.
      */
     fun setQuery(query: String?) {
-        actionPositionPolicy.clear()
-        currentQuery = query?.takeIf { it.isNotBlank() }
+        val pane = activePane
+        if (pane == null) {
+            paneStates[0].query = query?.takeIf { it.isNotBlank() }
+            return
+        }
+        pane.setQuery(query)
         renderList()
     }
 
@@ -634,22 +584,22 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
     }
 
     /**
-     * Update sort strategy for current list rendering.
-     * zh-CN: 更新当前列表渲染的排序策略.
+     * Update sort strategy for rendering the list of the active pane.
+     * zh-CN: 更新活动栏列表渲染的排序策略.
      */
     fun setSort(sort: Sort) {
-        actionPositionPolicy.clear()
-        currentSort = sort
+        val pane = activePane ?: return
+        pane.setSort(sort)
         renderList()
     }
 
     /**
-     * Update filter strategy for current list rendering.
-     * zh-CN: 更新当前列表渲染的筛选策略.
+     * Update filter strategy for rendering the list of the active pane.
+     * zh-CN: 更新活动栏列表渲染的筛选策略.
      */
     fun setFilterState(state: PluginFilterStore.FilterState) {
-        actionPositionPolicy.clear()
-        currentFilterState = state
+        val pane = activePane ?: return
+        pane.setFilter(state)
         renderList()
     }
 
@@ -710,7 +660,7 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
         attentionSessionActive = false
         // Only a shown list resets its category (tab switch); a page closing ends here without a view (D14).
         // zh-CN: 只有显示中的列表重置分类 (切换标签); 关闭的页面在此结束时已无视图 (D14).
-        if (_binding != null) categoryController?.reset()
+        if (_binding != null) panes.forEach(PluginCenterPane::resetCategory)
         val ctx = context ?: return
         if (PluginCenterAttentionStore.endSession(ctx) && _binding != null) renderList()
     }
@@ -773,78 +723,39 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
         if (withPrompts) PluginInstallCompatibilityPrompt.runBeforeDownload(contextRef, item, onCancel = onCancel) { start() } else start()
     }
 
-    private fun followRowAboveTheTop(position: Int) {
-        val list = _binding?.pluginCenterRecyclerView ?: return
-        if (position == 0 && !list.canScrollVertically(-1)) list.scrollToPosition(0)
-    }
-
     private fun markEnableFailedAfterInstall(packageName: String) {
         if (PluginCenterAttentionStore.markEnableFailed(contextRef, packageName) && _binding != null) renderList()
     }
 
+    /**
+     * Keeps [item] where each pane shows it now while the user acts on it; panes that do not show it keep nothing.
+     * zh-CN: 用户操作 [item] 期间, 各栏把它保留在当前显示的位置; 未显示它的栏不保留.
+     */
     private fun retainActionPosition(item: PluginCenterItem) {
-        if (_binding == null || !::adapter.isInitialized) return
-        actionPositionPolicy.retain(item.packageName, adapter.items())
+        if (_binding == null) return
+        panes.forEach { it.retainActionPosition(item) }
     }
 
-    private data class SortSelection(
-        val primary: Sort,
-        val primaryAscending: Boolean,
-        val secondary: Sort,
-        val secondaryAscending: Boolean,
-    )
-
-    private fun buildSortComparator(): Comparator<PluginCenterItem> {
-        val secondary = loadPersistedSecondarySort(contextRef, currentSort)
-        val selection = SortSelection(
-            primary = currentSort,
-            primaryAscending = loadPersistedSortAscending(contextRef, currentSort),
-            secondary = secondary,
-            secondaryAscending = loadPersistedSortAscending(contextRef, secondary),
-        )
-        if (renderedSortSelection != null && renderedSortSelection != selection) {
-            actionPositionPolicy.clear()
-        }
-        renderedSortSelection = selection
-        return sortPolicy.comparator(selection.primary, selection.primaryAscending, selection.secondary, selection.secondaryAscending)
+    /** Notifies every pane that its rows changed in place. zh-CN: 通知各栏其行已原地变化. */
+    private fun notifyRowsChanged() {
+        panes.forEach { it.adapter.notifyDataSetChanged() }
     }
 
+    /**
+     * Renders every pane from the list of the page. The selection, the pins seen, "Update all" and its banner count the
+     * plugins of all panes (each plugin once, in the order of the panes); in the "Grid" mode that is the list of pane 0.
+     * zh-CN: 根据页面的列表渲染各栏. 选择, 已看到的置顶, "全部更新" 及其横幅统计所有栏的插件 (每个插件一次, 按栏序); "平铺" 模式下即第 0 栏的列表.
+     */
     private fun renderList() {
-        val comparator = buildSortComparator()
-        val q = currentQuery
-        val visibleItems = latestFullItems
-            .filterNot { PluginVisibilityStore.isHidden(contextRef, it.packageName) }
-            .filter {
-                actionPositionPolicy.isRetained(it.packageName) ||
-                        PluginVariantDisplayPolicy.shouldDisplay(it.isFeatured, it.isInstalled, variantDisplayMode)
-            }
-
-        val filteredByQuery = if (q.isNullOrBlank()) {
-            visibleItems
-        } else {
-            // @formatter:off
-            visibleItems.filter { item ->
-                actionPositionPolicy.isRetained(item.packageName) ||
-                item.title.contains(q, ignoreCase = true) ||
-                item.packageName.contains(q, ignoreCase = true) ||
-                item.author?.contains(q, ignoreCase = true) == true ||
-                item.description?.contains(q, ignoreCase = true) == true
-            }
-            // @formatter:on
-        }
-
-        val filteredByState = filteredByQuery.filter { actionPositionPolicy.isRetained(it.packageName) || matchesCurrentFilter(it) }
-        val filtered = categoryController?.narrow(filteredByState, visibleItems.isNotEmpty(), actionPositionPolicy::isRetained)
-            ?: filteredByState
-
+        if (panes.isEmpty()) return
         // Pins belong to the lists that manage plugins, not to the deferred releases (P23.2). zh-CN: 置顶属于管理插件的列表, 与暂缓的发行无关 (P23.2).
         val pins = if (isDeferredPage) emptyMap() else PluginCenterAttentionStore.pins(contextRef)
+        val rendered = panes.map { it.render(latestFullItems, pins) }
+        val visibleItems = unionOf(rendered.map { it.visible })
         if (attentionSessionActive && !isDeferredPage) {
             PluginCenterAttentionStore.markSeen(contextRef, PluginCenterAttentionPolicy.presentPins(visibleItems, pins))
         }
-        val sorted = actionPositionPolicy.apply(
-            PluginCenterAttentionPolicy.apply(filtered.sortedWith(comparator), pins, actionPositionPolicy::isRetained),
-        )
+        val sorted = unionOf(rendered.map { it.sorted })
 
         selectableItems = sorted
         // A plugin no longer listed leaves the selection; the others take their new items (T122). A recreated page selects
@@ -856,19 +767,15 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
             selection.restore(restore, sorted)
         } else if (!selection.retain(sorted) && selection.isActive) renderSelectionToolbar()
 
-        if (sorted.isEmpty() || isInitialViewportReady) {
-            pendingInitialRenderItems = null
-            listSubmitter.submit(sorted)
-        } else {
-            pendingInitialRenderItems = sorted
-        }
-        updateEmptyHint(
-            filteredItems = sorted,
-            indexLoaded = vm.indexLoaded.value,
-            fullItems = visibleItems,
-            query = currentQuery,
-        )
+        panes.forEachIndexed { index, pane -> pane.show(rendered[index]) }
         renderUpdateAll(visibleItems)
+    }
+
+    /** The plugins of [lists], each once, in their order. zh-CN: [lists] 中的插件, 每个一次, 按其顺序. */
+    private fun unionOf(lists: List<List<PluginCenterItem>>): List<PluginCenterItem> {
+        if (lists.size == 1) return lists[0]
+        val seen = HashSet<String>()
+        return lists.flatMap { list -> list.filter { seen.add(it.packageName) } }
     }
 
     /**
@@ -897,7 +804,7 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
      * zh-CN: 重新读取列数设置 (菜单 "列数" 或设置页修改之后), 并按所得列数重新排列列表 (D19).
      */
     fun reloadColumnSettings() {
-        (_binding?.pluginCenterRecyclerView?.layoutManager as? ColumnGridLayoutManager)?.reload()
+        if (_binding != null) panes.forEach { it.grid.reload() }
         multiColumnPinch?.refresh()
     }
 
@@ -910,8 +817,10 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
 
     private fun onSelectionChanged() {
         if (_binding == null) return
-        adapter.notifySelectionChanged()
-        binding.pluginCenterSwipeRefresh.isEnabled = !selection.isActive
+        panes.forEach { pane ->
+            pane.adapter.notifySelectionChanged()
+            pane.binding.pluginCenterSwipeRefresh.isEnabled = !selection.isActive
+        }
         renderSelectionToolbar()
         notifySelectionActive(selection.isActive)
         multiColumnPinch?.updatePosition()
@@ -1046,7 +955,7 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
         val run = PluginCenterBatchRun(targets, step) finished@{ summary ->
             batchRun = null
             if (_binding == null) return@finished
-            if (renderAfter) renderList() else adapter.notifyDataSetChanged()
+            if (renderAfter) renderList() else notifyRowsChanged()
             if (selection.isActive) renderSelectionToolbar()
             showBatchSummary(action, summary, notApplicable)
         }
@@ -1109,6 +1018,10 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
     @VisibleForTesting
     internal val selectionToolbarForTest: PluginCenterSelectionToolbar? get() = selectionToolbar
 
+    /** The adapter of the pane at [index] (0 is the first pane). zh-CN: 第 [index] 栏的适配器 (0 为第一栏). */
+    @VisibleForTesting
+    internal fun paneAdapterForTest(index: Int = 0): PluginCenterItemAdapter? = panes.getOrNull(index)?.adapter
+
     /** The packages selected, in their order. zh-CN: 已选插件的包名, 按选择顺序. */
     @VisibleForTesting
     internal val selectedPackageNamesForTest: List<String> get() = selection.packageNames
@@ -1130,13 +1043,13 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
         updateAllChecklist = PluginUpdateAll.showChecklist(activity, updatableEntries)
     }
 
-    private fun scheduleSwipeRefreshIndicatorTimeout() {
-        binding.pluginCenterSwipeRefresh.isRefreshing = true
+    private fun scheduleSwipeRefreshIndicatorTimeout(pane: PluginCenterPane) {
+        pane.binding.pluginCenterSwipeRefresh.isRefreshing = true
         swipeRefreshIndicatorJob?.cancel()
         swipeRefreshIndicatorJob = viewLifecycleOwner.lifecycleScope.launch {
             delay(SWIPE_REFRESH_MAX_VISIBLE_MS)
             if (!isAdded || _binding == null) return@launch
-            binding.pluginCenterSwipeRefresh.isRefreshing = false
+            setRefreshing(false)
             swipeRefreshIndicatorJob = null
         }
     }
@@ -1145,128 +1058,21 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
         swipeRefreshIndicatorJob?.cancel()
         swipeRefreshIndicatorJob = null
         if (_binding != null) {
-            binding.pluginCenterSwipeRefresh.isRefreshing = false
+            setRefreshing(false)
         }
     }
 
-    private fun matchesCurrentFilter(item: PluginCenterItem): Boolean {
-        val filter = currentFilterState
+    /** Whether the indicator of pull-to-refresh shows on a pane. zh-CN: 是否有栏显示下拉刷新的指示器. */
+    private fun isRefreshing() = panes.any { it.binding.pluginCenterSwipeRefresh.isRefreshing }
 
-        if (filter.installState == PluginFilterStore.InstallState.INSTALLED && !item.isInstalled) {
-            return false
-        }
-        if (filter.installState == PluginFilterStore.InstallState.NOT_INSTALLED && item.isInstalled) {
-            return false
-        }
-
-        if (filter.enabledState == PluginFilterStore.EnabledState.ENABLED && !item.isEnabled) {
-            return false
-        }
-        if (filter.enabledState == PluginFilterStore.EnabledState.DISABLED && item.isEnabled) {
-            return false
-        }
-
-        if (filter.updatableOnly && item.updatableVersionCode == null) {
-            return false
-        }
-
-        if (filter.mechanismState == PluginFilterStore.MechanismState.AIDL && item.mechanism != PluginMechanism.AIDL) {
-            return false
-        }
-        if (filter.mechanismState == PluginFilterStore.MechanismState.SDK && item.mechanism != PluginMechanism.SDK) {
-            return false
-        }
-
-        if (filter.sourceState == PluginFilterStore.SourceState.OFFICIAL && item.source != PluginIndexSource.OFFICIAL) {
-            return false
-        }
-        if (filter.sourceState == PluginFilterStore.SourceState.THIRD_PARTY && item.source != PluginIndexSource.THIRD_PARTY) {
-            return false
-        }
-
-        return true
-    }
-
-    private fun updateEmptyHint(
-        filteredItems: List<PluginCenterItem>,
-        indexLoaded: Boolean,
-        fullItems: List<PluginCenterItem>,
-        query: String?,
-    ) {
-        val hintView = binding.pluginCenterEmptyHint
-
-        // A category narrows the list like a search does. zh-CN: 分类与搜索一样会缩小列表.
-        val hasQuery = !query.isNullOrBlank() || categoryController?.isNarrowing == true
-
-        when {
-            filteredItems.isNotEmpty() -> {
-                // Has data: hide hint immediately and cancel any waiting tasks.
-                // zh-CN: 有数据: 立即隐藏提示, 并取消任何等待任务.
-                emptyHintJob?.cancel()
-                emptyHintJob = null
-                hintView.visibility = View.GONE
-                isFirstEnter = false
-            }
-            hasQuery && fullItems.isNotEmpty() -> {
-                // Search filtering produced empty results, do not show misleading "no plugins" hint.
-                // zh-CN: 搜索过滤导致结果为空时, 不显示可能误导的 "没有插件" 提示.
-                emptyHintJob?.cancel()
-                emptyHintJob = null
-                hintView.visibility = View.GONE
-                isFirstEnter = false
-            }
-            indexLoaded -> {
-                // Local and index stages have ended, list is still empty, immediately show "no plugins" hint.
-                // zh-CN: 本地与索引阶段已结束, 列表仍为空, 立即显示 "没有插件" 提示.
-                emptyHintJob?.cancel()
-                emptyHintJob = null
-                hintView.visibility = View.VISIBLE
-                when {
-                    isDeferredPage -> hintView.setText(R.string.text_plugin_deferred_empty_hint)
-                    sourceScope != null -> hintView.setText(R.string.text_no_available_plugins_found_hint)
-                    else -> hintView.setText(R.string.text_no_plugins_installed_hint)
-                }
-                isFirstEnter = false
-            }
-            else -> {
-                // Local is empty, index still being fetched.
-                // zh-CN: 本地为空, 索引仍在获取.
-                hintView.visibility = View.GONE
-
-                if (isFirstEnter) {
-                    // First entry: wait at most 0.5 seconds, if still no data then show "retrieving..." hint.
-                    // zh-CN: 首次进入: 最多等待 0.5 秒, 若仍无数据再显示 "正在获取..." 提示.
-                    if (emptyHintJob == null || emptyHintJob?.isCancelled == true) {
-                        emptyHintJob = viewLifecycleOwner.lifecycleScope.launch {
-                            delay(500L)
-                            if (isAdded && _binding != null) {
-                                val latestItems = adapter.items()
-                                val latestIndexLoaded = vm.indexLoaded.value
-                                if (latestItems.isEmpty() && !latestIndexLoaded) {
-                                    hintView.visibility = View.VISIBLE
-                                    hintView.setText(R.string.text_retrieving_plugin_list_data)
-                                }
-                            }
-                        }
-                    }
-                } else {
-                    // Not first time (including pull-to-refresh/auto refresh when returning to page): show loading hint immediately without delay.
-                    // zh-CN: 非首次 (包括下拉刷新/返回页面自动刷新): 立即显示加载提示, 不做延迟.
-                    emptyHintJob?.cancel()
-                    emptyHintJob = null
-                    hintView.visibility = View.VISIBLE
-                    hintView.setText(R.string.text_retrieving_plugin_list_data)
-                }
-            }
-        }
-    }
+    private fun setRefreshing(refreshing: Boolean) = panes.forEach { it.binding.pluginCenterSwipeRefresh.isRefreshing = refreshing }
 
     private fun disablePlugin(item: PluginCenterItem) {
         vm.setEnabled(contextRef, item.packageName, false)
         item.isEnabled = false
         item.enabledState = PluginEnabledState.DISABLED
         item.lastError = null
-        adapter.notifyDataSetChanged()
+        notifyRowsChanged()
     }
 
     /**
@@ -1285,7 +1091,7 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
                 authorizedItem.isEnabled = false
                 authorizedItem.enabledState = PluginEnabledState.DISABLED
                 authorizedItem.lastError = null
-                adapter.notifyDataSetChanged()
+                notifyRowsChanged()
             }
             PluginLocalNetworkPermission.runBeforeEnable(contextRef, authorizedItem.packageName, authorizedItem.title, onDenied = skip) {
                 if (isAdded && _binding != null) {
@@ -1320,7 +1126,7 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
         item.isEnabled = false
         item.enabledState = PluginEnabledState.DISABLED
         item.lastError = authError
-        adapter.notifyDataSetChanged()
+        notifyRowsChanged()
 
         val fingerprint = item.signingFingerprintSha256
         if (fingerprint.isNullOrBlank()) {
@@ -1331,7 +1137,7 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
             item.isEnabled = false
             item.enabledState = PluginEnabledState.DISABLED
             item.lastError = authError
-            adapter.notifyDataSetChanged()
+            notifyRowsChanged()
             onFailed()
             return
         }
@@ -1348,7 +1154,7 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
                 item.authorizedState = PluginAuthorizedState.USER_GRANTED
                 item.lastError = null
                 d.dismiss()
-                adapter.notifyDataSetChanged()
+                notifyRowsChanged()
                 onAuthorized(item)
             }
             .onNegative { d, _ ->
@@ -1371,7 +1177,7 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
         item.isEnabled = true
         item.enabledState = PluginEnabledState.READY
         item.lastError = null
-        adapter.notifyDataSetChanged()
+        notifyRowsChanged()
         done(PluginCenterBatchRun.Outcome.DONE)
     }
 
@@ -1404,7 +1210,7 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
         item.isEnabled = false
         item.enabledState = PluginEnabledState.DISABLED
         item.lastError = null
-        adapter.notifyDataSetChanged()
+        notifyRowsChanged()
 
         viewLifecycleOwner.lifecycleScope.launch {
             val error = try {
@@ -1435,7 +1241,7 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
                 item.isEnabled = false
                 item.enabledState = PluginEnabledState.ERROR(finalError)
                 item.lastError = finalError
-                adapter.notifyDataSetChanged()
+                notifyRowsChanged()
                 done(PluginCenterBatchRun.Outcome.FAILED)
                 return@launch
             }
@@ -1450,7 +1256,7 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
             item.isEnabled = true
             item.enabledState = PluginEnabledState.READY
             item.lastError = null
-            adapter.notifyDataSetChanged()
+            notifyRowsChanged()
             done(PluginCenterBatchRun.Outcome.DONE)
         }
     }
@@ -1507,7 +1313,7 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
         item.isEnabled = false
         item.enabledState = PluginEnabledState.ERROR(error)
         item.lastError = error
-        adapter.notifyDataSetChanged()
+        notifyRowsChanged()
     }
 
     /**
@@ -1593,7 +1399,7 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
                         d.dismiss()
                         if (started) {
                             item.activatedState = PluginActivatedState.UNKNOWN
-                            adapter.notifyDataSetChanged()
+                            notifyRowsChanged()
                             tryEnableAfterWake(item)
                         }
                     }
@@ -1710,7 +1516,7 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
                         item.enabledState = PluginEnabledState.READY
                         item.lastError = null
                         item.activatedState = PluginActivatedState.DONE
-                        adapter.notifyDataSetChanged()
+                        notifyRowsChanged()
                         ViewUtils.showToast(contextRef, getString(R.string.text_activated_successfully), true)
                     }
                     return@launch
@@ -1731,7 +1537,7 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
                 item.enabledState = PluginEnabledState.ERROR(mapped)
                 item.lastError = mapped
                 item.activatedState = PluginActivatedState.RECOMMENDED
-                adapter.notifyDataSetChanged()
+                notifyRowsChanged()
                 showEnableErrorDialog(item, mapped, error, afterActivation = true)
             }
         }
@@ -1875,10 +1681,7 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
             // zh-CN: 同步最新的持久化状态 (如在 Fragment 停止期间被修改).
             // Returning from an installer or plugin settings must keep action positions when list preferences are unchanged.
             // zh-CN: 从安装器或插件设置返回且列表偏好未变化时, 应继续保留操作位置.
-            currentSort = loadPersistedSort(contextRef)
-            val filterState = loadFilterState(contextRef)
-            if (filterState != currentFilterState) actionPositionPolicy.clear()
-            currentFilterState = filterState
+            panes.forEach(PluginCenterPane::reloadPrefs)
             renderList()
             // A plugin uninstalled for a planned reinstall while this page was stopped installs now that it is shown (P3.5);
             // after onStart, so the page counts as shown (T17).
@@ -2036,28 +1839,14 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
         multiColumnPinch?.detach()
         multiColumnPinch = null
         notifySelectionActive(false)
-        actionPositionPolicy.clear()
-        renderedSortSelection = null
-        categoryController?.release()
+        panes.forEach(PluginCenterPane::release)
+        panes.clear()
         installHost?.close()
         installHost = null
         updateAllChecklist?.dismiss()
         updateAllChecklist = null
         updateAllBanner = null
         updatableEntries = emptyList()
-        if (::listSubmitter.isInitialized) {
-            listSubmitter.cancel()
-        }
-        if (::itemViewPreloader.isInitialized) {
-            itemViewPreloader.cancel()
-        }
-        if (::adapter.isInitialized) {
-            adapter.clearPreloadedItemViews()
-        }
-        pendingInitialRenderItems = null
-        isInitialViewportReady = false
-        emptyHintJob?.cancel()
-        emptyHintJob = null
         pkgChangeRefreshJob?.cancel()
         pkgChangeRefreshJob = null
         nightModeRefreshJob?.cancel()
@@ -2126,10 +1915,6 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
         private const val SWIPE_REFRESH_MAX_VISIBLE_MS = 8_000L
         private const val AUTO_ENABLE_DISCOVERY_TIMEOUT_MS = 20_000L
 
-        // Rows kept for reuse: RecyclerView's default for one column, three grid rows' worth with several.
-        // zh-CN: 留作复用的行: 单列时为 RecyclerView 的默认值, 多列时为三个网格行的数量.
-        private const val RECYCLED_ROWS_SINGLE_COLUMN = 5
-        private const val RECYCLED_ROWS_PER_COLUMN = 3
         private val OCR_SERVICE_ENGINES = setOf("mlkit-ocr", "paddle-ocr", "rapid-ocr")
         private val BARCODE_SERVICE_ENGINES = setOf("mlkit-barcode")
         private val AUTO_ENABLE_RETRYABLE_ERROR_CODES = setOf(
