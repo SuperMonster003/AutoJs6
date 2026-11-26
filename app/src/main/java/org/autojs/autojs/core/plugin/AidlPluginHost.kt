@@ -871,7 +871,8 @@ class AidlPluginHost<I : IInterface>(
         } catch (error: SecurityException) {
             lease.markRegistered()
             fail(
-                IllegalStateException(
+                PluginBindDeniedException(
+                    serviceInfo.packageName,
                     "Dedicated bindService SecurityException: $component. " +
                             "Please make sure the plugin declares <uses-permission android:name=\"org.autojs.permission.PLUGIN\"/> " +
                             "and the Service uses this permission.",
@@ -886,7 +887,8 @@ class AidlPluginHost<I : IInterface>(
             } catch (error: SecurityException) {
                 lease.markRegistered()
                 fail(
-                    IllegalStateException(
+                    PluginBindDeniedException(
+                        serviceInfo.packageName,
                         "Dedicated bindService SecurityException: $component. " +
                                 "Please make sure the plugin declares <uses-permission android:name=\"org.autojs.permission.PLUGIN\"/> " +
                                 "and the Service uses this permission.",
@@ -976,7 +978,8 @@ class AidlPluginHost<I : IInterface>(
         } catch (e: SecurityException) {
             failWaiters(
                 entry,
-                IllegalStateException(
+                PluginBindDeniedException(
+                    entry.serviceInfo.packageName,
                     "bindService SecurityException: ${entry.component}. Please make sure the plugin declares <uses-permission android:name=\"org.autojs.permission.PLUGIN\"/> and the Service uses this permission.",
                     e,
                 ),
@@ -989,7 +992,8 @@ class AidlPluginHost<I : IInterface>(
             } catch (e: SecurityException) {
                 failWaiters(
                     entry,
-                    IllegalStateException(
+                    PluginBindDeniedException(
+                        entry.serviceInfo.packageName,
                         "bindService SecurityException: ${entry.component}. Please make sure the plugin declares <uses-permission android:name=\"org.autojs.permission.PLUGIN\"/> and the Service uses this permission.",
                         e,
                     ),

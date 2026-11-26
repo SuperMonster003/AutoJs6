@@ -449,7 +449,7 @@
     <string name="prompt_mcp_server_activate">MCP Server مثبت لكن Android لم ينشطه بعد. نشطه الآن للسماح باتصال AutoJs6.</string>
     <string name="prompt_mcp_server_application_disabled">عطل Android تطبيق MCP Server. فعله في إعدادات النظام ثم حاول مجددا.</string>
     <string name="prompt_mcp_server_authorize">تحتاج هذه الإضافة إلى تفويض في مركز الإضافات قبل السماح بوصول MCP إلى الجهاز.</string>
-    <string name="prompt_mcp_server_bind_blocked">لم يسمح النظام لـ AutoJs6 بالاتصال بإضافة MCP Server. تمنع أنظمة مثل vivo و ColorOS و Flyme تطبيقا من تشغيل تطبيق آخر: من إعدادات النظام, اسمح بأن تشغل تطبيقات أخرى MCP Server (التشغيل المرتبط) وبعمله في الخلفية, ثم حاول مجددا.</string>
+    <string name="prompt_mcp_server_bind_blocked">لم يسمح النظام لـ AutoJs6 بالاتصال بإضافة MCP Server. تمنع أنظمة مثل vivo و ColorOS تطبيقا من تشغيل تطبيق آخر: من إعدادات النظام, اسمح بأن تشغل تطبيقات أخرى MCP Server (التشغيل المرتبط) وبعمله في الخلفية, ثم حاول مجددا. على Flyme, افتح \"مدير الهاتف > إدارة الأذونات > إدارة الخلفية\" واضبط MCP Server على \"السماح بالعمل في الخلفية\" (يفتح زر \"الإعدادات\" أدناه هذه الصفحة مباشرة).</string>
     <string name="prompt_mcp_server_enable">تفعيل إضافة MCP Server في AutoJs6 وبدء الخادم?</string>
     <string name="prompt_mcp_server_failed">تعذر الاتصال بالإضافة. تحقق من حالتها في مركز الإضافات وحاول مجددا.</string>
     <string name="prompt_mcp_server_incompatible">تتطلب هذه الإضافة إصدار AutoJs6 برقم %1$d أو أحدث. ثبت نسخا متوافقة من AutoJs6 وMCP Server.</string>

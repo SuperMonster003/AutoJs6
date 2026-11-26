@@ -16,6 +16,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import org.autojs.autojs.core.plugin.PluginAutoWake
+import org.autojs.autojs.core.plugin.PluginBindDeniedException
 import org.autojs.autojs.core.plugin.PluginBindRefusedException
 import org.autojs.autojs.core.plugin.ServiceBindingLease
 import org.autojs.plugin.common.api.IPluginInfoProvider
@@ -183,6 +184,10 @@ object PluginInfoServiceHost {
 
         val bound = try {
             appContext.bindService(intent, connection, Context.BIND_AUTO_CREATE)
+        } catch (error: SecurityException) {
+            lease.markRegistered()
+            fail(PluginBindDeniedException(serviceInfo.packageName, "bindService SecurityException: $component", error))
+            return@suspendCancellableCoroutine
         } catch (error: RuntimeException) {
             lease.markRegistered()
             fail(IllegalStateException("bindService failed with exception: $component", error))

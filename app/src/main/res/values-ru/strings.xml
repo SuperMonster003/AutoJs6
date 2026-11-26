@@ -447,7 +447,7 @@
     <string name="prompt_mcp_server_activate">MCP Server установлен, но еще не активирован Android. Активируйте его для подключения AutoJs6.</string>
     <string name="prompt_mcp_server_application_disabled">Android отключил MCP Server. Включите приложение в системных настройках и повторите попытку.</string>
     <string name="prompt_mcp_server_authorize">Для доступа MCP к устройству плагину сначала требуется разрешение в Центре плагинов.</string>
-    <string name="prompt_mcp_server_bind_blocked">Система не разрешила AutoJs6 подключиться к плагину MCP Server. Такие системы, как vivo, ColorOS и Flyme, не дают одному приложению запускать другое: в настройках системы разрешите запуск MCP Server другими приложениями (связанный запуск) и работу в фоне, затем повторите попытку.</string>
+    <string name="prompt_mcp_server_bind_blocked">Система не разрешила AutoJs6 подключиться к плагину MCP Server. Такие системы, как vivo и ColorOS, не дают одному приложению запускать другое: в настройках системы разрешите запуск MCP Server другими приложениями (связанный запуск) и работу в фоне, затем повторите попытку. В Flyme откройте \"Диспетчер телефона > Управление разрешениями > Управление фоном\" и выберите для MCP Server \"Разрешить работу в фоне\" (кнопка \"Настройки\" ниже сразу открывает эту страницу).</string>
     <string name="prompt_mcp_server_enable">Включить плагин MCP Server в AutoJs6 и запустить сервер?</string>
     <string name="prompt_mcp_server_failed">Не удалось подключиться к плагину. Проверьте его состояние в Центре плагинов и повторите попытку.</string>
     <string name="prompt_mcp_server_incompatible">Плагину требуется AutoJs6 сборки %1$d или новее. Установите совместимые версии AutoJs6 и MCP Server.</string>

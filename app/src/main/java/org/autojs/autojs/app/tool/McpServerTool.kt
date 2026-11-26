@@ -121,10 +121,11 @@ class McpServerTool(override val context: Context) : SocketItemHelper {
             .positiveText(positive)
             .apply {
                 if (stoppedBySystem || bindBlocked) {
-                    // The plugin's app info page leads to the auto-launch and background settings of most systems.
-                    // zh-CN: 插件的应用信息页可通往多数系统的自启动与后台运行设置.
+                    // Flyme's background management page (docs/issues/ROADMAP.md Q102); elsewhere the plugin's app info
+                    // page, which leads to the auto-launch and background settings of most systems.
+                    // zh-CN: Flyme 上为后台管理页 (docs/issues/ROADMAP.md Q102); 其他系统为插件的应用信息页, 可通往多数系统的自启动与后台运行设置.
                     neutralText(R.string.text_go_to_settings)
-                    onNeutral { _, _ -> IntentUtils.launchAppDetailsSettings(context, McpServerIds.DEFAULT_PACKAGE_NAME) }
+                    onNeutral { _, _ -> IntentUtils.launchAppBackgroundSettings(context, McpServerIds.DEFAULT_PACKAGE_NAME) }
                 }
             }
             .onPositive { _, _ ->

@@ -30,6 +30,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import org.autojs.autojs.core.plugin.PluginAutoWake
+import org.autojs.autojs.core.plugin.PluginBindDeniedException
 import org.autojs.autojs.core.plugin.guide.MissingPluginGuide
 import org.autojs.autojs.core.plugin.PluginBindRefusedException
 import org.autojs.autojs.core.plugin.PluginVariantFailureText
@@ -938,7 +939,8 @@ object OcrPluginHost {
         } catch (se: SecurityException) {
             failWaiters(
                 entry,
-                IllegalStateException(
+                PluginBindDeniedException(
+                    entry.serviceInfo.packageName,
                     "bindService SecurityException: ${entry.cn}. Please make sure the plugin declares <uses-permission android:name=\"org.autojs.permission.PLUGIN\"/> and the Service uses this permission.",
                     se
                 )
@@ -951,7 +953,8 @@ object OcrPluginHost {
             } catch (se: SecurityException) {
                 failWaiters(
                     entry,
-                    IllegalStateException(
+                    PluginBindDeniedException(
+                        entry.serviceInfo.packageName,
                         "bindService SecurityException: ${entry.cn}. Please make sure the plugin declares <uses-permission android:name=\"org.autojs.permission.PLUGIN\"/> and the Service uses this permission.",
                         se
                     )

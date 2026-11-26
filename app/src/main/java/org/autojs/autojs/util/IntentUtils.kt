@@ -148,6 +148,24 @@ object IntentUtils {
             data = "package:$packageName".toUri()
         }.startSafely(context, true)
 
+    /**
+     * Opens the page where the system lets [packageName] run in the background: on Flyme the "Background management"
+     * list of the phone manager (docs/issues/ROADMAP.md Q102), whose "Allow background running" also lets other apps
+     * bind to its services; elsewhere the app details page, which leads to the auto-launch and background settings of
+     * most systems.
+     * zh-CN: 打开系统允许 [packageName] 在后台运行的页面: Flyme 上为手机管家的 "后台管理" 列表 (docs/issues/ROADMAP.md Q102), 其中的
+     * "允许后台运行" 同时允许其他应用绑定它的服务; 其他系统为应用详情页, 可由此进入多数系统的自启动与后台设置.
+     */
+    @JvmStatic
+    fun launchAppBackgroundSettings(context: Context, packageName: String): Boolean =
+        Intent(FLYME_BACKGROUND_MANAGER_ACTION)
+            .addCategory(Intent.CATEGORY_DEFAULT)
+            .setPackage(FLYME_PHONE_MANAGER_PACKAGE)
+            .startSafely(context) || launchAppDetailsSettings(context, packageName)
+
+    private const val FLYME_BACKGROUND_MANAGER_ACTION = "com.meizu.safe.security.background_manager_settings"
+    private const val FLYME_PHONE_MANAGER_PACKAGE = "com.meizu.safe"
+
     @JvmStatic
     @JvmOverloads
     fun getUriOfFile(context: Context, path: String?, fileProviderAuthority: String? = AppFileProvider.AUTHORITY): Uri =

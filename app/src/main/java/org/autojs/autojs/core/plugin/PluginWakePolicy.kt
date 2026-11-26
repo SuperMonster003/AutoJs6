@@ -34,5 +34,12 @@ class PluginWakePolicy(
          * zh-CN: 唤醒后每次绑定前的等待: 插件进程通常在 300 ms 后可用; 整个序列最多等待 3 s.
          */
         val RETRY_DELAYS_MS = longArrayOf(300L, 400L, 800L, 1500L)
+
+        /**
+         * The pause before the one binding attempt after waking an official plugin whose binding threw a
+         * SecurityException (docs/issues/ROADMAP.md D26): long enough for a cold plugin process to start.
+         * zh-CN: 官方插件的绑定抛出 SecurityException 并被唤醒后, 唯一一次绑定前的等待 (docs/issues/ROADMAP.md D26): 足够冷启动插件进程.
+         */
+        const val DENIED_RETRY_DELAY_MS = 1_000L
     }
 }

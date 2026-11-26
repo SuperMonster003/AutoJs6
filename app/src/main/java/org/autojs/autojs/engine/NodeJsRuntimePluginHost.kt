@@ -20,6 +20,7 @@ import androidx.core.content.pm.PackageInfoCompat
 import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.suspendCancellableCoroutine
 import org.autojs.autojs.core.plugin.PluginAutoWake
+import org.autojs.autojs.core.plugin.PluginBindDeniedException
 import org.autojs.autojs.core.plugin.PluginBindRefusedException
 import org.autojs.autojs.core.plugin.center.PluginCapabilityResolver
 import org.autojs.autojs.core.plugin.center.PluginAuthorizedState
@@ -928,7 +929,7 @@ object NodeJsRuntimePluginHost {
                     binding,
                     NodeRuntimePluginUnavailableException(
                         "bindService permission denied: ${entry.component}",
-                        outcome.error,
+                        PluginBindDeniedException(entry.component.packageName, "bindService SecurityException: ${entry.component}", outcome.error),
                     ),
                 )
                 return

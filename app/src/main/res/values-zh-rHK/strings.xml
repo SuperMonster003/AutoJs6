@@ -444,7 +444,7 @@
     <string name="prompt_mcp_server_activate">MCP Server 已安裝, 但尚未被 Android 啟用. 立即啟用以允許 AutoJs6 連線.</string>
     <string name="prompt_mcp_server_application_disabled">Android 已停用 MCP Server. 請在系統應用程式設定中啟用後重試.</string>
     <string name="prompt_mcp_server_authorize">此外掛程式需要先在外掛程式中心取得授權, 才能透過 MCP 存取此裝置.</string>
-    <string name="prompt_mcp_server_bind_blocked">系統沒有允許 AutoJs6 連線至 MCP Server 外掛程式. vivo / ColorOS / Flyme 等系統會攔截一個應用程式啟動另一個應用程式: 請在系統設定中允許 MCP Server 由其他應用程式啟動 (關聯啟動) 及在背景運行, 然後重試.</string>
+    <string name="prompt_mcp_server_bind_blocked">系統沒有允許 AutoJs6 連線至 MCP Server 外掛程式. vivo / ColorOS 等系統會攔截一個應用程式啟動另一個應用程式: 請在系統設定中允許 MCP Server 由其他應用程式啟動 (關聯啟動) 及在背景運行, 然後重試. Flyme 上請在 \"手機管家 > 權限管理 > 背景管理\" 中將 MCP Server 設為 \"允許背景運行\" (下方的 \"設置\" 按鈕可直接打開該頁面).</string>
     <string name="prompt_mcp_server_enable">在 AutoJs6 中啟用 MCP Server 外掛程式並啟動伺服器?</string>
     <string name="prompt_mcp_server_failed">無法連線至外掛程式. 請在外掛程式中心檢查其狀態後重試.</string>
     <string name="prompt_mcp_server_incompatible">此外掛程式需要 AutoJs6 組建 %1$d 或更新版本. 請安裝相容的 AutoJs6 與 MCP Server.</string>
