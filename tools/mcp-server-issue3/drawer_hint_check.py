@@ -2,7 +2,7 @@
 
 Usage:
   py -3.12 -I tools/mcp-server-issue3/drawer_hint_check.py SERIAL [--cases normal,settings,disabled,stopped,blocked]
-      [--no-reset] [--shots DIR] [--expect-wake]
+      [--no-reset] [--shots DIR] [--expect-wake] [--system-blocked [--settings-activity TEXT]]
 
 Drives the host's own UI with adb input and uiautomator dumps (emulators only: no system dialog is touched), so it
 works the same on a release host (6.8.0) and a debug build. The expected texts come from this repository's string
@@ -18,8 +18,14 @@ Cases (each prints one PASS / FAIL / SKIP line with the key values):
             the switch fails with the "blocked by the system" dialog (naming vivo, ColorOS and Flyme) and its
             "Go to settings" button, the subtitle names the blocked connection, and the button opens the plugin's app
             info page. The rule is removed afterwards and the plugin is enabled and started once more.
-            The line also reports whether the host woke the plugin and bound it once more before the dialog (log tag
-            PluginAutoWake, docs/issues/ROADMAP.md D26, from 6.8.1); with --expect-wake that wake is part of the verdict.
+            The line also reports how often the host woke the plugin and bound it once more before the dialog (log tag
+            PluginAutoWake, from 6.8.1; a SecurityException wakes once per tap, docs/issues/ROADMAP.md D26 / T101);
+            with --expect-wake exactly one wake and one refusal are part of the verdict.
+            With --system-blocked the device's own settings block the plugin instead (no root and no rule, e.g. Flyme's
+            "Phone Manager > Permission management > Background management" at its default "Smart background"; the
+            plugin must have been started once): the plugin process is ended with am kill, the button must open an
+            activity containing --settings-activity (default "settings", e.g. SmartBGActivity on Flyme), and nothing
+            is restored afterwards (allow the plugin in those settings, then turn the switch on yourself).
 
 Unless --no-reset is given, the host's data is cleared first (pm clear), as after a fresh install. The host is
 force-stopped at the end. The three animation scales are set to 0 for the run (uiautomator waits for an idle screen)
@@ -188,7 +194,9 @@ def long_press(serial, node):
 
 
 def top_activity(serial):
-    m = re.search(r'topResumedActivity=ActivityRecord\{\S+ \S+ ([^\s}]+)', shell(serial, 'dumpsys activity activities'))
+    # API 29+ prints topResumedActivity=, API 28 and earlier mResumedActivity: (Flyme 8 on a Meizu Note9).
+    m = re.search(r'(?:topResumedActivity=|mResumedActivity: )ActivityRecord\{\S+ \S+ ([^\s}]+)',
+                  shell(serial, 'dumpsys activity activities'))
     return m.group(1) if m else '?'
 
 
@@ -484,23 +492,29 @@ def case_stopped(serial, drawer, s, shots):
 
 
 def wake_log(serial):
-    """The host's PluginAutoWake lines since the last logcat -c (D26: one wake, then still refused)."""
+    """The host's PluginAutoWake lines since the last logcat -c: wakes after a binding that threw a SecurityException
+    (D26, one wake per tap since T101) and after a refused one (bindService returned false, e.g. Flyme; a tap that binds
+    twice still wakes twice there, Q105), then the bindings still refused after them."""
     out = adb(serial, 'logcat', '-d', '-s', 'PluginAutoWake:*', timeout=30)
     lines = [line for line in out.splitlines() if PLUGIN in line]
-    woke = sum(1 for line in lines if 'woke ' in line and '(SecurityException)' in line)
+    woke = sum(1 for line in lines if 'woke ' in line and 'after a refused binding' in line)
     refused = sum(1 for line in lines if 'still refused after the wake' in line)
     return woke, refused
 
 
-def case_blocked(serial, drawer, s, shots, expect_wake=False):
-    if not is_root(serial):
-        return 'SKIP', 'needs a root adb shell (adb root) for the IntentFirewall rule'
+def case_blocked(serial, drawer, s, shots, expect_wake=False, system_blocked=False, settings_activity='settings'):
+    if not system_blocked and not is_root(serial):
+        return 'SKIP', 'needs a root adb shell (adb root) for the IntentFirewall rule, or --system-blocked'
     drawer.turn_off()
-    adb(serial, 'shell', f'cat > {IFW}', stdin=IFW_RULE.encode())
-    shell(serial, f'chown system:system {IFW}; chmod 600 {IFW}')
-    time.sleep(2)
+    if not system_blocked:
+        adb(serial, 'shell', f'cat > {IFW}', stdin=IFW_RULE.encode())
+        shell(serial, f'chown system:system {IFW}; chmod 600 {IFW}')
+        time.sleep(2)
     try:
-        for p in plugin_pids(serial):
+        if system_blocked:
+            # am kill ends the process without the stopped state of am force-stop, which would ask to activate.
+            shell(serial, f'am kill {PLUGIN}')
+        for p in plugin_pids(serial) if not system_blocked else []:
             shell(serial, f'kill {p}')
         time.sleep(2)
         r = drawer.open()
@@ -531,7 +545,7 @@ def case_blocked(serial, drawer, s, shots, expect_wake=False):
         st = drawer.open() or {}
         shot(serial, shots, 'blocked-subtitle')
         sub_ok = norm(st.get('subtitle')) == norm(s['mcp_server_state_bind_blocked'])
-        info_ok = 'settings' in info.lower()
+        info_ok = settings_activity.lower() in info.lower()
         ok = text_ok and flyme and neutral_ok and sub_ok and info_ok and (wake_ok or not expect_wake)
         return ('PASS' if ok else 'FAIL'), (
             f"dialog \"{short(d['content'])}\" (text {'ok' if text_ok else 'differs'}, Flyme {flyme}), neutral button "
@@ -539,8 +553,9 @@ def case_blocked(serial, drawer, s, shots, expect_wake=False):
             f"({'ok' if sub_ok else 'differs'}), wake before the dialog: woke {woke}, still refused {refused}"
             f"{'' if not expect_wake else (' (ok)' if wake_ok else ' (expected 1 / 1)')}")
     finally:
-        shell(serial, f'rm -f {IFW}')
-        time.sleep(2)
+        if not system_blocked:
+            shell(serial, f'rm -f {IFW}')
+            time.sleep(2)
 
 
 def restore_after_blocked(serial, drawer, s):
@@ -567,6 +582,10 @@ def main():
     parser.add_argument('--shots', default='')
     parser.add_argument('--expect-wake', action='store_true',
                         help='blocked: require the D26 wake (one wake, then still refused) before the dialog')
+    parser.add_argument('--system-blocked', action='store_true',
+                        help="blocked: the device's own settings block the plugin (no root, no IntentFirewall rule)")
+    parser.add_argument('--settings-activity', default='settings',
+                        help='blocked: text the activity opened by the "Go to settings" button must contain')
     args = parser.parse_args()
     serial = args.serial
     cases = [c for c in args.cases.split(',') if c]
@@ -607,14 +626,16 @@ def main():
     try:
         for name in cases:
             try:
-                extra = {'expect_wake': args.expect_wake} if name == 'blocked' else {}
+                extra = {'expect_wake': args.expect_wake, 'system_blocked': args.system_blocked,
+                         'settings_activity': args.settings_activity} if name == 'blocked' else {}
                 verdict, detail = globals()[f'case_{name}'](serial, drawer, strings, args.shots, **extra)
             except Exception as e:  # noqa: BLE001 - one broken case must not hide the others
                 verdict, detail = 'FAIL', f'error {type(e).__name__}: {e}'
             results.append(verdict)
             print(f'{name}: {verdict}, {detail}')
             if name == 'blocked' and verdict != 'SKIP':
-                print(f'blocked restore: {restore_after_blocked(serial, drawer, strings)}')
+                print('blocked restore: skipped (--system-blocked)' if args.system_blocked
+                      else f'blocked restore: {restore_after_blocked(serial, drawer, strings)}')
             if not top_activity(serial).startswith(HOST + '/'):
                 launch_host(serial)
     finally:
