@@ -8,12 +8,12 @@ import org.junit.Test
 
 /**
  * Unit tests of the linear scanner used by the fallback parser of project.json
- * (docs/issues/ROADMAP.md D10 / D11 / D13 - D15 / D18 / D19, T20 / T22 / T25 - T28 / T75 - T78).
+ * (docs/issues/ROADMAP.md D10 / D11 / D13 - D15 / D18 / D19 / D27, T20 / T22 / T25 - T28 / T75 - T78 / T120 - T122).
  * The fallback parser itself is covered on a device by `ProjectConfigFallbackCoverageTest`.
  *
  * zh-CN:
  *
- * project.json 兜底解析所用线性扫描器的单元测试 (docs/issues/ROADMAP.md D10 / D11 / D13 - D15 / D18 / D19, T20 / T22 / T25 - T28 / T75 - T78).
+ * project.json 兜底解析所用线性扫描器的单元测试 (docs/issues/ROADMAP.md D10 / D11 / D13 - D15 / D18 / D19 / D27, T20 / T22 / T25 - T28 / T75 - T78 / T120 - T122).
  * 兜底解析本身由设备上的 `ProjectConfigFallbackCoverageTest` 覆盖.
  */
 class ProjectConfigFallbackScannerTest {
@@ -156,8 +156,60 @@ class ProjectConfigFallbackScannerTest {
     }
 
     @Test
+    fun unquotedListItemsAreRead() {
+        // Unquoted items are read by the literal rules of string values (D27, T120): the keywords in any letter case give
+        // "true" / "false", any other literal (a number included) the text as written, and a quote inside a literal is an ordinary character.
+        // zh-CN: 未加引号的项按字符串值的字面量规则读取 (D27, T120): 关键字 (大小写不限) 得到 "true" / "false", 其他字面量 (包括数值)
+        // 得到原文, 字面量内部的引号是普通字符.
+        val text = "[a.js, b.js]"
+        assertEquals(listOf("a.js", "b.js") to text.length, readList(text))
+        assertEquals(listOf("a b.js", "c.js", "d.js", "e\"f\".js", "it's"), readList("""["a b.js", c.js, 'd.js', e"f".js, it's]""").first)
+        assertEquals(
+            listOf("true", "false", "1.0", "007", "-0", "12", "+1", "0x1A", "nullx", "truey"),
+            readList("[TRUE, False, 1.0, 007, -0, 12, +1, 0x1A, nullx, truey]").first,
+        )
+        // Commas, colons and brackets inside quoted items stay in them.
+        // zh-CN: 引号项内的逗号, 冒号与方括号保留在项中.
+        assertEquals(listOf("x, y", "p: q", "[z]", "a]b", "m"), readList("""["x, y", 'p: q', "[z]", 'a]b', m]""").first)
+        // A Unicode space character is part of a literal, as in Gson (T120).
+        // zh-CN: Unicode 空格类字符属于字面量, 与 Gson 相同 (T120).
+        assertEquals(listOf("${NBSP}a", "b$NBSP"), readList("[${NBSP}a, b$NBSP]").first)
+    }
+
+    @Test
+    fun semicolonsAndCommentsInLists() {
+        // Semicolons separate items as commas do, and comments between tokens are skipped (T120).
+        // zh-CN: 分号与逗号一样分隔各项, 记号之间的注释跳过 (T120).
+        assertEquals(listOf("a", "b", "c", "d"), readList("[a; b /* x, y */ , c # z, w\n, d // ]\n]").first)
+        assertEquals(listOf("a"), readList("[a//b\n]").first)
+        assertEquals(listOf("a", "b"), readList("[/* a */ a,\r# b\rb]").first)
+    }
+
+    @Test
+    fun emptyAndNullItemsAreSkipped() {
+        // Gson keeps a null element for each of these items (Q122); a list whose items are all skipped is an empty list (T122).
+        // zh-CN: Gson 为这些项各保留一个 null 元素 (Q122); 各项都被跳过的列表是空列表 (T122).
+        val text = "[a.js, null, b.js]"
+        assertEquals(listOf("a.js", "b.js") to text.length, readList(text))
+        val cases = listOf(
+            "[a,]" to listOf("a"), "[,a]" to listOf("a"), "[a,,b]" to listOf("a", "b"), "[\"a\",]" to listOf("a"),
+            "[a; ;]" to listOf("a"), "[a, # c\n]" to listOf("a"), "[,]" to listOf<String>(), "[ , ]" to listOf<String>(),
+            "[NULL, Null]" to listOf<String>(),
+        )
+        for ((input, expected) in cases) {
+            assertEquals(input, expected to input.length, readList(input))
+        }
+    }
+
+    @Test
     fun otherValuesAreNotStringLists() {
-        val texts = listOf("[\"a\",]", "[1]", "[\"a\" \"b\"]", "[\"a\"", "[\"a", "[\"a\\\"]", "[{\"a\": 1}]", "\"a\"", "", "[")
+        // Gson fails on each of these lists as well (T121).
+        // zh-CN: Gson 同样无法读取这些列表 (T121).
+        val texts = listOf(
+            "[\"a\" \"b\"]", "[\"a\"", "[\"a", "[\"a$B\"]", "[{\"a\": 1}]", "\"a\"", "", "[", "[ ",
+            "[a \"b\"]", "[a b]", "[\"a\" b]", "[a: b]", "[a=b]", "[a /b]", "[a${B}b]", "[[a], b]", "[a, [b]]", "[{x: 1}]",
+            "[a,", "[a, \"b", "[a#b]", "[a /* b]", "[/]", "[a", "[a$FF]", "['a, b]",
+        )
         for (text in texts) {
             assertEquals(text, -1, ProjectConfigFallbackScanner.readStringList(text, 0, mutableListOf()))
         }
@@ -176,6 +228,22 @@ class ProjectConfigFallbackScannerTest {
         assertEquals(text.length, end)
         assertEquals(60_000, items.size)
         assertEquals("assets/p8-59999.js", items.last())
+        // A loose bound, only to catch a non-linear read.
+        // zh-CN: 宽松的上限, 只用于发现非线性读取.
+        assertTrue("elapsed $elapsedMs ms", elapsedMs < 5_000)
+    }
+
+    @Test
+    fun largeUnquotedListIsReadInOnePass() {
+        val text = (0 until 90_000).joinToString(", ", "[", "]") { if (it % 3 == 0) "null" else "assets-p26-$it.js" }
+        assertTrue(text.length > 1_000_000)
+        val items = mutableListOf<String>()
+        val start = System.nanoTime()
+        val end = ProjectConfigFallbackScanner.readStringList(text, 0, items)
+        val elapsedMs = (System.nanoTime() - start) / 1_000_000
+        assertEquals(text.length, end)
+        assertEquals(60_000, items.size)
+        assertEquals("assets-p26-89999.js", items.last())
         // A loose bound, only to catch a non-linear read.
         // zh-CN: 宽松的上限, 只用于发现非线性读取.
         assertTrue("elapsed $elapsedMs ms", elapsedMs < 5_000)
@@ -448,6 +516,10 @@ class ProjectConfigFallbackScannerTest {
         // zh-CN: 反斜杠, 使被测的转义与 project.json 里的写法一致; 以及换页符, Kotlin 没有它的转义写法.
         val B = 92.toChar().toString()
         val FF = 12.toChar()
+
+        // A no-break space, a Unicode space character that Gson reads as part of a literal.
+        // zh-CN: 不间断空格, Gson 把这个 Unicode 空格类字符读作字面量的一部分.
+        val NBSP = 0xA0.toChar()
     }
 
 }

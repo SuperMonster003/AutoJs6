@@ -364,8 +364,8 @@ public class ProjectConfig implements FuzzyDeserializer.OriginalJsonKeyAware {
      * It reads the keys that {@link ProjectConfigFallbackScanner} finds in the text in which the top-level sections {@code node},
      * {@code bun} and {@code agent} are replaced by spaces (D11). Key names are compared as Gson compares them: unescaped,
      * then reduced to ASCII letters and digits in lower case (D18, T75), so an alias such as {@code version_name} or a name
-     * written with Unicode escapes counts as well. Keys and string values may be written with double quotes, single quotes
-     * or none, by the literal rules of the lenient mode of Gson (D15 / D19, T27 / T77); string values and list items are unescaped
+     * written with Unicode escapes counts as well. Keys, string values and list items may be written with double quotes, single quotes
+     * or none, by the literal rules of the lenient mode of Gson (D15 / D19 / D27, T27 / T77 / T120 - T122); string values and list items are unescaped
      * as Gson does (D14, T25). A double-quoted key outside the structure (for example in a comment) still counts, as in P8 (Q14, T76).
      * The generic words {@code version}, {@code package}, {@code signature}, {@code ignore} and {@code feature} count only as top-level keys,
      * the canonical keys {@code id}, {@code number} and {@code time} only directly in the {@code build} section (D9 / D10).
@@ -379,8 +379,8 @@ public class ProjectConfig implements FuzzyDeserializer.OriginalJsonKeyAware {
      * <p>
      * 读取 {@link ProjectConfigFallbackScanner} 在顶层 {@code node}, {@code bun}, {@code agent} 三段被替换为空格后的文本中找到的键 (D11).
      * 键名按 Gson 的方式比较: 先反转义, 再只保留 ASCII 字母与数字并转为小写 (D18, T75), 所以 {@code version_name} 这类别名
-     * 与用 Unicode 转义写的键名同样识别. 键与字符串值可以用双引号, 单引号书写, 也可以不加引号, 规则与 Gson 宽松模式的字面量规则一致
-     * (D15 / D19, T27 / T77); 字符串值与列表项按 Gson 的方式反转义 (D14, T25). 结构之外 (例如注释里) 的双引号键仍计入,
+     * 与用 Unicode 转义写的键名同样识别. 键, 字符串值与列表项可以用双引号, 单引号书写, 也可以不加引号, 规则与 Gson 宽松模式的字面量规则一致
+     * (D15 / D19 / D27, T27 / T77 / T120 - T122); 字符串值与列表项按 Gson 的方式反转义 (D14, T25). 结构之外 (例如注释里) 的双引号键仍计入,
      * 与 P8 相同 (Q14, T76). 通用词 {@code version}, {@code package}, {@code signature}, {@code ignore}, {@code feature} 只算顶层键,
      * 规范键 {@code id}, {@code number}, {@code time} 只在直接位于 {@code build} 段内时识别 (D9 / D10).
      * 同一规则内最后一个能读出值的键有效; 同一字段的多条规则中后执行的覆盖先执行的, 所以规范键 (标为优先) 最后执行.

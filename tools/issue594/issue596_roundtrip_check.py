@@ -1,7 +1,7 @@
-"""Runs the issue #596 round trip tests on a device and counts the results by group (docs/issues/ROADMAP.md P1.1 - P1.3, P6.1 - P6.2, P8.1 - P8.2, P9.1 - P9.2, P12.2, P15.2).
+"""Runs the issue #596 round trip tests on a device and counts the results by group (docs/issues/ROADMAP.md P1.1 - P1.3, P6.1 - P6.2, P8.1 - P8.2, P9.1 - P9.2, P12.2, P15.2, P26.1 - P26.2).
 
 Tests: LaunchConfigReversedAliasRoundTripTest (groups a - f), RemoteProjectConfigCloneReversedAliasTest (clone),
-ProjectConfigFallbackCoverageTest (groups g - o and p) and, with --expect fixed only, ProjectConfigCanonicalKeysTest
+ProjectConfigFallbackCoverageTest (groups g - q) and, with --expect fixed only, ProjectConfigCanonicalKeysTest
 (group u, "Use canonical keys" of issue #598, D16; builds before P12.2 do not have it).
 The outputs of groups c and d are written by the tests to `files/issue596-roundtrip/` of the host; --save-evidence keeps
 them in a local directory, --compare checks them byte by byte against a directory saved before.
@@ -9,7 +9,7 @@ The times of group p are written to `files/issue596-p8-perf/` and printed. The o
 written to `files/issue598-canonical-keys/` and pulled into --work.
 
     py -3.12 -I tools/issue594/issue596_roundtrip_check.py -s SERIAL --work DIR
-        [--host-apk APK --test-apk APK] [--save-evidence DIR] [--compare DIR] [--expect baseline|p6-red|p8-red|p9-red|p15-red|fixed] [--why]
+        [--host-apk APK --test-apk APK] [--save-evidence DIR] [--compare DIR] [--expect baseline|p6-red|p8-red|p9-red|p15-red|p26-red|fixed] [--why]
 
 --expect baseline (before P1.2): groups a, b and clone are expected to fail (the defect), groups c and d to pass.
 --expect p6-red (after P1.2, before P6.2): exactly the cases of groups b, e and f whose key is one of the 10 launchConfig
@@ -24,6 +24,8 @@ are expected as under p9-red.
 --expect p15-red (after P9.2, before P15.2): exactly the cases of groups n and o listed in P15_RED are expected to fail
 (key names written with escapes, D18, and unquoted keys, values and section names, D19), all other cases to pass.
 Under all the earlier expectations groups n and o are expected as under p15-red.
+--expect p26-red (after P15.2, before P26.2): exactly the cases of group q listed in P26_RED are expected to fail (unquoted
+list items, D27), all other cases to pass. Under all the earlier expectations group q is expected as under p26-red.
 --expect fixed (default): all groups are expected to pass.
 --why prints the first line of the failure message of each failed case.
 
@@ -31,7 +33,7 @@ The originals are backed up into --work once and are not put back by this script
 
 zh-CN:
 
-在设备上运行 issue #596 的往返测试, 按分组统计结果 (docs/issues/ROADMAP.md P1.1 - P1.3, P6.1 - P6.2, P8.1 - P8.2, P9.1 - P9.2, P12.2, P15.2).
+在设备上运行 issue #596 的往返测试, 按分组统计结果 (docs/issues/ROADMAP.md P1.1 - P1.3, P6.1 - P6.2, P8.1 - P8.2, P9.1 - P9.2, P12.2, P15.2, P26.1 - P26.2).
 只在 --expect fixed 时另跑 ProjectConfigCanonicalKeysTest (u 组, issue #598 的 "改用规范键名", D16; P12.2 之前的构建没有这个类),
 其 combo 用例的输出写到 `files/issue598-canonical-keys/` 并拉取到 --work. c 组与 d 组的输出由测试写到宿主的
 `files/issue596-roundtrip/`; --save-evidence 把它们保存到本地目录, --compare 与此前保存的目录逐字节比对. p 组的耗时写到
@@ -44,6 +46,8 @@ b, e, f 组中键为正则兜底缺少的 10 个 launchConfig 别名 (D7) 的用
 buildInfo 段的规范键, 现按该段名取段), 其余用例应通过. baseline, p6-red 与 p8-red 下 P9_RED 的用例同样应失败, j - m 组的预期与 p9-red 相同.
 --expect p15-red (P9.2 之后, P15.2 之前): 恰好 n, o 组中列在 P15_RED 的用例应失败 (用转义写的键名, D18; 未加引号的键, 值与段名, D19),
 其余用例应通过. 更早的各个预期下, n, o 组的预期与 p15-red 相同.
+--expect p26-red (P15.2 之后, P26.2 之前): 恰好 q 组中列在 P26_RED 的用例应失败 (未加引号的列表项, D27), 其余用例应通过.
+更早的各个预期下, q 组的预期与 p26-red 相同.
 --expect fixed (默认): 全部应通过. --why 打印每个失败用例的失败信息首行.
 原包只备份一次到 --work, 本脚本不装回 (见 device_common.py).
 """
@@ -66,13 +70,14 @@ CANONICAL = f"{PACKAGE}.ProjectConfigCanonicalKeysTest"
 EVIDENCE = f"{HOST_FILES}/issue596-roundtrip"
 PERF_EVIDENCE = f"{HOST_FILES}/issue596-p8-perf"
 CANONICAL_EVIDENCE = f"{HOST_FILES}/issue598-canonical-keys"
-GROUPS = ("a", "b", "c", "d", "e", "f", "clone", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "u")
+GROUPS = ("a", "b", "c", "d", "e", "f", "clone", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q", "u")
 # Group u exists from P12.2 on and runs only with --expect fixed.
 # zh-CN: u 组自 P12.2 起才有, 只在 --expect fixed 时运行.
 FIXED_ONLY_GROUPS = {"u"}
 P8_GROUPS = {"g", "h", "i", "p"}
 P9_GROUPS = {"j", "k", "l", "m"}
 P15_GROUPS = {"n", "o"}
+P26_GROUPS = {"q"}
 FAILING_IN_BASELINE = {"a", "b", "clone"}
 # The launchConfig aliases that the regex fallback parser lacked before P6.2 (D7).
 D7_ALIASES = {"showLogs", "displayLogs", "showSplash", "hideSplash", "showLauncher", "hideLauncher",
@@ -119,6 +124,16 @@ P15_RED = {
           "unquoted-node-section-name", "unquoted-permissions-in-node-section", "unquoted-generic-words-in-launchConfig",
           "quote-inside-unquoted-key"},
 }
+# The cases that fail before P26.2 (D27): the lists with unquoted items, semicolons, comments or empty items, which the fallback
+# parser did not read before. The counter examples whose lists are not read (T121) keep the same key written before them and
+# pass before and after.
+# zh-CN: 在 P26.2 之前失败的用例 (D27): 含未加引号的项, 分号, 注释或空项的列表, 此前兜底不读. 列表不被读取的反例 (T121)
+# 保留写在前面的同名键, 修复前后都通过.
+P26_RED = {
+    "q": {"unquoted-list-items", "mixed-quoted-and-unquoted-items", "special-characters-in-quoted-items",
+          "numbers-and-keywords-as-items", "semicolons-and-comments-in-lists", "empty-items-and-trailing-comma",
+          "unquoted-lists-in-node-bun-agent", "generic-word-lists"},
+}
 
 
 def group_of(name):
@@ -158,10 +173,16 @@ def fails_before_p15(name):
     return label_of(name) in P15_RED.get(group_of(name), set())
 
 
+def fails_before_p26(name):
+    return label_of(name) in P26_RED.get(group_of(name), set())
+
+
 def should_fail(name, expect):
     group = group_of(name)
     if expect == "fixed":
         return False
+    if expect == "p26-red" or group in P26_GROUPS:
+        return fails_before_p26(name)
     if expect == "p15-red" or group in P15_GROUPS:
         return fails_before_p15(name)
     if expect == "p9-red" or group in P9_GROUPS:
@@ -204,7 +225,7 @@ def main():
     parser.add_argument("--test-apk")
     parser.add_argument("--save-evidence", help="local directory to keep the outputs of groups c and d")
     parser.add_argument("--compare", help="local directory saved before, compared byte by byte")
-    parser.add_argument("--expect", choices=["baseline", "p6-red", "p8-red", "p9-red", "p15-red", "fixed"], default="fixed")
+    parser.add_argument("--expect", choices=["baseline", "p6-red", "p8-red", "p9-red", "p15-red", "p26-red", "fixed"], default="fixed")
     parser.add_argument("--why", action="store_true", help="print the first line of the failure message of each failed case")
     args = parser.parse_args()
 

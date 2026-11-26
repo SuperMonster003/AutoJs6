@@ -13,7 +13,7 @@ import java.util.function.Consumer;
 /**
  * Linear scanner used by the fallback parser of project.json ({@code ProjectConfig.tryReadCrucialData}),
  * which only runs when both Gson and {@code JsonUtils.repairJson} have failed
- * (docs/issues/ROADMAP.md D10 / D11 / D13 - D15 / D18 / D19, T20 / T22 / T25 - T28 / T75 - T78).
+ * (docs/issues/ROADMAP.md D10 / D11 / D13 - D15 / D18 / D19 / D27, T20 / T22 / T25 - T28 / T75 - T78 / T120 - T122).
  * <p>
  * The text is scanned once without regular expressions. Strings (with backslash escapes) and comments (line comments
  * starting with a double slash or a hash, and block comments) are skipped, the opening brackets of both kinds are counted alike,
@@ -37,14 +37,14 @@ import java.util.function.Consumer;
  *     <li>{@link #launchSectionKey()} / {@link #buildSectionKey()}: the top-level key as written (unescaped) that Gson takes for
  *     the {@code launchConfig} / {@code build} section, so that saving keeps it (D13, T28).</li>
  *     <li>{@link #readStringValue}, {@link #readNumberValue}, {@link #readBooleanValue} and {@link #readStringList}:
- *     read the value of a key in one pass.</li>
+ *     read the value of a key in one pass. List items are read by the same literal rules as string values (D27, T120).</li>
  *     <li>{@link #closingQuoteOf(String, int)} / {@link #unescape(String, int, int)}: read a string value by its quotes
  *     and unescape it by the rules of the lenient mode of Gson (D14, T25).</li>
  * </ul>
  * zh-CN:
  * <p>
  * project.json 兜底解析 ({@code ProjectConfig.tryReadCrucialData}) 使用的线性扫描器, 兜底只在 Gson 与
- * {@code JsonUtils.repairJson} 都失败时运行 (docs/issues/ROADMAP.md D10 / D11 / D13 - D15 / D18 / D19, T20 / T22 / T25 - T28 / T75 - T78).
+ * {@code JsonUtils.repairJson} 都失败时运行 (docs/issues/ROADMAP.md D10 / D11 / D13 - D15 / D18 / D19 / D27, T20 / T22 / T25 - T28 / T75 - T78 / T120 - T122).
  * <p>
  * 文本只扫描一遍, 不用正则表达式. 跳过字符串 (含反斜杠转义) 与注释 (双斜杠或井号开头的行注释, 以及块注释),
  * 两种开括号同等计数, 没有对应开括号的右括号忽略. 后跟冒号的字符串或未加引号的字面量是键.
@@ -63,7 +63,7 @@ import java.util.function.Consumer;
  *     <li>{@link #launchSectionKey()} / {@link #buildSectionKey()}: Gson 取作 {@code launchConfig} / {@code build} 段的顶层键的原写法
  *     (已反转义), 供保存时保留 (D13, T28).</li>
  *     <li>{@link #readStringValue}, {@link #readNumberValue}, {@link #readBooleanValue} 与 {@link #readStringList}:
- *     一遍读出键的值.</li>
+ *     一遍读出键的值. 列表项与字符串值按相同的字面量规则读取 (D27, T120).</li>
  *     <li>{@link #closingQuoteOf(String, int)} / {@link #unescape(String, int, int)}: 按引号读出字符串值,
  *     并按 Gson 宽松模式的规则反转义 (D14, T25).</li>
  * </ul>
@@ -386,13 +386,24 @@ final class ProjectConfigFallbackScanner {
     }
 
     /**
-     * Reads the list of quoted strings (with double or single quotes) whose opening bracket is at [from], in the form the fallback
-     * parser accepts: an opening bracket, zero or more strings separated by commas (without a trailing comma) and a closing bracket,
-     * with whitespace allowed between them. The strings are added to [items] without their quotes and unescaped (see {@link #unescape}).
-     * Unquoted items are not read (Q77). The list is read in one pass, so a long list does not exhaust a backtracking stack.
-     * zh-CN: 读取开括号位于 [from] 的字符串列表 (双引号或单引号), 形式与兜底解析接受的相同: 开括号, 零个或多个以逗号分隔的字符串
-     * (末尾不带逗号), 右括号, 其间允许空白. 字符串去掉引号并反转义 (见 {@link #unescape}) 后加入 [items].
-     * 未加引号的列表项不读取 (Q77). 列表只读一遍, 长列表不会耗尽回溯栈.
+     * Reads the list of strings whose opening bracket is at [from] as the lenient mode of Gson reads a list of strings (D27, T120 - T122).
+     * Each item is a string in double or single quotes, unescaped (see {@link #unescape}), or an unquoted literal (see {@link #isLiteral}):
+     * the keywords {@code true} and {@code false} (in any letter case) give {@code "true"} and {@code "false"}, and any other literal,
+     * a number included, gives the text as written, as in {@link #readStringValue}. Items are separated by commas or semicolons, and
+     * whitespace and comments (see {@link #skipSpaceAndComments}) may come between the tokens. An empty item (two separators in a row,
+     * a separator after the opening bracket or before the closing one) and the keyword {@code null} are skipped, where Gson
+     * keeps a null element (Q122); a list whose items are all skipped is read as an empty list (T122).
+     * The list is not read, as Gson fails on it as well, if an item is a nested list or an object, if an item is followed by anything
+     * other than a separator or the closing bracket (a colon, an equals sign, another item), if a quoted item or a block comment is
+     * not closed, or if the text ends before the closing bracket (T121). The list is read in one pass, so a long list does not exhaust
+     * a backtracking stack.
+     * zh-CN: 按 Gson 宽松模式读取字符串列表的方式, 读取开括号位于 [from] 的字符串列表 (D27, T120 - T122).
+     * 每一项是双引号或单引号字符串 (反转义, 见 {@link #unescape}), 或未加引号的字面量 (见 {@link #isLiteral}): 与 {@link #readStringValue}
+     * 相同, 关键字 {@code true}, {@code false} (大小写不限) 得到 {@code "true"}, {@code "false"}, 其他字面量 (包括数值) 得到原文.
+     * 项之间以逗号或分号分隔, 记号之间可以有空白与注释 (见 {@link #skipSpaceAndComments}). 空项 (两个分隔符相连, 开括号之后
+     * 或右括号之前的分隔符) 与关键字 {@code null} 跳过, Gson 在这些位置保留 null 元素 (Q122); 各项都被跳过的列表读作空列表 (T122).
+     * 以下情况不读取该列表, Gson 同样读取失败: 某项是嵌套的列表或对象, 某项之后不是分隔符或右括号 (冒号, 等号, 另一项),
+     * 引号项或块注释未闭合, 文本在右括号之前结束 (T121). 列表只读一遍, 长列表不会耗尽回溯栈.
      *
      * @return the index after the closing bracket, or -1 if the text at [from] is not such a list (the content of [items] is then undefined).
      * zh-CN: 右括号之后的下标; [from] 处不是这样的列表时为 -1 (此时 [items] 的内容无意义).
@@ -400,20 +411,90 @@ final class ProjectConfigFallbackScanner {
     static int readStringList(@NonNull String text, int from, @NonNull List<String> items) {
         int length = text.length();
         if (from < 0 || from >= length || text.charAt(from) != '[') return -1;
-        int i = skipWhitespace(text, from + 1);
-        if (i < length && text.charAt(i) == ']') return i + 1;
+        int i = skipSpaceAndComments(text, from + 1);
+        if (i < 0 || i >= length) return -1;
+        if (text.charAt(i) == ']') return i + 1;
         while (true) {
-            if (i >= length) return -1;
-            int end = closingQuoteOf(text, i);
-            if (end < 0) return -1;
-            items.add(unescape(text, i + 1, end));
-            i = skipWhitespace(text, end + 1);
-            if (i >= length) return -1;
+            // At the position of an item.
+            // zh-CN: 位于一项的位置.
             char c = text.charAt(i);
+            if (c == ']') {
+                // An empty item after a separator, skipped (Q122).
+                // zh-CN: 分隔符之后的空项, 跳过 (Q122).
+                return i + 1;
+            }
+            if (c == '"' || c == '\'') {
+                int end = closingQuoteOf(text, i);
+                if (end < 0) return -1;
+                items.add(unescape(text, i + 1, end));
+                i = end + 1;
+            } else if (isLiteral(c)) {
+                int end = i + 1;
+                while (end < length && isLiteral(text.charAt(end))) end++;
+                if (isKeyword(text, i, end, "true")) {
+                    items.add("true");
+                } else if (isKeyword(text, i, end, "false")) {
+                    items.add("false");
+                } else if (!isKeyword(text, i, end, "null")) {
+                    items.add(text.substring(i, end));
+                }
+                i = end;
+            } else if (c != ',' && c != ';') {
+                // A nested list or object, a colon, an equals sign, a slash or a backslash: Gson fails as well (T121).
+                // zh-CN: 嵌套的列表或对象, 冒号, 等号, 斜杠或反斜杠: Gson 同样读取失败 (T121).
+                return -1;
+            }
+            // A separator here is an empty item, which is skipped (Q122); it is read as the separator below.
+            // zh-CN: 此处的分隔符是空项, 跳过 (Q122), 由下面作为分隔符读取.
+            i = skipSpaceAndComments(text, i);
+            if (i < 0 || i >= length) return -1;
+            c = text.charAt(i);
             if (c == ']') return i + 1;
-            if (c != ',') return -1;
-            i = skipWhitespace(text, i + 1);
+            if (c != ',' && c != ';') return -1;
+            i = skipSpaceAndComments(text, i + 1);
+            if (i < 0 || i >= length) return -1;
         }
+    }
+
+    /**
+     * The index of the first character at or after [from] that is neither whitespace nor part of a comment, or the length of [text].
+     * As in the lenient mode of Gson, whitespace is a space, a tab, a carriage return or a line feed only (unlike {@link #skipWhitespace},
+     * so a form feed ends a list item and is not skipped, and a Unicode space character is part of an unquoted literal), and a comment
+     * is a line comment starting with a double slash or a hash and running to the next carriage return or line feed (or to the end
+     * of the text), or a block comment from a slash and an asterisk to the next asterisk and slash (T120). A slash not followed by
+     * a slash or an asterisk is not skipped.
+     * zh-CN: [from] 处或其后第一个既不是空白也不属于注释的字符的下标, 没有时为 [text] 的长度. 与 Gson 宽松模式相同,
+     * 空白只有空格, 制表符, 回车与换行 (与 {@link #skipWhitespace} 不同, 所以换页符结束一个列表项且不被跳过, Unicode 空格类字符
+     * 属于未加引号的字面量), 注释是双斜杠或井号开头, 到下一个回车或换行 (或文本末尾) 为止的行注释, 以及从斜杠加星号到下一个
+     * 星号加斜杠的块注释 (T120). 后面不是斜杠或星号的斜杠不跳过.
+     *
+     * @return the index, or -1 if a block comment is not closed.
+     * zh-CN: 该下标; 块注释未闭合时为 -1.
+     */
+    static int skipSpaceAndComments(@NonNull String text, int from) {
+        int length = text.length();
+        int i = from;
+        while (true) {
+            while (i < length && isGsonWhitespace(text.charAt(i))) i++;
+            if (i >= length) return i;
+            char c = text.charAt(i);
+            boolean lineComment = c == '#' || c == '/' && i + 1 < length && text.charAt(i + 1) == '/';
+            if (lineComment) {
+                while (i < length && text.charAt(i) != '\n' && text.charAt(i) != '\r') i++;
+                continue;
+            }
+            if (c == '/' && i + 1 < length && text.charAt(i + 1) == '*') {
+                int close = text.indexOf("*/", i + 2);
+                if (close < 0) return -1;
+                i = close + 2;
+                continue;
+            }
+            return i;
+        }
+    }
+
+    private static boolean isGsonWhitespace(char c) {
+        return c == ' ' || c == '\t' || c == '\n' || c == '\r';
     }
 
     /**

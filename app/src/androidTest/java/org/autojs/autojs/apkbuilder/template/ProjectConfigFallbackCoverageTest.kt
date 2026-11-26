@@ -16,7 +16,7 @@ import java.lang.reflect.InvocationTargetException
 
 /**
  * Coverage of the fallback parser (`ProjectConfig.tryReadCrucialData`) compared with the Gson path
- * (docs/issues/ROADMAP.md P8.1, P9.1 and P15.2, decisions D9 - D11, D13 - D15, D18 and D19).
+ * (docs/issues/ROADMAP.md P8.1, P9.1, P15.2 and P26.2, decisions D9 - D11, D13 - D15, D18, D19 and D27).
  *
  * Groups:
  * - g: the 18 top-level aliases that the fallback parser lacked before P8.2 (D9), each read from the same input by Gson and by the fallback,
@@ -40,15 +40,21 @@ import java.lang.reflect.InvocationTargetException
  * - o: unquoted keys, string values and section names (D19), read by the literal rules of the lenient mode of Gson, which the fallback parser
  *      did not read before P15.2; numbers and keywords given to string fields; the sections `node`, `bun` and `agent` named without quotes
  *      or holding unquoted keys, colons and commas inside string values and a quote inside an unquoted key as the counter examples.
- *      Groups j - o compare all fields read by the fallback parser with those read by Gson, and the JSON saved by both paths with the keys sorted
+ *      Groups j - o and q compare all fields read by the fallback parser with those read by Gson, and the JSON saved by both paths with the keys sorted
  *      (the sections `node`, `bun` and `agent`, which only Gson reads, left out); where the input names a section with an alias,
  *      the saved JSON must keep that name at the top level.
  * - p: performance, about 1 MB of input (a `node` section, an `assets` list, a double-quoted string with escapes and a single-quoted string);
  *      the time of each read is written to `files/issue596-p8-perf/` of the target app.
+ * - q: unquoted list items (D27), read by the same literal rules as string values (T120), which the fallback parser did not read
+ *      before P26.2: unquoted and mixed lists, commas, colons and brackets inside quoted items, numbers and keywords as items,
+ *      semicolons and comments between items, empty items and a trailing comma (skipped, Q122); nested lists, an item followed by
+ *      a colon or by another item and an unclosed list (not read, T121), lists inside the sections `node`, `bun` and `agent`
+ *      and generic words outside the top level as the counter examples. For the inputs that Gson rejects as a whole, the reference
+ *      leaves out the list that is not read, and it leaves out the empty and null items that Gson keeps as null elements (Q122).
  *
  * zh-CN:
  *
- * 兜底解析 (`ProjectConfig.tryReadCrucialData`) 与 Gson 路径的对照覆盖 (docs/issues/ROADMAP.md P8.1, P9.1 与 P15.2, 决定 D9 - D11, D13 - D15, D18 与 D19).
+ * 兜底解析 (`ProjectConfig.tryReadCrucialData`) 与 Gson 路径的对照覆盖 (docs/issues/ROADMAP.md P8.1, P9.1, P15.2 与 P26.2, 决定 D9 - D11, D13 - D15, D18, D19 与 D27).
  *
  * 分组:
  * - g: P8.2 之前兜底解析缺少的 18 个顶层别名 (D9), 同一输入分别经 Gson 与兜底读取, 字段应相同, 写回时应保留别名.
@@ -67,9 +73,13 @@ import java.lang.reflect.InvocationTargetException
  *      用转义写段名的 `node`, `bun`, `agent` 三段, 顶层之外的通用词, 键名里被转义的引号作反例.
  * - o: 未加引号的键, 字符串值与段名 (D19), 按 Gson 宽松模式的字面量规则读取, P15.2 之前兜底不读; 交给字符串字段的数值与关键字;
  *      段名未加引号或段内键未加引号的 `node`, `bun`, `agent` 三段, 字符串值里的冒号与逗号, 未加引号的键中间的引号作反例.
- *      j - o 组比较兜底与 Gson 读到的全部字段, 以及两条路径保存的 JSON (按键排序, 去掉只有 Gson 读取的 `node`, `bun`, `agent` 三段);
+ *      j - o 组与 q 组比较兜底与 Gson 读到的全部字段, 以及两条路径保存的 JSON (按键排序, 去掉只有 Gson 读取的 `node`, `bun`, `agent` 三段);
  *      输入用别名写段名时, 保存的 JSON 应在顶层保留该写法.
  * - p: 性能, 约 1 MB 的输入 (`node` 段, `assets` 列表, 含转义的双引号字符串, 单引号字符串); 每次读取的耗时写入目标应用的 `files/issue596-p8-perf/`.
+ * - q: 未加引号的列表项 (D27), 与字符串值按相同的字面量规则读取 (T120), P26.2 之前兜底不读: 未加引号的列表与混合列表,
+ *      引号内含逗号, 冒号与方括号的项, 作为列表项的数值与关键字, 项之间的分号与注释, 空项与尾逗号 (跳过, Q122);
+ *      嵌套列表, 项后接冒号或另一项, 没有闭合的列表 (不读, T121), `node`, `bun`, `agent` 三段内的列表, 顶层之外的通用词作反例.
+ *      对 Gson 整体拒绝的输入, 参照文本去掉不读的那个列表; 参照文本也去掉 Gson 保留为 null 元素的空项与 null 项 (Q122).
  */
 @RunWith(Parameterized::class)
 class ProjectConfigFallbackCoverageTest(private val case: Case) {
@@ -106,7 +116,7 @@ class ProjectConfigFallbackCoverageTest(private val case: Case) {
         when (case.group) {
             "g", "h" -> verifyKeyRoundTrip()
             "i" -> verifySnapshot(readWithFallbackParser(case.input))
-            "j", "k", "l", "m", "n", "o" -> verifyAgainstGson()
+            "j", "k", "l", "m", "n", "o", "q" -> verifyAgainstGson()
             "p" -> verifyPerformance()
             else -> throw IllegalArgumentException("Unknown group: ${case.group}")
         }
@@ -272,7 +282,7 @@ class ProjectConfigFallbackCoverageTest(private val case: Case) {
                 Case("h", "build-$key", project(BASE + ("build" to "{${q(key)}: $value}")), key = key, canonicalKey = canonical, section = "build")
             }
             return g + h + counterExamples() + sectionNameCases() + escapeCases() + singleQuoteCases() + combinationCases() +
-                    escapedKeyCases() + unquotedCases() + performanceCases()
+                    escapedKeyCases() + unquotedCases() + unquotedListCases() + performanceCases()
         }
 
         private fun counterExamples(): List<Case> {
@@ -741,6 +751,132 @@ class ProjectConfigFallbackCoverageTest(private val case: Case) {
                 Case("o", "quote-inside-unquoted-key", """{
                     |$base,
                     |  x"name": "Wrong Name"
+                    |}""".trimMargin()),
+            )
+        }
+
+        // Group q (D27): unquoted list items, read by the same literal rules as string values (T120). The reference leaves out what
+        // the fallback parser skips: the empty and null items (Q122), and the lists that it does not read and Gson rejects as a whole (T121).
+        // zh-CN: q 组 (D27): 未加引号的列表项, 与字符串值按相同的字面量规则读取 (T120). 参照文本去掉兜底跳过的内容:
+        // 空项与 null 项 (Q122), 以及兜底不读而 Gson 整体拒绝的列表 (T121).
+        private fun unquotedListCases(): List<Case> {
+            val base = body(BASE)
+            return listOf(
+                Case("q", "unquoted-list-items", """{
+                    |$base,
+                    |  assets: [a.js, b.js],
+                    |  abis: [arm64-v8a, x86_64],
+                    |  libs: [libjsc.so, libc++_shared.so],
+                    |  useFeatures: [continuation],
+                    |  permissions: [android.permission.INTERNET, android.permission.CAMERA],
+                    |  excludeDirs: [p26-tmp, cache]
+                    |}""".trimMargin()),
+                // Each item is read on its own; a quote inside an unquoted item belongs to the item (T77 / T120).
+                // zh-CN: 逐项读取; 未加引号的项中间的引号属于该项 (T77 / T120).
+                Case("q", "mixed-quoted-and-unquoted-items", """{
+                    |$base,
+                    |  "assets": ["a b.js", c.js, 'd.js', e"f".js, it's.js],
+                    |  "permissions": [android.permission.INTERNET, "android.permission.CAMERA"]
+                    |}""".trimMargin()),
+                Case("q", "special-characters-in-quoted-items", """{
+                    |$base,
+                    |  "assets": ["x, y.js", 'p: q.js', "[z].js", 'a]b.js', m.js],
+                    |  "libs": ['lib{1}.so', "lib#2.so", lib3.so]
+                    |}""".trimMargin()),
+                // Gson gives a number as written and a keyword in lower case to a string item (T77 / T120).
+                // zh-CN: Gson 把数值按原文, 把关键字按小写交给字符串项 (T77 / T120).
+                Case("q", "numbers-and-keywords-as-items", """{
+                    |$base,
+                    |  "abis": [TRUE, False, 1.0, 007, -0, 12, 1e5]
+                    |}""".trimMargin()),
+                Case("q", "semicolons-and-comments-in-lists", """{
+                    |$base,
+                    |  "assets": [a.js; b.js # line comment
+                    |    , c.js // another one
+                    |    /* block, with ] and , */ ; 'd.js'],
+                    |  "permissions": [
+                    |    android.permission.INTERNET, # first
+                    |    "android.permission.CAMERA" /* second */
+                    |  ]
+                    |}""".trimMargin()),
+                // Empty and null items are skipped, while Gson keeps them as null elements (Q122); a list whose items are all
+                // skipped is read as an empty list and counts (T122).
+                // zh-CN: 空项与 null 项被跳过, 而 Gson 把它们保留为 null 元素 (Q122); 项全被跳过的列表读作空列表并计入 (T122).
+                Case("q", "empty-items-and-trailing-comma", """{
+                    |$base,
+                    |  assets: [a.js, , b.js,],
+                    |  abis: [null, arm64-v8a],
+                    |  useFeatures: [;continuation;],
+                    |  excludeDirs: ['p26-dir', null,],
+                    |  permissions: [NULL]
+                    |}""".trimMargin(), reference = """{
+                    |$base,
+                    |  assets: [a.js, b.js],
+                    |  abis: [arm64-v8a],
+                    |  useFeatures: [continuation],
+                    |  excludeDirs: ['p26-dir'],
+                    |  permissions: []
+                    |}""".trimMargin()),
+                // Counter examples (T121): a list that Gson rejects is not read, so the same key written before it counts.
+                // zh-CN: 反例 (T121): Gson 拒绝的列表不读, 所以计入写在它前面的同名键.
+                Case("q", "nested-list-not-read", """{
+                    |$base,
+                    |  "assets": ["first.js"],
+                    |  "libs": ["first.so"],
+                    |  "abis": ["x86"],
+                    |  "assets": [[a.js], b.js],
+                    |  "libs": [a.so, [b.so]],
+                    |  "abis": [{x: 1}]
+                    |}""".trimMargin(), reference = """{
+                    |$base,
+                    |  "assets": ["first.js"],
+                    |  "libs": ["first.so"],
+                    |  "abis": ["x86"]
+                    |}""".trimMargin()),
+                Case("q", "item-followed-by-colon-not-read", """{
+                    |$base,
+                    |  "permissions": ["android.permission.INTERNET"],
+                    |  "useFeatures": ["continuation"],
+                    |  "permissions": [android.permission.CAMERA: x],
+                    |  "useFeatures": [a = b]
+                    |}""".trimMargin(), reference = """{
+                    |$base,
+                    |  "permissions": ["android.permission.INTERNET"],
+                    |  "useFeatures": ["continuation"]
+                    |}""".trimMargin()),
+                Case("q", "missing-separator-not-read", """{
+                    |$base,
+                    |  "libs": ["first.so"],
+                    |  "abis": ["x86"],
+                    |  "libs": [a.so b.so],
+                    |  "abis": ["arm64-v8a" "x86_64"]
+                    |}""".trimMargin(), reference = """{
+                    |$base,
+                    |  "libs": ["first.so"],
+                    |  "abis": ["x86"]
+                    |}""".trimMargin()),
+                Case("q", "unclosed-unquoted-list-at-end", """{
+                    |$base,
+                    |  "permissions": ["android.permission.INTERNET"],
+                    |  "assets": [a.js, b.js""".trimMargin(), reference = """{
+                    |$base,
+                    |  "permissions": ["android.permission.INTERNET"]
+                    |}""".trimMargin()),
+                // Counter examples: lists inside the sections node, bun and agent are not read (D11), quoted or not;
+                // the generic words ignore and feature count only at the top level (D11).
+                // zh-CN: 反例: node, bun, agent 三段内的列表不读 (D11), 无论是否加引号; 通用词 ignore 与 feature 只在顶层计入 (D11).
+                Case("q", "unquoted-lists-in-node-bun-agent", """{
+                    |$base,
+                    |  permissions: [android.permission.INTERNET],
+                    |  node: {backend: bundled, permissions: [fs.read, fs.write], assets: [node-a.js]},
+                    |  bun: {timeoutMs: 1000, hostCapabilities: [fs, net], libs: [bun.so]},
+                    |  agent: {id: p26-agent, description: P26_agent, tags: [p26, list], examples: [run-it], abis: [x86]}
+                    |}""".trimMargin()),
+                Case("q", "generic-word-lists", """{
+                    |$base,
+                    |  ignore: [p26-ignore, tmp],
+                    |  feature: [continuation],
+                    |  launchConfig: {hideLogs: true, ignore: [launch-dir], feature: [launch-feature]}
                     |}""".trimMargin()),
             )
         }
