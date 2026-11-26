@@ -5,22 +5,8 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import android.provider.Settings
-import com.google.gson.JsonElement
-import com.google.gson.JsonParser
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
-import org.autojs.autojs.core.plugin.installer.InstallerError
-import org.autojs.autojs.core.plugin.installer.InstallerJson
-import org.autojs.autojs.core.plugin.installer.InstallerPluginException
-import org.autojs.autojs.core.plugin.installer.InstallerSessionListener
 import org.autojs.autojs.core.pref.Language
 import org.autojs.autojs.runtime.api.ScreenMetrics
-import org.autojs.autojs.runtime.api.installer.InstallerScriptArguments
-import org.autojs.autojs.runtime.api.installer.InstallerScriptOptions
-import org.autojs.autojs.runtime.api.installer.InstallerScriptValues
-import org.autojs.autojs.runtime.api.installer.InstallerService
-import org.autojs.autojs.runtime.api.installer.InstallerOperation
 import org.autojs.autojs.runtime.api.modules.memory.Memory
 import org.autojs.autojs.runtime.api.modules.settings.Settings as ScriptSettings
 import org.autojs.autojs.runtime.api.modules.settings.SettingsScriptExport
@@ -36,46 +22,40 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.Closeable
 import java.io.File
-import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Host side of the Rhino system information family for the JS runtimes (api-coverage P3.1b): `autojs`, `settings`,
  * `sysprops`, `memory`, `installer`, the notice extras (`notice`) and `powerManager` (`power_manager`), JSON in and out,
  * with the same host calls the Rhino modules make. The Node bridge routes these modules here (one bridge per execution,
  * closed with it); the capabilities are in [capabilities] (Q133 (b): one capability per module, `.control` / `.write` /
- * `.dump` / `.mutate` for the calls that change state). Installer calls use an [InstallerService] owned by this bridge.
+ * `.dump` / `.mutate` for the calls that change state). Installer calls go to the registered [NodeBridgePluginModules.Delegate.installer] (P6.24).
  *
  * zh-CN: JS 运行时的 Rhino 系统信息族宿主侧 (api-coverage P3.1b): autojs, settings, sysprops, memory, installer, notice 附加函数与 powerManager,
  * JSON 进出, 宿主调用与 Rhino 模块相同. Node 桥把这些模块路由到这里 (每次执行一个, 随执行关闭); 所需能力见 [capabilities] (Q133 (b): 每个模块一个能力,
- * 改状态的调用另需 .control / .write / .dump / .mutate). installer 调用使用本对象持有的 [InstallerService].
+ * 改状态的调用另需 .control / .write / .dump / .mutate). installer 调用交给已登记的 [NodeBridgePluginModules.Delegate.installer] (P6.24).
  */
 internal class RuntimeSystemBridge(
     private val context: Context,
     private val resolveFile: (String) -> File?,
 ) : Closeable {
 
-    private val installerJob = SupervisorJob()
-    private var installerService: InstallerService? = null
-    private val installer: InstallerService
-        get() = synchronized(this) { installerService ?: InstallerService(context, installerJob).also { installerService = it } }
-    private val sessions = ConcurrentHashMap<String, InstallerSession>()
+    // The installer family comes from the registered plugin modules (P6.24, D56), so a packaged app answers it as unavailable.
+    // zh-CN: installer 族来自已登记的插件模块 (P6.24, D56), 因此打包应用以不可用应答.
+    private val installer = lazy { NodeBridgePluginModules.delegate.installer(context, resolveFile) }
 
     fun invoke(module: String, method: String, args: JSONArray): Any? = when (module) {
         AUTOJS -> autojs(method, args)
         SETTINGS -> settings(method, args)
         SYSPROPS -> sysprops(method, args)
         MEMORY -> memory(method, args)
-        INSTALLER -> installer(method, args)
+        INSTALLER -> installer.value.invoke(method, args)
         NOTICE -> notice(method, args)
         POWER_MANAGER -> powerManager(method, args)
         else -> throw IllegalArgumentException("Unknown system module: $module")
     }
 
     override fun close() {
-        sessions.values.forEach { it.operation.cancelSilently() }
-        sessions.clear()
-        synchronized(this) { installerService?.close() }
-        installerJob.cancel()
+        if (installer.isInitialized()) installer.value.close()
     }
 
     private fun autojs(method: String, args: JSONArray): Any? = when (method) {
@@ -159,62 +139,6 @@ internal class RuntimeSystemBridge(
         else -> unknown(MEMORY, method)
     }
 
-    /** Installer answers `{value}` or `{error}` (the fields of [InstallerError]), so the runtime builds its InstallerError. */
-    private fun installer(method: String, args: JSONArray): Any? = try {
-        JSONObject().put("value", wrap(installerValue(method, args)))
-    } catch (failure: InstallerPluginException) {
-        JSONObject().put("error", installerError(failure.error))
-    }
-
-    private fun installerValue(method: String, args: JSONArray): Any? = when (method) {
-        "isAvailable" -> blocking { installer.isAvailable() }
-        "status" -> blocking { installer.status() }
-        "isDefault" -> blocking { installer.isDefault() }
-        "users" -> blocking { InstallerScriptValues.users(installer.users()) }
-        "inspect" -> blocking { InstallerScriptValues.json(installer.inspect(InstallerScriptArguments.inspect(plain(args.get(0)), cwd()))) }
-        "install" -> {
-            val plan = InstallerScriptArguments.sources(plain(args.get(0)), cwd())
-            val options = InstallerScriptOptions.install(json(args, 1))
-            blocking { InstallerScriptValues.completion(installer.install(plan, options), plan.isBatch) }
-        }
-        "uninstall" -> {
-            val packageName = InstallerScriptArguments.packageName(plain(args.get(0)))
-            val options = InstallerScriptOptions.uninstall(json(args, 1))
-            blocking { InstallerScriptValues.uninstallResult(installer.uninstall(packageName, options)) }
-        }
-        "setDefault" -> {
-            val enabled = InstallerScriptOptions.enabled(json(args, 0))
-            val options = InstallerScriptOptions.setDefault(json(args, 1))
-            blocking { installer.setDefault(enabled, options.authorizer, options.mode) }
-        }
-        "authorizerState" -> blocking { installer.authorizerState(if (args.isNull(0)) org.autojs.plugin.installer.api.InstallerContract.AUTHORIZER_AUTO else args.getString(0)) }
-        "authorizerRequest" -> {
-            val timeout = if (args.isNull(1)) org.autojs.plugin.installer.api.InstallerContract.DEFAULT_USER_ACTION_TIMEOUT_MILLIS else args.getLong(1)
-            blocking { installer.requestAuthorizer(args.getString(0), timeout) }
-        }
-        "sessionOpen" -> {
-            val plan = InstallerScriptArguments.sources(plain(args.get(0)), cwd())
-            val options = InstallerScriptOptions.install(json(args, 1))
-            val session = InstallerSession(plan.isBatch)
-            session.operation = installer.newSession(plan, options, session)
-            sessions[session.operation.id] = session
-            mapOf("id" to session.operation.id, "state" to session.operation.state)
-        }
-        "sessionStart" -> session(args).also { it.operation.start() }.operation.state
-        "sessionState" -> session(args).operation.state
-        "sessionDrain" -> session(args).drain()
-        "sessionCancel" -> session(args).operation.cancel()
-        "sessionWait" -> {
-            val session = session(args)
-            val timeout = if (args.isNull(1)) null else args.getLong(1)
-            blocking { InstallerScriptValues.completion(session.operation.await(timeout), session.isBatch) }
-        }
-        "sessionClose" -> sessions.remove(args.getString(0))?.let { it.operation.close(); true } ?: false
-        else -> unknown(INSTALLER, method)
-    }
-
-    private fun session(args: JSONArray) = sessions[args.getString(0)] ?: throw IllegalArgumentException("No installer session with id ${args.optString(0)}")
-
     private fun notice(method: String, args: JSONArray): Any? = when (method) {
         "isEnabled" -> NotificationUtils.isEnabled()
         "ensureEnabled" -> {
@@ -293,43 +217,7 @@ internal class RuntimeSystemBridge(
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) put("hasUserSetImportance", channel.hasUserSetImportance())
     }
 
-    private fun cwd(): String? = resolveFile(".")?.path
-
-    private fun <T> blocking(block: suspend () -> T): T = runBlocking { withTimeout(INSTALLER_CALL_TIMEOUT_MS) { block() } }
-
-    private fun json(args: JSONArray, index: Int): JsonElement? =
-        if (index >= args.length() || args.isNull(index)) null else JsonParser.parseString(args.get(index).let { if (it is String) JSONObject.quote(it) else it.toString() })
-
     private fun unknown(module: String, method: String): Nothing = throw IllegalArgumentException("Unknown $module method: $method")
-
-    private class InstallerSession(val isBatch: Boolean) : InstallerSessionListener {
-        lateinit var operation: InstallerOperation
-        private val events = ArrayList<JSONObject>()
-
-        fun drain(): JSONArray = synchronized(events) { JSONArray(events.toList()).also { events.clear() } }
-
-        private fun add(event: JSONObject) = synchronized(events) { events.add(event) }
-
-        override fun onStage(stage: String, detail: InstallerJson.StageDetail) {
-            add(JSONObject().put("type", "stage").put("stage", stage).put("detail", JSONObject().apply {
-                detail.index?.let { put("index", it) }
-                detail.packageName?.let { put("packageName", it) }
-            }))
-        }
-
-        override fun onProgress(progress: Float, detail: InstallerJson.ProgressDetail) {
-            add(JSONObject().put("type", "progress").put("progress", progress.toDouble()).put("detail", JSONObject()
-                .put("bytesWritten", detail.bytesWritten ?: 0L).put("totalBytes", detail.totalBytes ?: 0L).apply { detail.index?.let { put("index", it) } }))
-        }
-
-        override fun onCompleted(completion: InstallerJson.Completion) {
-            add(JSONObject().put("type", "complete").put("result", wrap(InstallerScriptValues.completion(completion, isBatch))))
-        }
-
-        override fun onFailed(error: InstallerError) {
-            add(JSONObject().put("type", "error").put("error", installerError(error)))
-        }
-    }
 
     companion object {
         const val AUTOJS = "autojs"
@@ -339,8 +227,6 @@ internal class RuntimeSystemBridge(
         const val INSTALLER = "installer"
         const val NOTICE = "notice"
         const val POWER_MANAGER = "power_manager"
-
-        private const val INSTALLER_CALL_TIMEOUT_MS = 15 * 60 * 1000L
 
         val methodsByModule: Map<String, Set<String>> = mapOf(
             AUTOJS to setOf(
@@ -377,10 +263,6 @@ internal class RuntimeSystemBridge(
             POWER_MANAGER -> listOf(NodeBridgePermissionManifest.DEVICE, NodeBridgePermissionManifest.DEVICE_POWER)
             else -> emptyList()
         }
-
-        private fun installerError(error: InstallerError): JSONObject = JSONObject().put("code", error.code).put("message", error.message)
-            .put("retryable", error.retryable).put("status", error.status ?: JSONObject.NULL).put("systemMessage", error.systemMessage ?: JSONObject.NULL)
-            .put("packageName", error.packageName ?: JSONObject.NULL).put("authorizer", error.authorizer ?: JSONObject.NULL)
 
         /** org.json values of plain Kotlin maps and lists (the installer result documents). */
         fun wrap(value: Any?): Any? = when (value) {

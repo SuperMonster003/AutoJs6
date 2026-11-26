@@ -1,6 +1,7 @@
 package org.autojs.autojs.runtime.api.modules.terminal
 
 import org.autojs.autojs.runtime.ScriptRuntime
+import org.autojs.autojs.runtime.ScriptRuntimeHostServices
 import org.autojs.autojs.runtime.api.modules.AugmentMembers
 import org.autojs.autojs.runtime.api.modules.ScriptFunction
 import org.autojs.autojs.runtime.api.modules.ScriptInstall
@@ -8,6 +9,7 @@ import org.autojs.autojs.runtime.api.modules.ScriptInstallNames
 import org.autojs.autojs.runtime.api.modules.ScriptModule
 import org.autojs.autojs.runtime.api.modules.ScriptModuleInstallation
 import org.autojs.autojs.runtime.api.modules.ScriptRuntimeFields
+import org.autojs.autojs.runtime.api.terminal.TerminalService
 
 /**
  * `terminal` (functions with their `Async` forms; TerminalError and npm as data properties) on the new script module
@@ -23,7 +25,7 @@ import org.autojs.autojs.runtime.api.modules.ScriptRuntimeFields
 @ScriptModule(name = "terminal")
 class TerminalModule(private val runtime: ScriptRuntime) {
 
-    private val impl by lazy { Terminal(runtime, ScriptRuntimeFields.terminal(runtime)) }
+    private val impl by lazy { Terminal(runtime, ScriptRuntimeFields.hostService(runtime, ScriptRuntimeHostServices.Slot.TERMINAL) { TerminalService(runtime.uiHandler.applicationContext, runtime) }) }
 
     @ScriptInstall(names = [ScriptInstallNames(["TerminalError", "npm"])])
     fun install(installation: ScriptModuleInstallation) = installation.onBuilt { AugmentMembers.defineProperties(impl.scriptProperties, it) }

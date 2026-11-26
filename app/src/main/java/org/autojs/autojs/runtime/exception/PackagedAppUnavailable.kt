@@ -129,6 +129,35 @@ object PackagedAppUnavailable {
     internal const val TEMPLATE = "%1\$s: only available in AutoJs6, not in packaged applications."
 
     /**
+     * The error code of a module member that a packaged app does not include (docs/inrt-slim/ROADMAP.md D54, P6.24): the
+     * members of a placeholder module (`ScriptModulePlaceholders`) and the Node / Bun bridge answers of such a module
+     * (`NodeBridgePluginModules.PACKAGED_APP`) fail with the module's own error type and this code.
+     * zh-CN: 打包应用不包含的模块成员的错误码 (docs/inrt-slim/ROADMAP.md D54, P6.24): 占位模块 (`ScriptModulePlaceholders`) 的成员与这类模块的
+     * Node / Bun 桥应答 (`NodeBridgePluginModules.PACKAGED_APP`) 以模块原有的错误类型和这个错误码失败.
+     */
+    const val CODE = "PACKAGED_APP_UNAVAILABLE"
+
+    /**
+     * The message for [title], a script name such as the member path `camera.capture`, e.g.
+     * `camera.capture: only available in AutoJs6, not in packaged applications.` (the text of P6.10 without a suggestion).
+     * zh-CN: [title] (脚本里的名称, 例如成员路径 `camera.capture`) 的消息, 例如 `camera.capture: 只在 AutoJs6 中可用, 打包应用不支持.`
+     * (P6.10 的文字, 不带建议).
+     */
+    @JvmStatic
+    fun message(title: String): String = message(title, ::androidText)
+
+    internal fun message(title: String, lookup: (Int) -> String?): String =
+        String.format(Locale.ROOT, lookup(R.string.error_packaged_app_unavailable) ?: TEMPLATE, title)
+
+    /**
+     * The coded form (P6.24): [build] makes the module's own error from [CODE] and the [message] of [title], so a script
+     * catches the same error type as when the module is there; the result does not depend on whether the plugin is installed.
+     * zh-CN: 带码用法 (P6.24): [build] 用 [CODE] 与 [title] 的 [message] 构造模块自己的错误, 脚本捕获到的错误类型与模块存在时相同; 结果与插件是否安装无关.
+     */
+    @JvmStatic
+    fun <T> coded(title: String, build: (code: String, message: String) -> T): T = build(CODE, message(title))
+
+    /**
      * The message for [feature], e.g. `Python scripts: only available in AutoJs6, not in packaged applications.`
      * zh-CN: [feature] 的消息, 例如 `Python 脚本: 只在 AutoJs6 中可用, 打包应用不支持.`
      */

@@ -22,6 +22,11 @@ internal object RhinoTestRuntime {
                 isAccessible = true
                 set(runtime, ScriptBridges())
             }
+            // The service slots of installer / gallery / terminal (docs/inrt-slim/ROADMAP.md P6.24), as the field initializer builds them.
+            ScriptRuntime::class.java.getDeclaredField("hostServices").run {
+                isAccessible = true
+                set(runtime, ScriptRuntimeHostServices())
+            }
         }
     }
 

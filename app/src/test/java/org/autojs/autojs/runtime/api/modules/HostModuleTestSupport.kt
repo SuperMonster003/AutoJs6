@@ -3,10 +3,12 @@ package org.autojs.autojs.runtime.api.modules
 import org.autojs.autojs.engine.JavaScriptEngine
 import org.autojs.autojs.engine.ScriptEngine
 import org.autojs.autojs.runtime.ScriptRuntime
+import org.autojs.autojs.runtime.ScriptRuntimeHostServices
 import org.autojs.autojs.runtime.api.modules.differential.DifferentialRhino
 import org.autojs.autojs.runtime.api.modules.differential.SurfaceDiff
 import org.autojs.autojs.script.JavaScriptSource
 import org.junit.Assert.assertTrue
+import java.io.Closeable
 import java.io.File
 import org.autojs.autojs.runtime.api.Engines as ApiEngines
 import org.autojs.autojs.runtime.api.Files as ApiFiles
@@ -28,9 +30,30 @@ internal object HostModuleTestSupport {
         setField(runtime, "files", ApiFiles(runtime))
     }
 
+    /**
+     * Sets the field [name] of [runtime]; installer / gallery / terminal are not fields since docs/inrt-slim/ROADMAP.md
+     * P6.24 but service slots of the runtime ([ScriptRuntimeHostServices]), and [value] fills that slot.
+     *
+     * zh-CN: 设置 [runtime] 的字段 [name]; installer / gallery / terminal 自 P6.24 起不是字段而是运行时的服务槽位, [value] 填入该槽位.
+     */
     fun setField(runtime: ScriptRuntime, name: String, value: Any?) {
+        HOST_SERVICE_SLOTS[name]?.let { slot -> return setHostService(runtime, slot, value as Closeable) }
         ScriptRuntime::class.java.getDeclaredField(name).apply { isAccessible = true }.set(runtime, value)
     }
+
+    /** Fills the service slot [slot] of [runtime] with [service]; the slot must still be empty. */
+    fun setHostService(runtime: ScriptRuntime, slot: ScriptRuntimeHostServices.Slot, service: Closeable) {
+        val field = ScriptRuntime::class.java.getDeclaredField("hostServices").apply { isAccessible = true }
+        val services = field.get(runtime) as ScriptRuntimeHostServices? ?: ScriptRuntimeHostServices().also { field.set(runtime, it) }
+        val held = services.obtain(slot) { service }
+        check(held === service) { "the slot $slot already holds $held" }
+    }
+
+    private val HOST_SERVICE_SLOTS = mapOf(
+        "installer" to ScriptRuntimeHostServices.Slot.INSTALLER,
+        "gallery" to ScriptRuntimeHostServices.Slot.GALLERY,
+        "terminal" to ScriptRuntimeHostServices.Slot.TERMINAL,
+    )
 
     /**
      * The surface of [expression] (a module object) on the new layer against the current module's, recorded before

@@ -40,10 +40,7 @@ import org.autojs.autojs.runtime.api.ai.AiService
 import org.autojs.autojs.runtime.api.epub.EpubService
 import org.autojs.autojs.runtime.api.xlsx.XlsxService
 import org.autojs.autojs.runtime.api.speech.SpeechService
-import org.autojs.autojs.runtime.api.gallery.GalleryService
-import org.autojs.autojs.runtime.api.terminal.TerminalService
 import org.autojs.autojs.runtime.api.mail.MailService
-import org.autojs.autojs.runtime.api.installer.InstallerService
 import org.autojs.autojs.runtime.api.modules.compose.Compose
 import org.autojs.autojs.runtime.api.modules.ui.UI
 import org.autojs.autojs.runtime.api.tts.TtsService
@@ -242,13 +239,14 @@ class ScriptRuntime private constructor(builder: Builder) {
     private val ai: AiService
     private val tts: TtsService
     private val mail: MailService
-    private val installer: InstallerService
     private val epub: EpubService
     private val xlsx: XlsxService
-    private val gallery: GalleryService
-    private val terminal: TerminalService
     private val speech: SpeechService
     private var compose: Compose? = null
+
+    // The services of installer / gallery / terminal: created by their modules on first use (docs/inrt-slim/ROADMAP.md P6.24).
+    // zh-CN: installer / gallery / terminal 的服务: 由各自的模块在首次使用时创建 (docs/inrt-slim/ROADMAP.md P6.24).
+    private val hostServices = ScriptRuntimeHostServices()
 
     internal fun composeForTsx(): Compose = checkNotNull(compose)
 
@@ -506,11 +504,8 @@ class ScriptRuntime private constructor(builder: Builder) {
         ai = AiService(mUiHandlerAppContext, this)
         tts = TtsService(mUiHandlerAppContext, this)
         mail = MailService(mUiHandlerAppContext, this)
-        installer = InstallerService(mUiHandlerAppContext, this)
         epub = EpubService(mUiHandlerAppContext, this)
         xlsx = XlsxService(mUiHandlerAppContext, { path -> files.path(path) ?: path })
-        gallery = GalleryService(mUiHandlerAppContext, this)
-        terminal = TerminalService(mUiHandlerAppContext, this)
         speech = SpeechService(mUiHandlerAppContext, this)
         ocrRapid = ApiOcrRapid()
         barcode = ApiBarcode()
@@ -866,11 +861,11 @@ class ScriptRuntime private constructor(builder: Builder) {
         scope.own(Stage.INTERRUPT_STATUS, "ThreadCompat.interrupted") { ThreadCompat.interrupted() }
 
         scope.own(Stage.MAIL, "mail.close") { mail.close() }
-        scope.own(Stage.INSTALLER, "installer.close") { installer.close() }
+        scope.own(Stage.INSTALLER, "installer.close") { hostServices.close(ScriptRuntimeHostServices.Slot.INSTALLER) }
         scope.own(Stage.EPUB, "epub.close") { epub.close() }
         scope.own(Stage.XLSX, "xlsx.close") { xlsx.close() }
-        scope.own(Stage.GALLERY, "gallery.close") { gallery.close() }
-        scope.own(Stage.TERMINAL, "terminal.close") { terminal.close() }
+        scope.own(Stage.GALLERY, "gallery.close") { hostServices.close(ScriptRuntimeHostServices.Slot.GALLERY) }
+        scope.own(Stage.TERMINAL, "terminal.close") { hostServices.close(ScriptRuntimeHostServices.Slot.TERMINAL) }
         scope.own(Stage.SPEECH, "speech.close") { speech.close() }
         scope.own(Stage.AI, "ai.close") { ai.close() }
         scope.own(Stage.TTS, "tts.close") { tts.close() }

@@ -365,7 +365,7 @@ internal class BunAutomationBridge(
             Grants.THEME_CONTROL to RuntimeThemeBridge.METHODS,
             Grants.GALLERY_CONTROL to RuntimeOperationClients.METHODS,
             Grants.BATCHRENAME_CONTROL to RuntimeOperationClients.METHODS,
-            Grants.CAMERA_CONTROL to RuntimeCameraBridge.methods,
+            Grants.CAMERA_CONTROL to NodeBridgePluginModules.CAMERA_METHODS,
             Grants.MEDIASTUDIO_CONTROL to RuntimeOperationClients.METHODS,
             Grants.PDF_CONTROL to RuntimeOperationClients.METHODS,
             Grants.XLSX_CONTROL to RuntimeOperationClients.STAGED_METHODS,

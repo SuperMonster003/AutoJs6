@@ -4,7 +4,6 @@ import android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK
 import android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME
 import android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_RECENTS
 import android.accessibilityservice.GestureDescription
-import android.content.ComponentName
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Path
@@ -14,7 +13,6 @@ import android.view.ViewConfiguration
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
-import kotlinx.coroutines.runBlocking
 import org.autojs.autojs.core.accessibility.AccessibilityService
 import org.autojs.autojs.core.accessibility.AccessibilityTool
 import org.autojs.autojs.core.accessibility.registry.A11yServiceRegistry.State
@@ -25,29 +23,22 @@ import org.autojs.autojs.core.automator.GlobalActionAutomator
 import org.autojs.autojs.core.automator.UiObject
 import org.autojs.autojs.core.automator.action.ActionFactory
 import org.autojs.autojs.core.automator.action.SimpleAction
-import org.autojs.autojs.core.plugin.yolo.YoloPluginHost
-import org.autojs.autojs.core.plugin.yolo.YoloSessionOpenException
-import org.autojs.plugin.yolo.api.YoloContract
-import org.autojs.plugin.yolo.api.YoloDevice
-import org.autojs.plugin.yolo.api.YoloErrorCode
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
-import java.util.UUID
-import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Host side of Rhino's automation family that the JS runtimes reach through the `automator`, `auto` and `yolo` bridge modules
  * (api-coverage P3.4): the global actions, point taps and presses, multi-stroke gestures, the text / bounds / editable targets
  * and scrolls of Rhino's automator (the same [GlobalActionAutomator] and [ActionFactory] actions), the accessibility service
- * management and window queries of `auto`, and YOLO detector sessions of `yolo.load` ([YoloPluginHost], one session per handle,
+ * management and window queries of `auto`, and YOLO detector sessions of `yolo.load` ([NodeBridgePluginModules.Delegate.yolo], one session per handle,
  * closed with the execution). Window and node results are JSON snapshots; UiObject / window members stay with the
  * java-prototype-objects rule. Capabilities: [capabilities] (Q178 (a): service management also needs `accessibility.service`,
  * point presses and gestures `accessibility.gesture`, the global actions other than back / home / recents `keys`, YOLO `yolo`).
  *
  * zh-CN: JS 运行时经 automator, auto 与 yolo 桥模块访问的 Rhino 自动化族的宿主侧 (api-coverage P3.4): Rhino automator 的全局动作, 点按与按压, 多笔画手势,
  * 文本 / 范围 / 可编辑框目标与滚动 (同一 [GlobalActionAutomator] 与 [ActionFactory] 动作), auto 的无障碍服务管理与窗口查询, 以及 yolo.load 的 YOLO 检测会话
- * ([YoloPluginHost], 每个句柄一个会话, 随执行关闭). 窗口与节点结果为 JSON 快照; UiObject / 窗口对象的成员仍按 java-prototype-objects 规则. 所需能力见
+ * ([NodeBridgePluginModules.Delegate.yolo], 每个句柄一个会话, 随执行关闭). 窗口与节点结果为 JSON 快照; UiObject / 窗口对象的成员仍按 java-prototype-objects 规则. 所需能力见
  * [capabilities] (Q178 (a): 服务管理另需 accessibility.service, 点按压与手势需 accessibility.gesture, back / home / recents 以外的全局动作需 keys, YOLO 需 yolo).
  */
 internal class RuntimeAutomationBridge(
@@ -58,19 +49,20 @@ internal class RuntimeAutomationBridge(
 
     private val actions by lazy { GlobalActionAutomator(context, null) { AccessibilityService.instance } }
 
-    private val detectors = ConcurrentHashMap<String, YoloPluginHost.Session>()
+    // The yolo family comes from the registered plugin modules (P6.24, D56), so a packaged app answers it as unavailable.
+    // zh-CN: yolo 族来自已登记的插件模块 (P6.24, D56), 因此打包应用以不可用应答.
+    private val yolo = lazy { NodeBridgePluginModules.delegate.yolo(context, resolveFile, bitmapOf) }
 
     fun invoke(module: String, method: String, args: JSONArray): Any? = when (module) {
         AUTOMATOR -> automator(method, args)
         AUTO -> auto(method, args)
-        YOLO -> yolo(method, args)
+        YOLO -> yolo.value.invoke(method, args)
         else -> throw IllegalArgumentException("Unknown automation module: $module")
     }
 
     /** Closes the YOLO sessions of the execution (script end). zh-CN: 关闭本次执行的 YOLO 会话 (脚本结束时). */
     fun close() {
-        detectors.values.forEach { runCatching { it.close() } }
-        detectors.clear()
+        if (yolo.isInitialized()) yolo.value.close()
     }
 
     private fun automator(method: String, args: JSONArray): Any? = when (method) {
@@ -147,53 +139,6 @@ internal class RuntimeAutomationBridge(
         }
         "activeRoot" -> provider.activeRoot(policy(args))?.let(::nodeJson)
         else -> throw IllegalArgumentException("Unknown auto method: $method")
-    }
-
-    private fun yolo(method: String, args: JSONArray): Any? = when (method) {
-        "load" -> {
-            val options = args.optJSONObject(1) ?: JSONObject()
-            val component = options.optString("component").trim().takeIf { it.isNotEmpty() }
-                ?: throw CodedException(COMPONENT_REQUIRED, "yolo.load requires options.component; provider fallback is disabled")
-            val name = ComponentName.unflattenFromString(component)
-                ?: throw CodedException(INVALID_ARGUMENT, "options.component must use the form package/class")
-            val artifacts = modelArtifacts(args.optString(0))
-            val openOptions = openOptions(options)
-            val target = runCatching { runBlocking { YoloPluginHost.requireExactTarget(context, name) } }.getOrElse { error ->
-                throw CodedException(PROVIDER_UNAVAILABLE, error.message ?: "the explicit YOLO provider is unavailable")
-            }
-            val session = runCatching { runBlocking { YoloPluginHost.openSession(context, target, artifacts, openOptions) } }.getOrElse { error ->
-                val code = when ((error as? YoloSessionOpenException)?.code) {
-                    YoloErrorCode.MODEL_REJECTED -> MODEL_REJECTED
-                    YoloErrorCode.UNSUPPORTED_CAPABILITY, YoloErrorCode.UNSUPPORTED_PROTOCOL -> UNSUPPORTED_CAPABILITY
-                    else -> SESSION_OPEN_FAILED
-                }
-                throw CodedException(code, error.message ?: "the YOLO session could not be opened")
-            }
-            val id = "yolo-${UUID.randomUUID()}"
-            detectors[id] = session
-            JSONObject().put("id", id).put("component", session.component.flattenToString())
-        }
-        "detect" -> {
-            val session = detectors[args.getString(0)]?.takeUnless { it.isClosed }
-                ?: throw CodedException(SESSION_CLOSED, "the YOLO detector is closed; call yolo.load again")
-            val bitmap = runCatching { bitmapOf(args.getString(1)) }.getOrElse { error ->
-                throw CodedException(INVALID_ARGUMENT, "detector.detect image is unavailable or recycled: ${error.message}")
-            }
-            val result = runCatching { runBlocking { session.detect(bitmap, detectOptions(args.optJSONObject(2) ?: JSONObject())) } }.getOrElse { error ->
-                if (session.isClosed) throw CodedException(SESSION_CLOSED, error.message ?: "the YOLO detector session is closed")
-                throw CodedException(DETECT_FAILED, error.message ?: "YOLO detection failed")
-            }
-            if (result.imageWidth != bitmap.width || result.imageHeight != bitmap.height) {
-                throw CodedException(DETECT_FAILED, "provider result image dimensions do not match the input image")
-            }
-            JSONArray(result.detections.map { detection ->
-                JSONObject().put("classId", detection.classId).put("label", detection.label).put("confidence", detection.confidence)
-                    .put("bounds", JSONObject().put("left", detection.bounds.left).put("top", detection.bounds.top)
-                        .put("right", detection.bounds.right).put("bottom", detection.bounds.bottom))
-            })
-        }
-        "close" -> detectors.remove(args.getString(0))?.let { runCatching { it.close() }; true } ?: false
-        else -> throw IllegalArgumentException("Unknown yolo method: $method")
     }
 
     private val provider get() = WindowRootProvider.default
@@ -311,41 +256,6 @@ internal class RuntimeAutomationBridge(
             .put("bounds", JSONObject().put("left", bounds.left).put("top", bounds.top).put("right", bounds.right).put("bottom", bounds.bottom))
     }
 
-    private fun modelArtifacts(path: String): List<YoloPluginHost.ModelArtifactFile> {
-        if (path.isBlank()) throw CodedException(MODEL_INVALID, "yolo.load modelDir must not be blank")
-        val directory = resolveFile(path)?.canonicalFile ?: throw CodedException(MODEL_INVALID, "modelDir could not be resolved")
-        if (!directory.isDirectory) throw CodedException(MODEL_INVALID, "modelDir is not a readable directory: ${directory.path}")
-        return listOf("manifest" to "model.json", "ncnn-param" to "model.ncnn.param", "ncnn-bin" to "model.ncnn.bin").map { (role, name) ->
-            val file = File(directory, name).canonicalFile
-            if (file.parentFile != directory || !file.isFile || !file.canRead()) throw CodedException(MODEL_INVALID, "modelDir must contain a readable $name")
-            YoloPluginHost.ModelArtifactFile(role = role, logicalName = name, file = file)
-        }
-    }
-
-    private fun openOptions(options: JSONObject): YoloPluginHost.OpenSessionOptions {
-        val device = options.optString("device", "cpu").trim().lowercase()
-        if (device != "cpu") throw CodedException(UNSUPPORTED_CAPABILITY, "the current YOLO provider profile supports options.device=\"cpu\" only")
-        val threads = options.optInt("threads", YoloPluginHost.DEFAULT_CPU_THREADS)
-        val decoderId = options.optString("decoderId", YoloPluginHost.DEFAULT_DECODER_ID).trim()
-        val timeout = options.optLong("timeoutMillis", YoloPluginHost.DEFAULT_OPEN_TIMEOUT_MILLIS)
-        if (threads !in 1..YoloContract.MAX_CPU_THREADS) throw CodedException(INVALID_ARGUMENT, "options.threads must be in 1..${YoloContract.MAX_CPU_THREADS}")
-        if (decoderId.isBlank()) throw CodedException(INVALID_ARGUMENT, "options.decoderId must not be blank")
-        if (timeout !in 1..YoloContract.MAX_TIMEOUT_MILLIS) throw CodedException(INVALID_ARGUMENT, "options.timeoutMillis must be in 1..${YoloContract.MAX_TIMEOUT_MILLIS}")
-        return YoloPluginHost.OpenSessionOptions(device = YoloDevice.CPU, cpuThreads = threads, decoderId = decoderId, timeoutMillis = timeout)
-    }
-
-    private fun detectOptions(options: JSONObject): YoloPluginHost.DetectOptions {
-        val confidence = options.optDouble("confidence", YoloPluginHost.DEFAULT_CONFIDENCE_THRESHOLD)
-        val iou = options.optDouble("iouThreshold", YoloPluginHost.DEFAULT_IOU_THRESHOLD)
-        val max = options.optInt("maxDetections", YoloPluginHost.DEFAULT_MAX_DETECTIONS)
-        val timeout = options.optLong("timeoutMillis", YoloContract.DEFAULT_TIMEOUT_MILLIS)
-        if (!confidence.isFinite() || confidence !in 0.0..1.0) throw CodedException(INVALID_ARGUMENT, "options.confidence must be finite and in [0, 1]")
-        if (!iou.isFinite() || iou !in 0.0..1.0) throw CodedException(INVALID_ARGUMENT, "options.iouThreshold must be finite and in [0, 1]")
-        if (max !in 1..YoloContract.MAX_DETECTIONS) throw CodedException(INVALID_ARGUMENT, "options.maxDetections must be in 1..${YoloContract.MAX_DETECTIONS}")
-        if (timeout !in 1..YoloContract.MAX_TIMEOUT_MILLIS) throw CodedException(INVALID_ARGUMENT, "options.timeoutMillis must be in 1..${YoloContract.MAX_TIMEOUT_MILLIS}")
-        return YoloPluginHost.DetectOptions(confidenceThreshold = confidence, iouThreshold = iou, maxDetections = max, timeoutMillis = timeout)
-    }
-
     /** A failure carrying Rhino's YOLO error code; the bridge message starts with the code, which the facades copy to `error.code`. */
     class CodedException(code: String, message: String) : IllegalStateException("$code: $message")
 
@@ -356,16 +266,6 @@ internal class RuntimeAutomationBridge(
         const val YOLO = "yolo"
 
         private const val MAX_GESTURE_MILLIS = 60_000L
-
-        private const val COMPONENT_REQUIRED = "YOLO_COMPONENT_REQUIRED"
-        private const val INVALID_ARGUMENT = "YOLO_INVALID_ARGUMENT"
-        private const val MODEL_INVALID = "YOLO_MODEL_INVALID"
-        private const val MODEL_REJECTED = "YOLO_MODEL_REJECTED"
-        private const val UNSUPPORTED_CAPABILITY = "YOLO_UNSUPPORTED_CAPABILITY"
-        private const val PROVIDER_UNAVAILABLE = "YOLO_PROVIDER_UNAVAILABLE"
-        private const val SESSION_OPEN_FAILED = "YOLO_SESSION_OPEN_FAILED"
-        private const val DETECT_FAILED = "YOLO_DETECT_FAILED"
-        private const val SESSION_CLOSED = "YOLO_SESSION_CLOSED"
 
         private val SERVICE_MANAGEMENT = setOf("start", "stop", "launchSettings", "clearCache")
         private val ACCESSIBILITY_ACTIONS = setOf("back", "home", "recents")

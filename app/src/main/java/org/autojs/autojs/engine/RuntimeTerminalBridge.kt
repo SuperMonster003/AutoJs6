@@ -157,11 +157,7 @@ internal class RuntimeTerminalBridge(context: Context, cwd: String?) : Closeable
          * (Rhino 把它保存在会话对象上; 默认 true). `waitForStart` 的参数相同, 在订阅运行后应答一个令牌, 运行时可以在此之后再发送等待所针对的输入;
          * 之后 `waitForResult [token]` 的应答与 `waitFor` 相同 (Q227 (a)). `waitFor` 保留给调用它的运行时.
          */
-        val ARITY: Map<String, IntRange> = linkedMapOf(
-            "state" to 0..0, "isAvailable" to 0..0, "open" to 0..1, "sessions" to 0..0, "session" to 1..1, "close" to 1..1,
-            "closeAll" to 0..0, "show" to 0..1, "exec" to 1..2, "env" to 0..0, "npmRun" to 1..3, "write" to 2..2,
-            "waitFor" to 2..4, "waitForStart" to 2..4, "waitForResult" to 1..1, "transcript" to 1..2, "isAlive" to 1..1,
-        )
+        val ARITY: Map<String, IntRange> = NodeBridgePluginModules.TERMINAL_ARITY
 
         val METHODS: Set<String> = ARITY.keys
 

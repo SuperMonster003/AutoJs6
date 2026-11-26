@@ -195,8 +195,9 @@ class TerminalScriptSmokeDeviceTest {
             assertTrue(running.finished.await(15, TimeUnit.SECONDS))
             running.engine.thread.join(10000)
             assertFalse("script cleanup did not finish", running.engine.thread.isAlive)
-            val field = running.engine.runtime.javaClass.getDeclaredField("terminal").apply { isAccessible = true }
-            val service = field.get(running.engine.runtime) as org.autojs.autojs.runtime.api.terminal.TerminalService
+            val service = org.autojs.autojs.runtime.api.modules.ScriptRuntimeFields.peekHostService(
+                running.engine.runtime, org.autojs.autojs.runtime.ScriptRuntimeHostServices.Slot.TERMINAL,
+            ) as org.autojs.autojs.runtime.api.terminal.TerminalService
             assertEquals(0, service.subscriptionCount)
             assertTrue(runBlocking { TerminalPluginHost.listSessions(context).any { it.id == id && it.alive } })
         } finally {

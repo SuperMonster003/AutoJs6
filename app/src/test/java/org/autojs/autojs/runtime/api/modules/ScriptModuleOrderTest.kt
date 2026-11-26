@@ -84,9 +84,25 @@ class ScriptModuleOrderTest {
         assertEquals(ScriptModules.moduleNames.toSet(), ScriptModuleLayer.MIGRATED)
         val paths = ScriptModules.bindings.map(::path)
         assertEquals("registered modules missing from ORDER", emptyList<String>(), paths.filter { it !in order })
-        val missingChildren = ScriptModuleLayer.MIGRATED.flatMap { top -> order.filter { it.startsWith("$top.") && it !in paths } }
+        // A sub-module the flavor does not have is mounted as its placeholder (P6.24, D54).
+        val missingChildren = ScriptModuleLayer.MIGRATED.flatMap { top ->
+            order.filter { it.startsWith("$top.") && it !in paths && ScriptModulePlaceholders.find(it) == null }
+        }
         assertEquals("sub-modules of migrated modules that are not migrated", emptyList<String>(), missingChildren)
         assertTrue("base64" in ScriptModuleLayer.MIGRATED)
+    }
+
+    /**
+     * P6.24 (D54): `mountInOrder` installs every top-level name of ORDER, from the registry of the flavor or, for a module
+     * the flavor does not have (the AutoJs6-only modules in a packaged app), from the placeholder table; the table only lists
+     * paths of ORDER, and a sub-module placeholder hangs on a top-level module.
+     */
+    @Test
+    fun everyTopLevelNameIsRegisteredOrHasAPlaceholder() {
+        val table = ScriptModulePlaceholders.TABLE
+        assertEquals("names neither in the registry nor in the placeholder table", emptyList<String>(), topLevel.filter { ScriptModules.find(it) == null && ScriptModulePlaceholders.find(it) == null })
+        assertEquals("placeholders of paths not in ORDER", emptyList<String>(), table.map { it.path }.filter { it !in order })
+        assertEquals("sub-module placeholders without a top-level parent", emptyList<String>(), table.mapNotNull { it.parent }.filter { it !in topLevel })
     }
 
     /** Sub-modules follow the order list; without one (or for paths it does not list) the registry order is kept. */

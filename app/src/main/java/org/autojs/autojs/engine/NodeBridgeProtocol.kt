@@ -883,7 +883,7 @@ object NodeBridgeModules {
     val filesMethods = setOf("list", "stat", "read", "write", "mkdir", "rename", "delete")
     /** `rawInput` answers asynchronously when a line is submitted (api-coverage P3.3). zh-CN: `rawInput` 在提交一行后异步应答 (api-coverage P3.3). */
     val consoleMethods = setOf("tail", "rawInput") + RuntimeConsoleBridge.METHODS
-    val terminalMethods = RuntimeTerminalBridge.METHODS
+    val terminalMethods = NodeBridgePluginModules.TERMINAL_METHODS
     val screenMetricsMethods = RuntimeCoordinateBridge.METHODS
     val eventsMethods = setOf("observeNotification", "observeToast", "observeKey", "observeBroadcasts", "drainEvents", "close") + automationEventsMethods
 
@@ -952,7 +952,7 @@ object NodeBridgeModules {
         THEME to RuntimeThemeBridge.METHODS,
         GALLERY to RuntimeOperationClients.METHODS,
         BATCH_RENAME to RuntimeOperationClients.METHODS,
-        CAMERA to RuntimeCameraBridge.methods,
+        CAMERA to NodeBridgePluginModules.CAMERA_METHODS,
         MEDIA_STUDIO to RuntimeOperationClients.METHODS,
         PDF to RuntimeOperationClients.METHODS,
         XLSX to RuntimeOperationClients.STAGED_METHODS,
@@ -1079,7 +1079,9 @@ class AndroidNodeBridgeCapabilityProvider(
     private val themeBridge = lazy { RuntimeThemeBridge { engineInfo.sourceName.ifBlank { null } } }
     private val galleryScopeLock = Any()
     private var galleryScopeClosed = false
-    private val galleryBridge = lazy { RuntimeGalleryBridge(appContext, ::resolveAndroidFile) }
+    // The AutoJs6-only plugin modules come from the registered delegate (P6.24, D56); a packaged app answers them as unavailable.
+    // zh-CN: AutoJs6 专用插件模块来自已登记的委托 (P6.24, D56); 打包应用以不可用应答.
+    private val galleryBridge = lazy { NodeBridgePluginModules.delegate.gallery(appContext, ::resolveAndroidFile) }
     internal fun closeGalleryClient(id: String) { if (galleryBridge.isInitialized()) galleryBridge.value.closeClient(id) }
     private val batchRenameScopeLock = Any()
     private var batchRenameScopeClosed = false
@@ -1088,7 +1090,7 @@ class AndroidNodeBridgeCapabilityProvider(
     private val cameraScopeLock = Any()
     private var cameraScopeClosed = false
     private val cameraBridge = lazy {
-        RuntimeCameraBridge(appContext, ::resolveAndroidFile, { engineInfo.sourceName.ifBlank { null } }, object : RuntimeCameraBridge.Images {
+        NodeBridgePluginModules.delegate.camera(appContext, ::resolveAndroidFile, { engineInfo.sourceName.ifBlank { null } }, object : NodeBridgePluginModules.Images {
             override fun register(bitmap: Bitmap, source: String) = registerImage(bitmap, source).toJson()
             override fun isActive(id: String) = imageHandles[id]?.bitmap?.isRecycled == false ||
                 (advancedImages.isInitialized() && advancedImages.value.isActive(id))
@@ -1112,7 +1114,7 @@ class AndroidNodeBridgeCapabilityProvider(
     internal fun closeXlsxClient(id: String) { if (xlsxBridge.isInitialized()) xlsxBridge.value.closeClient(id) }
     private val terminalScopeLock = Any()
     private var terminalScopeClosed = false
-    private val terminalBridge = lazy { RuntimeTerminalBridge(appContext, engineInfo.cwd) }
+    private val terminalBridge = lazy { NodeBridgePluginModules.delegate.terminal(appContext, engineInfo.cwd) }
     private val speechScopeLock = Any()
     private var speechScopeClosed = false
     private val speechBridge = lazy { RuntimeSpeechBridge(appContext, engineInfo.cwd) }
@@ -1244,12 +1246,9 @@ class AndroidNodeBridgeCapabilityProvider(
     private val pluginToolsBridge = lazy {
         // Script sessions get the same scope without shared storage: inside the working directory only.
         val policy = modelPathPolicy ?: NodeBridgeModelPathPolicy(File(engineInfo.cwd.ifBlank { appContext.filesDir.absolutePath }), null) { false }
-        NodeBridgePluginToolsBridge(
-            context = appContext,
-            paths = PluginToolPaths.of(policy),
-            consumer = NodeBridgePluginToolsBridge.consumerOf(engineInfo.engineName),
-            captureScreen = { timeoutMs -> NodeBridgeScreenCapture.capture(timeoutMs) { screenCapture.captureForFallback() }.bitmap },
-        )
+        NodeBridgePluginModules.delegate.pluginTools(appContext, policy, engineInfo.engineName) { timeoutMs ->
+            NodeBridgeScreenCapture.capture(timeoutMs) { screenCapture.captureForFallback() }.bitmap
+        }
     }
     private val capabilityBrokerAudit = NodeCapabilityBrokerAuditLog(engineInfo.id)
 
@@ -1419,10 +1418,10 @@ class AndroidNodeBridgeCapabilityProvider(
                 if (bridge == null) auditedCallback(NodeBridgeResponse.failure(request.id, NodeBridgeError.processDead("Batch rename execution has ended")))
                 else bridge.dispatch(request, auditedCallback)
             }
-            request.module == NodeBridgeModules.CAMERA && request.method in RuntimeCameraBridge.methods -> {
+            request.module == NodeBridgeModules.CAMERA && request.method in NodeBridgePluginModules.CAMERA_METHODS -> {
                 val bridge = synchronized(cameraScopeLock) { if (cameraScopeClosed) null else cameraBridge.value }
                 if (bridge == null) auditedCallback(NodeBridgeResponse.failure(request.id, NodeBridgeError.processDead("Camera execution has ended")))
-                else bridge.route(request, auditedCallback)
+                else bridge.dispatch(request, auditedCallback)
             }
             request.module == NodeBridgeModules.MEDIA_STUDIO && request.method in RuntimeOperationClients.METHODS -> {
                 val bridge = synchronized(mediaStudioScopeLock) { if (mediaStudioScopeClosed) null else mediaStudioBridge.value }
@@ -1558,7 +1557,7 @@ class AndroidNodeBridgeCapabilityProvider(
         // A receiver also removes itself on the main thread, so walk the concurrent set instead of copying it (C35).
         // zh-CN: 接收器也会在主线程上移除自己, 因此直接遍历该并发集合而不是复制它 (C35).
         uiDispatchReceivers.forEach { it.close() }
-        if (pluginToolsBridge.isInitialized()) pluginToolsBridge.value.destroy()
+        if (pluginToolsBridge.isInitialized()) pluginToolsBridge.value.close()
         accessibilityDiagnostics.clearNodeRefs()
         imageDestroyed.set(true)
         if (advancedImages.isInitialized()) advancedImages.value.cancelPending()

@@ -129,6 +129,34 @@ class PackagedAppUnavailableTest {
         }
     }
 
+    /**
+     * The coded form of P6.24 (D54): the code `PACKAGED_APP_UNAVAILABLE` and the P6.10 text with a member as the title, in
+     * every language; the placeholder modules and the Node / Bun bridges build their errors from it.
+     */
+    @Test
+    fun codedFormForMembers() = withoutApplicationContext {
+        assertEquals("PACKAGED_APP_UNAVAILABLE", PackagedAppUnavailable.CODE)
+        assertEquals("camera.capture: only available in AutoJs6, not in packaged applications.", PackagedAppUnavailable.message("camera.capture") { null })
+        // No Android context here: the default English.
+        assertEquals(PackagedAppUnavailable.message("camera.capture") { null }, PackagedAppUnavailable.message("camera.capture"))
+        val zh = resources(File(res, "values-zh/strings.xml"))
+        assertEquals("camera.capture: 只在 AutoJs6 中可用, 打包应用不支持.", PackagedAppUnavailable.message("camera.capture") { id -> zh[nameOf(id)] })
+        LANGUAGES.forEach { dir ->
+            val strings = resources(File(res, "$dir/strings.xml"))
+            val template = strings.getValue(nameOf(R.string.error_packaged_app_unavailable))
+            assertEquals(dir, template.replace("%1\$s", "terminal.open"), PackagedAppUnavailable.message("terminal.open") { id -> strings[nameOf(id)] })
+        }
+        assertEquals(
+            "${PackagedAppUnavailable.CODE}|${PackagedAppUnavailable.message("gallery.pick")}",
+            PackagedAppUnavailable.coded("gallery.pick") { code, message -> "$code|$message" },
+        )
+        val error = PackagedAppModuleUnavailableException("yolo.load")
+        assertTrue(error is IllegalStateException)
+        assertEquals("yolo.load", error.member)
+        assertEquals(PackagedAppUnavailable.CODE, error.code)
+        assertEquals("${PackagedAppUnavailable.CODE}: ${PackagedAppUnavailable.message("yolo.load")}", error.message)
+    }
+
     private fun withoutApplicationContext(block: () -> Unit) {
         val field = GlobalAppContext::class.java.getDeclaredField("sApplicationContext").apply { isAccessible = true }
         val previous = field.get(null)

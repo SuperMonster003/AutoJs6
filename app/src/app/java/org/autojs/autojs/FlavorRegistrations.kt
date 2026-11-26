@@ -15,6 +15,8 @@ import org.autojs.autojs.core.pref.data.SettingsDataCapture
 import org.autojs.autojs.engine.compile.CompileSupport
 import org.autojs.autojs.engine.AppHostEngines
 import org.autojs.autojs.engine.HostEngines
+import org.autojs.autojs.engine.HostNodeBridgePluginModules
+import org.autojs.autojs.engine.NodeBridgePluginModules
 import org.autojs.autojs.external.shortcut.ShortcutBackupRepository
 import org.autojs.autojs.model.explorer.ExplorerRefreshNotifier
 import org.autojs.autojs.model.explorer.Explorers
@@ -48,6 +50,9 @@ object FlavorRegistrations {
         // The file manager (inrt-slim P6.14, D36). zh-CN: 文件管理器 (inrt-slim P6.14, D36).
         ExplorerRefreshNotifier.register { Explorers.workspace().refreshAll() }
         PluginCenterServiceHosts.register(ExplorerActionPluginHost.ACTION_EXPLORER_ACTION, ExplorerActionServiceHost)
+        // The Node / Bun bridge modules of the AutoJs6-only plugins (inrt-slim P6.24, D56).
+        // zh-CN: AutoJs6 专用插件的 Node / Bun 桥模块 (inrt-slim P6.24, D56).
+        NodeBridgePluginModules.register(HostNodeBridgePluginModules)
     }
 
     /**

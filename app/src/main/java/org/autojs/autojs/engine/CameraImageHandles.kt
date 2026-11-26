@@ -32,7 +32,7 @@ import java.util.concurrent.ConcurrentHashMap
  *
  * 经 `images.recycle` 回收的句柄 (Node 这样回收帧) 留在 [issued] 中直到下一次清理; 集合自上次清理后翻倍时清理一次, 只保留有效的 id, 因此集合不超过本次执行有效相机句柄数的两倍.
  */
-internal class CameraImageHandles(private val images: RuntimeCameraBridge.Images) {
+internal class CameraImageHandles(private val images: NodeBridgePluginModules.Images) {
 
     private val issued: MutableSet<String> = ConcurrentHashMap.newKeySet()
 

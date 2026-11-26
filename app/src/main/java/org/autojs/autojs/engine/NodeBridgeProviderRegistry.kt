@@ -12,7 +12,6 @@ import org.autojs.autojs.core.accessibility.AccessibilityService as AutoJsAccess
 import org.autojs.autojs.core.plugin.barcode.BarcodePluginHost
 import org.autojs.autojs.core.plugin.ocr.OcrPluginHost
 import org.autojs.autojs.core.plugin.opencv.OpenCvPluginHost
-import org.autojs.autojs.core.plugin.terminal.TerminalPluginInspector
 import org.autojs.autojs.core.plugin.text.Pinyin4jPluginHost
 import org.autojs.autojs.core.plugin.text.PinyinPluginHost
 import org.autojs.autojs.runtime.api.modules.ocr.PaddleOcrEmbeddedEngine
@@ -461,7 +460,7 @@ object NodeBridgeProviderRegistry {
         RHINO_PROVIDER -> NodeBridgeProviderStatus.AVAILABLE
         FILES_PROVIDER -> NodeBridgeProviderStatus.AVAILABLE
         CONSOLE_PROVIDER -> NodeBridgeProviderStatus.AVAILABLE
-        TERMINAL_PROVIDER -> if (runCatching { TerminalPluginInspector.inspect(context).available }.getOrDefault(false)) NodeBridgeProviderStatus.AVAILABLE
+        TERMINAL_PROVIDER -> if (NodeBridgePluginModules.delegate.terminalAvailable(context)) NodeBridgeProviderStatus.AVAILABLE
         else NodeBridgeProviderStatus.UNAVAILABLE
         else -> NodeBridgeProviderStatus.UNAVAILABLE
     }

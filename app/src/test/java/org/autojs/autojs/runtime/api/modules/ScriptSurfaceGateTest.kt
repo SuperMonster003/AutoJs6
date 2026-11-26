@@ -4,9 +4,12 @@ import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import org.autojs.autojs.runtime.ScriptRuntime
+import org.autojs.autojs.runtime.api.gallery.GalleryService
+import org.autojs.autojs.runtime.api.installer.InstallerService
 import org.autojs.autojs.runtime.api.modules.differential.DifferentialRhino
 import org.autojs.autojs.runtime.api.modules.generated.ScriptModules
 import org.autojs.autojs.runtime.api.modules.global.GlobalJavaClasses
+import org.autojs.autojs.runtime.api.terminal.TerminalService
 import org.junit.Assert.fail
 import org.junit.Assume.assumeTrue
 import org.junit.Test
@@ -93,6 +96,8 @@ class ScriptSurfaceGateTest {
             field.isAccessible = true
             if (field.get(runtime) == null && isConcrete(field.type)) runCatching { field.set(runtime, newHost(field.type)) }
         }
+        // installer / gallery / terminal are service slots since P6.24 (docs/inrt-slim/ROADMAP.md), allocated the same way.
+        HOST_SERVICES.forEach { (name, type) -> runCatching { newHost(type) }.getOrNull()?.let { HostModuleTestSupport.setField(runtime, name, it) } }
     }
 
     private fun newHost(type: Class<*>): Any? = when {
@@ -230,6 +235,9 @@ class ScriptSurfaceGateTest {
     private fun fields(entry: JsonObject, vararg names: String) = names.joinToString(" ") { "$it=${entry.get(it) ?: "null"}" }
 
     private companion object {
+
+        /** The services of the runtime's service slots (P6.24) and their former field names. */
+        val HOST_SERVICES = listOf("installer" to InstallerService::class.java, "gallery" to GalleryService::class.java, "terminal" to TerminalService::class.java)
 
         const val RUNTIME_FILE = "surface-jvm.txt"
         const val METADATA_FILE = "script-modules-surface.txt"

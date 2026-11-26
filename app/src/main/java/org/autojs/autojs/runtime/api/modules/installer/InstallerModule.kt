@@ -1,6 +1,8 @@
 package org.autojs.autojs.runtime.api.modules.installer
 
 import org.autojs.autojs.runtime.ScriptRuntime
+import org.autojs.autojs.runtime.ScriptRuntimeHostServices
+import org.autojs.autojs.runtime.api.installer.InstallerService
 import org.autojs.autojs.runtime.api.modules.AugmentMembers
 import org.autojs.autojs.runtime.api.modules.ScriptFunction
 import org.autojs.autojs.runtime.api.modules.ScriptGetter
@@ -24,7 +26,7 @@ import org.autojs.autojs.runtime.api.modules.ScriptRuntimeFields
 @ScriptModule(name = "installer")
 class InstallerModule(private val runtime: ScriptRuntime) {
 
-    private val impl by lazy { Installer(runtime, ScriptRuntimeFields.installer(runtime)) }
+    private val impl by lazy { Installer(runtime, ScriptRuntimeFields.hostService(runtime, ScriptRuntimeHostServices.Slot.INSTALLER) { InstallerService(runtime.uiHandler.applicationContext, runtime) }) }
 
     @ScriptInstall(names = [ScriptInstallNames(["InstallerError", "authorizer"])])
     fun install(installation: ScriptModuleInstallation) = installation.onBuilt { AugmentMembers.defineProperties(impl.scriptProperties, it) }

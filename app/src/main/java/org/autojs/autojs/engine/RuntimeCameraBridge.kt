@@ -1,7 +1,6 @@
 package org.autojs.autojs.engine
 
 import android.content.Context
-import android.graphics.Bitmap
 import org.autojs.autojs.core.plugin.camera.CameraCapture
 import org.autojs.autojs.core.plugin.camera.CameraClose
 import org.autojs.autojs.core.plugin.camera.CameraError
@@ -64,23 +63,8 @@ internal class RuntimeCameraBridge(
     private val context: Context,
     resolve: (String) -> File?,
     private val holder: () -> String?,
-    images: Images,
+    images: NodeBridgePluginModules.Images,
 ) : RuntimeOperationClients<RuntimeCameraBridge.Owned>(MODULE, ERROR_PREFIX) {
-
-    /**
-     * The image handles of the execution (those of the `images` bridge domain), as this bridge uses them.
-     * zh-CN: 本次执行的图像句柄 (即 `images` 桥接域的句柄), 本桥按下列方式使用.
-     */
-    interface Images {
-        /** Registers [bitmap] as a handle of the execution and answers it (`{id, __autojs6ImageHandle, ...}`). zh-CN: 把 [bitmap] 登记为本次执行的句柄并返回该句柄 (`{id, __autojs6ImageHandle, ...}`). */
-        fun register(bitmap: Bitmap, source: String): JSONObject
-
-        /** Whether [id] names an active handle of the execution. zh-CN: [id] 是否为本次执行的有效句柄. */
-        fun isActive(id: String): Boolean
-
-        /** Recycles the handle [id]; nothing happens when it is no longer active. zh-CN: 回收句柄 [id]; 已失效时不做任何事. */
-        fun recycle(id: String)
-    }
 
     private val options = CameraScriptOptions { path -> resolve(path)?.path ?: path }
 
@@ -354,21 +338,17 @@ internal class RuntimeCameraBridge(
     companion object {
         const val MODULE = "camera"
         private const val ERROR_PREFIX = "CAMERA"
-        private const val FRAME = "frame"
-        private const val RECYCLE = "recycle"
+        private const val FRAME = NodeBridgePluginModules.CAMERA_FRAME
+        private const val RECYCLE = NodeBridgePluginModules.CAMERA_RECYCLE
         private const val EVENT_ERROR = "error"
         private const val EVENT_CLOSE = "close"
         private const val MAX_DEPTH = 16
 
-        val OPERATIONS = setOf(
-            "isAvailable", "capabilities", "list", "requestPermission", "capture", "openSession",
-            "session.analyze", "session.stopAnalysis", "session.capture", "session.torch", "session.flashMode", "session.zoom",
-            "session.zoomLinear", "session.exposure", "session.zoomState", "session.exposureState", "session.focusAt", "session.state",
-            "session.close",
-        )
+        /** The operations, kept with the transport tables in main (P6.24). zh-CN: 可启动的操作, 与传输层方法表一起留在 main (P6.24). */
+        val OPERATIONS = NodeBridgePluginModules.CAMERA_OPERATIONS
 
         /** The bridge methods (transport level), all under the camera grant. zh-CN: 桥接方法 (传输层), 均属相机授权. */
-        val methods = METHODS + FRAME + RECYCLE
+        val methods = NodeBridgePluginModules.CAMERA_METHODS
 
         /** Frames are pulled with `frame`, so the listener only has to exist. zh-CN: 帧经 `frame` 拉取, 监听器只需存在. */
         private val PULLED_FRAMES = object : CameraFrameListener {

@@ -32,7 +32,7 @@ class RuntimeCameraBridgeTest {
     }
 
     /** The image handles of the execution, by id. zh-CN: 本次执行的图像句柄, 按 id. */
-    private class FakeImages(val active: MutableSet<String> = mutableSetOf()) : RuntimeCameraBridge.Images {
+    private class FakeImages(val active: MutableSet<String> = mutableSetOf()) : NodeBridgePluginModules.Images {
         val recycled = mutableListOf<String>()
         override fun register(bitmap: android.graphics.Bitmap, source: String) = JSONObject()
         override fun isActive(id: String) = id in active
@@ -42,7 +42,7 @@ class RuntimeCameraBridgeTest {
         }
     }
 
-    private fun bridge(images: RuntimeCameraBridge.Images = FakeImages()) =
+    private fun bridge(images: NodeBridgePluginModules.Images = FakeImages()) =
         RuntimeCameraBridge(context, { null }, { "/sdcard/Scripts/camera.js" }, images)
 
     private fun handle(id: String, key: String = "__autojs6ImageHandle") = JSONObject().put(key, id)

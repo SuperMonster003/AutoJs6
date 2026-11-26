@@ -1,6 +1,8 @@
 package org.autojs.autojs.runtime.api.modules.gallery
 
 import org.autojs.autojs.runtime.ScriptRuntime
+import org.autojs.autojs.runtime.ScriptRuntimeHostServices
+import org.autojs.autojs.runtime.api.gallery.GalleryService
 import org.autojs.autojs.runtime.api.modules.AugmentMembers
 import org.autojs.autojs.runtime.api.modules.ScriptFunction
 import org.autojs.autojs.runtime.api.modules.ScriptInstall
@@ -23,7 +25,7 @@ import org.autojs.autojs.runtime.api.modules.ScriptRuntimeFields
 @ScriptModule(name = "gallery")
 class GalleryModule(private val runtime: ScriptRuntime) {
 
-    private val impl by lazy { Gallery(runtime, ScriptRuntimeFields.gallery(runtime)) }
+    private val impl by lazy { Gallery(runtime, ScriptRuntimeFields.hostService(runtime, ScriptRuntimeHostServices.Slot.GALLERY) { GalleryService(runtime.uiHandler.applicationContext, runtime) }) }
 
     @ScriptInstall(names = [ScriptInstallNames(["GalleryError"])])
     fun install(installation: ScriptModuleInstallation) = installation.onBuilt { AugmentMembers.defineProperties(impl.scriptProperties, it) }

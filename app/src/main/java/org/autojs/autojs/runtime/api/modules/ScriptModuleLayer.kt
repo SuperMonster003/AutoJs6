@@ -74,13 +74,16 @@ object ScriptModuleLayer {
     fun mounter(runtime: ScriptRuntime, global: ScriptableObject): ScriptModuleMounter {
         val excluded = if (DeveloperKeys.SCRIPT_MODULE_DEBUG_PRINT.get()) DeveloperKeys.scriptModuleDebugPrintDisabledModules else null
         ScriptErrorMapper.debugPrinting = excluded?.let { ScriptErrorMapper.DebugPrinting { module -> ScriptModuleDebugSettings.prints(module, true, it) } } ?: noDebugPrinting
-        return ScriptModuleMounter(ScriptModules, runtime, runtime.topLevelScope, global, order = ORDER)
+        return ScriptModuleMounter(ScriptModules, runtime, runtime.topLevelScope, global, order = ORDER, placeholders = ScriptModulePlaceholders.TABLE)
     }
 
-    /** Installs the top-level modules of [ORDER] in turn with [mounter], each with its sub-modules. */
+    /**
+     * Installs the top-level modules of [ORDER] in turn with [mounter], each with its sub-modules; a module that the
+     * registry of the build lacks is mounted as its placeholder of [ScriptModulePlaceholders.TABLE] (packaged apps, P6.24).
+     */
     @JvmStatic
     fun mountInOrder(mounter: ScriptModuleMounter) {
-        for (name in TOP_LEVEL_ORDER) check(mounter.install(name)) { "Script module $name of ScriptModuleLayer.ORDER is not in the registry" }
+        for (name in TOP_LEVEL_ORDER) check(mounter.install(name)) { "Script module $name of ScriptModuleLayer.ORDER is neither in the registry nor in the placeholder table" }
     }
 
     /**

@@ -65,6 +65,11 @@ class ScriptModuleMounter @JvmOverloads constructor(
     private val debugConsole: ScriptErrorMapper.DebugConsole? = runtime?.let { r -> ScriptErrorMapper.DebugConsole { level, text -> r.console.println(level, text) } },
     /** Module paths in mounting order (`ScriptModuleLayer.ORDER`); it orders the sub-modules of a module object. */
     private val order: List<String> = emptyList(),
+    /**
+     * The placeholder table (`ScriptModulePlaceholders.TABLE`, docs/inrt-slim/ROADMAP.md D54, P6.24): a path of [order] that
+     * the registry lacks and this table lists is mounted as its placeholder object.
+     */
+    private val placeholders: List<ScriptModulePlaceholder> = emptyList(),
 ) {
 
     /** Creates the event emitter object appended to the prototype chain of `emitter = true` modules. */
@@ -103,12 +108,30 @@ class ScriptModuleMounter @JvmOverloads constructor(
 
     private val lock = Any()
     private val installed = LinkedHashMap<String, Node>()
+    private val placeholderObjects = HashMap<String, ScriptableObject>()
 
-    /** Installs the top-level module bound to [name] and its sub-modules; false when the registry has no such module. */
+    /**
+     * Installs the top-level module bound to [name] and its sub-modules; without such a module in the registry, the
+     * placeholder of [name] when [order] lists it and [placeholders] has it (P6.24); false when there is neither.
+     */
     fun install(name: String): Boolean {
-        val binding = registry.find(name) ?: return false
-        install(binding)
+        registry.find(name)?.let { install(it); return true }
+        val placeholder = placeholder(name) ?: return false
+        placeholder.names.forEach { key -> LazyDataSlot.define(global, key, placeholder.attributes) { placeholderObject(placeholder) } }
         return true
+    }
+
+    /** The placeholder of the module path [path], when [order] lists it and the registry has no module there. */
+    private fun placeholder(path: String): ScriptModulePlaceholder? = placeholders.firstOrNull { p ->
+        p.path == path && path in order && (p.parent != null || registry.find(p.name) == null)
+    }
+
+    /** The placeholder object of [placeholder], built once; its members map errors as the module's own members do. */
+    private fun placeholderObject(placeholder: ScriptModulePlaceholder): ScriptableObject = synchronized(lock) {
+        placeholderObjects.getOrPut(placeholder.path) {
+            val topLevel = placeholder.path.substringBefore('.')
+            ScriptModulePlaceholders.newObject(placeholder, scope) { member, block -> guarded(member, topLevel, block) }
+        }
     }
 
     /** Installs every top-level module of the registry, in registry order. */
@@ -144,6 +167,7 @@ class ScriptModuleMounter @JvmOverloads constructor(
      * for host code holding a module; null when it is not installed or is an assign module (which has no module object).
      */
     fun moduleObject(path: String): ScriptableObject? = node(path)?.takeUnless { it.spec.assign }?.moduleObject()
+        ?: placeholderObjects[path] ?: placeholder(path)?.takeIf { it.parent == null }?.let(::placeholderObject)
 
     /** The Kotlin instance of the installed module at [path], created if needed without building the module object. */
     fun instance(path: String): Any? = node(path)?.instance()
@@ -172,6 +196,9 @@ class ScriptModuleMounter @JvmOverloads constructor(
     /** Extends the JavaScript built-in objects with the modules of this registry declaring `@ScriptModule(builtIn)`. */
     val builtIns: ScriptBuiltInExtender by lazy { ScriptBuiltInExtender(registry, runtime, scope, global, debugConsole) }
 
+    /** The position of the module path [path] in [order], last when it is not listed. */
+    private fun orderIndex(path: String): Int = order.indexOf(path).let { if (it < 0) Int.MAX_VALUE else it }
+
     /** Runs [block] for [member] (as `base64.encode`) of the top-level module [module], mapping what it throws (T5). */
     private inline fun <T> guarded(member: String, module: String, block: () -> T): T = try {
         block()
@@ -188,9 +215,7 @@ class ScriptModuleMounter @JvmOverloads constructor(
 
         /** The top-level module, which the debug printing switches name (appendix C Q4). */
         val topLevel: String = parent?.topLevel ?: spec.name
-        val children: List<Node> = registry.childrenOf(spec.className).map { Node(it, this) }.sortedBy { child ->
-            order.indexOf(child.path).let { if (it < 0) Int.MAX_VALUE else it }
-        }
+        val children: List<Node> = registry.childrenOf(spec.className).map { Node(it, this) }.sortedBy { child -> orderIndex(child.path) }
 
         @Volatile
         private var instance: Any? = null
@@ -253,10 +278,19 @@ class ScriptModuleMounter @JvmOverloads constructor(
                     if (j.onModule) obj.defineProperty(j.name, javaClass, j.attributes)
                     if (j.onGlobal) globalValues[j.name] = javaClass
                 }
-                children.forEach { child ->
-                    val childObject = child.build()
-                    child.spec.names.forEach { name -> obj.defineProperty(name, childObject, child.spec.attributes) }
+                // Sub-modules and the placeholders of the missing ones (P6.24), in the order of their paths.
+                val bindings = children.map { child ->
+                    orderIndex(child.path) to {
+                        val childObject = child.build()
+                        child.spec.names.forEach { name -> obj.defineProperty(name, childObject, child.spec.attributes) }
+                    }
+                } + placeholders.filter { p -> p.parent == path && p.path in order && children.none { it.path == p.path } }.map { p ->
+                    orderIndex(p.path) to {
+                        val childObject = placeholderObject(p)
+                        p.names.forEach { name -> obj.defineProperty(name, childObject, p.attributes) }
+                    }
                 }
+                bindings.sortedBy { it.first }.forEach { it.second() }
                 installation?.builtActions?.forEach { action -> guarded(path, topLevel) { action(obj) } }
                 val exposed = if (spec.proxy) newProxyObject(module, obj) else obj
                 built = exposed
