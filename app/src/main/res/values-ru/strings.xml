@@ -266,6 +266,7 @@
     <string name="error_node_runtime_plugin_debug_launch_unsupported">Установленная версия AutoJs6 Node.js Runtime устарела и не поддерживает запуск скриптов в режиме отладки. Обновите её в Центре плагинов и повторите попытку.</string>
     <string name="error_notification_listener_service_not_declared">Это приложение не объявляет службу прослушивания уведомлений: при упаковке пункт \"Служба прослушивания уведомлений\" в разделе \"Системные службы\" не был отмечен. Отметьте его на странице \"Сборка APK\" и упакуйте приложение заново.</string>
     <string name="error_official_plugin_missing">Отсутствует зависимый плагин: %1$s. Найдите и установите связанный официальный плагин онлайн в \"Центре плагинов\" AutoJs6</string>
+    <string name="error_opencv_plugin_native_load_failed">Не удалось загрузить среду выполнения плагина OpenCV (%1$s): %2$s</string>
     <string name="error_packaged_app_unavailable">%1$s: доступно только в AutoJs6, но не в упакованных приложениях.</string>
     <string name="error_parse_github_release_assets">Не удалось разобрать активы релиза GitHub</string>
     <string name="error_parse_version_info">Не удалось разобрать информацию о версии</string>
@@ -369,6 +370,8 @@
     <string name="format_file_downloaded" formatted="true">Файл загружен на %s</string>
     <string name="go_to_accessibility_settings"><![CDATA[[Перейти к] Настройки -> Службы доступности -> AutoJs6 [Включить]]]></string>
     <string name="hint_ocr_default_engine_and_switching">Автовыбор OCR проверяет включенные плагины в порядке ML Kit OCR, Paddle OCR, Rapid OCR. Укажите движок через ocr.mode или ocr.tap(), либо присвойте ocr.mode значение auto для возврата к автовыбору.</string>
+    <string name="hint_opencv_plugin_host_abi_translated">AutoJs6 работает как транслируемый процесс %1$s, тогда как нативный ABI этого устройства - %2$s. Установите пакет AutoJs6 для %2$s, затем удалите плагин OpenCV и установите его заново из Центра плагинов.</string>
+    <string name="hint_opencv_plugin_lacks_process_abi">В плагине OpenCV нет среды выполнения для ABI процесса %1$s, поэтому была опробована среда выполнения %2$s. Удалите плагин OpenCV и установите его заново из Центра плагинов (будет загружен пакет %1$s) или установите пакет плагина OpenCV, содержащий %1$s (например, пакет universal).</string>
     <string name="hint_plugin_process_failed_to_start">Не удалось стабильно запустить процесс плагина. Обновите или переустановите плагин; если проблема не исчезнет, обратитесь к разработчику плагина.</string>
     <string name="hint_plugin_requires_higher_host_version_with_required_and_current">Текущий плагин требует более новой версии хост-среды AutoJs6 (требуемый versionCode: %1$d, текущий versionCode: %2$d). Необходимо обновить AutoJs6.</string>
     <string name="hint_plugin_upgrade_required_due_to_protocol_mismatch">Протокол плагина несовместим с текущей версией AutoJs6. Требуется обновить плагин.</string>
@@ -1128,6 +1131,7 @@
     <string name="text_open">Открыть</string>
     <string name="text_open_by_other_apps">Открыто другими приложениями</string>
     <string name="text_open_with">Открыть с помощью</string>
+    <string name="text_opencv_plugin_native_load_details">ABI процесса: %1$s; ABI устройства: %2$s; выбранный ABI: %3$s; ABI в плагине OpenCV: %4$s</string>
     <string name="text_operational">Работоспособна</string>
     <string name="text_order_random">Случайно</string>
     <string name="text_order_sequential">По порядку</string>

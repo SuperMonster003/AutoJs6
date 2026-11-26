@@ -173,6 +173,69 @@ class OpenCvNativeLibraryStagerTest {
         assertTrue(temporaryFolder.root.resolve("staged").walkTopDown().none { it.isFile })
     }
 
+    // docs/feedback-680/ROADMAP.md P27.2: the process ABI comes first; another ABI of the same bitness is the fallback.
+    // zh-CN: docs/feedback-680/ROADMAP.md P27.2: 进程 ABI 优先; 同位数的其他 ABI 作为回退.
+
+    @Test
+    fun `x86_64 process stages the x86_64 library of a universal plugin`() {
+        val x64Payload = fakeElf(0x64)
+        val apk = zip(
+            "universal.apk",
+            "lib/arm64-v8a/${OpenCvPluginContract.NATIVE_LIBRARY_FILE_NAME}" to fakeElf(0x40),
+            "lib/x86_64/${OpenCvPluginContract.NATIVE_LIBRARY_FILE_NAME}" to x64Payload,
+        )
+
+        val staged = stage(
+            apkPaths = listOf(apk.absolutePath),
+            supportedAbis = OpenCvProcessAbiPolicy.select(true, "x86_64", emptyList(), listOf("arm64-v8a", "x86_64")),
+        )
+
+        assertEquals("x86_64", staged.abi)
+        assertArrayEquals(x64Payload, staged.file.readBytes())
+    }
+
+    @Test
+    fun `plugin without the process ABI falls back to the next device ABI`() {
+        val arm64Payload = fakeElf(0x40)
+        val apk = zip(
+            "arm64-only.apk",
+            "lib/arm64-v8a/${OpenCvPluginContract.NATIVE_LIBRARY_FILE_NAME}" to arm64Payload,
+        )
+
+        val staged = stage(
+            apkPaths = listOf(apk.absolutePath),
+            supportedAbis = OpenCvProcessAbiPolicy.select(true, "x86_64", emptyList(), listOf("arm64-v8a", "x86_64")),
+        )
+
+        assertEquals("arm64-v8a", staged.abi)
+        assertArrayEquals(arm64Payload, staged.file.readBytes())
+    }
+
+    @Test
+    fun `library ABIs lists every ABI that contains the runtime`() {
+        val name = OpenCvPluginContract.NATIVE_LIBRARY_FILE_NAME
+        val base = zip(
+            "base-abis.apk",
+            "lib/arm64-v8a/$name" to fakeElf(0x40),
+            "lib/arm64-v8a/libc++_shared.so" to fakeElf(0x41),
+            "lib/x86/libother.so" to fakeElf(0x42),
+            "assets/lib/x86/$name" to fakeElf(0x43),
+        )
+        val split = zip(
+            "split-abis.apk",
+            "libs/x86_64/$name" to fakeElf(0x64),
+            "lib/arm64-v8a/$name" to fakeElf(0x40),
+        )
+
+        assertEquals(
+            listOf("arm64-v8a", "x86_64"),
+            OpenCvNativeLibraryStager.libraryAbis(
+                listOf(base.absolutePath, split.absolutePath, temporaryFolder.root.resolve("missing.apk").absolutePath),
+                name,
+            ),
+        )
+    }
+
     private fun stage(
         apkPaths: List<String>,
         supportedAbis: List<String>,

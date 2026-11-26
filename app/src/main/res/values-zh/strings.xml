@@ -262,6 +262,7 @@
     <string name="error_node_runtime_plugin_debug_launch_unsupported">已安装的 AutoJs6 Node.js Runtime 插件版本过低, 不支持以调试方式启动脚本. 请在插件中心更新该插件, 然后重试.</string>
     <string name="error_notification_listener_service_not_declared">本应用未声明通知监听服务: 打包时未勾选 \"系统服务\" 中的 \"通知监听服务\". 请在 \"打包应用\" 页面勾选后重新打包.</string>
     <string name="error_official_plugin_missing">缺少依赖插件: %1$s, 可在 AutoJs6 \"插件中心\" 搜索并在线安装相关的官方插件</string>
+    <string name="error_opencv_plugin_native_load_failed">无法加载 OpenCV 插件的原生库 (%1$s): %2$s</string>
     <string name="error_packaged_app_unavailable">%1$s: 只在 AutoJs6 中可用, 打包应用不支持.</string>
     <string name="error_parse_github_release_assets">解析 GitHub 发行版资源信息失败</string>
     <string name="error_parse_version_info">无法解析版本信息</string>
@@ -365,6 +366,8 @@
     <string name="format_file_downloaded" formatted="true">文件已下载至 %s</string>
     <string name="go_to_accessibility_settings"><![CDATA[[打开] 系统设置 -> 无障碍服务 -> AutoJs6 [启用]]]></string>
     <string name="hint_ocr_default_engine_and_switching">OCR 自动选择按 ML Kit OCR, Paddle OCR, Rapid OCR 的顺序检查已启用的插件. 可通过 ocr.mode 或 ocr.tap() 指定引擎, 或将 ocr.mode 设为 auto 以恢复自动选择.</string>
+    <string name="hint_opencv_plugin_host_abi_translated">AutoJs6 正以转译的 %1$s 进程运行, 而本设备的原生 ABI 是 %2$s. 请安装 %2$s 版本的 AutoJs6, 然后卸载 OpenCV 插件并在插件中心重新安装.</string>
+    <string name="hint_opencv_plugin_lacks_process_abi">OpenCV 插件没有进程 ABI %1$s 的原生库, 因此尝试了它的 %2$s 原生库. 请卸载 OpenCV 插件后在插件中心重新安装 (将下载 %1$s 版本), 或手动安装包含 %1$s 的 OpenCV 插件安装包 (例如 universal 版本).</string>
     <string name="hint_plugin_process_failed_to_start">插件进程无法稳定启动. 请更新或重新安装插件; 如问题持续, 请联系插件开发者.</string>
     <string name="hint_plugin_requires_higher_host_version_with_required_and_current">当前插件需要更高版本的 AutoJs6 宿主环境 (要求 versionCode: %1$d, 当前 versionCode: %2$d), 需要升级 AutoJs6.</string>
     <string name="hint_plugin_upgrade_required_due_to_protocol_mismatch">插件协议与当前 AutoJs6 不兼容, 需升级插件版本.</string>
@@ -1125,6 +1128,7 @@
     <string name="text_open">打开</string>
     <string name="text_open_by_other_apps">用其他应用打开</string>
     <string name="text_open_with">打开方式</string>
+    <string name="text_opencv_plugin_native_load_details">进程 ABI: %1$s; 设备 ABI: %2$s; 所选 ABI: %3$s; OpenCV 插件包含的 ABI: %4$s</string>
     <string name="text_operational">可操作</string>
     <string name="text_order_random">随机切换</string>
     <string name="text_order_sequential">顺序切换</string>

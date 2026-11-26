@@ -823,7 +823,10 @@ class PluginIndexRepository {
     private fun pickAssetByAbiOrFallback(assets: List<ReleaseAsset>): ReleaseAsset? {
         if (assets.isEmpty()) return null
 
-        val deviceAbis = AndroidUtils.deviceFilteredAbiList
+        // The ABI of the AutoJs6 process comes first: on an x86_64 emulator with ARM translation an arm64-v8a package
+        // cannot be loaded into an x86_64 AutoJs6 process (docs/feedback-680/ROADMAP.md P27, Q161).
+        // zh-CN: AutoJs6 进程的 ABI 优先: 在带 ARM 转译的 x86_64 模拟器上, arm64-v8a 安装包无法加载进 x86_64 的 AutoJs6 进程 (docs/feedback-680/ROADMAP.md P27, Q161).
+        val deviceAbis = AndroidUtils.processPreferredAbiList
         deviceAbis.forEach { abi ->
             assets.firstOrNull { PluginAbiUtils.assetMatchesAbi(it.name, abi) }?.let { return it }
         }

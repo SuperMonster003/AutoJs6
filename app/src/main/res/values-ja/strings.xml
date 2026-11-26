@@ -267,6 +267,7 @@
     <string name="error_node_runtime_plugin_debug_launch_unsupported">インストールされている AutoJs6 Node.js Runtime は古いため, スクリプトをデバッグ用に起動できません. プラグインセンターで更新してから, もう一度お試しください.</string>
     <string name="error_notification_listener_service_not_declared">このアプリは通知リスナーサービスを宣言していません: パッケージ化の際に \"システムサービス\" の \"通知リスナーサービス\" が選択されていませんでした. \"APK のビルド\" ページで選択してから再度パッケージ化してください.</string>
     <string name="error_official_plugin_missing">依存プラグインが不足しています: %1$s. AutoJs6 の \"プラグインセンター\" で関連する公式プラグインを検索してオンラインでインストールしてください</string>
+    <string name="error_opencv_plugin_native_load_failed">OpenCV プラグインのランタイムを読み込めません (%1$s): %2$s</string>
     <string name="error_packaged_app_unavailable">%1$s: AutoJs6 でのみ使用でき, パッケージ化されたアプリでは使用できません.</string>
     <string name="error_parse_github_release_assets">GitHub リリースアセットの解析に失敗しました</string>
     <string name="error_parse_version_info">バージョン情報の解析に失敗しました</string>
@@ -370,6 +371,8 @@
     <string name="format_file_downloaded" formatted="true">ファイルは %s にダウンロードされました</string>
     <string name="go_to_accessibility_settings"><![CDATA[設定 -> アクセシビリティサービス -> AutoJs6 [を有効にする]]></string>
     <string name="hint_ocr_default_engine_and_switching">OCR の自動選択は ML Kit OCR, Paddle OCR, Rapid OCR の順に有効なプラグインを確認します. ocr.mode または ocr.tap() でエンジンを指定し, ocr.mode に auto を設定すると自動選択に戻ります.</string>
+    <string name="hint_opencv_plugin_host_abi_translated">AutoJs6 はバイナリ変換によって %1$s プロセスとして動作していますが, この端末のネイティブ ABI は %2$s です. %2$s 版の AutoJs6 をインストールし, OpenCV プラグインをアンインストールしてからプラグインセンターで再度インストールしてください.</string>
+    <string name="hint_opencv_plugin_lacks_process_abi">OpenCV プラグインにはプロセスの ABI %1$s 用のランタイムがないため, %2$s 用のランタイムを試しました. OpenCV プラグインをアンインストールしてからプラグインセンターで再度インストールする (%1$s 版がダウンロードされます) か, %1$s を含む OpenCV プラグインのパッケージ (universal 版など) をインストールしてください.</string>
     <string name="hint_plugin_process_failed_to_start">プラグインプロセスを安定して起動できません. プラグインを更新または再インストールしてください. 問題が続く場合は, プラグイン開発者に連絡してください.</string>
     <string name="hint_plugin_requires_higher_host_version_with_required_and_current">現在のプラグインには, より新しいバージョンの AutoJs6 ホスト環境が必要です (必要な versionCode: %1$d, 現在の versionCode: %2$d). AutoJs6 をアップグレードしてください.</string>
     <string name="hint_plugin_upgrade_required_due_to_protocol_mismatch">プラグインプロトコルは現在の AutoJs6 と互換性がありません. プラグインをアップグレードしてください.</string>
@@ -1129,6 +1132,7 @@
     <string name="text_open">開く</string>
     <string name="text_open_by_other_apps">他のアプリで開く</string>
     <string name="text_open_with">他のアプリで開く</string>
+    <string name="text_opencv_plugin_native_load_details">プロセスの ABI: %1$s; 端末の ABI: %2$s; 選択した ABI: %3$s; OpenCV プラグインに含まれる ABI: %4$s</string>
     <string name="text_operational">動作可能</string>
     <string name="text_order_random">ランダム</string>
     <string name="text_order_sequential">順番</string>

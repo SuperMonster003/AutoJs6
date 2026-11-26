@@ -35,6 +35,24 @@ internal object OpenCvNativeLibraryStager {
         }
     }
 
+    /** ABIs for which [apkPaths] contain [nativeLibraryFileName], in the order the entries appear (for diagnostics). */
+    fun libraryAbis(
+        apkPaths: List<String>,
+        nativeLibraryFileName: String,
+    ): List<String> = apkPaths.flatMap { apkPath ->
+        runCatching {
+            ZipFile(apkPath).use { zip ->
+                zip.entries().asSequence()
+                    .filterNot(ZipEntry::isDirectory)
+                    .mapNotNull { entry ->
+                        val segments = entry.name.split('/')
+                        segments.takeIf { it.size == 3 && it[0] in nativeEntryRoots && it[2] == nativeLibraryFileName }?.get(1)
+                    }
+                    .toList()
+            }
+        }.getOrDefault(emptyList())
+    }.distinct()
+
     fun stage(
         apkPaths: List<String>,
         destinationRoot: File,

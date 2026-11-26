@@ -268,6 +268,7 @@
     <string name="error_node_runtime_plugin_debug_launch_unsupported">إصدار AutoJs6 Node.js Runtime المثبت قديم ولا يدعم تشغيل البرامج النصية في وضع تصحيح الأخطاء. حدّثه من مركز الإضافات, ثم أعد المحاولة.</string>
     <string name="error_notification_listener_service_not_declared">لا يعلن هذا التطبيق عن خدمة الاستماع إلى الإخطارات: لم يكن \"خدمة الاستماع إلى الإخطارات\" محدداً في \"خدمات النظام\" عند التحزيم. حدّده في صفحة \"بناء APK\" ثم أعد تحزيم التطبيق.</string>
     <string name="error_official_plugin_missing">المكون الإضافي التابع مفقود: %1$s. ابحث عن المكون الإضافي الرسمي ذي الصلة وثبّته عبر الإنترنت من \"مركز الإضافات\" في AutoJs6</string>
+    <string name="error_opencv_plugin_native_load_failed">تعذر تحميل بيئة تشغيل إضافة OpenCV (%1$s): %2$s</string>
     <string name="error_packaged_app_unavailable">%1$s: متاح في AutoJs6 فقط, وليس في التطبيقات المحزّمة.</string>
     <string name="error_parse_github_release_assets">فشل في تحليل أصول الإفراج عن جيثب</string>
     <string name="error_parse_version_info">فشل في تحليل معلومات الإصدار</string>
@@ -371,6 +372,8 @@
     <string name="format_file_downloaded" formatted="true">تم تنزيل الملف إلى %s</string>
     <string name="go_to_accessibility_settings"><![CDATA[[إعدادات -> خدمات إمكانية الوصول -> AutoJs6 (يُمكَِن)]]></string>
     <string name="hint_ocr_default_engine_and_switching">يفحص اختيار OCR التلقائي الإضافات المفعلة بالترتيب ML Kit OCR, Paddle OCR, Rapid OCR. استخدم ocr.mode أو ocr.tap() لاختيار محرك, أو عين auto إلى ocr.mode لاستعادة الاختيار التلقائي.</string>
+    <string name="hint_opencv_plugin_host_abi_translated">يعمل AutoJs6 كعملية %1$s مترجمة, بينما ABI الأصلي لهذا الجهاز هو %2$s. ثبت حزمة AutoJs6 الخاصة بـ %2$s, ثم أزل إضافة OpenCV وأعد تثبيتها من مركز الإضافات.</string>
+    <string name="hint_opencv_plugin_lacks_process_abi">لا تحتوي إضافة OpenCV على بيئة تشغيل لـ ABI العملية %1$s, لذلك جرت تجربة بيئة التشغيل %2$s. أزل إضافة OpenCV ثم أعد تثبيتها من مركز الإضافات (سيتم تنزيل حزمة %1$s), أو ثبت حزمة لإضافة OpenCV تحتوي على %1$s (مثل حزمة universal).</string>
     <string name="hint_plugin_process_failed_to_start">تعذر بدء عملية المكون الإضافي بشكل موثوق. حدّث المكون الإضافي أو أعد تثبيته; وإذا استمرت المشكلة, فاتصل بمطور المكون الإضافي.</string>
     <string name="hint_plugin_requires_higher_host_version_with_required_and_current">يتطلب المكون الإضافي الحالي إصدارا أعلى من بيئة المضيف AutoJs6 (versionCode المطلوب: %1$d, versionCode الحالي: %2$d). يجب ترقية AutoJs6.</string>
     <string name="hint_plugin_upgrade_required_due_to_protocol_mismatch">بروتوكول المكون الإضافي غير متوافق مع إصدار AutoJs6 الحالي. يجب ترقية إصدار المكون الإضافي.</string>
@@ -1130,6 +1133,7 @@
     <string name="text_open">فتح</string>
     <string name="text_open_by_other_apps">افتح من قبل التطبيقات الأخرى</string>
     <string name="text_open_with">فتح باستخدام</string>
+    <string name="text_opencv_plugin_native_load_details">ABI العملية: %1$s; ABI الجهاز: %2$s; ABI المحدد: %3$s; ABI في إضافة OpenCV: %4$s</string>
     <string name="text_operational">قابلة للتشغيل</string>
     <string name="text_order_random">عشوائي</string>
     <string name="text_order_sequential">تسلسلي</string>

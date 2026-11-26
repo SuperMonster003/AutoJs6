@@ -266,6 +266,7 @@
     <string name="error_node_runtime_plugin_debug_launch_unsupported">La version installée d\'AutoJs6 Node.js Runtime est trop ancienne pour lancer des scripts en mode débogage. Mettez-la à jour dans le Centre des plugins, puis réessayez.</string>
     <string name="error_notification_listener_service_not_declared">Cette application ne déclare pas le service d\'écoute des notifications: \"Service d\'écoute des notifications\" n\'était pas coché dans \"Services système\" lors de l\'empaquetage. Cochez-le sur la page \"Construire un APK\" et empaquetez de nouveau l\'application.</string>
     <string name="error_official_plugin_missing">Plugin dépendant manquant: %1$s. Recherchez et installez en ligne le plugin officiel associé dans le \"Centre des plugins\" d\'AutoJs6</string>
+    <string name="error_opencv_plugin_native_load_failed">Impossible de charger le runtime du plugin OpenCV (%1$s): %2$s</string>
     <string name="error_packaged_app_unavailable">%1$s: disponible uniquement dans AutoJs6, pas dans les applications empaquetées.</string>
     <string name="error_parse_github_release_assets">Échec de l\'analyse des ressources de la version GitHub</string>
     <string name="error_parse_version_info">Fail to parse version information</string>
@@ -369,6 +370,8 @@
     <string name="format_file_downloaded" formatted="true">Fichier téléchargé sur %s</string>
     <string name="go_to_accessibility_settings"><![CDATA[[Ouvrir] Paramètres -> Services d\'accessibilité -> AutoJs6 [Activer]]]></string>
     <string name="hint_ocr_default_engine_and_switching">La sélection automatique OCR examine les plugins activés dans cet ordre: ML Kit OCR, Paddle OCR, Rapid OCR. Utilisez ocr.mode ou ocr.tap() pour choisir un moteur, ou affectez auto à ocr.mode pour rétablir la sélection automatique.</string>
+    <string name="hint_opencv_plugin_host_abi_translated">AutoJs6 s\'exécute comme un processus %1$s traduit, alors que l\'ABI native de cet appareil est %2$s. Installez le paquet %2$s d\'AutoJs6, puis désinstallez le plugin OpenCV et réinstallez-le depuis le Centre des plugins.</string>
+    <string name="hint_opencv_plugin_lacks_process_abi">Le plugin OpenCV ne contient pas de runtime pour l\'ABI du processus %1$s, son runtime %2$s a donc été essayé. Désinstallez le plugin OpenCV puis réinstallez-le depuis le Centre des plugins (le paquet %1$s sera alors téléchargé), ou installez un paquet du plugin OpenCV qui contient %1$s (par exemple le paquet universal).</string>
     <string name="hint_plugin_process_failed_to_start">Le processus du plugin n\'a pas pu démarrer de manière fiable. Mettez à jour ou réinstallez le plugin; si le problème persiste, contactez le développeur du plugin.</string>
     <string name="hint_plugin_requires_higher_host_version_with_required_and_current">Le plugin actuel nécessite une version plus élevée de l\'environnement hôte AutoJs6 (versionCode requis: %1$d, versionCode actuel: %2$d). Une mise à niveau d\'AutoJs6 est nécessaire.</string>
     <string name="hint_plugin_upgrade_required_due_to_protocol_mismatch">Le protocole du plugin n\'est pas compatible avec la version actuelle d\'AutoJs6. Une mise à niveau du plugin est requise.</string>
@@ -1128,6 +1131,7 @@
     <string name="text_open">Ouvrir</string>
     <string name="text_open_by_other_apps">Ouvrir par d\'autres apps</string>
     <string name="text_open_with">Ouvrir avec</string>
+    <string name="text_opencv_plugin_native_load_details">ABI du processus: %1$s; ABI de l\'appareil: %2$s; ABI sélectionnée: %3$s; ABI du plugin OpenCV: %4$s</string>
     <string name="text_operational">Opérationnel</string>
     <string name="text_order_random">Aléatoire</string>
     <string name="text_order_sequential">Séquentiel</string>

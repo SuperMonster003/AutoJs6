@@ -133,11 +133,76 @@ class OpenCvPluginPolicyTest {
 
         assertEquals(
             supported32BitAbis,
-            OpenCvProcessAbiPolicy.select(false, supported32BitAbis, supported64BitAbis),
+            OpenCvProcessAbiPolicy.select(false, null, supported32BitAbis, supported64BitAbis),
         )
         assertEquals(
             supported64BitAbis,
-            OpenCvProcessAbiPolicy.select(true, supported32BitAbis, supported64BitAbis),
+            OpenCvProcessAbiPolicy.select(true, null, supported32BitAbis, supported64BitAbis),
+        )
+    }
+
+    // docs/feedback-680/ROADMAP.md P27.2: the process instruction set comes before the device ABI order.
+    // zh-CN: docs/feedback-680/ROADMAP.md P27.2: 进程指令集优先于设备 ABI 顺序.
+
+    @Test
+    fun `x86_64 process prefers x86_64 although the device lists arm64-v8a first`() {
+        assertEquals(
+            listOf("x86_64", "arm64-v8a"),
+            OpenCvProcessAbiPolicy.select(true, "x86_64", listOf("x86", "armeabi-v7a"), listOf("arm64-v8a", "x86_64")),
+        )
+    }
+
+    @Test
+    fun `translated arm64 process prefers arm64-v8a although the device lists x86_64 first`() {
+        assertEquals(
+            listOf("arm64-v8a", "x86_64"),
+            OpenCvProcessAbiPolicy.select(true, "arm64", listOf("x86", "armeabi-v7a"), listOf("x86_64", "arm64-v8a")),
+        )
+    }
+
+    @Test
+    fun `32-bit process keeps to 32-bit ABIs with its own instruction set first`() {
+        assertEquals(
+            listOf("armeabi-v7a", "armeabi", "x86"),
+            OpenCvProcessAbiPolicy.select(false, "arm", listOf("x86", "armeabi-v7a", "armeabi"), listOf("x86_64", "arm64-v8a")),
+        )
+        assertEquals(
+            listOf("x86", "armeabi-v7a"),
+            OpenCvProcessAbiPolicy.select(false, "x86", listOf("x86", "armeabi-v7a"), listOf("x86_64", "arm64-v8a")),
+        )
+    }
+
+    @Test
+    fun `unknown or unsupported instruction set keeps the device order`() {
+        val supported64BitAbis = listOf("x86_64", "arm64-v8a")
+        listOf(null, "", "lib64", "sparc").forEach { instructionSet ->
+            assertEquals(
+                instructionSet.toString(),
+                supported64BitAbis,
+                OpenCvProcessAbiPolicy.select(true, instructionSet, emptyList(), supported64BitAbis),
+            )
+        }
+        // An instruction set of the other bitness is not added to the list.
+        // zh-CN: 另一位数的指令集不会被加入列表.
+        assertEquals(
+            listOf("arm64-v8a"),
+            OpenCvProcessAbiPolicy.select(true, "arm", listOf("armeabi-v7a"), listOf("arm64-v8a")),
+        )
+    }
+
+    @Test
+    fun `ordinary phones keep the previous order`() {
+        assertEquals(
+            listOf("arm64-v8a"),
+            OpenCvProcessAbiPolicy.select(true, "arm64", listOf("armeabi-v7a", "armeabi"), listOf("arm64-v8a")),
+        )
+        assertEquals(
+            listOf("armeabi-v7a", "armeabi"),
+            OpenCvProcessAbiPolicy.select(false, "arm", listOf("armeabi-v7a", "armeabi"), listOf("arm64-v8a")),
+        )
+        assertEquals(
+            listOf("x86_64"),
+            OpenCvProcessAbiPolicy.select(true, "x86_64", listOf("x86"), listOf("x86_64")),
         )
     }
 

@@ -7,7 +7,9 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.os.Build
+import android.system.Os
 import android.util.Log
+import androidx.annotation.StringRes
 import androidx.core.content.pm.PackageInfoCompat
 import org.autojs.autojs.AbstractAutoJs
 import org.autojs.autojs.core.plugin.guide.MissingPluginGuide
@@ -18,6 +20,7 @@ import org.autojs.autojs.core.plugin.center.PluginAuthorizedState
 import org.autojs.autojs.core.plugin.center.PluginCapabilityResolver
 import org.autojs.autojs.core.plugin.center.PluginEnableStore
 import org.autojs.autojs.core.plugin.center.PluginTrustManager
+import org.autojs.autojs.util.AndroidUtils
 import org.autojs.autojs6.BuildConfig
 import org.autojs.autojs6.R
 import org.autojs.plugin.opencv.api.OpenCvPluginContract
@@ -149,7 +152,7 @@ object OpenCvPluginHost {
         val candidate = discovered.candidate
         discovered.error == null && candidate != null && OpenCvNativeLibraryStager.hasCompatibleLibrary(
             apkPaths = candidate.codePaths,
-            supportedAbis = processSupportedAbis(),
+            supportedAbis = processSupportedAbis(context),
             nativeLibraryFileName = OpenCvPluginContract.NATIVE_LIBRARY_FILE_NAME,
         )
     }
@@ -231,17 +234,9 @@ object OpenCvPluginHost {
             try {
                 System.load(staged.file.absolutePath)
             } catch (error: LinkageError) {
-                throw OpenCvPluginLoadException(
-                    OpenCvPluginLoadError.NATIVE_LIBRARY_LOAD_FAILED,
-                    "Unable to load the OpenCV plugin runtime for ${staged.abi}",
-                    error,
-                )
+                throw nativeLoadFailure(context, candidate, staged, error)
             } catch (error: SecurityException) {
-                throw OpenCvPluginLoadException(
-                    OpenCvPluginLoadError.NATIVE_LIBRARY_LOAD_FAILED,
-                    "Android denied loading the OpenCV plugin runtime for ${staged.abi}",
-                    error,
-                )
+                throw nativeLoadFailure(context, candidate, staged, error)
             }
             val actualVersion = verifyLoadedVersion()
             if (actualVersion != candidate.openCvVersion) {
@@ -319,7 +314,7 @@ object OpenCvPluginHost {
             context.applicationInfo.sourceDir?.let(::add)
             context.applicationInfo.splitSourceDirs?.let(::addAll)
         }
-        processSupportedAbis().forEach { abi ->
+        processSupportedAbis(context).forEach { abi ->
             apkPaths.forEach { apkPath ->
                 runCatching {
                     ZipFile(apkPath).use { apk ->
@@ -362,7 +357,7 @@ object OpenCvPluginHost {
             apkPaths = candidate.codePaths,
             destinationRoot = runtimeCacheRoot(context),
             packageIdentity = candidate.packageIdentity,
-            supportedAbis = processSupportedAbis(),
+            supportedAbis = processSupportedAbis(context),
             nativeLibraryFileName = OpenCvPluginContract.NATIVE_LIBRARY_FILE_NAME,
         ).also { validateNativeAlignment(context, it.file, candidate.serviceInfo.packageName) }
     } catch (error: OpenCvPluginLoadException) {
@@ -385,8 +380,36 @@ object OpenCvPluginHost {
         )
     }
 
-    private fun processSupportedAbis(): List<String> = OpenCvProcessAbiPolicy.select(
+    /**
+     * Explains a failed `System.load` of the staged library with the original error, the ABIs involved and a hint
+     * when the ABIs do not match (docs/feedback-680/ROADMAP.md P27.3).
+     *
+     * zh-CN: 用原始错误, 涉及的 ABI 以及 ABI 不匹配时的提示说明暂存库的 `System.load` 失败 (docs/feedback-680/ROADMAP.md P27.3).
+     */
+    private fun nativeLoadFailure(
+        context: Context,
+        candidate: Candidate,
+        staged: OpenCvNativeLibraryStager.StagedLibrary,
+        error: Throwable,
+    ): OpenCvPluginLoadException {
+        val facts = OpenCvNativeLoadDiagnosis.Facts(
+            reason = error.toString(),
+            processInstructionSet = AndroidUtils.processInstructionSet(context.applicationInfo.nativeLibraryDir),
+            deviceAbis = Build.SUPPORTED_ABIS.toList(),
+            selectedAbi = staged.abi,
+            pluginAbis = runCatching {
+                OpenCvNativeLibraryStager.libraryAbis(candidate.codePaths, OpenCvPluginContract.NATIVE_LIBRARY_FILE_NAME)
+            }.getOrDefault(emptyList()),
+            nativeAbi = AndroidUtils.abiOfMachine(runCatching { Os.uname().machine }.getOrNull() ?: System.getProperty("os.arch")),
+        )
+        val message = OpenCvNativeLoadDiagnosis.message(facts) { resId, args -> context.getString(resId, *args) }
+        Log.w(TAG, message, error)
+        return OpenCvPluginLoadException(OpenCvPluginLoadError.NATIVE_LIBRARY_LOAD_FAILED, message, error)
+    }
+
+    private fun processSupportedAbis(context: Context): List<String> = OpenCvProcessAbiPolicy.select(
         is64Bit = android.os.Process.is64Bit(),
+        processInstructionSet = AndroidUtils.processInstructionSet(context.applicationInfo.nativeLibraryDir),
         supported32BitAbis = Build.SUPPORTED_32_BIT_ABIS.toList(),
         supported64BitAbis = Build.SUPPORTED_64_BIT_ABIS.toList(),
     )
@@ -605,11 +628,112 @@ internal object OpenCvPluginPolicy {
     }
 }
 
+/**
+ * Orders the ABIs whose OpenCV library may be loaded into the current process (docs/feedback-680/ROADMAP.md P27.2, T10).
+ *
+ * The ABI of the process instruction set comes first ([AndroidUtils.processInstructionSet] explains where it comes from).
+ * `Build.SUPPORTED_64_BIT_ABIS` is the same for every process and may start with another ABI: x86_64 on an emulator where
+ * AutoJs6 runs as a translated arm64 process, or arm64-v8a on an emulator where it runs as x86_64. The other ABIs of
+ * the same bitness follow in the device's order, as fallbacks when the plugin has no library for the process ABI
+ * (some emulators can still load them through the native bridge). An unknown instruction set keeps the device order.
+ *
+ * zh-CN: 排列可以加载进当前进程的 OpenCV 库的 ABI (docs/feedback-680/ROADMAP.md P27.2, T10). 进程指令集对应的 ABI 排在最前 (取法见 [AndroidUtils.processInstructionSet]).
+ * `Build.SUPPORTED_64_BIT_ABIS` 对所有进程都相同, 首项可能是别的 ABI: AutoJs6 以转译的 arm64 进程运行的模拟器上是 x86_64,
+ * AutoJs6 以 x86_64 运行的模拟器上也可能是 arm64-v8a. 同位数的其他 ABI 按设备顺序跟在后面, 作为插件没有进程 ABI 的库时的回退
+ * (有的模拟器仍能经原生桥加载). 指令集未知时保持设备顺序.
+ */
 internal object OpenCvProcessAbiPolicy {
 
     fun select(
         is64Bit: Boolean,
+        processInstructionSet: String?,
         supported32BitAbis: List<String>,
         supported64BitAbis: List<String>,
-    ): List<String> = if (is64Bit) supported64BitAbis else supported32BitAbis
+    ): List<String> = AndroidUtils.preferProcessAbis(
+        abis = if (is64Bit) supported64BitAbis else supported32BitAbis,
+        instructionSet = processInstructionSet,
+    )
+}
+
+/**
+ * Builds the message of a failed OpenCV library load: the original error, the process ABI, the device ABIs, the
+ * selected ABI and the ABIs in the plugin, plus hints for the two ABI mismatches seen on emulators
+ * (docs/feedback-680/ROADMAP.md P27.3).
+ *
+ * zh-CN: 组装 OpenCV 库加载失败的消息: 原始错误, 进程 ABI, 设备 ABI, 所选 ABI 与插件含有的 ABI, 并为模拟器上出现过的两种 ABI 不匹配给出提示
+ * (docs/feedback-680/ROADMAP.md P27.3).
+ */
+internal object OpenCvNativeLoadDiagnosis {
+
+    data class Facts(
+        /** Text of the LinkageError or SecurityException, with its class name. */
+        val reason: String,
+        /** Instruction set of the process ([AndroidUtils.processInstructionSet]), or null when unknown. */
+        val processInstructionSet: String?,
+        /** `Build.SUPPORTED_ABIS`. */
+        val deviceAbis: List<String>,
+        /** ABI of the plugin library that failed to load. */
+        val selectedAbi: String,
+        /** ABIs for which the plugin APKs contain the OpenCV library. */
+        val pluginAbis: List<String>,
+        /** ABI of the CPU ([AndroidUtils.abiOfMachine]), or null when unknown. */
+        val nativeAbi: String?,
+    )
+
+    enum class Hint {
+        /** The plugin has no library for the process ABI, so the library of another ABI was tried. */
+        PLUGIN_LACKS_PROCESS_ABI,
+
+        /** AutoJs6 runs through the native bridge: the process ABI and the CPU belong to different families. */
+        HOST_ABI_TRANSLATED,
+    }
+
+    data class Line(@StringRes val resId: Int, val args: List<String>)
+
+    fun processAbi(facts: Facts): String? = AndroidUtils.abisOfInstructionSet(facts.processInstructionSet).firstOrNull()
+
+    fun hints(facts: Facts): List<Hint> = buildList {
+        val processAbis = AndroidUtils.abisOfInstructionSet(facts.processInstructionSet)
+        if (processAbis.isNotEmpty() && facts.selectedAbi !in processAbis) {
+            add(Hint.PLUGIN_LACKS_PROCESS_ABI)
+        }
+        val processAbi = processAbis.firstOrNull()
+        val nativeAbi = facts.nativeAbi
+        if (processAbi != null && nativeAbi != null && AndroidUtils.isDifferentAbiFamily(processAbi, nativeAbi)) {
+            add(Hint.HOST_ABI_TRANSLATED)
+        }
+    }
+
+    fun lines(facts: Facts, unknown: String): List<Line> {
+        val processAbi = processAbi(facts)
+        return buildList {
+            add(Line(R.string.error_opencv_plugin_native_load_failed, listOf(facts.selectedAbi, facts.reason)))
+            add(
+                Line(
+                    R.string.text_opencv_plugin_native_load_details,
+                    listOf(
+                        processAbi ?: unknown,
+                        facts.deviceAbis.joinToString(", ").ifEmpty { unknown },
+                        facts.selectedAbi,
+                        facts.pluginAbis.joinToString(", ").ifEmpty { unknown },
+                    ),
+                ),
+            )
+            hints(facts).forEach { hint ->
+                when (hint) {
+                    Hint.PLUGIN_LACKS_PROCESS_ABI -> add(
+                        Line(R.string.hint_opencv_plugin_lacks_process_abi, listOf(processAbi ?: unknown, facts.selectedAbi)),
+                    )
+                    Hint.HOST_ABI_TRANSLATED -> add(
+                        Line(R.string.hint_opencv_plugin_host_abi_translated, listOf(processAbi ?: unknown, facts.nativeAbi ?: unknown)),
+                    )
+                }
+            }
+        }
+    }
+
+    fun message(facts: Facts, getString: (Int, Array<out Any>) -> String): String {
+        val unknown = getString(R.string.text_unknown, emptyArray<Any>())
+        return lines(facts, unknown).joinToString("\n") { line -> getString(line.resId, line.args.toTypedArray()) }
+    }
 }

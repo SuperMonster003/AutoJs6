@@ -263,6 +263,7 @@
     <string name="error_node_runtime_plugin_debug_launch_unsupported">已安裝的 AutoJs6 Node.js Runtime 外掛程式版本過舊, 不支援以除錯方式啟動指令碼. 請在外掛中心更新該外掛程式, 然後重試.</string>
     <string name="error_notification_listener_service_not_declared">本應用程式未宣告通知監聽服務: 打包時未勾選 \"系統服務\" 中的 \"通知監聽服務\". 請在 \"打包應用\" 頁面勾選後重新打包.</string>
     <string name="error_official_plugin_missing">缺少依賴外掛: %1$s, 可在 AutoJs6 \"外掛中心\" 搜尋並在線安裝相關的官方外掛</string>
+    <string name="error_opencv_plugin_native_load_failed">無法載入 OpenCV 外掛的原生程式庫 (%1$s): %2$s</string>
     <string name="error_packaged_app_unavailable">%1$s: 只能在 AutoJs6 中使用, 打包的應用程式不支援.</string>
     <string name="error_parse_github_release_assets">解析 GitHub 發行版資源資訊失敗</string>
     <string name="error_parse_version_info">無法解析版本資訊</string>
@@ -366,6 +367,8 @@
     <string name="format_file_downloaded" formatted="true">檔案已下載至 %s</string>
     <string name="go_to_accessibility_settings"><![CDATA[[開啟] 系統設定 -> 無障礙服務 -> AutoJs6 [啟用]]]></string>
     <string name="hint_ocr_default_engine_and_switching">OCR 自動選擇依 ML Kit OCR, Paddle OCR, Rapid OCR 的順序檢查已啟用的外掛. 可透過 ocr.mode 或 ocr.tap() 指定引擎, 或將 ocr.mode 設為 auto 以恢復自動選擇.</string>
+    <string name="hint_opencv_plugin_host_abi_translated">AutoJs6 正以轉譯的 %1$s 程序執行, 而本裝置的原生 ABI 是 %2$s. 請安裝 %2$s 版本的 AutoJs6, 然後解除安裝 OpenCV 外掛並在外掛中心重新安裝.</string>
+    <string name="hint_opencv_plugin_lacks_process_abi">OpenCV 外掛沒有程序 ABI %1$s 的原生程式庫, 因此嘗試了它的 %2$s 原生程式庫. 請解除安裝 OpenCV 外掛後在外掛中心重新安裝 (將下載 %1$s 版本), 或手動安裝包含 %1$s 的 OpenCV 外掛安裝檔 (例如 universal 版本).</string>
     <string name="hint_plugin_process_failed_to_start">外掛程序無法穩定啟動. 請更新或重新安裝外掛; 如問題持續, 請聯絡外掛開發者.</string>
     <string name="hint_plugin_requires_higher_host_version_with_required_and_current">當前外掛需要更高版本的 AutoJs6 宿主環境 (要求 versionCode: %1$d, 當前 versionCode: %2$d), 需要升級 AutoJs6.</string>
     <string name="hint_plugin_upgrade_required_due_to_protocol_mismatch">外掛協議與當前 AutoJs6 不相容, 需升級外掛版本.</string>
@@ -1125,6 +1128,7 @@
     <string name="text_open">開啟</string>
     <string name="text_open_by_other_apps">用其他應用開啟</string>
     <string name="text_open_with">開啟方式</string>
+    <string name="text_opencv_plugin_native_load_details">程序 ABI: %1$s; 裝置 ABI: %2$s; 所選 ABI: %3$s; OpenCV 外掛包含的 ABI: %4$s</string>
     <string name="text_operational">可操作</string>
     <string name="text_order_random">隨機切換</string>
     <string name="text_order_sequential">順序切換</string>

@@ -268,6 +268,7 @@
     <string name="error_node_runtime_plugin_debug_launch_unsupported">설치된 AutoJs6 Node.js Runtime 버전이 낮아 스크립트를 디버그용으로 시작할 수 없습니다. 플러그인 센터에서 업데이트한 후 다시 시도하세요.</string>
     <string name="error_notification_listener_service_not_declared">이 앱은 알림 리스너 서비스를 선언하지 않았습니다: 패키징할 때 \"시스템 서비스\"의 \"알림 리스너 서비스\"를 선택하지 않았습니다. \"APK 빌드\" 페이지에서 선택한 뒤 다시 패키징하세요.</string>
     <string name="error_official_plugin_missing">의존 플러그인이 없습니다: %1$s. AutoJs6 \"플러그인 센터\"에서 관련 공식 플러그인을 검색해 온라인으로 설치하세요</string>
+    <string name="error_opencv_plugin_native_load_failed">OpenCV 플러그인 런타임을 불러올 수 없습니다 (%1$s): %2$s</string>
     <string name="error_packaged_app_unavailable">%1$s: AutoJs6에서만 사용할 수 있으며 패키징된 앱에서는 사용할 수 없습니다.</string>
     <string name="error_parse_github_release_assets">GitHub 릴리스 자산을 구문 분석하지 못했습니다</string>
     <string name="error_parse_version_info">버전 정보를 구문 분석하지 못했습니다</string>
@@ -371,6 +372,8 @@
     <string name="format_file_downloaded" formatted="true">파일은 %s 로 다운로드했습니다</string>
     <string name="go_to_accessibility_settings"><![CDATA[설정 -> 접근성 서비스 -> AutoJs6 [할 수 있게 하다]]></string>
     <string name="hint_ocr_default_engine_and_switching">OCR 자동 선택은 ML Kit OCR, Paddle OCR, Rapid OCR 순서로 활성화된 플러그인을 확인합니다. ocr.mode 또는 ocr.tap()으로 엔진을 지정하거나, ocr.mode를 auto로 설정하여 자동 선택을 복원하세요.</string>
+    <string name="hint_opencv_plugin_host_abi_translated">AutoJs6가 바이너리 변환을 거친 %1$s 프로세스로 실행 중이지만, 이 기기의 네이티브 ABI는 %2$s입니다. %2$s용 AutoJs6를 설치한 뒤 OpenCV 플러그인을 제거하고 플러그인 센터에서 다시 설치하세요.</string>
+    <string name="hint_opencv_plugin_lacks_process_abi">OpenCV 플러그인에 프로세스 ABI %1$s용 런타임이 없어 %2$s용 런타임을 시도했습니다. OpenCV 플러그인을 제거한 뒤 플러그인 센터에서 다시 설치하거나 (%1$s 패키지를 다운로드합니다), %1$s ABI를 포함한 OpenCV 플러그인 패키지 (예: universal 패키지)를 설치하세요.</string>
     <string name="hint_plugin_process_failed_to_start">플러그인 프로세스를 안정적으로 시작할 수 없습니다. 플러그인을 업데이트하거나 다시 설치하십시오. 문제가 계속되면 플러그인 개발자에게 문의하십시오.</string>
     <string name="hint_plugin_requires_higher_host_version_with_required_and_current">현재 플러그인은 더 높은 버전의 AutoJs6 호스트 환경이 필요합니다 (필요한 versionCode: %1$d, 현재 versionCode: %2$d). AutoJs6를 업그레이드해야 합니다.</string>
     <string name="hint_plugin_upgrade_required_due_to_protocol_mismatch">플러그인 프로토콜이 현재 AutoJs6와 호환되지 않습니다. 플러그인 버전을 업그레이드해야 합니다.</string>
@@ -1130,6 +1133,7 @@
     <string name="text_open">열기</string>
     <string name="text_open_by_other_apps">다른 앱으로 열립니다</string>
     <string name="text_open_with">다른 앱으로 열기</string>
+    <string name="text_opencv_plugin_native_load_details">프로세스 ABI: %1$s; 기기 ABI: %2$s; 선택한 ABI: %3$s; OpenCV 플러그인에 포함된 ABI: %4$s</string>
     <string name="text_operational">작동 가능</string>
     <string name="text_order_random">무작위</string>
     <string name="text_order_sequential">순서대로</string>
