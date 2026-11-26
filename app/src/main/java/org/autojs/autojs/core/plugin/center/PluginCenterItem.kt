@@ -77,6 +77,11 @@ data class PluginCenterItem(
     var activatedState: PluginActivatedState = PluginActivatedState.NOT_SUPPORTED,
     var enabledState: PluginEnabledState = PluginEnabledState.READY,
     var lastError: PluginError? = null,
+
+    // Why Plugin Center switched the plugin off for the time being (PluginEnableStore.suspensionReason); null when it
+    // is not suspended, which includes the user's own off (docs/issues/ROADMAP.md P25, D25).
+    // zh-CN: 插件中心暂时关闭该插件的原因 (PluginEnableStore.suspensionReason); 未挂起 (包括用户自己关闭) 时为 null (docs/issues/ROADMAP.md P25, D25).
+    val suspension: PluginSuspensionReason? = null,
     var signingFingerprintSha256: String? = null,
     var isOfficialVerified: Boolean = false,
     var canActivate: Boolean = false,

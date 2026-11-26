@@ -275,6 +275,8 @@ class SettingsDomainsTest {
             "plugin_center_visibility_state:key_\$_plugin_center_hidden_source_" to null,
             "plugin_launcher_icons:*" to null,
             "plugin_center_enable_state:key_\$_suspended_plugin_\$_" to "false",
+            // docs/issues/ROADMAP.md P25 (D25): the reason of a suspension, getString(key, null).
+            "plugin_center_enable_state:key_\$_suspended_plugin_reason_\$_" to null,
             // P3.2: SymbolsConfigStore getString(KEY_ACTIVE_PROFILE, PROFILE_DEFAULT_ID) and getString(KEY_PROFILES_JSON,
             // null); AceEditorFontUiPreferences getBoolean(typeLockedKey(field), field.typeLockedByDefault) and
             // getString(KEY_SELECTED_VARIANT_PREFIX + groupId, null).

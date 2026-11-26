@@ -422,6 +422,15 @@ object PluginCenterKeys : SettingsDomain {
         SettingKey.Bool(name = name, category = PLUGIN_ENABLE_STATE, default = SettingDefault.of(false), store = NamedStores.PLUGIN_CENTER_ENABLE_STATE)
     }
 
+    /**
+     * Why Plugin Center suspended the plugin (`PluginSuspensionReason.encode`: the error code name, a newline, the message),
+     * kept and removed with [PLUGIN_SUSPENDED] (docs/issues/ROADMAP.md P25, D25).
+     */
+    @JvmField
+    val PLUGIN_SUSPENDED_REASON = KeyFamily("key_\$_suspended_plugin_reason_\$_") { name ->
+        SettingKey.Str(name = name, category = PLUGIN_ENABLE_STATE, default = SettingDefault.None, store = NamedStores.PLUGIN_CENTER_ENABLE_STATE)
+    }
+
     // ------------------------------------------------------------------------------ states (P3.1, `other`)
 
     /** Last install time per package name (`PluginRecentStore`); 0 or missing means unknown. */
@@ -467,7 +476,7 @@ object PluginCenterKeys : SettingsDomain {
     override val families: List<KeyFamily<*, *>> = SORT_ALL.families + SORT_OFFICIAL.families + SORT_THIRD_PARTY.families + listOf(
         HIDDEN_TITLE, HIDDEN_SOURCE, LAUNCHER_ICON,
         MOUNT_ENABLED, MOUNT_OBJECT_NAME, MOUNT_POINT, UPDATE_CHECK, VARIANT_PRIORITY,
-        PLUGIN_ENABLED, PLUGIN_SUSPENDED,
+        PLUGIN_ENABLED, PLUGIN_SUSPENDED, PLUGIN_SUSPENDED_REASON,
         LAST_INSTALL_TIME, LAST_UNINSTALL_TIME,
     )
 

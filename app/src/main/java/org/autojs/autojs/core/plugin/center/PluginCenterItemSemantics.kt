@@ -105,6 +105,7 @@ object PluginCenterItemSemantics {
                 && a.activatedState == b.activatedState
                 && a.enabledState == b.enabledState
                 && a.lastError == b.lastError
+                && a.suspension == b.suspension
                 && a.signingFingerprintSha256 == b.signingFingerprintSha256
                 && a.isOfficialVerified == b.isOfficialVerified
                 && a.canActivate == b.canActivate

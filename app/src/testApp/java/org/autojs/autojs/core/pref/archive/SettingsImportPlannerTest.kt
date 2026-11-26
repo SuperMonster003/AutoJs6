@@ -168,6 +168,42 @@ class SettingsImportPlannerTest : DomainKeysTestBase() {
         assertEquals(4, plan(listOf(file), "plugin_enable_state").skipCounts[SkipReason.TARGET_MISSING])
     }
 
+    /**
+     * docs/issues/ROADMAP.md P25, D25: the reason of a suspension is a member of its plugin like the suspended flag,
+     * so it is imported with an installed plugin and skipped with a missing one.
+     * zh-CN: 挂起原因与挂起标志一样属于所属插件, 因此随已安装的插件导入, 随未安装的插件跳过.
+     */
+    @Test
+    fun theSuspensionReasonGoesWithItsPlugin() {
+        val enableStore = NamedStores.PLUGIN_CENTER_ENABLE_STATE
+        val enabled = PluginCenterKeys.PLUGIN_ENABLED
+        val suspended = PluginCenterKeys.PLUGIN_SUSPENDED
+        val reason = PluginCenterKeys.PLUGIN_SUSPENDED_REASON
+        val text = "BIND_SECURITY_EXCEPTION" + "\n" + "java.lang.SecurityException: Not allowed to bind to service"
+        val file = file(
+            "plugin_enable_state",
+            enableStore.name to linkedMapOf(
+                enabled.nameOf("org.example.installed") to TypedValue("bool", false),
+                suspended.nameOf("org.example.installed") to TypedValue("bool", true),
+                reason.nameOf("org.example.installed") to TypedValue("string", text),
+                reason.nameOf("org.example.missing") to TypedValue("string", text),
+            ),
+        )
+        val plan = SettingsImportPlanner.plan(listOf(file), listOf("plugin_enable_state"), ImportEnvironment(setOf("org.example.installed")))
+        assertEquals(
+            listOf(
+                enabled.nameOf("org.example.installed") to false,
+                suspended.nameOf("org.example.installed") to true,
+                reason.nameOf("org.example.installed") to text,
+            ),
+            plan.puts.map { it.name to it.value },
+        )
+        assertEquals(
+            listOf(reason.nameOf("org.example.missing")),
+            plan.skips.filter { it.reason == SkipReason.TARGET_MISSING }.map { it.name },
+        )
+    }
+
     @Test
     fun aCompilerPluginThatIsNotInstalledSkipsItsPair() {
         val dexComponent = "v1:11:9:org.example" + "a.b.Dexer"

@@ -826,7 +826,7 @@ class PluginCenterItemViewHolder(
         titleStatusButton.isEnabled = lock == null && status != TitleStatus.INSTALLING
         titleStatusButton.contentDescription = when {
             lock != null -> context.getString(R.string.text_plugin_download_cd_deferred, item.displayTitle())
-            status == TitleStatus.ENABLE_FAILED -> "${item.displayTitle()}: ${context.getString(R.string.text_plugin_attention_enable_failed)}"
+            status == TitleStatus.ENABLE_FAILED -> "${item.displayTitle()}: ${context.getString(item.suspension?.lineText ?: R.string.text_plugin_attention_enable_failed)}"
             else -> context.getString(
                 when (status) {
                     TitleStatus.STOP -> R.string.text_plugin_download_cd_cancel
@@ -860,7 +860,10 @@ class PluginCenterItemViewHolder(
                 Button.DOWNLOAD -> if (!item.isInstalled) return TitleStatus.DOWNLOAD
             }
         }
-        return if (boundAttention == PluginCenterAttention.ENABLE_FAILED) TitleStatus.ENABLE_FAILED else TitleStatus.NONE
+        // A plugin Plugin Center suspended keeps the warning until it is switched on again (docs/issues/ROADMAP.md P25, D25).
+        // zh-CN: 被插件中心挂起的插件在重新打开之前一直显示警告图标 (docs/issues/ROADMAP.md P25, D25).
+        val failed = boundAttention == PluginCenterAttention.ENABLE_FAILED || item.suspension != null
+        return if (failed) TitleStatus.ENABLE_FAILED else TitleStatus.NONE
     }
 
     private fun ensureTitleRing(): MaterialProgressBar = titleRing ?: (itemViewBinding.titleRingStub.inflate() as MaterialProgressBar).also { ring ->
@@ -1014,11 +1017,16 @@ class PluginCenterItemViewHolder(
         val status = presentation.status
         // A narrow cell shows no progress or state line, its state icon says it (T104).
         // zh-CN: 窄单元格不显示进度与状态行, 由状态图标表达 (T104).
-        if (status == null || isNarrow) {
+        if (isNarrow) {
             downloadStatusView?.isVisible = false
             return
         }
+        if (status == null) {
+            renderSuspension()
+            return
+        }
         ensureStatusViews()
+        setStatusLineTappable(false)
         downloadStatusView?.isVisible = true
         downloadStatusProgress?.let { bar ->
             bar.isVisible = presentation.showsBar
@@ -1038,11 +1046,49 @@ class PluginCenterItemViewHolder(
             return
         }
         ensureStatusViews()
+        setStatusLineTappable(false)
         downloadStatusView?.isVisible = true
         downloadStatusProgress?.isVisible = false
         downloadStatusText?.let { text ->
             text.text = note
             text.setTextColor(colorPrimaryA70)
+        }
+    }
+
+    /**
+     * The reason line of a plugin Plugin Center suspended, while there is no download state to show (docs/issues/ROADMAP.md
+     * P25, D25): it stays until the plugin is switched on again, a tap shows the details. A plugin the user switched off
+     * has no line. A narrow cell shows the warning icon instead ([titleStatusOf]).
+     * zh-CN: 被插件中心挂起的插件的原因行, 在没有下载状态可显示时出现 (docs/issues/ROADMAP.md P25, D25): 插件重新打开之前一直显示, 点按显示详情.
+     * 用户自己关闭的插件没有这一行. 窄单元格改为显示警告图标 ([titleStatusOf]).
+     */
+    private fun renderSuspension() {
+        val suspension = currentItem.suspension
+        if (suspension == null) {
+            downloadStatusView?.isVisible = false
+            return
+        }
+        ensureStatusViews()
+        setStatusLineTappable(true)
+        downloadStatusView?.isVisible = true
+        downloadStatusProgress?.isVisible = false
+        downloadStatusText?.let { text ->
+            text.text = context.getString(suspension.lineText)
+            text.setTextColor(colorCaution)
+        }
+    }
+
+    /**
+     * Whether a tap on the state line shows why the plugin was suspended; otherwise the tap belongs to the text column.
+     * zh-CN: 点按状态行是否显示插件被挂起的原因; 否则点按归文字列处理.
+     */
+    private fun setStatusLineTappable(tappable: Boolean) {
+        val text = downloadStatusText ?: return
+        if (tappable) {
+            text.setOnClickListener { listener.onEnableFailure(currentItem) }
+        } else if (text.hasOnClickListeners()) {
+            text.setOnClickListener(null)
+            text.isClickable = false
         }
     }
 

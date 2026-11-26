@@ -2,4 +2,9 @@
 <resources>
     <string name="error_plugin_is_suspended_in_plugin_center">Plugin \"%1$s\" cannot be connected right now, so Plugin Center has switched it off for the time being. Open Plugin Center to reconnect it; on vivo, ColorOS, Flyme and similar systems, also allow the plugin app to run in the background and to be started by other apps.</string>
     <string name="error_plugin_is_switched_off_in_plugin_center">Plugin \"%1$s\" is switched off in Plugin Center</string>
+    <string name="hint_plugin_bind_blocked_by_system">Android did not allow AutoJs6 to connect to the plugin \"%1$s\". Systems such as vivo, ColorOS and Flyme block one app from starting another: in the system settings, allow \"%1$s\" to be started by other apps (association start) and to run in the background, then try again.</string>
+    <string name="text_plugin_suspended_connection_blocked">Switched off for now: connection blocked by the system</string>
+    <string name="text_plugin_suspended_explanation">Plugin Center could not connect to the plugin \"%1$s\" and has switched it off for the time being, so that scripts and other features do not pick it. It is switched on again by itself once a later connection succeeds; you can also switch it on again yourself.</string>
+    <string name="text_plugin_suspended_title">Switched off by Plugin Center</string>
+    <string name="text_plugin_suspended_unreachable">Switched off for now: could not connect</string>
 </resources>

@@ -2,4 +2,9 @@
 <resources>
     <string name="error_plugin_is_suspended_in_plugin_center">현재 플러그인 \"%1$s\"에 연결할 수 없어 플러그인 센터에서 일시적으로 비활성화했습니다. 플러그인 센터를 열어 다시 연결하세요. vivo, ColorOS, Flyme 등의 시스템에서는 플러그인 앱의 백그라운드 실행과 다른 앱에 의한 실행도 허용해야 합니다.</string>
     <string name="error_plugin_is_switched_off_in_plugin_center">플러그인 \"%1$s\"이(가) 플러그인 센터에서 비활성화되어 있습니다</string>
+    <string name="hint_plugin_bind_blocked_by_system">시스템이 AutoJs6의 플러그인 \"%1$s\" 연결을 허용하지 않았습니다. vivo, ColorOS, Flyme 등의 시스템은 한 앱이 다른 앱을 실행하는 것을 차단합니다. 시스템 설정에서 다른 앱에 의한 \"%1$s\" 실행 (연관 실행)과 백그라운드 실행을 허용한 뒤 다시 시도하세요.</string>
+    <string name="text_plugin_suspended_connection_blocked">일시적으로 비활성화됨: 시스템이 연결을 차단함</string>
+    <string name="text_plugin_suspended_explanation">플러그인 센터가 플러그인 \"%1$s\"에 연결할 수 없어, 스크립트와 다른 기능이 선택하지 않도록 일시적으로 비활성화했습니다. 이후 연결에 성공하면 자동으로 다시 활성화되며, 직접 다시 활성화할 수도 있습니다.</string>
+    <string name="text_plugin_suspended_title">플러그인 센터에서 일시적으로 비활성화함</string>
+    <string name="text_plugin_suspended_unreachable">일시적으로 비활성화됨: 연결할 수 없음</string>
 </resources>

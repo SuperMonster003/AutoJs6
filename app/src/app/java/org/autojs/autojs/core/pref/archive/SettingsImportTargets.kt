@@ -59,6 +59,7 @@ object SettingsImportTargets {
     val ALL: List<ImportTarget> = listOf(
         packageFamily(PluginCenterKeys.PLUGIN_ENABLED),
         packageFamily(PluginCenterKeys.PLUGIN_SUSPENDED),
+        packageFamily(PluginCenterKeys.PLUGIN_SUSPENDED_REASON),
         componentPair(DeveloperKeys.DEX_COMPILER_EXPERIMENTAL_ENABLED, DeveloperKeys.DEX_COMPILER_EXPERIMENTAL_COMPONENT) {
             DexCompilerComponentCodec.decodeOrNull(it)?.packageName
         },

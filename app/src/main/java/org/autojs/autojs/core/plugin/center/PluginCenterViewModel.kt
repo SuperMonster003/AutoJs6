@@ -520,6 +520,9 @@ class PluginCenterViewModel : ViewModel() {
                     isEnabled = allowed,
                     enabledState = nextEnabledState,
                     lastError = error,
+                    // The user's switch ends a suspension (PluginEnableStore.setEnabled), and with it the reason line (docs/issues/ROADMAP.md P25, D25).
+                    // zh-CN: 用户的开关结束挂起 (PluginEnableStore.setEnabled), 原因行随之消失 (docs/issues/ROADMAP.md P25, D25).
+                    suspension = null,
                 )
             } else it
         }
@@ -707,15 +710,22 @@ class PluginCenterViewModel : ViewModel() {
         PluginCenterProcessLogger.i(
             "Failed to build legacy Plugin Center item for ${local.packageName}: ${error.message ?: error.javaClass.simpleName}.",
         )
-        // Suspended, not disabled: the next item that builds again restores the user's switch.
-        // zh-CN: 挂起而非禁用: 下次条目重新构建成功时恢复用户原来的开关状态.
-        enableStore.suspend(context, local.packageName, defaultEnabled = PluginDefaultEnabledPolicy.isEnabledByDefault(context, index?.engine, local.packageName))
-        val mappedError = PluginErrorMapper.fromThrowable(error)
+        val title = local.title.takeIf { it.isNotBlank() } ?: index?.title ?: local.packageName
         val trustInfo = runCatching {
             PluginTrustManager.resolveTrustInfo(context, local.packageName)
         }.getOrNull()
+        val mappedError = PluginBindBlockedHint.localize(PluginErrorMapper.fromThrowable(error), error, trustInfo?.authorizedState) {
+            context.getString(R.string.hint_plugin_bind_blocked_by_system, title)
+        }
+        // Suspended, not disabled: the next item that builds again restores the user's switch.
+        // zh-CN: 挂起而非禁用: 下次条目重新构建成功时恢复用户原来的开关状态.
+        enableStore.suspend(
+            context, local.packageName,
+            defaultEnabled = PluginDefaultEnabledPolicy.isEnabledByDefault(context, index?.engine, local.packageName),
+            reason = PluginSuspensionReason.of(mappedError),
+        )
         PluginCenterItem(
-            title = local.title.takeIf { it.isNotBlank() } ?: index?.title ?: local.packageName,
+            title = title,
             nativePageAlignment = PluginNativeAlignmentPolicy.installedAlignment(null, local.versionCode, index?.releases.orEmpty()),
             packageName = local.packageName,
             versionName = local.versionName,
@@ -740,6 +750,7 @@ class PluginCenterViewModel : ViewModel() {
             activatedState = PluginActivatedState.NOT_SUPPORTED,
             enabledState = PluginEnabledState.ERROR(mappedError),
             lastError = mappedError,
+            suspension = suspensionOf(context, local.packageName, mappedError),
             signingFingerprintSha256 = trustInfo?.primaryFingerprintSha256,
             isOfficialVerified = trustInfo?.isOfficial == true,
             requiresHostVersion = PluginHostRequirementPolicy.ofInstalled(null, index?.requiresHostVersion, index?.releases.orEmpty(), local.versionCode),
@@ -756,19 +767,23 @@ class PluginCenterViewModel : ViewModel() {
         val packageName = local?.packageName ?: index?.packageName ?: return null
         val isInstalled = local != null
         val latestRelease = index?.releases?.maxByOrNull { it.versionCode }
-        val mappedError = PluginErrorMapper.fromThrowable(local?.bindError ?: itemError)
+        val title = local?.title?.takeIf { it.isNotBlank() } ?: index?.title ?: packageName
         val trustInfo = if (isInstalled) {
             runCatching { PluginTrustManager.resolveTrustInfo(context, packageName) }.getOrNull()
         } else null
+        val rawError = local?.bindError ?: itemError
+        val mappedError = PluginBindBlockedHint.localize(PluginErrorMapper.fromThrowable(rawError), rawError, trustInfo?.authorizedState) {
+            context.getString(R.string.hint_plugin_bind_blocked_by_system, title)
+        }
         val engine = local?.engine ?: index?.engine
         if (isInstalled) {
             // Suspended, not disabled: the next item that builds again restores the user's switch.
             // zh-CN: 挂起而非禁用: 下次条目重新构建成功时恢复用户原来的开关状态.
             val defaultEnabled = PluginDefaultEnabledPolicy.isEnabledByDefault(engine, trustInfo?.authorizedState ?: PluginAuthorizedState.REQUIRED)
-            enableStore.suspend(context, packageName, defaultEnabled)
+            enableStore.suspend(context, packageName, defaultEnabled, PluginSuspensionReason.of(mappedError))
         }
         return PluginCenterItem(
-            title = local?.title?.takeIf { it.isNotBlank() } ?: index?.title ?: packageName,
+            title = title,
             nativePageAlignment = if (local != null) PluginNativeAlignmentPolicy.installedAlignment(local.nativePageAlignment, local.versionCode, index?.releases.orEmpty()) else latestRelease?.nativePageAlignment ?: index?.nativePageAlignment,
             packageName = packageName,
             versionName = local?.versionName ?: latestRelease?.versionName ?: context.getString(R.string.text_unknown),
@@ -814,6 +829,7 @@ class PluginCenterViewModel : ViewModel() {
             activatedState = PluginActivatedState.NOT_SUPPORTED,
             enabledState = if (isInstalled) PluginEnabledState.ERROR(mappedError) else PluginEnabledState.DISABLED,
             lastError = mappedError.takeIf { isInstalled },
+            suspension = if (isInstalled) suspensionOf(context, packageName, mappedError) else null,
             signingFingerprintSha256 = trustInfo?.primaryFingerprintSha256,
             isOfficialVerified = trustInfo?.isOfficial == true,
             canActivate = false,
@@ -824,6 +840,18 @@ class PluginCenterViewModel : ViewModel() {
             },
             hostVersionCode = currentHostVersionCode(),
         )
+    }
+
+    /**
+     * The reason line of a plugin Plugin Center suspended (docs/issues/ROADMAP.md P25, D25): the stored reason, or for a
+     * suspension stored without one (before P25) the failure of this build, so that the row and its details still say
+     * something; null when the plugin is not suspended, which includes the user's own off.
+     * zh-CN: 被插件中心挂起的插件的原因行 (docs/issues/ROADMAP.md P25, D25): 存储的原因; 没有存储原因的挂起 (P25 之前) 使用本次构建的失败,
+     * 使列表与详情仍有内容可说; 插件未被挂起 (包括用户自己关闭) 时为 null.
+     */
+    private fun suspensionOf(context: Context, packageName: String, currentError: PluginError?): PluginSuspensionReason? {
+        val stored = enableStore.suspensionReason(context, packageName) ?: return null
+        return if (stored == PluginSuspensionReason.UNKNOWN) PluginSuspensionReason.of(currentError) ?: stored else stored
     }
 
     fun ignoreUpdatableVersion(item: PluginCenterItem) {
@@ -994,7 +1022,11 @@ class PluginCenterViewModel : ViewModel() {
             else -> PluginActivatedState.UNKNOWN
         }
 
-        val mappedError = local?.bindError?.let { PluginErrorMapper.fromThrowable(it) }
+        val mappedError = local?.bindError?.let { bindError ->
+            PluginBindBlockedHint.localize(PluginErrorMapper.fromThrowable(bindError), bindError, trustInfo.authorizedState) {
+                context.getString(R.string.hint_plugin_bind_blocked_by_system, title)
+            }
+        }
         if (mappedError != null && canActivate && activatedState == PluginActivatedState.UNKNOWN && PluginErrorMapper.shouldRecommendActivation(mappedError)) {
             activatedState = PluginActivatedState.RECOMMENDED
         }
@@ -1020,7 +1052,7 @@ class PluginCenterViewModel : ViewModel() {
             // Agent availability checks reject this build without touching the stored state.
             // zh-CN: 无法完成发现的插件不得继续保持逻辑启用状态, 但临时的安装/探测失败也不应变成永久退出:
             // 插件被挂起, 下一次连上它的发现会恢复启用 (见下方). Agent 可用性检查直接拒绝此构建, 不改动存储的状态.
-            if (engine != ThreeStoveAgentIds.ENGINE) enableStore.suspend(context, packageName, defaultEnabled)
+            if (engine != ThreeStoveAgentIds.ENGINE) enableStore.suspend(context, packageName, defaultEnabled, PluginSuspensionReason.of(mappedError))
             enabled = false
         }
         if (!enabled && isInstalled && mappedError == null && authError == null && hostVersionError == null &&
@@ -1098,6 +1130,7 @@ class PluginCenterViewModel : ViewModel() {
             activatedState = activatedState,
             enabledState = enabledState,
             lastError = lastError,
+            suspension = if (isInstalled && !readyEnabled) suspensionOf(context, packageName, mappedError) else null,
             signingFingerprintSha256 = trustInfo.primaryFingerprintSha256,
             isOfficialVerified = trustInfo.isOfficial,
             canActivate = canActivate,

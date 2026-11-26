@@ -2,4 +2,9 @@
 <resources>
     <string name="error_plugin_is_suspended_in_plugin_center">外掛 \"%1$s\" 目前無法連線, 已被外掛中心暫時關閉. 請開啟外掛中心重新連線; vivo / ColorOS / Flyme 等系統上還需允許該外掛應用程式在背景執行, 以及由其他應用程式啟動.</string>
     <string name="error_plugin_is_switched_off_in_plugin_center">外掛 \"%1$s\" 已在外掛中心關閉</string>
+    <string name="hint_plugin_bind_blocked_by_system">系統未允許 AutoJs6 連線至外掛 \"%1$s\". vivo / ColorOS / Flyme 等系統會攔截一個應用程式啟動另一個應用程式: 請在系統設定中允許 \"%1$s\" 由其他應用程式啟動 (關聯啟動) 並在背景執行, 然後重試.</string>
+    <string name="text_plugin_suspended_connection_blocked">已暫時關閉: 連線遭系統攔截</string>
+    <string name="text_plugin_suspended_explanation">外掛中心無法連線至外掛 \"%1$s\", 已將其暫時關閉, 以免指令碼與其他功能選用它. 之後連線成功時會自動重新開啟, 也可以手動重新開啟開關.</string>
+    <string name="text_plugin_suspended_title">已被外掛中心暫時關閉</string>
+    <string name="text_plugin_suspended_unreachable">已暫時關閉: 無法連線</string>
 </resources>

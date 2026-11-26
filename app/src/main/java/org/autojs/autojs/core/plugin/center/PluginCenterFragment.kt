@@ -74,6 +74,7 @@ import org.autojs.autojs.ui.widget.ColumnGridDividers
 import org.autojs.autojs.ui.widget.ColumnGridLayoutManager
 import org.autojs.autojs.util.AndroidUtils
 import org.autojs.autojs.util.ClipboardUtils
+import org.autojs.autojs.util.IntentUtils
 import org.autojs.autojs.util.IntentUtils.startSafely
 import org.autojs.autojs.util.ViewUtils
 import org.autojs.autojs6.BuildConfig
@@ -343,8 +344,12 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
             }
 
             // The warning icon of a narrow cell shows the error of the last enabling again, else the details (T104).
+            // A plugin Plugin Center suspended shows why instead, from the icon or the reason line of a wide cell
+            // (docs/issues/ROADMAP.md P25, D25).
             // zh-CN: 窄单元格的警告图标再次显示上次启用的错误, 没有记录时显示详情 (T104).
+            // 被插件中心挂起的插件改为说明原因, 由该图标或宽单元格的原因行打开 (docs/issues/ROADMAP.md P25, D25).
             override fun onEnableFailure(item: PluginCenterItem) {
+                item.suspension?.let { return showSuspensionDialog(item, it) }
                 val error = item.lastError ?: return onDetails(item)
                 showEnableErrorDialog(item, error, IllegalStateException(error.message ?: error.recoverHint ?: getString(R.string.text_unknown)))
             }
@@ -1364,7 +1369,7 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
                 error
             }
             if (error != null) {
-                val mapped = PluginErrorMapper.fromThrowable(error)
+                val mapped = localizeBindBlocked(item, PluginErrorMapper.fromThrowable(error), error)
                 val shouldRecommend = item.canActivate && PluginErrorMapper.shouldRecommendActivation(mapped)
                 if (item.activatedState == PluginActivatedState.UNKNOWN && shouldRecommend) {
                     item.activatedState = PluginActivatedState.RECOMMENDED
@@ -1462,8 +1467,12 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
         val launchIntent = pm.getLaunchIntentForPackage(item.packageName)
         val wakeIntent = if (item.canActivate) PluginWakeManager.buildWakeIntent(contextRef, item.packageName) else null
         val shouldShowActivate = shouldShowActivateAction(item, mapped)
+        // An official plugin blocked by the system shows the system's message, not the host's generic permission text,
+        // and offers its app info page, as the MCP Server hint of the drawer does (docs/issues/ROADMAP.md P25, D24).
+        // zh-CN: 被系统拦截的官方插件显示系统的消息而非宿主的通用权限文案, 并像抽屉的 MCP Server 提示一样提供其应用信息页 (docs/issues/ROADMAP.md P25, D24).
+        val bindBlocked = PluginBindBlockedHint.applies(authorizedStateOf(item), mapped)
 
-        val errorBody = raw.message ?: raw.toString()
+        val errorBody = mapped.message?.takeIf { bindBlocked && it.isNotBlank() } ?: raw.message ?: raw.toString()
         val messageParts = mutableListOf(
             contextRef.getString(R.string.text_exception_info) + contextRef.getString(R.string.symbol_colon_with_blank),
             errorBody,
@@ -1530,11 +1539,84 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
                             tryEnableAfterWake(item)
                         }
                     }
+                } else if (bindBlocked) {
+                    positiveText(R.string.text_go_to_settings)
+                    positiveColorRes(R.color.dialog_button_attraction)
+                    onPositive { d, _ ->
+                        d.dismiss()
+                        IntentUtils.launchAppDetailsSettings(contextRef, item.packageName)
+                    }
                 }
             }
             .cancelable(false)
             .autoDismiss(false)
             .show()
+    }
+
+    /**
+     * Why Plugin Center switched [item] off for the time being (docs/issues/ROADMAP.md P25, D25): what happened, the
+     * failure's message and, for an official plugin blocked by the system, the localized hint with its app info page.
+     * zh-CN: 插件中心为何暂时关闭 [item] (docs/issues/ROADMAP.md P25, D25): 发生了什么, 失败的消息, 被系统拦截的官方插件另有本地化提示与应用信息页入口.
+     */
+    private fun showSuspensionDialog(item: PluginCenterItem, reason: PluginSuspensionReason) {
+        if (!isAdded) return
+        val title = item.title.takeUnless { it.isBlank() } ?: item.packageName
+        val bindBlocked = PluginBindBlockedHint.applies(authorizedStateOf(item), reason.code)
+        val colon = contextRef.getString(R.string.symbol_colon_with_blank)
+        val messageParts = mutableListOf(getString(R.string.text_plugin_suspended_explanation, title))
+        val errorBody = reason.message
+        if (errorBody != null) {
+            messageParts += contextRef.getString(R.string.text_exception_info) + colon
+            messageParts += errorBody
+        }
+        if (bindBlocked) {
+            messageParts += contextRef.getString(R.string.text_hint) + colon
+            messageParts += getString(R.string.hint_plugin_bind_blocked_by_system, title)
+        }
+        MaterialDialog.Builder(contextRef)
+            .title(R.string.text_plugin_suspended_title)
+            .content(messageParts.joinToString("\n\n"))
+            .apply {
+                if (errorBody != null) {
+                    neutralText(R.string.dialog_button_copy)
+                    neutralColorRes(R.color.dialog_button_hint)
+                    onNeutral { d, _ ->
+                        ClipboardUtils.setClip(contextRef, errorBody)
+                        ViewUtils.showSnack(d.view, R.string.text_already_copied_to_clip, false)
+                    }
+                }
+                if (bindBlocked) {
+                    positiveText(R.string.text_go_to_settings)
+                    positiveColorRes(R.color.dialog_button_attraction)
+                    onPositive { d, _ ->
+                        d.dismiss()
+                        IntentUtils.launchAppDetailsSettings(contextRef, item.packageName)
+                    }
+                }
+            }
+            .negativeText(R.string.dialog_button_dismiss)
+            .negativeColorRes(R.color.dialog_button_default)
+            .onNegative { d, _ -> d.dismiss() }
+            .cancelable(false)
+            .autoDismiss(false)
+            .show()
+    }
+
+    /**
+     * The signer state of [item] read now, as the item build reads it, falling back to the state the item carries.
+     * zh-CN: 现在读取的 [item] 签名状态 (与条目构建的读取方式相同), 读取失败时使用条目携带的状态.
+     */
+    private fun authorizedStateOf(item: PluginCenterItem): PluginAuthorizedState =
+        runCatching { PluginTrustManager.resolveTrustInfo(contextRef, item.packageName).authorizedState }.getOrNull() ?: item.authorizedState
+
+    /**
+     * [mapped] from [raw] for [item] as shown: an official plugin blocked by the system gets the localized hint (D24).
+     * zh-CN: 为 [item] 显示的由 [raw] 映射出的 [mapped]: 被系统拦截的官方插件使用本地化提示 (D24).
+     */
+    private fun localizeBindBlocked(item: PluginCenterItem, mapped: PluginError, raw: Throwable): PluginError {
+        if (mapped.code != PluginErrorCode.BIND_SECURITY_EXCEPTION) return mapped
+        val title = item.title.takeUnless { it.isBlank() } ?: item.packageName
+        return PluginBindBlockedHint.localize(mapped, raw, authorizedStateOf(item)) { getString(R.string.hint_plugin_bind_blocked_by_system, title) }
     }
 
     private fun shouldShowActivateAction(item: PluginCenterItem, error: PluginError): Boolean {
@@ -1578,7 +1660,7 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
             }
             val error = lastError ?: return@launch
             if (isAdded && _binding != null) {
-                val mapped = PluginErrorMapper.fromThrowable(error)
+                val mapped = localizeBindBlocked(item, PluginErrorMapper.fromThrowable(error), error)
                 vm.setEnabled(contextRef, item.packageName, false, mapped)
                 item.isEnabled = false
                 item.enabledState = PluginEnabledState.ERROR(mapped)
