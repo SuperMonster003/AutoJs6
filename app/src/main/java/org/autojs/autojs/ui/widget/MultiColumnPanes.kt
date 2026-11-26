@@ -1,8 +1,9 @@
 package org.autojs.autojs.ui.widget
 
 import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Paint
 import android.graphics.Point
-import android.graphics.drawable.GradientDrawable
 import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.View
@@ -19,8 +20,9 @@ import kotlin.math.roundToInt
  * one pane when tiled, the stored number of panes in the split modes, as [MultiColumnPolicy.layout] allows at the width
  * of the container. Pane 0 is the child the layout declares and is never removed (a page may keep state in it that a
  * detach would clear); [Host.createPane] creates the panes after it and [Host.onPaneRemoved] lets go of the last ones
- * when there are fewer. The order of the panes follows the layout direction (mirrored in RTL), a thin divider between
- * them.
+ * when there are fewer. The order of the panes follows the layout direction (mirrored in RTL), a thin divider drawn on
+ * the edge between two panes: it takes no width, so the panes keep the floor width of T5 (two panes of 180dp on a 360dp
+ * phone, T33).
  *
  * The container decides the orientation from its own size (T6): with the soft keyboard showing, the decision made before
  * stays. The active pane is the one touched last (pressed, not only scrolled); the host acts on it with what the page
@@ -28,7 +30,8 @@ import kotlin.math.roundToInt
  *
  * zh-CN: 跟随多栏显示设置的页面的栏, 并排显示 (docs/multi-column/ROADMAP.md T11, P5.1): 平铺时一栏, 分栏模式下为存储的栏数,
  * 以容器宽度下 [MultiColumnPolicy.layout] 允许的为准. 第 0 栏是布局声明的子视图, 从不移除 (页面可能在其中保存状态, 脱离窗口会清空);
- * 之后的栏由 [Host.createPane] 新建, 栏数减少时由 [Host.onPaneRemoved] 释放末尾的栏. 栏序跟随布局方向 (RTL 时镜像), 栏间有细分隔线.
+ * 之后的栏由 [Host.createPane] 新建, 栏数减少时由 [Host.onPaneRemoved] 释放末尾的栏. 栏序跟随布局方向 (RTL 时镜像), 两栏交界处画一条细
+ * 分隔线: 它不占宽度, 因此各栏保持 T5 的宽度下限 (360dp 宽的手机为两栏各 180dp, T33).
  *
  * 容器按自身尺寸判定横竖 (T6): 软键盘可见时沿用之前的判定. 活动栏为最后触摸 (按下, 不只是滚动) 的栏; 页面只有一份的操作
  * (悬浮按钮, 工具栏搜索, 返回键) 由宿主作用于活动栏.
@@ -38,24 +41,54 @@ internal class MultiColumnPanes @JvmOverloads constructor(
     attrs: AttributeSet? = null,
 ) : LinearLayout(context, attrs) {
 
+    /**
+     * Why panes are added or removed (docs/multi-column/ROADMAP.md T30).
+     *
+     * zh-CN: 增删栏的原因 (docs/multi-column/ROADMAP.md T30).
+     */
+    enum class Change {
+
+        /**
+         * The page is laid out the first time (created, or recreated after a changed configuration).
+         * zh-CN: 页面首次排版 (新建, 或配置变化后重建).
+         */
+        INITIAL,
+
+        /**
+         * The page got wider or narrower (rotation, split screen, folding): a pane removed may come back when there is
+         * room again.
+         * zh-CN: 页面变宽或变窄 (旋转, 分屏, 折叠): 被移除的栏在再次容得下时可能回来.
+         */
+        RESIZE,
+
+        /**
+         * The settings changed or a pinch previews another number (the mode, the number of panes): a pane removed is
+         * gone.
+         * zh-CN: 设置变化或缩放预览另一个数字 (模式, 栏数): 被移除的栏不再回来.
+         */
+        SETTING,
+    }
+
     interface Host {
 
         /**
-         * Creates the view of pane [index] (1 and up). [initial] is true while the page is laid out the first time (the
-         * panes take their stored state or the start directories of a cold start), false for a pane added later.
+         * Creates the view of pane [index] (1 and up) for [change]: [Change.INITIAL] while the page is laid out the
+         * first time (the panes take their stored state or the start directories of a cold start), [Change.RESIZE] when
+         * the page got wider, [Change.SETTING] when the settings ask for more panes.
          *
-         * zh-CN: 新建第 [index] 栏 (从 1 起) 的视图. 页面首次排版时 [initial] 为 true (各栏取已保存的状态或冷启动的起始目录), 之后
-         * 增加的栏为 false.
+         * zh-CN: 因 [change] 新建第 [index] 栏 (从 1 起) 的视图: 页面首次排版时为 [Change.INITIAL] (各栏取已保存的状态或冷启动的起始
+         * 目录), 页面变宽时为 [Change.RESIZE], 设置要求更多栏时为 [Change.SETTING].
          */
-        fun createPane(index: Int, initial: Boolean): View
+        fun createPane(index: Int, change: Change): View
 
         /**
-         * Pane [index] leaves the page (there are fewer panes now): end what it was doing and forget its stored state.
-         * Called before its view is removed.
+         * Pane [index] leaves the page for [change] (there are fewer panes now): end what it was doing; keep its state
+         * for [Change.RESIZE] (it may come back), forget it for [Change.SETTING]. Called before its view is removed.
          *
-         * zh-CN: 第 [index] 栏离开页面 (栏数减少): 结束它正在进行的操作并丢弃其已保存的状态. 在移除其视图之前调用.
+         * zh-CN: 第 [index] 栏因 [change] 离开页面 (栏数减少): 结束它正在进行的操作; [Change.RESIZE] 时保留其状态 (可能回来),
+         * [Change.SETTING] 时丢弃. 在移除其视图之前调用.
          */
-        fun onPaneRemoved(index: Int, view: View)
+        fun onPaneRemoved(index: Int, view: View, change: Change)
 
         /** The active pane changed. zh-CN: 活动栏发生变化. */
         fun onActivePaneChanged(index: Int) = Unit
@@ -74,10 +107,9 @@ internal class MultiColumnPanes @JvmOverloads constructor(
     private lateinit var store: MultiColumnStore
     private var supportsSplit = false
 
+    // The divider on the edge between two panes, over them (T33). zh-CN: 两栏交界处的分隔线, 画在栏之上 (T33).
     private val dividerPx = max(1, resources.displayMetrics.density.roundToInt())
-
-    /** The width of the divider between two panes. zh-CN: 两栏之间分隔线的宽度. */
-    val dividerWidthDp: Float get() = dividerPx / resources.displayMetrics.density
+    private val dividerPaint = Paint().apply { color = context.getColor(R.color.day_night_alpha_20) }
 
     // The orientation decided last for a measured container (null before the first layout).
     // zh-CN: 上一次为已测量的容器作出的横竖判定 (首次布局前为 null).
@@ -89,7 +121,8 @@ internal class MultiColumnPanes @JvmOverloads constructor(
 
     private var laidOut = false
 
-    private val syncRunnable = Runnable { reload() }
+    // A change of size lays the panes out after the layout pass that reported it. zh-CN: 尺寸变化在报告它的布局之后重新排列各栏.
+    private val syncRunnable = Runnable { sync(removeExtras = preview == null, Change.RESIZE) }
 
     /** The index of the active pane. zh-CN: 活动栏的序号. */
     var activeIndex = 0
@@ -102,11 +135,6 @@ internal class MultiColumnPanes @JvmOverloads constructor(
     init {
         orientation = HORIZONTAL
         isBaselineAligned = false
-        showDividers = SHOW_DIVIDER_MIDDLE
-        dividerDrawable = GradientDrawable().apply {
-            setColor(context.getColor(R.color.day_night_alpha_20))
-            setSize(dividerPx, 0)
-        }
     }
 
     /**
@@ -173,7 +201,7 @@ internal class MultiColumnPanes @JvmOverloads constructor(
      * zh-CN: 当前宽度下按 [settings] (已存储的设置, 预览值代替其中一项) 得出的栏排列.
      */
     fun computeLayout(landscape: Boolean = landscape(), settings: MultiColumnPolicy.Settings = settings(landscape)): MultiColumnPolicy.Layout =
-        policy.layout(widthDp, landscape, settings, supportsSplit, displayLimits(settings), dividerWidthDp)
+        policy.layout(widthDp, landscape, settings, supportsSplit, displayLimits(settings))
 
     /**
      * The most panes the current width allows (the display and the narrowest pane, 180dp, included).
@@ -183,7 +211,7 @@ internal class MultiColumnPanes @JvmOverloads constructor(
     fun maxPanes(): Int {
         val landscape = landscape()
         val settings = store.settings().copy(mode = MultiColumnMode.SPLIT).with(MultiColumnGroup.PANES, landscape, ColumnPolicy.STORED_MAX)
-        return policy.layout(widthDp, landscape, settings, supportsSplit = true, displayLimits(settings), dividerWidthDp).panes
+        return policy.layout(widthDp, landscape, settings, supportsSplit = true, displayLimits(settings)).panes
     }
 
     /**
@@ -193,7 +221,7 @@ internal class MultiColumnPanes @JvmOverloads constructor(
      */
     fun counts(): MultiColumnPolicy.Counts {
         val display = displaySizeDp()
-        return policy.counts(store.settings(), supportsSplit, landscape(), widthDp, display.first, display.second, dividerWidthDp)
+        return policy.counts(store.settings(), supportsSplit, landscape(), widthDp, display.first, display.second)
     }
 
     /**
@@ -205,30 +233,30 @@ internal class MultiColumnPanes @JvmOverloads constructor(
      */
     fun preview(group: MultiColumnGroup, setting: Int?) {
         preview = setting?.let { group to it }
-        sync(removeExtras = false)
+        sync(removeExtras = false, Change.SETTING)
     }
 
     /**
-     * Reads the settings again and lays the panes out (the settings changed, the size changed): adds the panes missing
-     * and removes the ones beyond the layout.
+     * Reads the settings again and lays the panes out after they changed ([Change.SETTING]): adds the panes missing and
+     * removes the ones beyond the layout.
      *
-     * zh-CN: 重新读取设置并排列各栏 (设置或尺寸变化时): 补上缺少的栏, 移除超出排列的栏.
+     * zh-CN: 设置变化后重新读取设置并排列各栏 ([Change.SETTING]): 补上缺少的栏, 移除超出排列的栏.
      */
     fun reload() {
         removeCallbacks(syncRunnable)
-        sync(removeExtras = preview == null)
+        sync(removeExtras = preview == null, Change.SETTING)
     }
 
-    private fun sync(removeExtras: Boolean) {
+    private fun sync(removeExtras: Boolean, cause: Change) {
         val host = host ?: return
         if (width <= 0 || childCount == 0) return
         val layout = computeLayout()
         val wanted = layout.panes.coerceAtLeast(1)
-        val initial = !laidOut
+        val change = if (laidOut) cause else Change.INITIAL
         laidOut = true
         while (childCount < wanted) {
             val index = childCount
-            val pane = host.createPane(index, initial)
+            val pane = host.createPane(index, change)
             // The views inside every pane have the ids of pane 0; a created pane keeps its state through the host
             // instead of the saved state of the window. zh-CN: 每一栏内部视图的 id 与第 0 栏相同; 新建的栏由宿主保存状态,
             // 不参与窗口的状态保存.
@@ -240,7 +268,7 @@ internal class MultiColumnPanes @JvmOverloads constructor(
             when {
                 index < wanted -> view.isVisible = true
                 removeExtras -> {
-                    host.onPaneRemoved(index, view)
+                    host.onPaneRemoved(index, view, change)
                     removeViewAt(index)
                 }
                 else -> view.isVisible = false
@@ -275,6 +303,18 @@ internal class MultiColumnPanes @JvmOverloads constructor(
         child.isVisible && x >= child.left && x < child.right && y >= child.top && y < child.bottom
     }
 
+    // A pane does not give up width to the divider (T33): the line is drawn over the edge of the two panes it parts, in
+    // the order they show (mirrored in RTL). zh-CN: 栏不为分隔线让出宽度 (T33): 线画在它分开的两栏的交界处, 按显示顺序 (RTL 时镜像).
+    override fun dispatchDraw(canvas: Canvas) {
+        super.dispatchDraw(canvas)
+        val shown = (0 until childCount).map { getChildAt(it) }.filter { it.isVisible }.sortedBy { it.left }
+        if (shown.size < 2) return
+        shown.zipWithNext().forEach { (start, end) ->
+            val edge = (start.right + end.left) / 2 - dividerPx / 2
+            canvas.drawRect(edge.toFloat(), paddingTop.toFloat(), (edge + dividerPx).toFloat(), (height - paddingBottom).toFloat(), dividerPaint)
+        }
+    }
+
     override fun onDetachedFromWindow() {
         removeCallbacks(syncRunnable)
         super.onDetachedFromWindow()
@@ -282,7 +322,7 @@ internal class MultiColumnPanes @JvmOverloads constructor(
 
     private fun displayLimits(settings: MultiColumnPolicy.Settings): MultiColumnPolicy.Limits {
         val display = displaySizeDp()
-        return policy.limits(display.first, display.second, settings, dividerWidthDp)
+        return policy.limits(display.first, display.second, settings)
     }
 
     private fun displaySizeDp(): Pair<Float, Float> {

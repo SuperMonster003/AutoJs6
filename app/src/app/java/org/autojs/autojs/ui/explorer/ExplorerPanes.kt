@@ -14,15 +14,18 @@ import org.autojs.autojs.util.WorkingDirectoryUtils
  * The panes of the main file page (docs/multi-column/ROADMAP.md P5.1, T11): one [ExplorerView] per pane of [container],
  * the first being the one the layout declares. It lays out every list for the display mode (the orientation decided by
  * the container, T6), owns the one pinch with its floating bar in [overlay] for all lists, gives a new pane its directory
- * and lets go of a pane that leaves. The page acts with its floating button, its search and the back key on [active].
+ * and lets go of a pane that leaves (T30). The page acts with its floating button, its search and the back key on
+ * [active]. With several panes one selects at a time, its selection toolbar spanning [overlay] (T12 / T31), and the path
+ * row of the active pane is marked (T32).
  *
  * zh-CN: 主界面文件页的各栏 (docs/multi-column/ROADMAP.md P5.1, T11): [container] 的每一栏是一个 [ExplorerView], 第 1 栏是布局声明的那个.
  * 它按显示模式排列每个列表 (横竖由容器判定, T6), 持有服务于所有列表的同一个缩放及位于 [overlay] 的浮动条, 为新栏选定目录, 并释放
- * 离开的栏. 页面的悬浮按钮, 搜索与返回键作用于 [active].
+ * 离开的栏 (T30). 页面的悬浮按钮, 搜索与返回键作用于 [active]. 多栏时同一时间只有一栏多选, 其多选工具栏横跨 [overlay] (T12 / T31),
+ * 活动栏的路径行带标记 (T32).
  */
 internal class ExplorerPanes(
     private val container: MultiColumnPanes,
-    overlay: FrameLayout,
+    private val overlay: FrameLayout,
     private val callbacks: Callbacks,
 ) : MultiColumnPanes.Host, ExplorerColumnHost {
 
@@ -107,39 +110,76 @@ internal class ExplorerPanes(
         pinch = null
     }
 
-    override fun createPane(index: Int, initial: Boolean): View = ExplorerView(container.context).also { view ->
+    override fun createPane(index: Int, change: MultiColumnPanes.Change): View = ExplorerView(container.context).also { view ->
         view.textDirection = View.TEXT_DIRECTION_LOCALE
         view.paneIndex = index
         view.columnHost = this
         callbacks.configure(view)
         when {
-            // Recreated (rotation, a changed configuration): the pane comes back where it was.
-            // zh-CN: 重建 (旋转, 配置变化): 栏回到原来的位置.
-            initial && ExplorerViewStateStore.hasPaneState(index) -> view.restoreViewStates()
-            initial -> view.openDirectory(coldStartDirectory())
-            // Added while the page shows: next to the active pane, in its directory.
-            // zh-CN: 页面显示期间增加的栏: 打开活动栏的目录.
+            // Recreated (a changed configuration), or back after the page was narrower: the pane is where it was (T30).
+            // zh-CN: 重建 (配置变化), 或页面变窄后又变宽而回来: 栏回到原来的位置 (T30).
+            ExplorerViewStateStore.hasPaneState(index) -> view.restoreViewStates()
+            change == MultiColumnPanes.Change.INITIAL -> view.openDirectory(coldStartDirectory(index))
+            // Added while the page shows: in the directory of the active pane (T29).
+            // zh-CN: 页面显示期间增加的栏: 打开活动栏的目录 (T29).
             else -> view.openDirectory(active.persistentDirectoryPath ?: WorkingDirectoryUtils.path)
         }
     }
 
-    private fun coldStartDirectory(): String = WorkingDirectoryUtils.path
+    @Suppress("UNUSED_PARAMETER")
+    private fun coldStartDirectory(index: Int): String = WorkingDirectoryUtils.path
 
-    override fun onPaneRemoved(index: Int, view: View) {
+    override fun onPaneRemoved(index: Int, view: View, change: MultiColumnPanes.Change) {
         val explorer = view as? ExplorerView ?: return
         explorer.explorerItemListView?.let { pinch?.detach(it) }
         // The page hears that a selection of the pane ends before its listeners go.
         // zh-CN: 在移除监听器之前结束该栏的多选, 使页面得知.
         explorer.exitSelectionMode()
+        explorer.placeSelectionToolbar(null)
+        // A pane the page got too narrow for keeps its state and comes back where it was; one the settings no longer ask
+        // for is forgotten, with the panes after it (T30).
+        // zh-CN: 因页面变窄而离开的栏保留状态, 回来时回到原处; 设置不再需要的栏连同其后各栏被丢弃 (T30).
+        if (change == MultiColumnPanes.Change.RESIZE) explorer.saveViewStates() else ExplorerViewStateStore.clearPanes(index)
         callbacks.release(explorer)
-        ExplorerViewStateStore.clearPanes(index)
     }
 
-    override fun onActivePaneChanged(index: Int) = callbacks.onPanesChanged()
+    override fun onActivePaneChanged(index: Int) {
+        markActivePane()
+        callbacks.onPanesChanged()
+    }
 
     override fun onLayoutChanged(layout: MultiColumnPolicy.Layout) {
         relayout()
+        placeSelectionToolbars()
+        markActivePane()
         callbacks.onPanesChanged()
+    }
+
+    // The path row of the active pane is marked while the page shows several (T32).
+    // zh-CN: 页面显示多栏时标记活动栏的路径行 (T32).
+    private fun markActivePane() {
+        val several = panes.size > 1
+        val current = active
+        allPanes.forEach { it.isActivePaneMarked = several && it === current }
+    }
+
+    // With several panes the selection toolbar spans the page, else it stays at the bottom of its pane as before (T31).
+    // zh-CN: 多栏时多选工具栏横跨整页, 否则与以前一样位于所在栏的底部 (T31).
+    private fun placeSelectionToolbars() {
+        val page = overlay.takeIf { panes.size > 1 }
+        allPanes.forEach { pane ->
+            // Right above the panes, below the floating bar. zh-CN: 紧贴在各栏之上, 位于浮动条之下.
+            pane.placeSelectionToolbar(page, overlay.indexOfChild(container) + 1)
+        }
+        updateCoveredListBottoms()
+    }
+
+    // The lists of the other panes keep their last rows above the toolbar that spans the page (T31).
+    // zh-CN: 其他栏的列表把最后几行保持在横跨整页的工具栏之上 (T31).
+    private fun updateCoveredListBottoms() {
+        val owner = allPanes.firstOrNull { it.isSelectionToolbarShown && it.selectionToolbarView?.parent === overlay }
+        val height = owner?.selectionToolbarView?.height ?: 0
+        allPanes.forEach { it.setCoveredListBottom(if (owner != null && it !== owner) height else 0) }
     }
 
     private fun relayout() = allPanes.forEach { it.relayoutColumns() }
@@ -163,8 +203,21 @@ internal class ExplorerPanes(
 
     override fun reloadColumnSettings() {
         container.reload()
+        forgetPanesBeyondSettings()
         relayout()
         pinch?.refresh()
+    }
+
+    // The states of panes the settings no longer ask for in either orientation are forgotten (T30): kept after the page
+    // got narrower, they would come back after the settings removed them.
+    // zh-CN: 设置在两个方向都不再需要的栏, 其状态被丢弃 (T30): 页面变窄后保留下来的状态, 否则会在设置移除这些栏之后又回来.
+    private fun forgetPanesBeyondSettings() {
+        val settings = store.settings()
+        val requested = when (MultiColumnMode.effective(settings.mode, supportsSplit)) {
+            MultiColumnMode.TILED -> 1
+            else -> maxOf(settings.panes.forOrientation(false), settings.panes.forOrientation(true))
+        }
+        ExplorerViewStateStore.clearPanes(maxOf(requested, allPanes.size))
     }
 
     override fun columnCounts(view: ExplorerView): MultiColumnPolicy.Counts = when (MultiColumnMode.effective(store.mode(), supportsSplit)) {
@@ -181,4 +234,11 @@ internal class ExplorerPanes(
     override fun onDisplaySettingsChanged(view: ExplorerView) {
         allPanes.filter { it !== view }.forEach { it.applyDisplaySettings() }
     }
+
+    override fun onSelectionStarted(view: ExplorerView) {
+        container.setActive(container.paneIndexOf(view))
+        allPanes.filter { it !== view && it.isSelecting }.forEach { it.exitSelectionMode() }
+    }
+
+    override fun onSelectionToolbarChanged(view: ExplorerView) = updateCoveredListBottoms()
 }

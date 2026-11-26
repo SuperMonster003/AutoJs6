@@ -357,6 +357,13 @@ class ExplorerFragment : ViewPagerFragment(0), OnFloatingActionButtonClickListen
                 return@onBackPressed true
             }
         }
+        // The selection toolbar spans the page while panes show side by side, so the back key ends a selection in any
+        // pane before the active pane goes back (T31). zh-CN: 多栏并排时多选工具栏横跨整页, 因此返回键先结束任一栏的多选,
+        // 之后才由活动栏后退 (T31).
+        mPanes?.allPanes?.firstOrNull { it.isSelecting }?.let {
+            it.exitSelectionMode()
+            return@onBackPressed true
+        }
         activeExplorer?.let {
             if (it.canGoBack()) {
                 it.goBack()

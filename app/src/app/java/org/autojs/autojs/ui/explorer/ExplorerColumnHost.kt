@@ -45,4 +45,16 @@ internal interface ExplorerColumnHost {
      * zh-CN: 从 [view] 修改了所有列表共用的显示设置 (隐藏文件, 扩展名, 排序): 页面上的其他列表随之刷新 (T11).
      */
     fun onDisplaySettingsChanged(view: ExplorerView)
+
+    /**
+     * [view] entered the selection mode: one pane selects at a time, so the others leave theirs (T12, P5.2).
+     * zh-CN: [view] 进入多选: 同一时间只有一栏多选, 其他栏退出多选 (T12, P5.2).
+     */
+    fun onSelectionStarted(view: ExplorerView) = Unit
+
+    /**
+     * The selection toolbar of [view] showed, hid or changed its height (T12, P5.2).
+     * zh-CN: [view] 的多选工具栏显示, 隐藏或高度变化 (T12, P5.2).
+     */
+    fun onSelectionToolbarChanged(view: ExplorerView) = Unit
 }

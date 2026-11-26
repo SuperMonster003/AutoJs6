@@ -31,6 +31,8 @@ import org.autojs.autojs.util.ViewUtils
 import org.autojs.autojs6.R
 import org.autojs.autojs6.databinding.ExplorerSelectionActionBinding
 import org.autojs.autojs6.databinding.ExplorerViewBinding
+import java.util.Collections
+import java.util.WeakHashMap
 import kotlin.math.roundToInt
 
 /** Everything needed to render the current multi-selection actions. */
@@ -67,6 +69,7 @@ internal class ExplorerSelectionToolbarController(
     private var blockListScrollUntilTouchRelease = false
     private var navigationBarInsetBottom = 0
     private var extraListPaddingBottom = 0
+    private var coveredListBottom = 0
     private var listClipToPadding = false
     private var foregroundColor = Color.BLACK
 
@@ -170,6 +173,24 @@ internal class ExplorerSelectionToolbarController(
         ViewCompat.requestApplyInsets(recyclerView)
         recyclerView.post { ViewCompat.requestApplyInsets(recyclerView) }
     }
+
+    /**
+     * The height of the bottom of the list that the selection toolbar of another pane covers while it spans the page
+     * (docs/multi-column/ROADMAP.md T31), 0 when none does: the list keeps its last rows above it.
+     *
+     * zh-CN: 另一栏的多选工具栏横跨整页时遮住本列表底部的高度 (docs/multi-column/ROADMAP.md T31), 没有遮挡时为 0: 列表的最后几行保持在其上方.
+     */
+    fun setCoveredListBottom(height: Int) {
+        if (coveredListBottom == height) return
+        coveredListBottom = height
+        updateListBottomPadding()
+    }
+
+    /**
+     * Pads the list again for the toolbar (it moved between the pane and the page).
+     * zh-CN: 重新按工具栏设置列表的底部内边距 (工具栏在栏与页面之间移动后).
+     */
+    fun refreshListBottomPadding() = updateListBottomPadding()
 
     fun blockListScroll() {
         blockListScrollUntilTouchRelease = true
@@ -310,7 +331,7 @@ internal class ExplorerSelectionToolbarController(
 
     private fun updateListBottomPadding() {
         val bottomPadding = if (isSelectionActive() || shown) toolbarHeight() else navigationBarInsetBottom
-        recyclerView.updatePadding(bottom = extraListPaddingBottom + bottomPadding)
+        recyclerView.updatePadding(bottom = extraListPaddingBottom + maxOf(bottomPadding, coveredListBottom))
     }
 
     private fun toolbarHeight(): Int {
@@ -328,15 +349,23 @@ internal class ExplorerSelectionToolbarController(
         ViewUtils.setNavigationBarBackgroundColor(activity, themeColor.colorPrimary)
         ViewUtils.setNavigationBarIconLightByColorLuminance(activity, themeColor.colorPrimary)
         navigationBarColorApplied = true
+        navigationBarOwners.getOrPut(activity) { Collections.newSetFromMap(WeakHashMap()) } += this
     }
 
     private fun restoreNavigationBarColor() {
         if (!navigationBarColorApplied) return
-        context.findActivity()?.let { activity ->
-            ViewUtils.setNavigationBarBackgroundColor(activity, Color.TRANSPARENT)
-            ViewUtils.setNavigationBarIconLight(activity, ViewUtils.isNightModeEnabled)
-        }
         navigationBarColorApplied = false
+        val activity = context.findActivity() ?: return
+        // The panes of a page share the navigation bar (T12): the toolbar of one pane may show while the toolbar of the
+        // pane that selected before slides away, so the bar gets its color back only when no toolbar holds it.
+        // zh-CN: 同一页面的各栏共用导航栏 (T12): 一栏的工具栏显示时, 之前多选的那一栏的工具栏可能仍在滑出, 因此只有在没有工具栏占用时
+        // 才恢复导航栏颜色.
+        val owners = navigationBarOwners[activity]
+        owners?.remove(this)
+        if (!owners.isNullOrEmpty()) return
+        navigationBarOwners.remove(activity)
+        ViewUtils.setNavigationBarBackgroundColor(activity, Color.TRANSPARENT)
+        ViewUtils.setNavigationBarIconLight(activity, ViewUtils.isNightModeEnabled)
     }
 
     private tailrec fun Context.findActivity(): Activity? = when (this) {
@@ -353,6 +382,10 @@ internal class ExplorerSelectionToolbarController(
         const val MAX_ACTION_BUTTONS = 4
 
         private const val CONTENT_HEIGHT_DP = 81F
+
+        // The toolbars that colored the navigation bar of each activity and have not given it back yet (held weakly: a
+        // toolbar refers to its activity). zh-CN: 各活动中已为导航栏着色且尚未恢复的工具栏 (弱引用: 工具栏引用着其活动).
+        private val navigationBarOwners = WeakHashMap<Activity, MutableSet<ExplorerSelectionToolbarController>>()
         private const val SHOW_DURATION = 120L
         private const val HIDE_DURATION = 90L
     }

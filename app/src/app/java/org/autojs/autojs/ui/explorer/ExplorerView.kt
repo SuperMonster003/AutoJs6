@@ -12,11 +12,13 @@ import android.os.Build
 import android.os.SystemClock
 import android.util.AttributeSet
 import android.util.Log
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
+import android.widget.FrameLayout
 import android.widget.PopupMenu
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.isVisible
@@ -758,6 +760,7 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
                     mSelectionToolbarShown = shown
                     mOnSelectionToolbarStateChangeListener?.onSelectionToolbarStateChanged(shown)
                     (columnHost?.pinch() ?: mMultiColumnPinch)?.updatePosition()
+                    columnHost?.onSelectionToolbarChanged(this)
                 },
             )
         }
@@ -784,6 +787,7 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
         super.setThemeColor(themeColor)
         mPathMenu?.dismiss()
         if (::mSelectionToolbar.isInitialized) mSelectionToolbar.applyTheme(themeColor)
+        applyActivePaneMark(themeColor)
     }
     @Subscribe
     fun onExplorerChange(event: ExplorerChangeEvent) {
@@ -979,6 +983,62 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
     /** Ends the selection mode, if any. zh-CN: 结束多选 (如有). */
     internal fun exitSelectionMode() = clearSelection()
 
+    /** Whether items are being selected. zh-CN: 是否处于多选状态. */
+    internal val isSelecting: Boolean
+        get() = isInSelectionMode
+
+    /** The selection toolbar, shown or not. zh-CN: 多选工具栏 (无论是否显示). */
+    internal val selectionToolbarView: View?
+        get() = binding?.selectionToolbar
+
+    /**
+     * Moves the selection toolbar into [page] at [index], so that it spans the width of all panes (docs/multi-column/
+     * ROADMAP.md T12 / T31), or back to the bottom of this view when [page] is null.
+     *
+     * zh-CN: 把多选工具栏移到 [page] 的第 [index] 个位置, 使其横跨所有栏 (docs/multi-column/ROADMAP.md T12 / T31); [page] 为 null 时
+     * 移回此视图底部.
+     */
+    internal fun placeSelectionToolbar(page: ViewGroup?, index: Int = -1) {
+        val binding = binding ?: return
+        val toolbar = binding.selectionToolbar
+        val target = page ?: binding.root
+        if (toolbar.parent === target) return
+        (toolbar.parent as? ViewGroup)?.removeView(toolbar)
+        val params = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM)
+        // In the page, the ids inside the toolbar would repeat those of the other panes; it keeps no state of its own.
+        // zh-CN: 位于页面中时, 工具栏内的 id 会与其他栏的重复; 它本身没有需要保存的状态.
+        toolbar.isSaveFromParentEnabled = page == null
+        if (page == null) target.addView(toolbar, params) else target.addView(toolbar, index, params)
+        mSelectionToolbar.refreshListBottomPadding()
+    }
+
+    /**
+     * The height of the bottom of the list that the selection toolbar of another pane covers (T31), 0 when none does.
+     * zh-CN: 另一栏的多选工具栏遮住本列表底部的高度 (T31), 没有遮挡时为 0.
+     */
+    internal fun setCoveredListBottom(height: Int) {
+        if (::mSelectionToolbar.isInitialized) mSelectionToolbar.setCoveredListBottom(height)
+    }
+
+    /**
+     * Marks this pane as the active one among several (docs/multi-column/ROADMAP.md P5.2, T32): its path row takes a
+     * tint of the theme color with a line in it at the bottom. Off when the page shows one pane.
+     *
+     * zh-CN: 把此栏标记为多栏中的活动栏 (docs/multi-column/ROADMAP.md P5.2, T32): 路径行带主题色的浅底色, 底部有一条主题色线.
+     * 页面只有一栏时不标记.
+     */
+    internal var isActivePaneMarked = false
+        set(value) {
+            if (field == value) return
+            field = value
+            applyActivePaneMark()
+        }
+
+    private fun applyActivePaneMark(themeColor: ThemeColor = ThemeColorManager.currentThemeColor) {
+        val row = binding?.explorerPathRow ?: return
+        row.background = if (isActivePaneMarked) ExplorerActivePaneMark.drawable(context, themeColor.colorPrimary) else null
+    }
+
     // A pinch on the list changes the number of columns and shows the floating bar (docs/multi-column/ROADMAP.md T8 /
     // T9); only the main file page follows the settings and gets them.
     // zh-CN: 在列表上双指缩放改变列数并显示浮动条 (docs/multi-column/ROADMAP.md T8 / T9); 只有读取设置的主界面文件页才有.
@@ -1163,6 +1223,7 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
 
     private fun enterSelectionMode(item: ExplorerItem): Boolean {
         if (!mSelection.enter(item)) return false
+        columnHost?.onSelectionStarted(this)
         updateSelectionToolbar()
         notifyDataSetChanged()
         return true

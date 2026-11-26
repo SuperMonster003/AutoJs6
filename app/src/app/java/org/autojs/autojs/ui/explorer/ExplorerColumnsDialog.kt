@@ -10,29 +10,31 @@ import org.autojs.autojs6.R
 /**
  * The "Multi-column" dialog of the file list (docs/multi-column/ROADMAP.md D2, T4 / T7; docs/explorer/ROADMAP.md D13 /
  * P4.7), opened from the path menu row "Multi-column" and from Settings > File manager > "Multi-column". The file page
- * does not show panes yet ([SUPPORTS_SPLIT]), so the dialog holds the two groups of "Columns", portrait and landscape,
- * each "Auto" or a fixed count (at most [ExplorerColumnPolicy.STORED_MAX], up to the limit of the display). A choice is
- * stored ([ExplorerKeys.MULTI_COLUMN]) and reported at once. The options menu of the title holds "Use default" and
+ * shows panes ([SUPPORTS_SPLIT], P5.2), so the dialog offers the three modes "Tiled", "Split" and "Split + tiled" with the
+ * groups of the chosen mode, portrait and landscape: "Columns", "Panes" or "Panes" and "Columns per pane", each "Auto"
+ * (columns only) or a fixed count (at most [ExplorerColumnPolicy.STORED_MAX], up to the limit of the display). A choice
+ * is stored ([ExplorerKeys.MULTI_COLUMN]) and reported at once. The options menu of the title holds "Use default" and
  * "Learn more" (how the counts and narrow rows work), as in the other settings dialogs. Width bound as the other
  * Explorer dialogs ([ExplorerDialogWidth]). The dialog itself is [ColumnsDialog], shared with the Plugin Center
  * (docs/plugin-center/ROADMAP.md T26).
  *
  * zh-CN: 文件列表的 "多栏显示" 对话框 (docs/multi-column/ROADMAP.md D2, T4 / T7; docs/explorer/ROADMAP.md D13 / P4.7), 由路径菜单
- * "多栏显示" 行与 设置 > 文件管理器 > "多栏显示" 打开. 文件页暂不分栏 ([SUPPORTS_SPLIT]), 因此对话框只有竖屏与横屏两组 "列数",
- * 各为 "自动" 或固定列数 (最多 [ExplorerColumnPolicy.STORED_MAX], 不超过显示屏的上限). 选择后立即写入 ([ExplorerKeys.MULTI_COLUMN])
- * 并通知调用方. 标题栏的选项菜单含 "使用默认值" 与 "了解更多" (列数与窄行的说明), 与其他设置对话框一致. 宽度上限与其他文件管理器
+ * "多栏显示" 行与 设置 > 文件管理器 > "多栏显示" 打开. 文件页可以分栏 ([SUPPORTS_SPLIT], P5.2), 因此对话框提供 "平铺", "分栏" 与
+ * "分栏 + 平铺" 三种模式, 以及所选模式下竖屏与横屏的各组数字: "列数", "栏数", 或 "栏数" 与 "每栏列数", 各为 "自动" (仅列数) 或固定
+ * 数字 (最多 [ExplorerColumnPolicy.STORED_MAX], 不超过显示屏的上限). 选择后立即写入 ([ExplorerKeys.MULTI_COLUMN]) 并通知调用方. 标题栏的选项菜单含 "使用默认值" 与 "了解更多" (列数与窄行的说明), 与其他设置对话框一致. 宽度上限与其他文件管理器
  * 对话框相同 ([ExplorerDialogWidth]). 对话框本身是与插件中心共用的 [ColumnsDialog] (docs/plugin-center/ROADMAP.md T26).
  */
 internal object ExplorerColumnsDialog {
 
     /**
-     * Whether the file page shows panes: not before docs/multi-column/ROADMAP.md P4, so the modes "Split" and "Split +
-     * tiled" are not offered and a stored split mode is laid out tiled (T18).
+     * Whether the file page shows panes: yes since docs/multi-column/ROADMAP.md P5.2 (ExplorerPanes), so the modes
+     * "Split" and "Split + tiled" are offered and laid out. Turned off, they would not be offered and a stored split mode
+     * would be laid out tiled (T18).
      *
-     * zh-CN: 文件页能否分栏显示: docs/multi-column/ROADMAP.md P4 之前不能, 因此不提供 "分栏" 与 "分栏 + 平铺", 存储的分栏模式按平铺
-     * 排版 (T18).
+     * zh-CN: 文件页能否分栏显示: docs/multi-column/ROADMAP.md P5.2 起可以 (ExplorerPanes), 因此提供并按 "分栏" 与 "分栏 + 平铺" 排版.
+     * 关闭时不提供这两种模式, 存储的分栏模式按平铺排版 (T18).
      */
-    const val SUPPORTS_SPLIT = false
+    const val SUPPORTS_SPLIT = true
 
     /** The layout rule of the file list for all three modes. zh-CN: 文件列表三种模式的排版规则. */
     val policy = MultiColumnPolicy(ExplorerColumnPolicy.policy)
