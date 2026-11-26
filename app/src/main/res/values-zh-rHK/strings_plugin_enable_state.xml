@@ -2,7 +2,8 @@
 <resources>
     <string name="error_plugin_is_suspended_in_plugin_center">插件 \"%1$s\" 目前無法連線, 已被插件中心暫時關閉. 請開啟插件中心重新連線; vivo / ColorOS / Flyme 等系統上亦需允許該插件應用程式在背景執行, 以及由其他應用程式啟動.</string>
     <string name="error_plugin_is_switched_off_in_plugin_center">插件 \"%1$s\" 已在插件中心關閉</string>
-    <string name="hint_plugin_bind_blocked_by_system">系統沒有允許 AutoJs6 連線至插件 \"%1$s\". vivo / ColorOS / Flyme 等系統會攔截一個應用程式啟動另一個應用程式: 請在系統設定中允許 \"%1$s\" 由其他應用程式啟動 (關聯啟動) 及在背景運行, 然後重試.</string>
+    <string name="hint_plugin_bind_blocked_by_system">系統沒有允許 AutoJs6 連線至插件 \"%1$s\". vivo / ColorOS / Flyme 等系統會攔截一個應用程式啟動另一個應用程式: 請在系統設定中允許 \"%1$s\" 由其他應用程式啟動 (關聯啟動) 及在背景運行, 然後重試. Flyme 上請在 \"手機管家 > 權限管理 > 背景管理\" 中將 \"%1$s\" 設為 \"允許背景運行\".</string>
+    <string name="hint_plugin_bind_refused_activate_first">可先點擊 \"激活\" 按鈕激活一次插件, 如激活成功, 按鈕將在一定時間內自動開啓.\n仍然失敗時: %1$s</string>
     <string name="text_plugin_suspended_connection_blocked">已暫時關閉: 連線被系統攔截</string>
     <string name="text_plugin_suspended_explanation">插件中心無法連線至插件 \"%1$s\", 已將其暫時關閉, 以免腳本及其他功能選用它. 之後連線成功時會自動重新開啟, 亦可手動重新開啟開關.</string>
     <string name="text_plugin_suspended_title">已被插件中心暫時關閉</string>

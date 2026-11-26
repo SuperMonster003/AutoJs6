@@ -715,7 +715,7 @@ class PluginCenterViewModel : ViewModel() {
             PluginTrustManager.resolveTrustInfo(context, local.packageName)
         }.getOrNull()
         val mappedError = PluginBindBlockedHint.localize(PluginErrorMapper.fromThrowable(error), error, trustInfo?.authorizedState) {
-            context.getString(R.string.hint_plugin_bind_blocked_by_system, title)
+            PluginBindBlockedHint.hintText(context, title)
         }
         // Suspended, not disabled: the next item that builds again restores the user's switch.
         // zh-CN: 挂起而非禁用: 下次条目重新构建成功时恢复用户原来的开关状态.
@@ -773,7 +773,7 @@ class PluginCenterViewModel : ViewModel() {
         } else null
         val rawError = local?.bindError ?: itemError
         val mappedError = PluginBindBlockedHint.localize(PluginErrorMapper.fromThrowable(rawError), rawError, trustInfo?.authorizedState) {
-            context.getString(R.string.hint_plugin_bind_blocked_by_system, title)
+            PluginBindBlockedHint.hintText(context, title)
         }
         val engine = local?.engine ?: index?.engine
         if (isInstalled) {
@@ -1022,9 +1022,11 @@ class PluginCenterViewModel : ViewModel() {
             else -> PluginActivatedState.UNKNOWN
         }
 
+        // A refused binding of an official plugin that can be activated suggests activating first (D29).
+        // zh-CN: 可激活的官方插件绑定被拒绝时, 提示先激活 (D29).
         val mappedError = local?.bindError?.let { bindError ->
-            PluginBindBlockedHint.localize(PluginErrorMapper.fromThrowable(bindError), bindError, trustInfo.authorizedState) {
-                context.getString(R.string.hint_plugin_bind_blocked_by_system, title)
+            PluginBindBlockedHint.localize(PluginErrorMapper.fromThrowable(bindError), bindError, trustInfo.authorizedState) { refused ->
+                PluginBindBlockedHint.hintText(context, title, activateFirst = refused && canActivate)
             }
         }
         if (mappedError != null && canActivate && activatedState == PluginActivatedState.UNKNOWN && PluginErrorMapper.shouldRecommendActivation(mappedError)) {

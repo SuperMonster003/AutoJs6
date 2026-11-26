@@ -1,19 +1,27 @@
-"""Plugin Center and a plugin the system will not let the host bind (docs/issues/ROADMAP.md P25, D24 / D25).
+"""Plugin Center and a plugin the system will not let the host bind (docs/issues/ROADMAP.md P25, D24 / D25 / D30).
 
 Usage:
   py -3.12 -I tools/plugin-center/suspension_check.py SERIAL [--cases hint,suspended,restored]
       [--no-reset] [--shots DIR]
 
 Needs a root adb shell (adb root) on an emulator: an IntentFirewall rule blocks the MCP Server plugin's services, as
-association start restrictions do (vivo, ColorOS, Flyme), so bindService throws a SecurityException. The host and the
-official MCP Server plugin must be installed with the same certificate. Drives the host's UI with adb input and
+association start restrictions do (vivo, ColorOS), so bindService throws a SecurityException. The host and the
+official MCP Server plugin must be installed with the same certificate.
+
+A binding the system refuses without an exception (bindService returns false: Flyme, and ColorOS for a plugin that is
+not running; D29 / T123) cannot be set up on an emulator: stock Android returns false only for a service it cannot
+resolve, and the host resolves the plugin's service right before it binds (AidlPluginHost.probe), so a disabled service
+fails as "No plugin service found" first (tried on AVD_API_33 with pm disable after Plugin Center had listed the plugin,
+2026-11-26). D29 is covered by PluginBindBlockedHintTest and PluginSuspensionReasonTest, and on a Meizu device by the
+check P25.6 of the roadmap. Drives the host's UI with adb input and
 uiautomator dumps (no system dialog is touched); the helpers come from tools/mcp-server-issue3/drawer_hint_check.py,
 and the expected texts from this repository's string resources for the device locale.
 
 Cases (each prints one PASS / FAIL line with the key values):
   hint       D24: switching the blocked official plugin on in Plugin Center fails with the system's own message and
              the localized hint (not the generic "Please make sure the plugin declares <uses-permission .../>"), and
-             "Go to settings" opens the app info page. The failed enabling is the user's own off: no suspension line.
+             "Go to settings" opens the plugin's background settings (D30: the app info page on a system other than
+             Flyme). The failed enabling is the user's own off: no suspension line.
   suspended  D25: with the plugin enabled, the drawer's MCP Server switch fails; after a pull on the list (its next
              load) Plugin Center shows the plugin off with the line "Switched off for now: connection blocked by the
              system", a tap on it explains why (system message, hint, "Go to settings"), the line is still there after
@@ -173,6 +181,23 @@ class Center:
             nodes = None
         return None
 
+    def lift(self, r):
+        """Drags the list up, without a fling (a pause before lifting), until the row's title is in the upper third:
+        a wide cell low on the screen shows its switch with the reason line below it cut off (a cell with an update
+        line, in landscape)."""
+        nodes = dump(self.serial)
+        if not nodes or r is None:
+            return r
+        w, h = max(n.box[2] for n in nodes), max(n.box[3] for n in nodes)
+        d = r['title'].box[1] - h // 3
+        if d < 40:
+            return r
+        x, y = w // 2, h * 4 // 5
+        moves = '; '.join(f'input motionevent MOVE {x} {y - d * i // 5}' for i in range(1, 6))
+        shell(self.serial, f'input motionevent DOWN {x} {y}; {moves}; sleep 0.5; input motionevent UP {x} {y - d}')
+        time.sleep(1)
+        return self.row(scroll=False) or r
+
     @staticmethod
     def _cell(nodes, title):
         """The part of the list cell holding [title] right of the plugin icon: from the title's left edge to the next title
@@ -281,6 +306,8 @@ def show_mode(serial, center, s, shots, name, values, landscape=False):
     base.launch_host(serial)
     center.open()
     r = center.row()
+    if landscape and r is not None and r['line'] is None and r['icon'] is None:
+        r = center.lift(r)
     base.shot(serial, shots, f'suspended-{name}')
     if landscape:
         shell(serial, 'settings put system user_rotation 0')
@@ -317,7 +344,9 @@ def case_suspended(serial, center, s, shots):
     r = center.refresh_until(lambda r: suspension_line_ok(s, r), 60)
     base.shot(serial, shots, 'suspended-single')
     checks = {'line': bool(r)}
-    detail = f"drawer dialog \"{drawer_text}\", switch before the pull {before.get('checked')}, line \"{(center.row() or {}).get('line').text if (center.row() or {}).get('line') is not None else ''}\""
+    # Read from the row found: another look may scroll the list under the line about to be tapped.
+    now = r or center.row(scroll=False) or {}
+    detail = f"drawer dialog \"{drawer_text}\", switch before the pull {before.get('checked')}, line \"{now['line'].text if now.get('line') is not None else ''}\""
     if r:
         base.tap(serial, r['line'])
         sd = base.wait_for(lambda: dialog(dump(serial)), 10, 1)

@@ -2,13 +2,15 @@ package org.autojs.autojs.core.plugin.center
 
 import org.autojs.autojs6.R
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * docs/issues/ROADMAP.md P25, D25: the stored reason of a suspension and the row line it gives.
+ * docs/issues/ROADMAP.md P25, D25 / D29: the stored reason of a suspension and the row line it gives.
  *
- * zh-CN: docs/issues/ROADMAP.md P25, D25: 存储的挂起原因及其对应的列表行.
+ * zh-CN: docs/issues/ROADMAP.md P25, D25 / D29: 存储的挂起原因及其对应的列表行.
  */
 class PluginSuspensionReasonTest {
 
@@ -35,12 +37,44 @@ class PluginSuspensionReasonTest {
     }
 
     @Test
+    fun aRefusedBindingSurvivesItsText() {
+        // D29: the refusal is a flag after the code name.
+        val refused = PluginSuspensionReason(PluginErrorCode.BIND_FAILED, "bindService failed: x", bindRefused = true)
+        assertEquals("BIND_FAILED refused\nbindService failed: x", refused.encode())
+        assertEquals(refused, PluginSuspensionReason.decode(refused.encode()))
+        assertEquals(PluginSuspensionReason(PluginErrorCode.BIND_FAILED, null, bindRefused = true), PluginSuspensionReason.decode("BIND_FAILED refused"))
+        // Unknown flags of a later host are ignored, an unknown code keeps the flag.
+        assertEquals(PluginSuspensionReason(PluginErrorCode.BIND_FAILED, "m"), PluginSuspensionReason.decode("BIND_FAILED later\nm"))
+        assertEquals(PluginSuspensionReason(null, "m", bindRefused = true), PluginSuspensionReason.decode("SOME_LATER_CODE later refused\nm"))
+        // A reason stored before D29 is not refused.
+        assertEquals(PluginSuspensionReason(PluginErrorCode.BIND_FAILED, "m"), PluginSuspensionReason.decode("BIND_FAILED\nm"))
+    }
+
+    @Test
     fun theLineNamesABlockedConnection() {
-        assertEquals(R.string.text_plugin_suspended_connection_blocked, PluginSuspensionReason(PluginErrorCode.BIND_SECURITY_EXCEPTION, null).lineText)
-        PluginErrorCode.values().filter { it != PluginErrorCode.BIND_SECURITY_EXCEPTION }.forEach { code ->
-            assertEquals("$code", R.string.text_plugin_suspended_unreachable, PluginSuspensionReason(code, "x").lineText)
+        val states = PluginAuthorizedState.values().toList() + null
+        // A SecurityException is a blocked connection for any plugin, as before D29.
+        states.forEach { state ->
+            assertEquals("$state", R.string.text_plugin_suspended_connection_blocked, PluginSuspensionReason(PluginErrorCode.BIND_SECURITY_EXCEPTION, null).lineText(state))
         }
-        assertEquals(R.string.text_plugin_suspended_unreachable, PluginSuspensionReason.UNKNOWN.lineText)
+        PluginErrorCode.values().filter { it != PluginErrorCode.BIND_SECURITY_EXCEPTION }.forEach { code ->
+            assertEquals("$code", R.string.text_plugin_suspended_unreachable, PluginSuspensionReason(code, "x").lineText(PluginAuthorizedState.OFFICIAL))
+        }
+        assertEquals(R.string.text_plugin_suspended_unreachable, PluginSuspensionReason.UNKNOWN.lineText(PluginAuthorizedState.OFFICIAL))
+    }
+
+    @Test
+    fun aRefusedBindingIsBlockedForAnOfficialPluginOnly() {
+        // D29: an official plugin the system refused to bind (Flyme, ColorOS), a third-party plugin could not be connected.
+        val refused = PluginSuspensionReason(PluginErrorCode.BIND_FAILED, "bindService failed: x", bindRefused = true)
+        assertTrue(refused.isBlocked(PluginAuthorizedState.OFFICIAL))
+        assertEquals(R.string.text_plugin_suspended_connection_blocked, refused.lineText(PluginAuthorizedState.OFFICIAL))
+        listOf(PluginAuthorizedState.TRUSTED, PluginAuthorizedState.USER_GRANTED, PluginAuthorizedState.REQUIRED, null).forEach { state ->
+            assertFalse("$state", refused.isBlocked(state))
+            assertEquals("$state", R.string.text_plugin_suspended_unreachable, refused.lineText(state))
+        }
+        // A binding failure that was not a refusal stays "could not connect".
+        assertFalse(PluginSuspensionReason(PluginErrorCode.BIND_FAILED, "service returned null binding").isBlocked(PluginAuthorizedState.OFFICIAL))
     }
 
     @Test
@@ -52,5 +86,10 @@ class PluginSuspensionReasonTest {
         assertEquals(PluginSuspensionReason.MAX_MESSAGE_LENGTH, reason.message!!.length)
         assertEquals(PluginSuspensionReason(PluginErrorCode.BIND_FAILED, null), PluginSuspensionReason.of(PluginError(PluginErrorCode.BIND_FAILED, "  ")))
         assertEquals(PluginSuspensionReason(PluginErrorCode.BIND_FAILED, null), PluginSuspensionReason.of(PluginError(PluginErrorCode.BIND_FAILED)))
+        // The refusal is kept (D29).
+        assertEquals(
+            PluginSuspensionReason(PluginErrorCode.BIND_FAILED, "m", bindRefused = true),
+            PluginSuspensionReason.of(PluginError(PluginErrorCode.BIND_FAILED, "m", bindRefused = true)),
+        )
     }
 }

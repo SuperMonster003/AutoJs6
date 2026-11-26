@@ -1374,10 +1374,13 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
                 if (item.activatedState == PluginActivatedState.UNKNOWN && shouldRecommend) {
                     item.activatedState = PluginActivatedState.RECOMMENDED
                 }
+                // An official plugin blocked by the system keeps the hint localizeBindBlocked gave it ("activate first; if it
+                // still fails ...", D29); PluginErrorMapper itself never sets a hint.
+                // zh-CN: 被系统拦截的官方插件保留 localizeBindBlocked 给出的提示 ("可先激活; 仍失败时 ...", D29); PluginErrorMapper 本身不设置提示.
                 val finalError = if (shouldRecommend) {
                     mapped.copy(
                         code = PluginErrorCode.ROM_FIRST_RUN_RESTRICTED_SUSPECTED,
-                        recoverHint = getString(R.string.hint_try_clicking_the_activate_button_to_activate_the_plugin),
+                        recoverHint = mapped.recoverHint ?: getString(R.string.hint_try_clicking_the_activate_button_to_activate_the_plugin),
                     )
                 } else mapped
                 if (quiet) batchEnableFailures[item.packageName] = error else showEnableErrorDialog(item, finalError, error)
@@ -1460,17 +1463,25 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
         adapter.notifyDataSetChanged()
     }
 
-    private fun showEnableErrorDialog(item: PluginCenterItem, mapped: PluginError, raw: Throwable) {
+    /**
+     * The failure of enabling [item]: [mapped] from [raw], with the activation or settings action that may help.
+     * [afterActivation] is true when the failure follows an activation ([tryEnableAfterWake]).
+     * zh-CN: 启用 [item] 失败: 由 [raw] 映射出的 [mapped], 以及可能有帮助的激活或设置操作. 失败发生在激活之后 ([tryEnableAfterWake]) 时 [afterActivation] 为 true.
+     */
+    private fun showEnableErrorDialog(item: PluginCenterItem, mapped: PluginError, raw: Throwable, afterActivation: Boolean = false) {
         if (!isAdded) return
 
         val pm = contextRef.packageManager
         val launchIntent = pm.getLaunchIntentForPackage(item.packageName)
         val wakeIntent = if (item.canActivate) PluginWakeManager.buildWakeIntent(contextRef, item.packageName) else null
-        val shouldShowActivate = shouldShowActivateAction(item, mapped)
         // An official plugin blocked by the system shows the system's message, not the host's generic permission text,
-        // and offers its app info page, as the MCP Server hint of the drawer does (docs/issues/ROADMAP.md P25, D24).
-        // zh-CN: 被系统拦截的官方插件显示系统的消息而非宿主的通用权限文案, 并像抽屉的 MCP Server 提示一样提供其应用信息页 (docs/issues/ROADMAP.md P25, D24).
+        // and offers its background settings, as the MCP Server hint of the drawer does (docs/issues/ROADMAP.md P25,
+        // D24 / D29 / D30). A refused binding keeps "Activate" (an official plugin that is not woken by itself often
+        // connects after one) until an activation was tried; then the settings are what is left (T123).
+        // zh-CN: 被系统拦截的官方插件显示系统的消息而非宿主的通用权限文案, 并像抽屉的 MCP Server 提示一样提供其后台设置 (docs/issues/ROADMAP.md P25,
+        // D24 / D29 / D30). 被拒绝的绑定保留 "激活" (不会被自动唤醒的官方插件激活一次后常能连上), 直到已经尝试过激活; 之后只剩设置可用 (T123).
         val bindBlocked = PluginBindBlockedHint.applies(authorizedStateOf(item), mapped)
+        val shouldShowActivate = shouldShowActivateAction(item, mapped) && !(bindBlocked && afterActivation)
 
         val errorBody = mapped.message?.takeIf { bindBlocked && it.isNotBlank() } ?: raw.message ?: raw.toString()
         val messageParts = mutableListOf(
@@ -1544,7 +1555,7 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
                     positiveColorRes(R.color.dialog_button_attraction)
                     onPositive { d, _ ->
                         d.dismiss()
-                        IntentUtils.launchAppDetailsSettings(contextRef, item.packageName)
+                        IntentUtils.launchAppBackgroundSettings(contextRef, item.packageName)
                     }
                 }
             }
@@ -1555,13 +1566,15 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
 
     /**
      * Why Plugin Center switched [item] off for the time being (docs/issues/ROADMAP.md P25, D25): what happened, the
-     * failure's message and, for an official plugin blocked by the system, the localized hint with its app info page.
-     * zh-CN: 插件中心为何暂时关闭 [item] (docs/issues/ROADMAP.md P25, D25): 发生了什么, 失败的消息, 被系统拦截的官方插件另有本地化提示与应用信息页入口.
+     * failure's message and, for an official plugin blocked by the system (D24 / D29), the localized hint with its
+     * background settings (D30).
+     * zh-CN: 插件中心为何暂时关闭 [item] (docs/issues/ROADMAP.md P25, D25): 发生了什么, 失败的消息, 被系统拦截的官方插件 (D24 / D29)
+     * 另有本地化提示与后台设置入口 (D30).
      */
     private fun showSuspensionDialog(item: PluginCenterItem, reason: PluginSuspensionReason) {
         if (!isAdded) return
         val title = item.title.takeUnless { it.isBlank() } ?: item.packageName
-        val bindBlocked = PluginBindBlockedHint.applies(authorizedStateOf(item), reason.code)
+        val bindBlocked = PluginBindBlockedHint.applies(authorizedStateOf(item), reason.code, reason.bindRefused)
         val colon = contextRef.getString(R.string.symbol_colon_with_blank)
         val messageParts = mutableListOf(getString(R.string.text_plugin_suspended_explanation, title))
         val errorBody = reason.message
@@ -1571,7 +1584,7 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
         }
         if (bindBlocked) {
             messageParts += contextRef.getString(R.string.text_hint) + colon
-            messageParts += getString(R.string.hint_plugin_bind_blocked_by_system, title)
+            messageParts += PluginBindBlockedHint.hintText(contextRef, title)
         }
         MaterialDialog.Builder(contextRef)
             .title(R.string.text_plugin_suspended_title)
@@ -1590,7 +1603,7 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
                     positiveColorRes(R.color.dialog_button_attraction)
                     onPositive { d, _ ->
                         d.dismiss()
-                        IntentUtils.launchAppDetailsSettings(contextRef, item.packageName)
+                        IntentUtils.launchAppBackgroundSettings(contextRef, item.packageName)
                     }
                 }
             }
@@ -1610,13 +1623,18 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
         runCatching { PluginTrustManager.resolveTrustInfo(contextRef, item.packageName).authorizedState }.getOrNull() ?: item.authorizedState
 
     /**
-     * [mapped] from [raw] for [item] as shown: an official plugin blocked by the system gets the localized hint (D24).
-     * zh-CN: 为 [item] 显示的由 [raw] 映射出的 [mapped]: 被系统拦截的官方插件使用本地化提示 (D24).
+     * [mapped] from [raw] for [item] as shown: an official plugin blocked by the system gets the localized hint (D24 / D29),
+     * which for a refused binding suggests activating first while "Activate" is offered and no activation was tried
+     * ([afterActivation]).
+     * zh-CN: 为 [item] 显示的由 [raw] 映射出的 [mapped]: 被系统拦截的官方插件使用本地化提示 (D24 / D29); 绑定被拒绝, 提供 "激活" 且尚未尝试激活
+     * ([afterActivation]) 时, 提示先激活.
      */
-    private fun localizeBindBlocked(item: PluginCenterItem, mapped: PluginError, raw: Throwable): PluginError {
-        if (mapped.code != PluginErrorCode.BIND_SECURITY_EXCEPTION) return mapped
+    private fun localizeBindBlocked(item: PluginCenterItem, mapped: PluginError, raw: Throwable, afterActivation: Boolean = false): PluginError {
+        if (mapped.code != PluginErrorCode.BIND_SECURITY_EXCEPTION && !mapped.bindRefused) return mapped
         val title = item.title.takeUnless { it.isBlank() } ?: item.packageName
-        return PluginBindBlockedHint.localize(mapped, raw, authorizedStateOf(item)) { getString(R.string.hint_plugin_bind_blocked_by_system, title) }
+        return PluginBindBlockedHint.localize(mapped, raw, authorizedStateOf(item)) { refused ->
+            PluginBindBlockedHint.hintText(contextRef, title, activateFirst = refused && !afterActivation && shouldShowActivateAction(item, mapped))
+        }
     }
 
     private fun shouldShowActivateAction(item: PluginCenterItem, error: PluginError): Boolean {
@@ -1660,14 +1678,14 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
             }
             val error = lastError ?: return@launch
             if (isAdded && _binding != null) {
-                val mapped = localizeBindBlocked(item, PluginErrorMapper.fromThrowable(error), error)
+                val mapped = localizeBindBlocked(item, PluginErrorMapper.fromThrowable(error), error, afterActivation = true)
                 vm.setEnabled(contextRef, item.packageName, false, mapped)
                 item.isEnabled = false
                 item.enabledState = PluginEnabledState.ERROR(mapped)
                 item.lastError = mapped
                 item.activatedState = PluginActivatedState.RECOMMENDED
                 adapter.notifyDataSetChanged()
-                showEnableErrorDialog(item, mapped, error)
+                showEnableErrorDialog(item, mapped, error, afterActivation = true)
             }
         }
     }

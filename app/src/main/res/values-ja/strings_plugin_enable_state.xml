@@ -2,7 +2,8 @@
 <resources>
     <string name="error_plugin_is_suspended_in_plugin_center">プラグイン \"%1$s\" に現在接続できないため, プラグインセンターが一時的に無効にしました. プラグインセンターを開いて再接続してください. vivo, ColorOS, Flyme などのシステムでは, プラグインアプリのバックグラウンド実行と, 他のアプリによる起動も許可してください.</string>
     <string name="error_plugin_is_switched_off_in_plugin_center">プラグイン \"%1$s\" はプラグインセンターで無効にされています</string>
-    <string name="hint_plugin_bind_blocked_by_system">システムが AutoJs6 からプラグイン \"%1$s\" への接続を許可しませんでした. vivo, ColorOS, Flyme などのシステムは, アプリが別のアプリを起動することをブロックします. システム設定で, 他のアプリによる \"%1$s\" の起動 (関連起動) とバックグラウンド実行を許可してから再試行してください.</string>
+    <string name="hint_plugin_bind_blocked_by_system">システムが AutoJs6 からプラグイン \"%1$s\" への接続を許可しませんでした. vivo, ColorOS, Flyme などのシステムは, アプリが別のアプリを起動することをブロックします. システム設定で, 他のアプリによる \"%1$s\" の起動 (関連起動) とバックグラウンド実行を許可してから再試行してください. Flyme では \"スマホマネージャー > 権限管理 > バックグラウンド管理\" で \"%1$s\" を \"バックグラウンド実行を許可\" に設定してください.</string>
+    <string name="hint_plugin_bind_refused_activate_first">まず \"有効化\" ボタンをタップして, プラグインを一度有効化してみてください. 有効化に成功すると, 一定時間内にボタンが自動的にオンになります.\nそれでも失敗する場合: %1$s</string>
     <string name="text_plugin_suspended_connection_blocked">一時的に無効: システムが接続をブロック</string>
     <string name="text_plugin_suspended_explanation">プラグインセンターがプラグイン \"%1$s\" に接続できなかったため, スクリプトや他の機能が選択しないよう一時的に無効にしました. 後で接続に成功すると自動的に再び有効になります. 手動で再び有効にすることもできます.</string>
     <string name="text_plugin_suspended_title">プラグインセンターにより一時的に無効</string>

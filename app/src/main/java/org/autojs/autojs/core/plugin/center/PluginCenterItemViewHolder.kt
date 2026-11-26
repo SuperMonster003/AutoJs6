@@ -826,7 +826,7 @@ class PluginCenterItemViewHolder(
         titleStatusButton.isEnabled = lock == null && status != TitleStatus.INSTALLING
         titleStatusButton.contentDescription = when {
             lock != null -> context.getString(R.string.text_plugin_download_cd_deferred, item.displayTitle())
-            status == TitleStatus.ENABLE_FAILED -> "${item.displayTitle()}: ${context.getString(item.suspension?.lineText ?: R.string.text_plugin_attention_enable_failed)}"
+            status == TitleStatus.ENABLE_FAILED -> "${item.displayTitle()}: ${context.getString(item.suspension?.lineText(item.authorizedState) ?: R.string.text_plugin_attention_enable_failed)}"
             else -> context.getString(
                 when (status) {
                     TitleStatus.STOP -> R.string.text_plugin_download_cd_cancel
@@ -1073,7 +1073,7 @@ class PluginCenterItemViewHolder(
         downloadStatusView?.isVisible = true
         downloadStatusProgress?.isVisible = false
         downloadStatusText?.let { text ->
-            text.text = context.getString(suspension.lineText)
+            text.text = context.getString(suspension.lineText(currentItem.authorizedState))
             text.setTextColor(colorCaution)
         }
     }
