@@ -37,6 +37,7 @@
 | P16 3-Stone AI #1 在线服务自定义请求头的设计 (第二期, 只读调研) | 核实 OpenCode Go 的会话头要求与其他网关的同类需求, 读清插件现状, 写出设计与 10 项选择题, 起草 issue 回复; 实现交 3-stone 主题新一期 | P16.1-P16.4 勾选, 设计笔记 research-03 写成, 待决 Q65-Q74 登记 | 只读 `../AutoJs6-Plugin-Three-Stone-AI`, 本文 | 1 (issues-stone-headers, 2026-11-15 完成) |
 | P18 回复草稿补齐与拍板落实 (第三期) | 重写丢失的 #594 / #596 回复草稿, #597 草稿补 realysy 的复现, 新写 3-Stove Agent #1 草稿; 落实 Q49 A (文档站 "前台服务启动超时" 一节, #592) 与 Q47 A (#581 防回归用例); 按 2026-11-26 的拍板核对已有草稿, 建立草稿索引; 拍板结果写回附录 C | P18.1-P18.8 勾选, `SelectorMapParserTest` 10 例通过, 文档站与离线文档检查通过, `replies/README.md` 写成 | 宿主, 文档站, 离线文档插件, 本文 | 1 (issues-replies, 2026-11-26 完成) |
 | P19 issue #601 截图 / 录屏授权入口的只读排查 (第三期, 只读) | 梳理宿主, MCP Server, 3-Stove, 3-Slate 及其他插件与工具申请屏幕捕获 (MediaProjection) 的全部入口, 以已发布 tag 为准并单列 6.8.1 本地改动, 找出无人操作时会反复申请的路径, 起草索取信息的回复 (Q75 A); 要改代码的登记待决 | P19.1-P19.5 勾选, 调研笔记 research-06 写成, 回复草稿 `issue-601-reply.md`, 待决 Q87-Q90 登记 | 只读宿主与 12 个关联仓库, 本文 | 1 (issues-601, 2026-11-26 完成) |
+| P20 MCP Server 插件 #3 "部分手机无法正常使用 MCP" 的模拟器复现与关联启动提示 (第三期) | 在 AVD 上用宿主 6.8.0 发布版与本地 6.8.1 + MCP Server 1.3.1 复现 (正常, 设置入口, 插件中心关闭, 被强行停止, 关联启动拦截) 并排查其他失败原因; 修设置入口落到通用页的缺陷, 抽屉对绑定被拦截给出关联启动提示, 插件中心的暂停提示加魅族 Flyme (Q76 A); 起草回复 | P20.1-P20.6 勾选, P20.7 (6.8.1 设备复核) 未完成, 附录 B.18 矩阵, 设备脚本 `tools/mcp-server-issue3/drawer_hint_check.py` (6.8.0 上跑过 4 种情形, 6.8.1 未跑), 单测 11 例, strings 11 个目录, changelog 10 种语言, 回复草稿 `mcp-server-issue-3-reply.md`, 待决 Q92-Q96 | 宿主, 本文; AVD_API_33 | 1 (issues-mcp3, 2026-11-26; P20.7 待本机 adb 恢复) |
 | P21 10 个非 OCR 插件的 JNI 局部引用审计 (第三期, 只读) | 对 ImGui, Image-Quantization, Lua-Runtime, MediaInfo, NodeJs-Runtime, QuickJS-Runtime, R8-Compiler, Three-Hanzi-CC, TypeScript-Engine, Yolo-NCNN 的 15 个自写 JNI 文件逐个读码, 查 #575 同类的局部引用问题 (Q61 A), 有问题再出题 | P21.1-P21.4 勾选, 调研笔记 research-07 写成; 结果 15 个文件全部无问题, 无待决 | 只读 10 个插件仓库, 本文 | 1 (issues-jni-audit, 2026-11-26 完成) |
 
 依赖: P1 -> P2 -> P4 在同一个宿主会话里顺序做 (都改 `ProjectConfig` 周边与 changelog, 分开会互相等待). P3.1-P3.3 只读宿主源码, 与宿主会话并行; P3.4 在 P1 / P2 落地后核对措辞. P5 / P6 (批次 2, issues-q6q7) 在同一会话做: 先 P6 (只改 `ProjectConfig.java` 与往返测试), 再 P5 (打包应用的启动器, 文档与 changelog), 共用一次隔离克隆构建与设备时段. P8 (批次 4, issues-q9q11) 只改正则兜底, 它的测试与文档, 不依赖 P7. P9 (issues-q9q11 续做) 在 P8 的扫描器与测试类上改, 只依赖 P8. P15 (第三期批次 1, issues-fallback) 在 P9 的扫描器与测试类上改, 只依赖 P9.
@@ -205,6 +206,11 @@
 | T86 | P19 "无人操作时能否反复" 的判定: 触发者不是当场在手机上操作的人就算无人操作, 包括此前已配对的 MCP 客户端, 已建立的 VSCode 连接 (含宿主启动时自动恢复), 定时任务与事件触发, 模型运行的脚本; 每次都要用户在手机上点按的入口 (3-Slate 内录, 3-Color Picker 取色, WebView 屏幕共享) 算不能. 新客户端的配对确认与 "投影媒体权限" 的开启本身不算触发 | P19 |
 | T87 | P19 不用设备: 系统界面 (授权框文案, 录屏指示, "投影媒体权限" 免弹框是否在各系统上都有效) 以代码与 screen-capture 主题既有的真机记录为依据, 未在真机核对; research-06 与回复不写具体厂商的界面 | 维护者要求真机复现时 |
 | T88 | P19 的回复草稿放本主题共享笔记目录 `../.claude/boards/notes/issues/replies/issue-601-reply.md` (同 T51), 每段说法标出 research-06 的小节, 发布前删去; 不承诺修复与版本 (Q87 - Q90 的改动不写进回复). 6.8.1 的 "停止" 按钮已实现 (4ec495e09, screen-capture P5.5, 有真机验收, changelog 与文档站都已写), 2026-11-26 维护者要求落地时核对后, 草稿由 "下一个版本计划" 改为 "即将发布的 6.8.1 已加入", 并写明停止后再次截图会重新申请 (开着 "投影媒体权限" 时不弹框, 只重新出现录屏指示); 6.8.1 发布后再回复时改成 "6.8.1" | 维护者发布回复前 |
+| T90 | P20 只用模拟器复现 (Q76 A): 预置 AVD_API_33 (Android 13, x86_64, `-read-only`, adb root) 在构建工作机上运行; 宿主 6.8.0 用发布版 x86_64 安装包 (`app/app/releases/autojs6-v6.8.0-x86_64-b9726f1e.apk`, versionCode 6640), 6.8.1 用本地 master 的 debug x86_64 构建 (6642, 含 P20 的改动), MCP Server 用 1.3.1 (266) 发布版. 没有魅族真机, 回复与本文都不写 Flyme 的设置名称与路径 | 维护者要求真机复现时 |
+| T91 | "关联启动拦截" 用 root + `/data/system/ifw` 规则拦截 MCP Server 的两个服务来近似 (脚本的 blocked 情形, 结束时删除规则); API 33 上它让 bindService 抛 SecurityException, 不是返回 false. 魅族的真实拦截方式未知 (Q96), B.18 的 "拦截" 一行只代表 IFW 这一种 | 拿到 Flyme 的信息或真机时 |
+| T92 | MCP 设置入口 (长按抽屉标题, 插件中心的设置入口) 判断插件是否启用的口径与抽屉, 插件中心一致: 没有启用记录时按 `PluginDefaultEnabledPolicy` (官方签名默认启用), 有记录时按记录 (`McpServerSettingsLauncher.opensPluginSettings`). 插件中心对全新安装且已显示为启用的官方插件不写记录 (`scheduleAutoEnableAfterInstall`), 不改它 | 插件中心改为总写记录时 |
+| T93 | 抽屉的拦截提示 (Q92 A) 只认 `PluginBindRefusedException` 与因果链里的 `SecurityException` (最多查 8 层), 不按厂商判断; 提示点名 vivo / ColorOS / Flyme, 不写具体的设置路径 (各系统与版本不同, 没有真机核对); 带中性按钮 "打开 "设置"" (应用信息页), 与 "已被强行停止" 共用同一按钮 | 拿到各系统确切的设置路径时 |
+| T94 | P20 的回复草稿放本主题共享笔记目录 `../.claude/boards/notes/issues/replies/mcp-server-issue-3-reply.md` (同 T46 / T88). 未验证的做法 ("先打开插件自己的设置页") 写成 "可以试一下", 不写日期, 修复写作 "下一个版本 (6.8.1)"; 回复不依赖 6.8.1 已发布 | 维护者改稿时 |
 | T95 | P21 (Q61 A) 审计的 15 个文件全部无问题: 10 个插件不改代码, 不出版本, 不写 changelog; 为这张卡预留的 Q97 - Q101 与 T96 - T99 不使用. 结论以各仓库 2026-11-26 的 HEAD 为准 (research-07 第一节列出 hash), 之后新增或改动的 JNI 代码不在结论内 | P21.4 |
 
 ---
@@ -525,6 +531,20 @@
 - [x] P19.3 无人操作时能否反复 (research-06 3.1, 3.5, 3.9, 3.10 与第四节; 判定口径 T86). 结果: (A) 能, 前提是有此前已配对的 MCP 客户端: 被拒或超时 (`CONSENT_TIMEOUT_MS = 60_000`, `ToolCatalog.kt:264`) 后插件不记 "上次被拒", 客户端一重试就再弹 (只有每分钟 30 次截图的限速, `server/RateLimiter.kt:35`); 同意后投影常驻到 MCP 会话结束; 会话重开 (插件进程重绑, 宿主启动时自动恢复, `app/tool/McpServerTool.kt:48-50`) 要重新授权. (B) 能: Rhino 的投影属于每次执行, 脚本每运行一次授权一次 (Android 14+ 每次弹框), 循环 `captureScreen()` 并吞掉异常时每轮都弹, 没有节流; VSCode 连接在宿主启动时自动恢复 (`app/tool/JsonSocketClientTool.kt:84`, `JsonSocketServerTool.kt:66`). 其余入口每次都要用户点按, 不能. "投影媒体权限" 开着时用户只看到录屏指示, 看不出触发者. 系统界面 (授权框文案, 录屏指示) 未在真机核对 (T87).
 - [x] P19.4 待决 (research-06 第六节). 结果: Q87 MCP 回退被拒 / 超时后没有冷却, Q88 MCP 回退成功后投影常驻到会话结束, Q89 Rhino `captureScreen()` 自动重新申请没有节流, Q90 免弹框时通知看不出触发者; 登记到附录 C 与看板, 均未先行, 不改代码 (Q91 不使用).
 - [x] P19.5 回复草稿与汇总. 结果: `issue-601-reply.md` (本主题共享笔记目录 `../.claude/boards/notes/issues/replies/`, T88): 说明何时会申请屏幕捕获, 按优先级的 5 步自查 (MCP 客户端与无障碍, VSCode 连接与在调试的脚本, 定时任务与触发器, 投影媒体权限, 出现时的截图与日志), 索取 6 类信息, 对视频教程与示例的诉求致谢并指向内置示例 ("示例代码" 页的 "图像与颜色" 与 "任务" 分类), 文档站 `#/image?id=截图`, `#/tasks` 与 MCP Server 中文 README 的 "常见问题" (链接 2026-11-26 核实可以打开); 不写 "不是 bug" 一类的结论, 6.8.1 的 "停止" 按钮写作 "即将发布的 6.8.1 已加入" (2026-11-26 由 "下一个版本计划" 改, 见 T88). 附录 B.17 为入口摘要表. 未在 GitHub 发言.
+
+### P20 MCP Server 插件 #3 "部分手机无法正常使用 MCP": 模拟器复现与关联启动提示 (第三期; T90-T94; Q76 A; 宿主, 本文)
+
+背景: MCP Server 插件仓库 issue #3 (Run-os, 2026-11-19): 魅族 20 与某种模拟器上用不了 MCP, 截图是宿主的通用插件页 (`PluginSettingsActivity`), "跳转到启动页" 置灰并显示 "当前插件没有启动页"; 作者 11-25 补充: 魅族系统屏蔽了 "关联启动" 且没有开关, 自启动, 关联启动与后台运行都已允许. 维护者定 Q76 A: 回复草稿 + AVD 复现 + 关联启动提示加魅族 Flyme, 只用模拟器 (T90). 进度笔记: `../.claude/boards/notes/issues/p20-mcp3-progress.md` (不在仓库内).
+
+结论: 截图里的页面来自一个宿主缺陷: 6.8.0 的 MCP 设置入口把 "没有启用记录" 当作未启用, 而抽屉与插件中心按官方签名默认启用, 所以只要用户没在插件中心手动切过开关, 设置入口就落到通用页 (改动前的 master 相同, 已修, T92). 魅族的关联启动屏蔽在模拟器上无法真实复现, 用 IFW 规则近似 (T91): bindService 抛 SecurityException, 6.8.0 的自动唤醒 (只处理返回 false) 不起作用, 抽屉与插件中心的提示都不说原因; 抽屉已补提示 (Q92, 已先行), 插件中心的两处登记待决 (Q93 / Q94). 魅族的实际行为未知, 回复索取信息 (Q96).
+
+- [x] P20.1 复现矩阵 (附录 B.18 第一表). 结果: AVD_API_33 上宿主 6.8.0 发布版与改动前的 master 各配 MCP Server 1.3.1, 手动走正常, 设置入口, 插件中心关闭, 被强行停止, 关联启动拦截五种情形. 6.8.0 只有 "设置入口" (落到通用页) 与 "关联启动拦截" (提示不说原因) 两项不符合预期, 其余三项的对话框清楚, 点一次即可启动; 改动前的 master 相同. 设备脚本 `tools/mcp-server-issue3/drawer_hint_check.py` (每项按改动后的预期打印 PASS / FAIL 与关键文字, `--shots` 保存截图, 结束时还原插件状态并删除 IFW 规则) 在 6.8.0 上: normal PASS, settings FAIL 与 blocked FAIL (即上面两项缺陷), stopped PASS; disabled 第一次因界面转储失败未得出结果, 脚本已改为转储失败时跳过点按, 未重跑. 改动后 (6.8.1) 的行为由单测覆盖, 设备上的核对见 P20.7.
+- [x] P20.2 其他失败原因 (附录 B.18 第二表). 结果: ABI 不符 (arm64-v8a 宿主装到 x86_64 模拟器被系统拒装, 宿主无从提示); 宿主过旧 (6.8.0 之前的已发布宿主没有 MCP 开关); 插件签名权限与局域网权限都不是原因; 插件中心关闭与被强行停止两种情形宿主已有清楚的对话框; 自动唤醒不覆盖 SecurityException (Q95). 模拟器一条写进回复 (ABI 与 Android 7.0 要求).
+- [x] P20.3 设置入口缺陷 (T92). 结果: `McpServerSettingsLauncher` 改为按 `PluginDefaultEnabledPolicy` 取默认值 (`opensPluginSettings`), 没有启用记录的官方插件也打开 MCP Server 自己的设置页, 插件中心明确关闭时仍打开通用页; `McpServerSettingsLauncherTest` 4 例. changelog 6.8.1 `fix` 一条 (10 种语言). 提交: 宿主 8a6d2335d (与 P20.4 同一提交).
+- [x] P20.4 关联启动提示 (Q76 A, Q92 A 已先行, T93). 结果: 插件中心的暂停提示 `error_plugin_is_suspended_in_plugin_center` 加 Flyme (`strings_plugin_enable_state.xml`, 11 个目录); 抽屉在绑定被拒 (`PluginBindRefusedException`) 或因果链含 `SecurityException` 时显示新状态 "连接被系统拦截" (`mcp_server_state_bind_blocked`) 与对话框 `prompt_mcp_server_bind_blocked` (需要允许 MCP Server 被其他应用启动 (关联启动) 并在后台运行, 点名 vivo / ColorOS / Flyme, 中性按钮 "打开 "设置"" 到应用信息页), 代替原来的 "无法连接到插件..." 与 "启动失败. 请打开设置检查端口." (`McpServerUiPolicy.bindBlocked`, `McpServerTool`, 两条字符串 11 个目录); `McpServerUiPolicyTest` 新增 2 例, 共 7 例, 其中一例断言两条新字符串在 11 个目录里都只用 ASCII 标点且点名三个系统 (宿主没有 ApplicationTextPunctuationTest, 以此代替). changelog 6.8.1 `fix` 一条 (10 种语言). 提交: 宿主 8a6d2335d.
+- [x] P20.5 待决 (附录 C). 结果: Q92 抽屉的拦截提示 (已先行); Q93 插件中心绑定 SecurityException 的错误文案要求官方插件 "声明 uses-permission"; Q94 插件中心悄悄暂停插件, 列表上没有标记; Q95 自动唤醒是否也处理 SecurityException; Q96 Flyme 的实际行为 (已先行: 回复索取信息). Q93 - Q95 未先行: 插件中心的文件有其他会话未提交的改动, 本卡不碰.
+- [x] P20.6 回复草稿 (T94). 结果: `mcp-server-issue-3-reply.md` (本主题共享笔记目录 `../.claude/boards/notes/issues/replies/`, 已登记到 `replies/README.md`): 说明截图是通用页与正常的使用流程, 6.8.0 的设置入口缺陷与绕过办法 (在插件中心把开关关掉再打开), 自动唤醒与 "拦截" 的区别及下一版的提示, 魅族上可以尝试的通用做法, 模拟器的 ABI 与版本要求, 索取 5 类信息; 建议动作为回复并保持打开, 6.8.1 公开后请作者复测. 未在 GitHub 发言.
+- [ ] P20.7 6.8.1 设备复核: 在 AVD_API_33 上装本地 6.8.1 (6642) + MCP Server 1.3.1, 用 `drawer_hint_check.py` 跑五种情形 (预期 5 项 PASS), 再在 6.8.0 上补跑 disabled, 结果填进 B.18 的 "脚本" 一列. 未完成: 2026-11-26 16:30 起本机 adb 服务器反复因套接字耗尽卡死 (一个 IDE 进程对 5037 有数百条连接, 重启 adb 后几分钟内又卡死), 同时工作机负载很高, 工作机上的模拟器装完应用后失去响应. 等本机 adb 恢复后接着做 (记录见进度笔记).
 
 ### P21 10 个非 OCR 插件的 JNI 局部引用只读审计 (第三期; T95; Q61 A; 只读 10 个插件仓库, 不改代码)
 
@@ -878,6 +898,29 @@ JVM (克隆): `ForegroundServicePermissionGuardTest` 9 / 9, `StaticReferenceGuar
 | 抽屉 "投影媒体权限" | 宿主 v6.8.0 | 用户开启 (root / Shizuku / adb) | `appops set PROJECT_MEDIA allow` (`permission/MediaProjectionPermission.kt:9-18`) | 之后各入口不再弹授权框, 只剩通知与录屏指示 | 本身不触发, 但让触发者不可见 (Q90) |
 | VSCode 扩展, Companion CLI, ImGui, 3-Stone AI, 3-Adapt A11y | v1.1.0 等 | - | 没有截图命令或调用 (ImGui 只有手动运行的示例脚本) | - | 不能 |
 
+### B.18 MCP Server #3 模拟器复现矩阵 (P20)
+
+环境见 T90, 拦截的近似方式见 T91. 6.8.0 与改动前的 master 两列由会话在 AVD 上手动核对 (2026-11-26). 6.8.1 一列是改动后的预期, 由单测 `McpServerSettingsLauncherTest` 与 `McpServerUiPolicyTest` 覆盖, 设备上还没有核对 (P20.7). "脚本" 一列是 `tools/mcp-server-issue3/drawer_hint_check.py` 的结果, 按改动后的预期判 PASS / FAIL. 模拟器界面是英文, 下表引用简体中文资源里的对应文字.
+
+| 情形 | 操作 | 6.8.0 (6640) | 改动前的 master | 6.8.1 (6642, P20 后; 预期, 设备未核对) | 脚本 (6.8.0 / 6.8.1) |
+| --- | --- | --- | --- | --- | --- |
+| 正常 | 全新安装后打开抽屉 "远程连接 > MCP 服务器" 的开关 | 运行, 副标题 `http://127.0.0.1:9637/mcp`; 插件从未启动过时先出现 "MCP Server 已安装, 但尚未被 Android 激活..." + "激活" | 同 6.8.0 | 同 6.8.0 | normal: PASS / 未跑 |
+| 设置入口 | 长按抽屉标题; 插件中心 MCP Server 的设置入口 | 都打开宿主通用页 ("当前插件没有启动页", 即截图); 在插件中心把开关关掉再打开后才进 MCP Server 自己的设置页 | 同 6.8.0, 通用页多一行 "打开插件设置" | 打开 MCP Server 自己的设置页 | settings: FAIL (缺陷) / 未跑 |
+| 插件中心关闭 | 插件中心关掉 MCP Server, 再开抽屉开关 | 对话框 "在 AutoJs6 中启用 MCP Server 插件并启动服务器?" + "启用插件", 点后运行 | 同 6.8.0 | 同 6.8.0 | disabled: 未得出结果 / 未跑 |
+| 被强行停止 | `am force-stop` 插件后开抽屉开关 | 对话框 "MCP Server 已安装, 但尚未被 Android 激活..." + "激活", 点后运行 | 开关前副标题已显示 "需要激活" | 同 master | stopped: PASS / 未跑 |
+| 关联启动拦截 (IFW) | IFW 规则拦截 MCP Server 的两个服务后开抽屉开关 | bindService 抛 SecurityException; 对话框 "无法连接到插件. 请在插件中心检查其状态后重试." + "插件中心", 关闭后副标题 "启动失败. 请打开设置检查端口."; 插件中心悄悄关掉 MCP Server, 列表没有标记; 在插件中心重新打开报 "插件启用失败" 与英文异常 "...Please make sure the plugin declares <uses-permission .../>" | 同 6.8.0 | 副标题 "连接被系统拦截", 对话框说明关联启动与后台运行并点名 vivo / ColorOS / Flyme, 带 "打开 "设置""; 插件中心的两处同 6.8.0 (Q93 / Q94) | blocked: FAIL (缺陷) / 未跑 |
+
+其他失败原因 (P20.2):
+
+| 原因 | 结论 | 依据 |
+| --- | --- | --- |
+| ABI 不符 | arm64-v8a 的宿主装到 x86_64 模拟器被系统拒装 (`INSTALL_FAILED_NO_MATCHING_ABIS`), 宿主无从提示; MCP Server 安装包含 4 种 ABI | AVD 实测 |
+| 宿主过旧 | 抽屉的 MCP 开关 (7430e588a) 首次出现在 v6.8.0, 更早的已发布宿主没有; 6.7.0 也没有通用插件页. 本机只有 6.6.4 standalone arm64, 模拟器装不上, 只做分析 | tag 与源码 |
+| 插件签名权限 | `org.autojs.permission.PLUGIN` 是 signature 级, 官方插件与宿主同证书, 安装即授予, 不是原因 | `dumpsys package` |
+| 局域网权限 | 只在 Android 17 及以上要求, 不涉及 | 源码 |
+| 插件中心关闭 / 被强行停止 | 宿主已有清楚的对话框, 点一次即可启动 (上表) | AVD 实测 |
+| 自动唤醒 | `PluginAutoWake` 只处理 bindService 返回 false (`PluginBindRefusedException`, ColorOS), 需要宿主在前台或有悬浮窗权限; IFW 让 bindService 抛 SecurityException, 不在其范围 (Q95) | 源码 |
+
 ## 附录 C 待决事项
 
 格式: `| 编号 | 问题与选项 (标出推荐项与是否已先行) | 影响条目 | 改选的返工量 | 状态 |`. 立项时的 Q1-Q5 已全部拍板 (附录 A); 子会话从 Q6 起登记新事项: 不阻塞的按推荐项先行并标明, 阻塞的停下来用选择题问维护者; 不自行采用默认值.
@@ -927,6 +970,11 @@ JVM (克隆): `ForegroundServicePermissionGuardTest` 9 / 9, `StaticReferenceGuar
 | Q88 | MCP 回退获得授权后, 投影与 "屏幕捕获器前台服务" 通知一直保持到 MCP 会话结束 (插件不调 `media_projection.stop`, P19.3, research-06 3.1). 选项: A 保持常驻 (之后的截图不再弹框), 在 MCP Server README 10 种语言与 `screen_capture` 工具说明里写明 "回退后投影保持到会话结束, 断开客户端, 关闭抽屉的 MCP 服务器开关或用通知的 '停止' 按钮 (宿主 6.8.1) 可以结束" (推荐, 未先行; 约 0.5 天, 进 MCP Server 下一版本); B 空闲一段时间 (例如 120 秒) 没有截图调用就由插件 `media_projection.stop` (约 0.5 天加单测; 代价: Android 14+ 下一次截图又要弹框, 可能让弹框更频繁); C 保持现状, 不改文档 | MCP Server 下一版本 (新条目) | 实现前改选无返工; 实现后 A 改 B 约 0.5 天 | 需拍板 (2026-11-26 issues-601 登记) |
 | Q89 | 宿主 Rhino `captureScreen()` 在后台线程没有捕获器时自动申请, 被拒后不记录, 脚本循环调用并吞掉异常时每一轮都弹授权框, 没有节流 (P19.3, research-06 3.5); 6.8.1 的 P5.0 (会话中途结束时再申请一次) 与通知的 "停止" 按钮会让这种情况更容易出现. 选项: A 同一脚本执行内自动申请被拒或超时后, 本次执行的 `captureScreen()` 不再自动申请, 直接抛出说明原因的异常; 显式 `requestScreenCapture()` 不受影响 (推荐, 未先行; 宿主约 0.5 天加单测, 文档站 `api/image.md` 补一句, 宿主与文档站 changelog 各 10 种语言; 要与 screen-capture 主题的 P5.0 协调); B 不改行为, 自动申请被拒时在控制台打印警告 (约 0.2 天); C 保持现状 | 宿主 6.8.1 或之后 (新条目); 文档站 `api/image.md` | 实现前改选无返工; 实现后 A 改 C 约 0.2 天 | 需拍板 (2026-11-26 issues-601 登记) |
 | Q90 | 抽屉 "投影媒体权限" 开着时授权框不再弹出, 用户只看到录屏指示与 "屏幕捕获器前台服务" 通知, 看不出是哪个脚本, 插件或 MCP 客户端在捕获 (P19.3, research-06 3.10). 选项: A 通知正文写明当前的捕获者 (脚本名, MCP 客户端名或插件名; 6.8.1 共享会话有多个参与者时写 "等 N 个"), 宿主 11 个 values 目录同时写 (推荐, 未先行; 约 1 天, 要与 screen-capture 主题的通知改动协调); B 只在文档站截图说明里写明 "开启后不再弹框, 只有通知与录屏指示" (约 0.3 天, 文档站 changelog 10 种语言); C 保持现状 | 宿主 6.8.1 或之后 (新条目); screen-capture 主题的通知 | 实现前改选无返工; 实现后 A 改 B 约 0.2 天 | 需拍板 (2026-11-26 issues-601 登记) |
+| Q92 | 抽屉 "MCP 服务器" 在绑定被拒 (`PluginBindRefusedException`) 或被系统拦截 (因果链含 `SecurityException`) 时的提示 (P20.4, B.18). 选项: A 新状态 "连接被系统拦截" + 对话框说明需要放开关联启动与后台运行, 点名 vivo / ColorOS / Flyme, 带 "打开 "设置"" (应用信息页) (推荐, 已先行; 已完成: 两条字符串 11 个目录, changelog 10 种语言, 单测); B 不加新状态, 只在原 "无法连接到插件..." 对话框末尾追加一句关联启动说明 (约 0.3 天); C 撤回, 保持 6.8.0 的提示 | P20.4; 宿主 6.8.1 | 改 B 约 0.3 天 (字符串 11 个目录, changelog 10 种语言, 单测); 改 C 约 0.2 天 | 已按推荐项 A 先行, 待确认 (2026-11-26 issues-mcp3 登记) |
+| Q93 | 插件中心启用官方插件时 bindService 抛 SecurityException, 错误信息是 `AidlPluginHost` 的英文通用文案 "Please make sure the plugin declares <uses-permission android:name=\"org.autojs.permission.PLUGIN\"/>...", 对与宿主同证书的官方插件是误导 (P20.1, B.18). 选项: A 按签名区分: 官方插件改为本地化提示 "可能被系统的关联启动 / 后台限制拦截" (同 Q92 的说法), 第三方插件保持原文 (推荐, 未先行; 约 0.5 天, `AidlPluginHost` 与插件中心, 字符串 11 个目录, changelog 10 种语言; 插件中心文件目前有其他会话未提交的改动, 要等其提交); B 所有插件都在原文后追加 "也可能被系统拦截" (约 0.3 天); C 保持现状 | 宿主 6.8.1 或之后 (新条目); 插件中心 | 实现前改选无返工; 实现后 A 改 B 约 0.2 天 | 需拍板 (2026-11-26 issues-mcp3 登记) |
+| Q94 | 抽屉启动 MCP 因绑定异常失败后, 插件中心把 MCP Server 的开关自动关掉 (暂停), 列表上没有任何标记, 用户不知道开关为何变了; 6.8.0 之后从设置入口只能到通用页 (6.8.1 通用页有 "打开插件设置" 一行) (P20.1, B.18). 选项: A 插件中心列表给被自动暂停的插件显示原因 (副标题, 点按看异常), 用户重新打开前一直显示 (推荐, 未先行; 约 1 天, 插件中心, 字符串 11 个目录, changelog 10 种语言); B 只在抽屉的失败对话框里加一句 "插件中心已暂时关闭该插件" (约 0.3 天); C 保持现状 | 宿主 6.8.1 或之后 (新条目); 插件中心 | 实现前改选无返工; 实现后 A 改 B 约 0.3 天 | 需拍板 (2026-11-26 issues-mcp3 登记) |
+| Q95 | `PluginAutoWake` 只在 bindService 返回 false 时唤醒插件再重绑, 绑定抛 SecurityException (IFW 拦截, 可能也是 Flyme 的做法) 时不重试 (P20.2, B.18). 选项: A 等 Q96 的作者信息再定, 现在不改 (推荐, 未先行; 无工作量): 唤醒只是把插件进程拉起, 对 IFW 一类按组件拦截的做法无效, 对 Flyme 是否有效未知; B 现在就对 SecurityException 也唤醒重绑一次, 仍失败再显示 Q92 的提示 (约 0.5 天, 只能在 AVD 上验证 "无效" 的一面); C 不做 | 宿主 (新条目); Q96 | 无 (A 不改代码); 先做 B 再撤回约 0.2 天 | 需拍板 (2026-11-26 issues-mcp3 登记) |
+| Q96 | 魅族 Flyme 的实际行为未知: 拦截时 bindService 是抛 SecurityException 还是返回 false, "先打开插件自己的设置页" 能否让 Flyme 放行, Flyme 里有无对应的设置 (P20.6, T91). 选项: A 回复里索取信息 (Flyme 版本, 拦截时的界面, 相关设置的名称与截图), 作者答复后再定是否改代码 (推荐, 已先行: 回复草稿已写); B 维护者借或租魅族真机复现 (约 0.5 - 1 天加租机); C 不再跟进 | P20.6; Q95 | 无 | 已按推荐项 A 先行, 待确认 (2026-11-26 issues-mcp3 登记) |
 
 ## 附录 D 文件地图
 
@@ -1024,3 +1072,12 @@ JVM (克隆): `ForegroundServicePermissionGuardTest` 9 / 9, `StaticReferenceGuar
 | `tools/issue594/issue596_roundtrip_check.py` | 加 n / o 两组与 `--expect p15-red` | P15.1 |
 | `.changelog/lang_*.json` (10 个), `.changelog/translation_baseline.json` 与生成文件 | 6.8.1 `fix` 一条: 用转义写或未加引号的键, 值与段名被忽略 | P15.3 |
 | `../AutoJs6-Documentation/api/projectConfig.md`, `api/progress.md`, `.changelog/lang_*.json` (10 个) 与生成产物, 离线 HTML / JSON / 搜索索引; `../AutoJs6-Plugin-Offline-Docs/app/src/main/assets/docs` | "键名与读取规则" 里引号与转义两条子条目改为现状, 文档站 changelog 与离线同步 | P15.3 |
+| `app/src/main/java/org/autojs/autojs/ui/settings/McpServerSettingsLauncher.kt` | MCP 设置入口按 `PluginDefaultEnabledPolicy` 取默认值 (`opensPluginSettings`, T92) | P20.3 |
+| `app/src/test/java/org/autojs/autojs/ui/settings/McpServerSettingsLauncherTest.kt` | 设置入口的启用判断, 4 例 | P20.3 |
+| `app/src/main/java/org/autojs/autojs/core/plugin/mcp/McpServerUiState.kt`, `app/src/main/java/org/autojs/autojs/app/tool/McpServerTool.kt` | `McpServerUiPolicy.bindBlocked`, 抽屉的 "连接被系统拦截" 状态与对话框 (Q92, T93) | P20.4 |
+| `app/src/test/java/org/autojs/autojs/core/plugin/mcp/McpServerUiPolicyTest.kt` | `bindBlocked` 与两条新字符串的 11 个目录标点 / 品牌名断言, 共 7 例 | P20.4 |
+| `app/src/main/res/values*/strings.xml` (11 个) | `mcp_server_state_bind_blocked`, `prompt_mcp_server_bind_blocked` | P20.4 |
+| `app/src/main/res/values*/strings_plugin_enable_state.xml` (11 个) | `error_plugin_is_suspended_in_plugin_center` 加 Flyme | P20.4 |
+| `.changelog/lang_*.json` (10 个), `.changelog/translation_baseline.json` 与生成文件 | 6.8.1 `fix` 两条: MCP 设置入口打开通用页; 关联启动被拦截时的提示 (MCP Server #3) | P20.3, P20.4 |
+| `tools/mcp-server-issue3/drawer_hint_check.py` | 抽屉 MCP 开关与设置入口的设备核对 (正常, 设置入口, 插件中心关闭, 被强行停止, IFW 拦截) | P20.1, P20.7 |
+| `../.claude/boards/notes/issues/p20-mcp3-progress.md`; `../.claude/boards/notes/issues/replies/mcp-server-issue-3-reply.md` | 手动复现记录; 回复草稿 (不在仓库内) | P20.1, P20.6 |
