@@ -42,6 +42,20 @@ function attempt(name, body) {
     }
 }
 
+// The first Java throwable of class [type] behind the script error [e] (its Java or Rhino exception, then their causes), or null.
+// zh-CN: 脚本错误 [e] 背后第一个 [type] 类的 Java 异常 (先看其 Java 或 Rhino 异常, 再看它们的 cause), 没有时为 null.
+function causeOf(e, type) {
+    var roots = [e && e.javaException, e && e.rhinoException, e instanceof java.lang.Throwable ? e : null];
+    for (var i = 0; i < roots.length; i++) {
+        for (var t = roots[i], depth = 0; t && depth < 8; t = t.getCause(), depth++) {
+            if (t instanceof type) {
+                return t;
+            }
+        }
+    }
+    return null;
+}
+
 // Whether this app declares a service; the build page may leave them out (docs/inrt-slim/ROADMAP.md P1.5).
 // zh-CN: 本应用是否声明了某个服务; 打包页可以不声明它们 (docs/inrt-slim/ROADMAP.md P1.5).
 function serviceDeclared(className) {
@@ -173,6 +187,78 @@ threads.start(function () {
         var loaded = String(new Packages.org.autojs.inrtslim.SmokeRuntimeJar().echo('ok'));
         record('loadJarRuntime', d8 && loaded === 'smoke-runtime-jar:ok', 'D8 ' + (d8 ? 'present' : 'absent') + ', loaded: ' + loaded);
     });
+
+    // runtime.loadJarWithClasspath of a jar compiled against another jar, both written at runtime: where the app has D8
+    // ("Runtime DEX compilation") it compiles the program jar locally with that classpath, as before P6.13 (the packaged app
+    // has no DEX compiler plugin client since then); where not, it is refused with the error that names the program jar
+    // (docs/inrt-slim/ROADMAP.md P6.13). The classpath jar is a compile-time input only and is not loaded, so the program
+    // class uses its inlined constant only (jar-src/SmokeClasspathProgram.java).
+    // zh-CN: runtime.loadJarWithClasspath 加载依赖另一个 jar 编译的 jar, 两者都在运行时写出: 应用带 D8 ("运行时 DEX 编译") 时带着该 classpath
+    // 在本地编译程序 jar, 与 P6.13 之前相同 (此后打包应用没有 DEX 编译插件客户端); 不带时以给出程序 jar 的错误拒绝 (docs/inrt-slim/ROADMAP.md P6.13).
+    // classpath jar 只是编译期输入, 不会被加载, 所以程序类只用它被内联的常量 (jar-src/SmokeClasspathProgram.java).
+    attempt('loadJarWithClasspath', function () {
+        var d8 = Packages.org.autojs.autojs.rhino.ClassFileDexer.isD8Available();
+        var base = new java.io.File(context.getCacheDir(), 'inrt-slim-smoke-cp-base.jar');
+        var program = new java.io.File(context.getCacheDir(), 'inrt-slim-smoke-cp-program.jar');
+        files.copy(files.path('./inrt-slim-smoke-cp-base.bin'), base.getAbsolutePath());
+        files.copy(files.path('./inrt-slim-smoke-cp-program.bin'), program.getAbsolutePath());
+        try {
+            runtime.loadJarWithClasspath(program.getAbsolutePath(), base.getAbsolutePath());
+        } catch (e) {
+            var refusal = causeOf(e, Packages.org.autojs.autojs.rhino.RuntimeDexCompilationUnavailableException);
+            var refused = refusal !== null && String(refusal.getMessage()).indexOf(String(program.getAbsolutePath())) >= 0;
+            record('loadJarWithClasspath', !d8 && refused, 'D8 ' + (d8 ? 'present' : 'absent') + ', refused: ' + (refusal ? refusal.getMessage() : e));
+            return;
+        }
+        var loaded = String(new Packages.org.autojs.inrtslim.SmokeClasspathProgram().echo('ok'));
+        record('loadJarWithClasspath', d8 && loaded === 'smoke-classpath-jar:ok', 'D8 ' + (d8 ? 'present' : 'absent') + ', loaded: ' + loaded);
+    });
+
+    // runtime.loadJarWithR8 and runtime.retraceR8Stack throw "only available in AutoJs6" with the R8_COMPILER feature: the R8
+    // compiler plugin client is in AutoJs6 only (docs/inrt-slim/ROADMAP.md P6.13, D39).
+    // zh-CN: runtime.loadJarWithR8 与 runtime.retraceR8Stack 抛出带 R8_COMPILER 的 "只在 AutoJs6 中可用": R8 编译插件的客户端只在 AutoJs6 中
+    // (docs/inrt-slim/ROADMAP.md P6.13, D39).
+    attempt('r8Unavailable', function () {
+        var jar = files.path('./inrt-slim-smoke.jar');
+        var calls = {
+            loadJarWithR8: function () {
+                runtime.loadJarWithR8(jar, ['-keep class org.autojs.inrtslim.** { *; }']);
+            },
+            retraceR8Stack: function () {
+                runtime.retraceR8Stack('at a.a(SourceFile:1)', files.path('./mapping.txt'), files.path('./retrace-metadata.json'));
+            },
+        };
+        var details = [];
+        var ok = true;
+        Object.keys(calls).forEach(function (name) {
+            try {
+                calls[name]();
+                ok = false;
+                details.push(name + ' returned');
+            } catch (e) {
+                var error = causeOf(e, Packages.org.autojs.autojs.runtime.exception.PackagedAppUnavailableException);
+                var feature = error ? String(error.getFeature()) : 'none';
+                ok = ok && feature === 'R8_COMPILER';
+                details.push(name + ': ' + feature + (error ? '' : ' (' + e + ')'));
+                if (name === 'loadJarWithR8') {
+                    details.push(String(error ? error.getMessage() : e));
+                }
+            }
+        });
+        record('r8Unavailable', ok, details.join('; '));
+    });
+
+    // The docs example of a project that brings its own ZXing core jar (doc site api/scriptingJava.md "打包应用不包含的库",
+    // docs/inrt-slim/ROADMAP.md D51 / Q106 C): only when the driver put libs/core-3.4.1.jar into the project (--zxing-jar).
+    // zh-CN: 项目自带 ZXing 核心 jar 的文档示例 (文档站 api/scriptingJava.md "打包应用不包含的库", docs/inrt-slim/ROADMAP.md D51 / Q106 C):
+    // 仅当驱动脚本把 libs/core-3.4.1.jar 放进项目时 (--zxing-jar).
+    if (files.exists('./libs/core-3.4.1.jar')) {
+        attempt('zxing', function () {
+            runtime.loadJar('./libs/core-3.4.1.jar');
+            var matrix = new com.google.zxing.MultiFormatWriter().encode('AutoJs6', com.google.zxing.BarcodeFormat.QR_CODE, 240, 240);
+            record('zxing', matrix.getWidth() === 240 && matrix.getHeight() === 240, matrix.getWidth() + ' x ' + matrix.getHeight());
+        });
+    }
 
     attempt('webViewClient', function () {
         var finished = waitUntil(function () {

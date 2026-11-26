@@ -12,8 +12,14 @@ Variants (directories next to this script, `project.json` plus files):
   runtime (loaded where the app has D8, refused with the error that names it where not, P2.2), a disposable timed
   task, a floating window, accessibility selector, the layout inspection (its bounds window opens from the broadcast and
   its menu has no "generate code", D23; required with `--layout-inspection`, info otherwise), notification listener,
-  app.startActivity('console');
-- `minimal` (minimal/): one script, no library, default options; the size of its APK is the S6 sample metric.
+  app.startActivity('console'), runtime.loadJarWithClasspath of a jar compiled against another jar, both written at runtime
+  (compiled locally where the app has D8, refused where not, P6.13), the R8 routes runtime.loadJarWithR8 /
+  runtime.retraceR8Stack throwing "only available in AutoJs6" with the R8_COMPILER feature (required with
+  `--compile-support`, info otherwise) and, with `--zxing-jar JAR`, the docs example of a project that brings its own ZXing
+  core jar as libs/core-3.4.1.jar (runtime.loadJar, then a 240 x 240 QR code matrix, D51);
+- `minimal` (minimal/): one script, no library, default options; the size of its APK is the S6 sample metric;
+- `typescript` (typescript/): a TypeScript project (main.ts importing lib/value.ts) that the host compiles when it packages
+  it (the TypeScript compiler plugin must be on the device, `--plugin-apk`); the packaged app runs the JavaScript (P6.13).
 `--set VARIANT.KEY=JSON` overrides a project.json field of a variant (for example the build options of P1.5 / P2.6 / P3.3).
 Every packaged APK must number its dex files classes.dex .. classesN.dex without gaps (the template plugin appends the
 "Runtime DEX Compilation" add-on after the template's, P2.4). `--runtime-dex auto` also requires the add-on (the D8 class
@@ -37,6 +43,7 @@ Usage:
   py -3.12 -I tools/inrt-slim/smoke/smoke_check.py -s SERIAL --work DIR
       [--host-apk APK --test-apk APK --template-apk APK] [--variants smoke,minimal] [--abi ABI]
       [--set VARIANT.KEY=JSON ...] [--console-activity REGEX] [--packaged-short-forms] [--layout-inspection] [--keep-app]
+      [--compile-support] [--zxing-jar JAR] [--plugin-apk APK ...]
       [--runtime-dex any|auto|present|absent] [--producer remote|build-page]
       [--build-page-runtime-dex leave|checked|unchecked] [--shots PREFIX] [--locale TAGS] [--orientation portrait|landscape]
   py -3.12 -I tools/inrt-slim/smoke/smoke_check.py restore -s SERIAL --work DIR
@@ -51,7 +58,12 @@ inrt 模板的打包应用冒烟 (docs/inrt-slim/ROADMAP.md P0.4). 链路: 宿�
 -> 安装宿主, 宿主测试包与模板插件 -> 宿主经远程构建打包样例项目 (InrtSlimSmokeProducerDeviceTest, 真实的模板插件) -> 安装并运行
 打包应用 -> 按应用写入其外部文件目录的回执文件判定 (不依赖 logcat). 每项输出一行 PASS / FAIL 与关键数值.
 变体: `smoke` (project/, 覆盖 roadmap P0.4 列出的场景, 另有布局分析一项: 广播打开布局范围窗口, 其菜单里没有 "生成代码", D23;
-`--layout-inspection` 时要求通过, 否则只作信息输出) 与 `minimal` (minimal/, 一个脚本, 无附加库, 默认选项, 其 APK 字节即 S6 的样例指标);
+`--layout-inspection` 时要求通过, 否则只作信息输出; 还有 runtime.loadJarWithClasspath 加载依赖另一个 jar 编译的 jar, 两者都在运行时写出,
+带 D8 时在本地编译, 不带时拒绝, P6.13; R8 路线 runtime.loadJarWithR8 / runtime.retraceR8Stack 抛出带 R8_COMPILER 的 "只在 AutoJs6 中可用",
+`--compile-support` 时要求通过, 否则只作信息输出; 给出 `--zxing-jar JAR` 时还有项目自带 ZXing 核心 jar (libs/core-3.4.1.jar) 的文档示例:
+runtime.loadJar 后生成 240 x 240 的二维码矩阵, D51), `minimal` (minimal/, 一个脚本, 无附加库, 默认选项, 其 APK 字节即 S6 的样例指标)
+与 `typescript` (typescript/, main.ts 导入 lib/value.ts 的 TypeScript 项目, 宿主打包时编译, 设备上要有 TypeScript 编译插件, 用 `--plugin-apk`
+安装; 打包应用运行编译出的 JavaScript, P6.13);
 `--set 变体.键=JSON` 覆盖某个变体 project.json 的字段 (例如 P1.5 / P2.6 / P3.3 的打包选项).
 每个打包产物的 dex 都要从 classes.dex 到 classesN.dex 连续编号 (模板插件把 "运行时 DEX 编译" 附加件接在模板的 dex 之后, P2.4).
 `--runtime-dex auto` 另外要求: 变体的 libs 选中该库时产物带附加件 (某个 dex 定义 D8 类, 且有 resources/new_api_database.ser), 未选中时
@@ -98,12 +110,20 @@ STAGED_SOURCE = "/data/local/tmp/inrt-slim-smoke-src"
 PRIVATE_SOURCE = f"/data/user/0/{HOST}/files/inrt-slim-smoke-src"
 REMOTE_OUTPUT = f"{HOST_FILES}/inrt-slim"
 RESULT = "inrt-slim-smoke-result.json"
-VARIANTS = {"smoke": HERE / "project", "minimal": HERE / "minimal"}
+VARIANTS = {"smoke": HERE / "project", "minimal": HERE / "minimal", "typescript": HERE / "typescript"}
 EXPECTED = {
     "smoke": ["uiDrawable", "webViewClient", "javaAdapterAbstract", "loadJar", "loadAar", "loadJarRuntime",
-              "accessibilitySelector", "floaty", "notificationListener", "timedTask", "startActivityConsole"],
+              "loadJarWithClasspath", "accessibilitySelector", "floaty", "notificationListener", "timedTask",
+              "startActivityConsole"],
     "minimal": ["launch"],
+    "typescript": ["launch", "module"],
 }
+# Items of templates from docs/inrt-slim/ROADMAP.md P6.13 on (--compile-support); reported as info otherwise.
+# zh-CN: P6.13 起的模板才有的项 (--compile-support); 否则只作信息输出.
+COMPILE_ITEMS = ["r8Unavailable"]
+# Where --zxing-jar puts the ZXing core jar in the smoke project: the path of the docs example (D51).
+# zh-CN: --zxing-jar 把 ZXing 核心 jar 放到冒烟项目里的位置: 文档示例的路径 (D51).
+ZXING_JAR = "libs/core-3.4.1.jar"
 # Items of templates from docs/inrt-slim/ROADMAP.md P1.2 on (--packaged-short-forms); reported as info otherwise.
 # zh-CN: P1.2 起的模板才有的项 (--packaged-short-forms); 否则只作信息输出.
 SHORT_FORM_ITEMS = ["startActivityHostOnly", "startActivitySettings"]
@@ -213,9 +233,11 @@ def first_lines(out, count=4):
 
 
 def build_jars(project):
-    """Compiles jar-src/ with the JDK of $JAVA_HOME (or PATH) into three files of [project]: inrt-slim-smoke.jar (SmokeJar),
-    inrt-slim-smoke.aar (SmokeAar in its classes.jar) and inrt-slim-smoke-runtime.bin (a jar of SmokeRuntimeJar that the
-    app copies to a .jar at runtime; the extension keeps packaging from converting it)."""
+    """Compiles jar-src/ with the JDK of $JAVA_HOME (or PATH) into files of [project]: inrt-slim-smoke.jar (SmokeJar),
+    inrt-slim-smoke.aar (SmokeAar in its classes.jar), inrt-slim-smoke-runtime.bin (a jar of SmokeRuntimeJar that the
+    app copies to a .jar at runtime; the extension keeps packaging from converting it) and the two jars of the
+    runtime.loadJarWithClasspath item, inrt-slim-smoke-cp-base.bin (SmokeClasspathBase) and inrt-slim-smoke-cp-program.bin
+    (SmokeClasspathProgram only, compiled against the base)."""
     javac = None
     home = os.environ.get("JAVA_HOME")
     for name in ("javac.exe", "javac"):
@@ -240,6 +262,8 @@ def build_jars(project):
 
         class_jar(project / "inrt-slim-smoke.jar", "SmokeJar")
         class_jar(project / "inrt-slim-smoke-runtime.bin", "SmokeRuntimeJar")
+        class_jar(project / "inrt-slim-smoke-cp-base.bin", "SmokeClasspathBase")
+        class_jar(project / "inrt-slim-smoke-cp-program.bin", "SmokeClasspathProgram")
         class_jar(Path(temp) / "classes.jar", "SmokeAar")
         with zipfile.ZipFile(project / "inrt-slim-smoke.aar", "w", zipfile.ZIP_DEFLATED) as aar:
             aar.writestr("AndroidManifest.xml", '<manifest xmlns:android="http://schemas.android.com/apk/res/android" '
@@ -247,14 +271,20 @@ def build_jars(project):
             aar.write(Path(temp) / "classes.jar", "classes.jar")
 
 
-def stage(variant, work, overrides):
-    """Copies the variant project into [work], applies the overrides and returns the directory."""
+def stage(variant, work, overrides, zxing_jar=None):
+    """Copies the variant project into [work], applies the overrides and returns the directory.
+
+    [zxing_jar]: the ZXing core jar that the smoke project brings as libs/core-3.4.1.jar (`--zxing-jar`), or None.
+    """
     target = work / "stage" / variant
     if target.exists():
         shutil.rmtree(target)
     shutil.copytree(VARIANTS[variant], target)
     if variant == "smoke":
         build_jars(target)
+        if zxing_jar:
+            (target / ZXING_JAR).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(zxing_jar, target / ZXING_JAR)
     config = json.loads((target / "project.json").read_text(encoding="utf-8"))
     config.update(overrides.get(variant, {}))
     (target / "project.json").write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
@@ -424,7 +454,7 @@ def resumed_activity(serial):
 
 
 def run_app(serial, variant, apk, summary, sdk, work, failures, console_pattern, keep, short_forms=False, config=None,
-            expect_d8=None, layout_inspection=False):
+            expect_d8=None, layout_inspection=False, compile_support=False, zxing=False):
     package = summary["packageName"]
     result_path = f"/sdcard/Android/data/{package}/files/{RESULT}"
     declared = declared_services(config or {})
@@ -467,6 +497,8 @@ def run_app(serial, variant, apk, summary, sdk, work, failures, console_pattern,
         expected += UNDECLARED_ITEMS[name] if service and not declared[service] else [name]
     layout = variant == "smoke" and declared["accessibility"]
     for name in (expected + (SHORT_FORM_ITEMS if short_forms and variant == "smoke" else [])
+                 + (COMPILE_ITEMS if compile_support and variant == "smoke" else [])
+                 + (["zxing"] if zxing and variant == "smoke" else [])
                  + (LAYOUT_ITEMS if layout_inspection and layout else [])):
         item = items.get(name)
         check(failures, bool(item and item.get("ok")), f"{variant} {name}", item.get("detail", "") if item else "missing")
@@ -475,9 +507,15 @@ def run_app(serial, variant, apk, summary, sdk, work, failures, console_pattern,
             item = items.get(name) or {}
             print(f"info {variant} {name}: {'ok' if item.get('ok') else 'not ok'} {item.get('detail', 'missing')}")
     if variant == "smoke" and expect_d8 is not None:
-        detail = (items.get("loadJarRuntime") or {}).get("detail", "")
         wanted = "D8 present" if expect_d8 else "D8 absent"
-        check(failures, detail.startswith(wanted), f"{variant} runtime DEX compilation in the app", f"{detail or 'missing'} (expected {wanted})")
+        for name in ("loadJarRuntime", "loadJarWithClasspath"):
+            detail = (items.get(name) or {}).get("detail", "")
+            check(failures, detail.startswith(wanted), f"{variant} runtime DEX compilation in the app ({name})",
+                  f"{detail or 'missing'} (expected {wanted})")
+    if variant == "smoke" and not compile_support:
+        for name in COMPILE_ITEMS:
+            item = items.get(name) or {}
+            print(f"info {variant} {name}: {'ok' if item.get('ok') else 'not ok'} {item.get('detail', 'missing')}")
     if variant == "smoke" and not short_forms:
         for name in SHORT_FORM_ITEMS:
             item = items.get(name) or {}
@@ -548,6 +586,12 @@ def main():
     parser.add_argument("--layout-inspection", action="store_true",
                         help="also require the layout inspection item of D23 (bounds window opens, its menu has no generate code)")
     parser.add_argument("--keep-app", action="store_true")
+    parser.add_argument("--compile-support", action="store_true",
+                        help="the template is from docs/inrt-slim/ROADMAP.md P6.13 on: require the r8Unavailable item")
+    parser.add_argument("--zxing-jar", help="ZXing core jar (com.google.zxing:core) that the smoke project brings as "
+                                            f"{ZXING_JAR}; requires the zxing item (D51)")
+    parser.add_argument("--plugin-apk", action="append", default=[], metavar="APK",
+                        help="another APK to install first, for example the TypeScript compiler plugin of the typescript variant")
     parser.add_argument("--runtime-dex", choices=["any", "auto", "present", "absent"], default="any",
                         help="expect the Runtime DEX Compilation add-on: auto = exactly when libs select it (P2.4)")
     parser.add_argument("--producer", choices=["remote", "build-page"], default="remote",
@@ -577,6 +621,8 @@ def main():
     unknown = [v for v in variants if v not in VARIANTS]
     if unknown:
         parser.error(f"unknown variants {unknown}; known: {sorted(VARIANTS)}")
+    if args.zxing_jar and not Path(args.zxing_jar).is_file():
+        parser.error(f"--zxing-jar: no such file: {args.zxing_jar}")
     overrides = parse_overrides(args.set)
     model = sh(serial, "getprop ro.product.model")
     sdk = int(sh(serial, "getprop ro.build.version.sdk") or 0)
@@ -588,6 +634,8 @@ def main():
             install(serial, apk, "-d")
     if args.template_apk:
         install_template(serial, args.template_apk)
+    for apk in args.plugin_apk:
+        install(serial, apk, "-d")
     enable_template(serial, work)
 
     page = None
@@ -597,7 +645,7 @@ def main():
         page = {key: value for key, value in page.items() if value}
     failures = []
     for variant in variants:
-        local, config = stage(variant, work, overrides)
+        local, config = stage(variant, work, overrides, args.zxing_jar)
         variant_page = None if page is None else {**page, **({"shots": f"{args.shots}-{variant}"} if args.shots else {})}
         ok, detail, summary, apk = produce(serial, work, variant, local, args.abi, variant_page)
         check(failures, ok, f"{variant} build", detail)
@@ -625,7 +673,8 @@ def main():
                       f"{len(configs)} language configurations ({', '.join(sorted({l for l, _ in configs}))}) for {tags}"
                       + (f"; not retained but present: {extra[:6]}" if extra else "") + (f"; missing: {missing}" if missing else ""))
             run_app(serial, variant, apk, summary, sdk, work, failures, args.console_activity, args.keep_app,
-                    args.packaged_short_forms, config, expect_d8, args.layout_inspection)
+                    args.packaged_short_forms, config, expect_d8, args.layout_inspection, args.compile_support,
+                    bool(args.zxing_jar))
     shutil.rmtree(work / "stage", ignore_errors=True)
     print(f"{'PASS' if not failures else 'FAIL'} inrt-slim smoke on {model} API {sdk}: "
           + (f"{len(failures)} failed ({', '.join(failures)})" if failures else "all checks passed"))
