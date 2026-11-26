@@ -11,9 +11,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import org.autojs.autojs.core.plugin.PluginActivationWake
 import org.autojs.autojs.core.plugin.center.PluginCenterActivity
 import org.autojs.autojs.core.plugin.center.PluginEnableStore
 import org.autojs.autojs.core.plugin.center.PluginIndexSource
@@ -127,7 +127,9 @@ class DebugAdapterTool(override val context: Context) : SocketItemHelper {
                             // A plugin suspended while it was unreachable is wanted again once the user activates it.
                             // zh-CN: 因无法连接而被挂起的插件, 在用户激活后视为重新需要.
                             PluginEnableStore.restoreIfSuspended(context, DebugAdapterIds.DEFAULT_PACKAGE_NAME)
-                            scope.launch { delay(500); requestConnect(false) }
+                            // A plugin still stopped about 1 s later is woken once more (docs/issues/ROADMAP.md D31).
+                            // zh-CN: 约 1 秒后仍处于停止状态的插件会被再唤醒一次 (docs/issues/ROADMAP.md D31).
+                            scope.launch { PluginActivationWake.settle(context, DebugAdapterIds.DEFAULT_PACKAGE_NAME); requestConnect(false) }
                         }
                     }
                     DebugAdapterUiState.PLUGIN_DISABLED -> {

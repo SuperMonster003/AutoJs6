@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.autojs.autojs.AutoJs
+import org.autojs.autojs.core.plugin.PluginActivationWake
 import org.autojs.autojs.core.plugin.PluginAutoWake
 import org.autojs.autojs.core.plugin.center.*
 import org.autojs.autojs.core.plugin.mcp.*
@@ -136,7 +137,9 @@ class McpServerTool(override val context: Context) : SocketItemHelper {
                             // A plugin suspended while it was unreachable is wanted again once the user activates it.
                             // zh-CN: 因无法连接而被挂起的插件, 在用户激活后视为重新需要.
                             PluginEnableStore.restoreIfSuspended(context, McpServerIds.DEFAULT_PACKAGE_NAME)
-                            scope.launch { delay(500); requestConnect(false) }
+                            // A plugin still stopped about 1 s later is woken once more (docs/issues/ROADMAP.md D31).
+                            // zh-CN: 约 1 秒后仍处于停止状态的插件会被再唤醒一次 (docs/issues/ROADMAP.md D31).
+                            scope.launch { PluginActivationWake.settle(context, McpServerIds.DEFAULT_PACKAGE_NAME); requestConnect(false) }
                         }
                     }
                     McpServerUiState.PLUGIN_DISABLED -> {
