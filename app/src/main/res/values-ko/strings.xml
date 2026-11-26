@@ -115,10 +115,6 @@
     <string name="entry_editor_pinch_to_zoom_change_text_size">텍스트 크기 변경</string>
     <string name="entry_editor_pinch_to_zoom_disable">장애를 입히다</string>
     <string name="entry_editor_pinch_to_zoom_scale_view">스케일 보기</string>
-    <string name="entry_explorer_columns_1">1열</string>
-    <string name="entry_explorer_columns_2">2열</string>
-    <string name="entry_explorer_columns_3">3열</string>
-    <string name="entry_explorer_columns_4">4열</string>
     <string name="entry_explorer_columns_auto">자동</string>
     <string name="entry_root_mode_auto_detect">Root 권한 자동 감지</string>
     <string name="entry_root_mode_force_non_root">비 Root 모드 강제 적용</string>

@@ -32,6 +32,10 @@
         <item quantity="other">共計: %d 項</item>
     </plurals>
 
+    <plurals name="text_n_columns">
+        <item quantity="other">%d 欄</item>
+    </plurals>
+
     <plurals name="text_n_groups">
         <item quantity="other">%d 組</item>
     </plurals>

@@ -108,10 +108,6 @@
     <string name="entry_editor_pinch_to_zoom_change_text_size">Change text size</string>
     <string name="entry_editor_pinch_to_zoom_disable">Disable</string>
     <string name="entry_editor_pinch_to_zoom_scale_view">Scale view</string>
-    <string name="entry_explorer_columns_1">1 column</string>
-    <string name="entry_explorer_columns_2">2 columns</string>
-    <string name="entry_explorer_columns_3">3 columns</string>
-    <string name="entry_explorer_columns_4">4 columns</string>
     <string name="entry_explorer_columns_auto">Auto</string>
     <string name="entry_root_mode_auto_detect">Auto detect root access</string>
     <string name="entry_root_mode_force_non_root">Force set non-root mode</string>

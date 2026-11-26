@@ -58,6 +58,13 @@
         <item quantity="other">Итого: %d элемента</item>
     </plurals>
 
+    <plurals name="text_n_columns">
+        <item quantity="one">%d столбец</item>
+        <item quantity="few">%d столбца</item>
+        <item quantity="many">%d столбцов</item>
+        <item quantity="other">%d столбца</item>
+    </plurals>
+
     <plurals name="text_n_groups">
         <item quantity="one">%d группа</item>
         <item quantity="few">%d группы</item>

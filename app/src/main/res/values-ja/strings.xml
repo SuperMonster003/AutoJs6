@@ -114,10 +114,6 @@
     <string name="entry_editor_pinch_to_zoom_change_text_size">文字サイズ</string>
     <string name="entry_editor_pinch_to_zoom_disable">無効化</string>
     <string name="entry_editor_pinch_to_zoom_scale_view">ズームビュー</string>
-    <string name="entry_explorer_columns_1">1 列</string>
-    <string name="entry_explorer_columns_2">2 列</string>
-    <string name="entry_explorer_columns_3">3 列</string>
-    <string name="entry_explorer_columns_4">4 列</string>
     <string name="entry_explorer_columns_auto">自動</string>
     <string name="entry_root_mode_auto_detect">Root 権限を自動検出</string>
     <string name="entry_root_mode_force_non_root">非 Root モードを強制</string>

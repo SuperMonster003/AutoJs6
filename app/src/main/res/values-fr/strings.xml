@@ -113,10 +113,6 @@
     <string name="entry_editor_pinch_to_zoom_change_text_size">Taille du texte</string>
     <string name="entry_editor_pinch_to_zoom_disable">Désactiver</string>
     <string name="entry_editor_pinch_to_zoom_scale_view">Vue à l\'échelle</string>
-    <string name="entry_explorer_columns_1">1 colonne</string>
-    <string name="entry_explorer_columns_2">2 colonnes</string>
-    <string name="entry_explorer_columns_3">3 colonnes</string>
-    <string name="entry_explorer_columns_4">4 colonnes</string>
     <string name="entry_explorer_columns_auto">Auto</string>
     <string name="entry_root_mode_auto_detect">Détection automatique de l\'accès root</string>
     <string name="entry_root_mode_force_non_root">Forcer le mode sans Root</string>

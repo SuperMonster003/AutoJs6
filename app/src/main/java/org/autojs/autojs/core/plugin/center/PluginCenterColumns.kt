@@ -72,6 +72,7 @@ internal object PluginCenterColumns {
         spec = ColumnsDialog.Spec(
             title = context.getString(R.string.text_explorer_columns),
             details = details(context),
+            policy = policy,
             read = PluginCenterKeys::columnsSetting,
             write = PluginCenterKeys::setColumnsSetting,
             bindWidth = ExplorerDialogWidth::apply,

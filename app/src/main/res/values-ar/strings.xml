@@ -115,10 +115,6 @@
     <string name="entry_editor_pinch_to_zoom_change_text_size">تغيير حجم النص</string>
     <string name="entry_editor_pinch_to_zoom_disable">تعطيل</string>
     <string name="entry_editor_pinch_to_zoom_scale_view">عرض مقياس</string>
-    <string name="entry_explorer_columns_1">عمود واحد</string>
-    <string name="entry_explorer_columns_2">عمودان</string>
-    <string name="entry_explorer_columns_3">3 أعمدة</string>
-    <string name="entry_explorer_columns_4">4 أعمدة</string>
     <string name="entry_explorer_columns_auto">تلقائي</string>
     <string name="entry_root_mode_auto_detect">اكتشاف صلاحيات Root تلقائيا</string>
     <string name="entry_root_mode_force_non_root">فرض الوضع بدون Root</string>

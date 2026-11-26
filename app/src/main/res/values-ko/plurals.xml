@@ -32,6 +32,10 @@
         <item quantity="other">총: %d개 항목</item>
     </plurals>
 
+    <plurals name="text_n_columns">
+        <item quantity="other">%d열</item>
+    </plurals>
+
     <plurals name="text_n_groups">
         <item quantity="other">%d개 그룹</item>
     </plurals>

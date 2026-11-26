@@ -109,10 +109,6 @@
     <string name="entry_editor_pinch_to_zoom_change_text_size">更改字体大小</string>
     <string name="entry_editor_pinch_to_zoom_disable">禁用</string>
     <string name="entry_editor_pinch_to_zoom_scale_view">缩放视图</string>
-    <string name="entry_explorer_columns_1">1 列</string>
-    <string name="entry_explorer_columns_2">2 列</string>
-    <string name="entry_explorer_columns_3">3 列</string>
-    <string name="entry_explorer_columns_4">4 列</string>
     <string name="entry_explorer_columns_auto">自动</string>
     <string name="entry_root_mode_auto_detect">自动检测 Root 权限</string>
     <string name="entry_root_mode_force_non_root">强制非 Root 模式</string>

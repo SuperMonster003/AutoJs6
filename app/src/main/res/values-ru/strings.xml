@@ -113,10 +113,6 @@
     <string name="entry_editor_pinch_to_zoom_change_text_size">размер текста</string>
     <string name="entry_editor_pinch_to_zoom_disable">Отключить</string>
     <string name="entry_editor_pinch_to_zoom_scale_view">Масштабировать вид</string>
-    <string name="entry_explorer_columns_1">1 столбец</string>
-    <string name="entry_explorer_columns_2">2 столбца</string>
-    <string name="entry_explorer_columns_3">3 столбца</string>
-    <string name="entry_explorer_columns_4">4 столбца</string>
     <string name="entry_explorer_columns_auto">Авто</string>
     <string name="entry_root_mode_auto_detect">Автоматическое определение root-доступа</string>
     <string name="entry_root_mode_force_non_root">Принудительный режим без Root</string>

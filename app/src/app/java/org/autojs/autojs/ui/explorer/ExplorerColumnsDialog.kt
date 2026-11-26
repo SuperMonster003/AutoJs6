@@ -30,6 +30,7 @@ internal object ExplorerColumnsDialog {
         spec = ColumnsDialog.Spec(
             title = context.getString(R.string.text_explorer_columns),
             details = context.getString(R.string.description_explorer_columns_preference),
+            policy = ExplorerColumnPolicy.policy,
             read = ExplorerKeys::columnsSetting,
             write = ExplorerKeys::setColumnsSetting,
             bindWidth = ExplorerDialogWidth::apply,

@@ -1,13 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string-array name="values_explorer_columns">
-        <item>@string/entry_explorer_columns_auto</item>
-        <item>@string/entry_explorer_columns_1</item>
-        <item>@string/entry_explorer_columns_2</item>
-        <item>@string/entry_explorer_columns_3</item>
-        <item>@string/entry_explorer_columns_4</item>
-    </string-array>
-
     <string-array name="values_editor_pinch_to_zoom_strategy">
         <item>@string/entry_editor_pinch_to_zoom_change_text_size</item>
         <item>@string/entry_editor_pinch_to_zoom_disable</item>
