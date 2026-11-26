@@ -1,19 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+    Icons, not text: the action buttons of the multi-select bar shown as text left too little room for the selected count
+    in the title, which was cut off with an ellipsis. The titles stay the tooltips and content descriptions.
+    zh-CN: 使用图标而非文字: 多选栏的操作按钮以文字显示时, 标题里的已选数量没有足够空间, 被省略号截断. 标题仍作为提示与内容描述.
+-->
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
         xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <item
         android:id="@+id/action_select_all"
+        android:icon="@drawable/ic_select_all_black_24dp"
         android:title="@string/text_select_all"
         app:showAsAction="always"/>
 
     <item
         android:id="@+id/action_copy"
+        android:icon="@drawable/ic_content_copy_black_24dp"
         android:title="@string/text_copy"
         app:showAsAction="always"/>
 
     <item
         android:id="@+id/action_share"
+        android:icon="@drawable/ic_share_black_24dp"
         android:title="@string/text_share"
         app:showAsAction="always"/>
 

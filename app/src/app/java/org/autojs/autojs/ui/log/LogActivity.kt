@@ -43,6 +43,7 @@ class LogActivity : BaseActivity(), ConsoleView.LogPage {
     private var mTypeScriptConsoleVisible = false
     private lateinit var mSettings: LogPageConsoleSettings
     private val mActionModeBarColors = LogActionModeBarColors()
+    private val mActionModeTitleFit = LogActionModeTitleFit()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // The multi-select action mode covers the toolbar instead of pushing the page down (P15.2).
@@ -235,15 +236,20 @@ class LogActivity : BaseActivity(), ConsoleView.LogPage {
 
     override fun startLogActionMode(callback: ActionMode.Callback): ActionMode? = startSupportActionMode(callback)
 
-    // The multi-select bar takes the theme color like the toolbar it covers (docs/multi-column/ROADMAP.md P7.4).
-    // zh-CN: 多选栏与它覆盖的工具栏一样使用主题色 (docs/multi-column/ROADMAP.md P7.4).
+    // The multi-select bar takes the theme color like the toolbar it covers (docs/multi-column/ROADMAP.md P7.4), and its
+    // title, the selected count, shrinks to fit when the bar is narrow.
+    // zh-CN: 多选栏与它覆盖的工具栏一样使用主题色 (docs/multi-column/ROADMAP.md P7.4), 多选栏较窄时其标题 (已选数量) 缩小字号以放下.
     override fun onSupportActionModeStarted(mode: ActionMode) {
         super.onSupportActionModeStarted(mode)
-        findViewById<View>(androidx.appcompat.R.id.action_mode_bar)?.let(mActionModeBarColors::attach)
+        findViewById<View>(androidx.appcompat.R.id.action_mode_bar)?.let { bar ->
+            mActionModeBarColors.attach(bar)
+            mActionModeTitleFit.attach(bar)
+        }
     }
 
     override fun onSupportActionModeFinished(mode: ActionMode) {
         mActionModeBarColors.detach()
+        mActionModeTitleFit.detach()
         super.onSupportActionModeFinished(mode)
     }
 
