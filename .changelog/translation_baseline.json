@@ -2,15 +2,15 @@
   "schema": 1,
   "source_language": "zh-Hans",
   "reviewed_content_sha256": {
-    "zh-Hans": "fba0a39d7cfbd5b0e8c916072c2dcccdf9bdef453d01bfb118a2ebedcdbec881",
-    "zh-Hant-HK": "536c247975f5de3d58afa19a2db78afe6ee7419d48bdc68ee8583fd212e05413",
-    "zh-Hant-TW": "7c39be1580dead2d779532e27c1bfed1c7e494234322709f229a1533cb59ad83",
-    "en": "a0e542c08f5d26ae01c9e8747c463e3efa21a0b70fb37b836c30d994a88a6c28",
-    "fr": "467c82133a8adc0308d08f23c49caa48dcf9a3ab65d9e378c209f83cacb7a482",
-    "es": "84d7adb1d03999fd942c1d38acba5d2762d51dab77c51467bb6f873170db4db0",
-    "ja": "d3b9d6a6c0e4b208b530f0c2e3b9bf10eda20e28cdc3ad7e2f945f88825f941d",
-    "ko": "4868c033d0479839014bc2e0f1d280b40e4f2de5b4c3c18690aaf8c46afa413a",
-    "ru": "267883010a394dc9571ee174fe422d5de020cf0ebcad03079e1102ab6438842f",
-    "ar": "68a8b5763293c958f6899be2419452a2cecd85f774b2b925ec7b5bb5aa0d9c22"
+    "zh-Hans": "32d7087d3a27b1dfc17314b2c7c65e10afa37bb453efa221e06d8eaac00f7ecd",
+    "zh-Hant-HK": "aae5026e67214332d5a7ccb4021de39c1138cb7a8a61cde83c1730dc3f0344f1",
+    "zh-Hant-TW": "5ad308c185bce9b21fbc2d6d70a96efe0ef148a21057b4e41c7a7c014df461df",
+    "en": "00dc2adcc2323b6aa4f9b43fb17ddff075040c474cc00961a7ebb98244d1ac3d",
+    "fr": "991bc54a8f0556441f21bfa91df32aeba2335333a7e7a6372c5dd6b0cbad5f3f",
+    "es": "f357125ce9446ac3a93fa1ec470344ed9c62634bc97de2f08fe29d40230af547",
+    "ja": "d0c66697b5928a08199883879c3a17accdaf3077baa6c95f8b09bdf22887fe24",
+    "ko": "3fef6d376895cfad03e1e6663dff8c3e18d9333b3f5b4c57caee56254a28a4ca",
+    "ru": "ec2862ac53d3fc76a9c304396dda528c2bb446e354d7c1f5681b808f88371e43",
+    "ar": "81f0cee49c6574bfeac6d3df7d0eefd694f22f41d9585d242bad5e69263f066d"
   }
 }
