@@ -48,14 +48,17 @@ data class PluginPackageExpectation(
             runCatching {
                 PluginIndexRepository().getCachedIndex(context, PluginIndexSource.entries.toSet())
                     .firstNotNullOfOrNull { entry ->
-                        entry.releases.firstOrNull { it.apkUrl == url }?.let { release ->
-                            PluginPackageExpectation(
-                                packageName = entry.packageName,
-                                versionCode = release.versionCode.takeIf { it > 0 },
-                                sizeBytes = release.apkSizeBytes,
-                                sha256 = release.apkSha256,
-                                signerSha256 = release.apkSignerSha256.toSet(),
-                            )
+                        entry.releases.firstNotNullOfOrNull { release ->
+                            // Also a package of another ABI (feedback-680 P31.1). zh-CN: 也包括其他 ABI 的安装包 (feedback-680 P31.1).
+                            release.packageAt(url)?.let { apk ->
+                                PluginPackageExpectation(
+                                    packageName = entry.packageName,
+                                    versionCode = release.versionCode.takeIf { it > 0 },
+                                    sizeBytes = apk.sizeBytes,
+                                    sha256 = apk.sha256,
+                                    signerSha256 = apk.signerSha256.toSet(),
+                                )
+                            }
                         }
                     }
             }.getOrNull()

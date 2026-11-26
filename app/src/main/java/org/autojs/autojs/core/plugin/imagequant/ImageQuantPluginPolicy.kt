@@ -2,6 +2,7 @@ package org.autojs.autojs.core.plugin.imagequant
 
 import org.autojs.autojs.core.plugin.center.PluginAuthorizedState
 import org.autojs.autojs.core.plugin.center.PluginCapabilityResolver
+import org.autojs.autojs.util.AndroidUtils
 import org.autojs.plugin.imagequant.api.ImageQuantPluginContract
 
 internal object ImageQuantPluginPolicy {
@@ -59,13 +60,26 @@ internal object ImageQuantPluginPolicy {
         .toSet()
 }
 
+/**
+ * Orders the ABIs whose Image Quantization library can be loaded into the AutoJs6 process, the ABI of the process first
+ * (docs/feedback-680/ROADMAP.md P31.4, Q177), like [org.autojs.autojs.core.plugin.opencv.OpenCvProcessAbiPolicy]: the
+ * device lists of one bitness are the same for every process and may start with another ABI on an emulator with ARM
+ * translation. An unknown instruction set keeps the device order.
+ * zh-CN: 排列可以加载进 AutoJs6 进程的图像量化库的 ABI, 进程的 ABI 排在最前 (docs/feedback-680/ROADMAP.md P31.4, Q177), 与
+ * [org.autojs.autojs.core.plugin.opencv.OpenCvProcessAbiPolicy] 相同: 同位数的设备列表对所有进程都相同, 在带 ARM 转译的模拟器上首项可能是别的 ABI.
+ * 指令集未知时保持设备顺序.
+ */
 internal object ImageQuantProcessAbiPolicy {
 
     fun select(
         is64Bit: Boolean,
         supported32BitAbis: List<String>,
         supported64BitAbis: List<String>,
-    ): List<String> = if (is64Bit) supported64BitAbis else supported32BitAbis
+        processInstructionSet: String? = null,
+    ): List<String> = AndroidUtils.preferProcessAbis(
+        abis = if (is64Bit) supported64BitAbis else supported32BitAbis,
+        instructionSet = processInstructionSet,
+    )
 }
 
 internal object ImageQuantOptionsApiPolicy {

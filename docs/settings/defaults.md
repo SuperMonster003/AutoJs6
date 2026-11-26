@@ -2,7 +2,7 @@
 
 由 `tools/settings/inventory.py` 生成, 不要手工编辑; 人工补充的来源写在 `tools/settings/classification.json` 的 `extraDefaults`. 路线图见 [ROADMAP.md](ROADMAP.md) (P0.4, 红线 R2).
 
-- 生成日期: 2026-11-26, 扫描基线: `master@a333b550a`
+- 生成日期: 2026-11-27, 扫描基线: `p31@c8ed0e6d2`
 - 来源形式: `R.bool` / `R.integer` / `R.string` (含 `default_key_*` 别名) / 伴生常量 / 调用处字面量 / XML 字面量 (设置页 `app:defaultValue`); "表达式" 表示运行时计算, 取值列写明依据.
 - 自动提取规则: `getBoolean` / `getInt` / `getLong` / `getFloat` / `getString` / `getStringSet` 等调用的第一个参数解析为键 (`R.string.key_*`, 常量或局部变量), 第二个参数经资源, 常量与局部变量求值; 设置页的 `app:defaultValue` 与 `app:itemDefaultKey` 单独成行. 人工补充行标 "(人工)".
 - 范围: kind 为 Setting 的 `key_*` 键与默认偏好中的字面量键; 命名存储整份作为条目, 其内部默认值不在本表.
@@ -201,20 +201,20 @@
 | `key_night_mode_enabled` | Boolean | 表达式 (人工) | `ViewUtils.isNightModeEnabled = isNightModeYes(app)` | `运行时: 缺键时 Pref 初始化写入系统当前是否夜间` | core/pref/Pref.kt:59 |  |
 | `key_nodejs_inspector_enabled` | Boolean | 调用处字面量 | `SettingDefault.of(false)` | `false` | core/pref/keys/DeveloperKeys.kt:35 |  |
 | `key_nodejs_inspector_enabled` | Boolean | XML 字面量 | `app:defaultValue="false"` | `false` | res/xml/fragment_developer_options.xml:23 |  |
-| `key_plugin_center_auto_check_updates` | Boolean | R.bool | `boolResource(R.bool.pref_plugin_center_auto_check_updates, "pref_plugin_center_auto_check_updates")` | `true` | core/pref/keys/PluginCenterKeys.kt:83 |  |
+| `key_plugin_center_auto_check_updates` | Boolean | R.bool | `boolResource(R.bool.pref_plugin_center_auto_check_updates, "pref_plugin_center_auto_check_updates")` | `true` | core/pref/keys/PluginCenterKeys.kt:91 |  |
 | `key_plugin_center_auto_check_updates` | Boolean | R.bool | `app:defaultValue="@bool/pref_plugin_center_auto_check_updates"` | `true` | res/xml/fragment_plugin_center_preferences.xml:36 |  |
-| `key_plugin_center_columns_landscape` | String (Enum) | R.string | `keyResource(R.string.default_key_explorer_columns, "default_key_explorer_columns")` | `key_explorer_columns_auto = key_$_explorer_columns_auto` | core/pref/keys/PluginCenterKeys.kt:117 |  |
-| `key_plugin_center_columns_portrait` | String (Enum) | R.string | `keyResource(R.string.default_key_explorer_columns, "default_key_explorer_columns")` | `key_explorer_columns_auto = key_$_explorer_columns_auto` | core/pref/keys/PluginCenterKeys.kt:106 |  |
-| `key_plugin_center_display_mode` | String (Enum) | R.string | `keyResource(R.string.default_key_explorer_display_mode, "default_key_explorer_display_mode")` | `key_explorer_display_mode_tiled = key_$_explorer_display_mode_tiled` | core/pref/keys/PluginCenterKeys.kt:143 |  |
-| `key_plugin_center_pane_columns_landscape` | String (Enum) | R.string | `keyResource(R.string.default_key_explorer_columns, "default_key_explorer_columns")` | `key_explorer_columns_auto = key_$_explorer_columns_auto` | core/pref/keys/PluginCenterKeys.kt:181 |  |
-| `key_plugin_center_pane_columns_portrait` | String (Enum) | R.string | `keyResource(R.string.default_key_explorer_columns, "default_key_explorer_columns")` | `key_explorer_columns_auto = key_$_explorer_columns_auto` | core/pref/keys/PluginCenterKeys.kt:171 |  |
-| `key_plugin_center_panes_landscape` | Int | 伴生常量 | `SettingDefault.of(MultiColumnPolicy.DEFAULT_PANES) (经 常量 DEFAULT_PANES (ui/widget/MultiColumnPolicy.kt:271))` | `2` | core/pref/keys/PluginCenterKeys.kt:162 |  |
-| `key_plugin_center_panes_portrait` | Int | 伴生常量 | `SettingDefault.of(MultiColumnPolicy.DEFAULT_PANES) (经 常量 DEFAULT_PANES (ui/widget/MultiColumnPolicy.kt:271))` | `2` | core/pref/keys/PluginCenterKeys.kt:153 |  |
-| `key_plugin_center_prefetch_updates` | Boolean | R.bool | `boolResource(R.bool.pref_plugin_center_prefetch_updates, "pref_plugin_center_prefetch_updates")` | `false` | core/pref/keys/PluginCenterKeys.kt:90 |  |
+| `key_plugin_center_columns_landscape` | String (Enum) | R.string | `keyResource(R.string.default_key_explorer_columns, "default_key_explorer_columns")` | `key_explorer_columns_auto = key_$_explorer_columns_auto` | core/pref/keys/PluginCenterKeys.kt:125 |  |
+| `key_plugin_center_columns_portrait` | String (Enum) | R.string | `keyResource(R.string.default_key_explorer_columns, "default_key_explorer_columns")` | `key_explorer_columns_auto = key_$_explorer_columns_auto` | core/pref/keys/PluginCenterKeys.kt:114 |  |
+| `key_plugin_center_display_mode` | String (Enum) | R.string | `keyResource(R.string.default_key_explorer_display_mode, "default_key_explorer_display_mode")` | `key_explorer_display_mode_tiled = key_$_explorer_display_mode_tiled` | core/pref/keys/PluginCenterKeys.kt:151 |  |
+| `key_plugin_center_pane_columns_landscape` | String (Enum) | R.string | `keyResource(R.string.default_key_explorer_columns, "default_key_explorer_columns")` | `key_explorer_columns_auto = key_$_explorer_columns_auto` | core/pref/keys/PluginCenterKeys.kt:189 |  |
+| `key_plugin_center_pane_columns_portrait` | String (Enum) | R.string | `keyResource(R.string.default_key_explorer_columns, "default_key_explorer_columns")` | `key_explorer_columns_auto = key_$_explorer_columns_auto` | core/pref/keys/PluginCenterKeys.kt:179 |  |
+| `key_plugin_center_panes_landscape` | Int | 伴生常量 | `SettingDefault.of(MultiColumnPolicy.DEFAULT_PANES) (经 常量 DEFAULT_PANES (ui/widget/MultiColumnPolicy.kt:271))` | `2` | core/pref/keys/PluginCenterKeys.kt:170 |  |
+| `key_plugin_center_panes_portrait` | Int | 伴生常量 | `SettingDefault.of(MultiColumnPolicy.DEFAULT_PANES) (经 常量 DEFAULT_PANES (ui/widget/MultiColumnPolicy.kt:271))` | `2` | core/pref/keys/PluginCenterKeys.kt:161 |  |
+| `key_plugin_center_prefetch_updates` | Boolean | R.bool | `boolResource(R.bool.pref_plugin_center_prefetch_updates, "pref_plugin_center_prefetch_updates")` | `false` | core/pref/keys/PluginCenterKeys.kt:98 |  |
 | `key_plugin_center_prefetch_updates` | Boolean | R.bool | `app:defaultValue="@bool/pref_plugin_center_prefetch_updates"` | `false` | res/xml/fragment_plugin_center_preferences.xml:43 |  |
-| `key_plugin_center_show_official_plugins` | Boolean | R.bool | `boolResource(R.bool.pref_plugin_center_show_official_plugins, "pref_plugin_center_show_official_plugins")` | `true` | core/pref/keys/PluginCenterKeys.kt:71 |  |
+| `key_plugin_center_show_official_plugins` | Boolean | R.bool | `boolResource(R.bool.pref_plugin_center_show_official_plugins, "pref_plugin_center_show_official_plugins")` | `true` | core/pref/keys/PluginCenterKeys.kt:79 |  |
 | `key_plugin_center_show_official_plugins` | Boolean | R.bool | `app:defaultValue="@bool/pref_plugin_center_show_official_plugins"` | `true` | res/xml/fragment_plugin_center_preferences.xml:9 |  |
-| `key_plugin_center_show_third_party_plugins` | Boolean | R.bool | `boolResource(R.bool.pref_plugin_center_show_third_party_plugins, "pref_plugin_center_show_third_party_plugins")` | `true` | core/pref/keys/PluginCenterKeys.kt:77 |  |
+| `key_plugin_center_show_third_party_plugins` | Boolean | R.bool | `boolResource(R.bool.pref_plugin_center_show_third_party_plugins, "pref_plugin_center_show_third_party_plugins")` | `true` | core/pref/keys/PluginCenterKeys.kt:85 |  |
 | `key_plugin_center_show_third_party_plugins` | Boolean | R.bool | `app:defaultValue="@bool/pref_plugin_center_show_third_party_plugins"` | `true` | res/xml/fragment_plugin_center_preferences.xml:16 |  |
 | `key_record_toast` | Boolean | R.bool | `boolResource(R.bool.pref_record_toast, "pref_record_toast")` | `true` | core/pref/keys/RecordKeys.kt:30 |  |
 | `key_record_toast` | Boolean | R.bool | `app:defaultValue="@bool/pref_record_toast"` | `true` | res/xml/fragment_preferences.xml:371 |  |
@@ -278,16 +278,17 @@
 | `key_$_ace_semantic_typescript_enabled` | Boolean | 伴生常量 (人工) | `DEFAULT_SEMANTIC_LANGUAGES[typescript]` | `true` | ui/edit/editor/ace/AceEditorLspPreferences.kt:123 |  |
 | `key_$_codegen_model_current_debug_` | String | 声明 | `SettingDefault.None` | `null` | core/pref/keys/LayoutInspectorKeys.kt:57 |  |
 | `key_$_editor_engine_selection_mode` | String | 声明 | `SettingDefault.None` | `null` | core/pref/keys/EditorKeys.kt:103 |  |
-| `key_$_plugin_mount_enabled_$_` | Boolean | 调用处字面量 | `SettingDefault.of(false)` | `false` | core/pref/keys/PluginCenterKeys.kt:380 |  |
+| `key_$_plugin_abi_choice_$_` | String | 声明 | `SettingDefault.None` | `null` | core/pref/keys/PluginCenterKeys.kt:417 |  |
+| `key_$_plugin_mount_enabled_$_` | Boolean | 调用处字面量 | `SettingDefault.of(false)` | `false` | core/pref/keys/PluginCenterKeys.kt:388 |  |
 | `key_$_plugin_mount_enabled_$_` | Boolean | 调用处字面量 (人工) | `Pref.getBoolean(enabledKey(packageName), false)` | `false` | core/plugin/center/PluginMountStore.kt:32 |  |
-| `key_$_plugin_mount_object_name_$_` | String | 声明 | `SettingDefault.None` | `null` | core/pref/keys/PluginCenterKeys.kt:386 |  |
+| `key_$_plugin_mount_object_name_$_` | String | 声明 | `SettingDefault.None` | `null` | core/pref/keys/PluginCenterKeys.kt:394 |  |
 | `key_$_plugin_mount_object_name_$_` | String | 调用处字面量 (人工) | `Pref.getStringOrNull(objectNameKey(packageName))` | `null` | core/plugin/center/PluginMountStore.kt:43 | 缺省时用 defaultObjectName(packageName) |
-| `key_$_plugin_mount_packages` | StringSet | 调用处字面量 | `SettingDefault.of(emptySet())` | `[]` | core/pref/keys/PluginCenterKeys.kt:375 |  |
-| `key_$_plugin_mount_point_$_` | String | 声明 | `SettingDefault.None` | `null` | core/pref/keys/PluginCenterKeys.kt:392 |  |
+| `key_$_plugin_mount_packages` | StringSet | 调用处字面量 | `SettingDefault.of(emptySet())` | `[]` | core/pref/keys/PluginCenterKeys.kt:383 |  |
+| `key_$_plugin_mount_point_$_` | String | 声明 | `SettingDefault.None` | `null` | core/pref/keys/PluginCenterKeys.kt:400 |  |
 | `key_$_plugin_mount_point_$_` | String | 调用处字面量 (人工) | `Pref.getStringOrNull(mountPointKey(packageName))` | `null` | core/plugin/center/PluginMountStore.kt:61 | null 与 "global" 都表示全局挂载点 |
-| `key_$_plugin_update_check_$_` | Boolean | 调用处字面量 | `SettingDefault.of(true)` | `true` | core/pref/keys/PluginCenterKeys.kt:398 |  |
+| `key_$_plugin_update_check_$_` | Boolean | 调用处字面量 | `SettingDefault.of(true)` | `true` | core/pref/keys/PluginCenterKeys.kt:406 |  |
 | `key_$_plugin_update_check_$_` | Boolean | 调用处字面量 (人工) | `isEnabled(packageName, defaultEnabled = true)` | `true` | core/plugin/center/PluginUpdateCheckStore.kt:12 |  |
-| `key_$_plugin_variant_priority_$_` | Json | 调用处字面量 | `SettingDefault.of(emptyList())` | `[]` | core/pref/keys/PluginCenterKeys.kt:408 |  |
+| `key_$_plugin_variant_priority_$_` | Json | 调用处字面量 | `SettingDefault.of(emptyList())` | `[]` | core/pref/keys/PluginCenterKeys.kt:427 |  |
 | `key_$_plugin_variant_priority_$_` | Json (JSON 数组) | 调用处字面量 (人工) | `Pref.getStringOrNull(key).orEmpty()` | `[]` | core/plugin/center/PluginVariantPriorityStore.kt:15 |  |
 | `org.autojs.autojs.ui.floating.CircularMenuWindow.position.x_percent` | Float | 调用处字面量 | `SettingDefault.of(0f)` | `0` | core/pref/keys/FloatingKeys.kt:24 |  |
 | `org.autojs.autojs.ui.floating.CircularMenuWindow.position.y_percent` | Float | 表达式 | `SettingDefault.of(1 - 0.618f)` | `(需人工核对)` | core/pref/keys/FloatingKeys.kt:29 |  |

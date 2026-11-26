@@ -25,7 +25,7 @@ class JsonFileStoresTest {
         val paths = listOf(
             "../no_backup/ace_fonts/catalog-v1.json", "../no_backup/ace_fonts/catalog-v1.sig.json",
             "../no_backup/ace_fonts/fonts/*/installed.json", "../no_backup/codegen_models*/registry.json",
-            "plugin_center/autojs6_installed_plugin_metadata_v1.json", "plugin_center/autojs6_plugin_index_v11.json",
+            "plugin_center/autojs6_installed_plugin_metadata_v1.json", "plugin_center/autojs6_plugin_index_v12.json",
             "runtime-web-downloads/*.json",
             "nodejs/checkpoints/*.json", "nodejs-work-manager/tasks/*.json", "../no_backup/python-runtime-preview/host-capabilities-*.json",
             "privileged-edit-sessions/*/session.json", "privileged-file-operations/*.json", "privileged-edit-backups/*.json",

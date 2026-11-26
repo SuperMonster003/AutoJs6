@@ -139,6 +139,20 @@ class ImageQuantPluginPolicyTest {
             supported64BitAbis,
             ImageQuantProcessAbiPolicy.select(true, supported32BitAbis, supported64BitAbis),
         )
+        // feedback-680 P31.4 (Q177): on an x86_64 emulator with ARM translation the process ABI comes first.
+        // zh-CN: feedback-680 P31.4 (Q177): 在带 ARM 转译的 x86_64 模拟器上进程的 ABI 排在最前.
+        assertEquals(
+            listOf("x86_64", "arm64-v8a"),
+            ImageQuantProcessAbiPolicy.select(true, supported32BitAbis, supported64BitAbis, processInstructionSet = "x86_64"),
+        )
+        assertEquals(
+            listOf("x86", "armeabi-v7a"),
+            ImageQuantProcessAbiPolicy.select(false, supported32BitAbis, supported64BitAbis, processInstructionSet = "x86"),
+        )
+        assertEquals(
+            supported64BitAbis,
+            ImageQuantProcessAbiPolicy.select(true, supported32BitAbis, supported64BitAbis, processInstructionSet = "arm64"),
+        )
     }
 
     @Test

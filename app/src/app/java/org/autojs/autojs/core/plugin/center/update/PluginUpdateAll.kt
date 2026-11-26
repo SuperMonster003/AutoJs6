@@ -105,10 +105,15 @@ object PluginUpdateAll {
         val found = HashMap<String, Set<String>>()
         for (entry in index) {
             for (release in entry.releases) {
-                val url = release.apkUrl?.takeIf { it in wanted } ?: continue
-                val sha256 = wanted[url]
-                if (sha256 != null && PluginPackageKey.normalizeSha256(release.apkSha256).let { it != null && it != sha256 }) continue
-                found[url] = release.apkSignerSha256.filter { it.isNotBlank() }.toSet()
+                // The `apk*` members and every asset, so that a package of another ABI is found too (feedback-680 P31.1).
+                // zh-CN: `apk*` 成员与全部资产, 使其他 ABI 的安装包也能找到 (feedback-680 P31.1).
+                for (url in (listOfNotNull(release.apkUrl) + release.assets.map { it.url }).distinct()) {
+                    if (url !in wanted) continue
+                    val apk = release.packageAt(url) ?: continue
+                    val sha256 = wanted[url]
+                    if (sha256 != null && PluginPackageKey.normalizeSha256(apk.sha256).let { it != null && it != sha256 }) continue
+                    found[url] = apk.signerSha256.filter { it.isNotBlank() }.toSet()
+                }
             }
         }
         found

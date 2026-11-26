@@ -15,6 +15,7 @@ import com.afollestad.materialdialogs.DialogAction
 import com.afollestad.materialdialogs.MaterialDialog
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.engine.DiskCacheStrategy
+import org.autojs.autojs.core.plugin.center.PluginAbiChooserDialog
 import org.autojs.autojs.core.plugin.center.PluginCenterItem
 import org.autojs.autojs.core.plugin.center.PluginIconBackgroundPolicy
 import org.autojs.autojs.core.plugin.center.PluginIconUrlResolver
@@ -96,8 +97,10 @@ internal class PluginUpdateAllDialog private constructor(
         row.pluginUpdateAllItemTitle.text = entry.title
         row.pluginUpdateAllItemVersions.text = versionsLine(entry)
         row.pluginUpdateAllItemSize.text = entry.sizeBytes?.let { Formatter.formatShortFileSize(context, it) } ?: context.getString(R.string.text_unknown)
-        reasonOf(entry)?.let {
-            row.pluginUpdateAllItemReason.text = it
+        // Also the fallback when the chosen ABI has no package in this update (feedback-680 P31.3, Q176).
+        // zh-CN: 所选 ABI 在此更新中没有安装包时的回落说明也写在这里 (feedback-680 P31.3, Q176).
+        listOfNotNull(reasonOf(entry), PluginAbiChooserDialog.updateFallbackNotice(context, entry.item)).takeIf { it.isNotEmpty() }?.let {
+            row.pluginUpdateAllItemReason.text = it.joinToString("\n")
             row.pluginUpdateAllItemReason.isVisible = true
         }
         row.root.setOnClickListener {

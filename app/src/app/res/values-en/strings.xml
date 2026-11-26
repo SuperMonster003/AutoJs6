@@ -435,6 +435,7 @@
     <string name="mt_color_picker_title">Color picker</string>
     <string name="no_root_access_for_record">AutoJs6 has no root access to record a script</string>
     <string name="plugin_item_info_author">Author</string>
+    <string name="plugin_item_info_chosen_abi">Chosen ABI</string>
     <string name="plugin_item_info_collaborators">Collaborators</string>
     <string name="plugin_item_info_first_install_time">First install</string>
     <string name="plugin_item_info_installed_abis">Installed ABIs</string>
@@ -464,6 +465,8 @@
     <string name="prompt_mcp_server_trust">You authorized this plugin manually, but its signer is not in the official or trusted list. Allow it to expose AutoJs6 device capabilities to paired MCP clients?</string>
     <string name="prompt_plugin_abi_mismatch_before_download">The plugin ABI list has no intersection with the current device ABI list.\n\nPlugin ABIs: %1$s\nDevice ABIs: %2$s\n\nContinue downloading anyway?</string>
     <string name="prompt_plugin_abi_mismatch_before_enable">The plugin ABI list has no intersection with the current device ABI list.\n\nPlugin ABIs: %1$s\nDevice ABIs: %2$s\n\nContinue enabling anyway?</string>
+    <string name="prompt_plugin_abi_mismatch_in_process_before_download">This plugin is loaded into the AutoJs6 process, but its ABI list has no intersection with the ABI of the AutoJs6 process.\n\nPlugin ABIs: %1$s\nABI of the AutoJs6 process: %2$s\n\nContinue downloading anyway?</string>
+    <string name="prompt_plugin_abi_mismatch_in_process_before_enable">This plugin is loaded into the AutoJs6 process, but its ABI list has no intersection with the ABI of the AutoJs6 process.\n\nPlugin ABIs: %1$s\nABI of the AutoJs6 process: %2$s\n\nContinue enabling anyway?</string>
     <string name="prompt_plugin_batch_hide">Hide the selected plugins (%1$d)? They will no longer appear in Plugin Center list. You can manage hidden plugins in Plugin Center global settings.</string>
     <string name="prompt_plugin_batch_uninstall">Uninstall the selected plugins (%1$d)? The system then asks you to confirm each of them.</string>
     <string name="prompt_plugin_hide_from_center">After hiding, this plugin will no longer appear in Plugin Center list. You can manage hidden plugins in Plugin Center global settings.</string>
@@ -2020,6 +2023,15 @@
     <string name="text_please_choose_a_script">Choose a script</string>
     <string name="text_please_input_name">Input name</string>
     <string name="text_please_wait" tools:ignore="TypographyEllipsis">Please wait...</string>
+    <string name="text_plugin_abi_choice_auto">Automatic (currently %s)</string>
+    <string name="text_plugin_abi_choice_fell_back">The chosen ABI %1$s has no package in this version, %2$s is used automatically this time</string>
+    <string name="text_plugin_abi_label_device">Preferred ABI of the device</string>
+    <string name="text_plugin_abi_label_process">ABI of the AutoJs6 process</string>
+    <string name="text_plugin_abi_labeled">%1$s (%2$s)</string>
+    <string name="text_plugin_abi_reason_in_process">The plugin is loaded in the AutoJs6 process and must match the ABI of the AutoJs6 process</string>
+    <string name="text_plugin_abi_reason_not_provided">Not provided by this version</string>
+    <string name="text_plugin_abi_reason_unsupported">Not supported by the device</string>
+    <string name="text_plugin_abi_universal">Universal package</string>
     <string name="text_plugin_about_collaborator">Collaborator</string>
     <string name="text_plugin_about_details">Details</string>
     <string name="text_plugin_about_github_project_page">GitHub project</string>
@@ -2051,6 +2063,7 @@
     <string name="text_plugin_center_cache_installed_metadata">Installed plugin info</string>
     <string name="text_plugin_center_cache_online_index">Online index</string>
     <string name="text_plugin_center_settings">Plugin center settings</string>
+    <string name="text_plugin_choose_abi_to_install">Choose ABI to download and install</string>
     <string name="text_plugin_deferred_empty_hint">No deferred plugins at the moment</string>
     <string name="text_plugin_deferred_installed_version">Installed: %1$s</string>
     <string name="text_plugin_deferred_notice">The latest releases of these plugins need a higher version of AutoJs6, so they cannot be installed from Plugin Center yet. They return to the plugin list once a new version of AutoJs6 is published.</string>
@@ -2059,6 +2072,7 @@
     <string name="text_plugin_deferred_plugins_with_count">Deferred plugins (%1$d)</string>
     <string name="text_plugin_deferred_requires_host_version">Requires AutoJs6 versionCode: %1$d</string>
     <string name="text_plugin_download_again">Download again</string>
+    <string name="text_plugin_download_and_install">Download and install</string>
     <string name="text_plugin_download_cd_cancel">Cancel the download of %1$s</string>
     <string name="text_plugin_download_cd_deferred">%1$s cannot be installed yet</string>
     <string name="text_plugin_download_cd_download">Install %1$s</string>

@@ -2,6 +2,7 @@ package org.autojs.autojs.core.plugin.center.update
 
 import org.autojs.autojs.core.plugin.center.PluginCenterItem
 import org.autojs.autojs.core.plugin.center.update.PluginUpdatableSet.Incompatibility
+import org.autojs.plugin.imagequant.api.ImageQuantPluginContract
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -84,6 +85,24 @@ class PluginUpdatableSetTest {
         assertEquals(setOf(Incompatibility.NATIVE_PAGE_SIZE), on16k.getValue("aligned4k").incompatibilities)
         assertFalse(on16k.getValue("aligned4k").isSelectedByDefault)
         assertTrue(on16k.getValue("fits").isSelectedByDefault)
+    }
+
+    @Test
+    fun aPluginLoadedInTheProcessHasToFitTheProcessAbi() {
+        // feedback-680 P31.4 (Q177): on an x86_64 emulator with ARM translation AutoJs6 runs as x86_64, so an arm64 update of
+        // ImageQuant does not fit, while a plugin with its own process may use the translated ARM ABIs.
+        // zh-CN: feedback-680 P31.4 (Q177): 在带 ARM 转译的 x86_64 模拟器上 AutoJs6 以 x86_64 运行, 因此 ImageQuant 的 arm64 更新不适用, 而有自己进程的插件可以用转译的 ARM ABI.
+        val translated = listOf("arm64-v8a", "armeabi-v7a", "x86_64", "x86")
+        val items = listOf(
+            updatable("own", abis = listOf("arm64-v8a")),
+            updatable("imagequant", abis = listOf("arm64-v8a")).copy(packageName = ImageQuantPluginContract.DEFAULT_PACKAGE_NAME),
+        )
+        val entries = PluginUpdatableSet.of(items, allOn, translated, pageSize4k, processAbis = listOf("x86_64")).associateBy { it.packageName }
+        assertEquals(emptySet<Incompatibility>(), entries.getValue("org.example.own").incompatibilities)
+        assertEquals(setOf(Incompatibility.ABI), entries.getValue(ImageQuantPluginContract.DEFAULT_PACKAGE_NAME).incompatibilities)
+        // An unknown process ABI judges by the device. zh-CN: 进程的 ABI 未知时按设备判断.
+        val unknown = PluginUpdatableSet.of(items, allOn, translated, pageSize4k, processAbis = emptyList())
+        assertTrue(unknown.all { it.incompatibilities.isEmpty() })
     }
 
     @Test

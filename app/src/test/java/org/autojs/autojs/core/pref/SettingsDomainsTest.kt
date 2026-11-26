@@ -225,6 +225,9 @@ class SettingsDomainsTest {
             "key_debug_adapter_auto_start" to "R.bool.pref_debug_adapter_auto_start",
             // Plugin Center settings > Updates > Prefetch update packages, off by default (docs/plugin-center/ROADMAP.md P6.1, D9).
             "key_plugin_center_prefetch_updates" to "R.bool.pref_plugin_center_prefetch_updates",
+            // The ABI chosen per plugin in "Choose ABI to download and install"; missing means automatic
+            // (docs/feedback-680/ROADMAP.md P31.3, Q176).
+            "key_\$_plugin_abi_choice_\$_" to null,
             // Plugin Center settings > Show > Columns and the menu item "Columns" (one item for both orientations), "auto" by
             // default as the file list (docs/plugin-center/ROADMAP.md P9.2, D19 / T28).
             "key_plugin_center_columns_portrait" to "R.string.default_key_explorer_columns",

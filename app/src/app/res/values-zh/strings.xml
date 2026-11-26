@@ -434,6 +434,7 @@
     <string name="mt_color_picker_title">选择颜色</string>
     <string name="no_root_access_for_record">AutoJs6 无 root 权限, 无法录制脚本</string>
     <string name="plugin_item_info_author">开发者</string>
+    <string name="plugin_item_info_chosen_abi">所选 ABI</string>
     <string name="plugin_item_info_collaborators">合作者</string>
     <string name="plugin_item_info_first_install_time">首次安装</string>
     <string name="plugin_item_info_installed_abis">已安装 ABI</string>
@@ -463,6 +464,8 @@
     <string name="prompt_mcp_server_trust">你已手动授权此插件, 但其签名不在官方或受信任列表中. 允许它向已配对 MCP 客户端提供 AutoJs6 设备能力?</string>
     <string name="prompt_plugin_abi_mismatch_before_download">插件 ABI 列表与当前设备 ABI 列表没有交集.\n\n插件 ABI: %1$s\n设备 ABI: %2$s\n\n是否仍继续下载?</string>
     <string name="prompt_plugin_abi_mismatch_before_enable">插件 ABI 列表与当前设备 ABI 列表没有交集.\n\n插件 ABI: %1$s\n设备 ABI: %2$s\n\n是否仍继续开启?</string>
+    <string name="prompt_plugin_abi_mismatch_in_process_before_download">该插件在 AutoJs6 进程内加载, 但插件 ABI 列表与 AutoJs6 进程的 ABI 没有交集.\n\n插件 ABI: %1$s\nAutoJs6 进程的 ABI: %2$s\n\n是否仍继续下载?</string>
+    <string name="prompt_plugin_abi_mismatch_in_process_before_enable">该插件在 AutoJs6 进程内加载, 但插件 ABI 列表与 AutoJs6 进程的 ABI 没有交集.\n\n插件 ABI: %1$s\nAutoJs6 进程的 ABI: %2$s\n\n是否仍继续开启?</string>
     <string name="prompt_plugin_batch_hide">隐藏所选的 %1$d 个插件? 隐藏后它们将不再出现在插件中心列表中. 可在插件中心 \"全局设置\" 中管理所有隐藏插件.</string>
     <string name="prompt_plugin_batch_uninstall">卸载所选的 %1$d 个插件? 之后系统会逐个请你确认.</string>
     <string name="prompt_plugin_hide_from_center">插件隐藏后将不再出现在插件中心列表中. 可在插件中心 \"全局设置\" 中管理所有隐藏插件.</string>
@@ -2019,6 +2022,15 @@
     <string name="text_please_choose_a_script">请选择脚本</string>
     <string name="text_please_input_name">请输入名称</string>
     <string name="text_please_wait" tools:ignore="TypographyEllipsis">请稍候...</string>
+    <string name="text_plugin_abi_choice_auto">自动 (当前为 %s)</string>
+    <string name="text_plugin_abi_choice_fell_back">所选 ABI %1$s 在此版本中没有安装包, 本次按自动选择 %2$s</string>
+    <string name="text_plugin_abi_label_device">设备首选 ABI</string>
+    <string name="text_plugin_abi_label_process">AutoJs6 进程的 ABI</string>
+    <string name="text_plugin_abi_labeled">%1$s (%2$s)</string>
+    <string name="text_plugin_abi_reason_in_process">插件在 AutoJs6 进程内加载, 需与 AutoJs6 进程的 ABI 一致</string>
+    <string name="text_plugin_abi_reason_not_provided">该版本没有提供</string>
+    <string name="text_plugin_abi_reason_unsupported">设备不支持</string>
+    <string name="text_plugin_abi_universal">通用包</string>
     <string name="text_plugin_about_collaborator">合作者</string>
     <string name="text_plugin_about_details">详细信息</string>
     <string name="text_plugin_about_github_project_page">GitHub 项目页</string>
@@ -2050,6 +2062,7 @@
     <string name="text_plugin_center_cache_installed_metadata">已安装插件信息</string>
     <string name="text_plugin_center_cache_online_index">在线索引</string>
     <string name="text_plugin_center_settings">插件中心设置</string>
+    <string name="text_plugin_choose_abi_to_install">选择 ABI 下载安装</string>
     <string name="text_plugin_deferred_empty_hint">目前没有暂缓的插件</string>
     <string name="text_plugin_deferred_installed_version">已安装: %1$s</string>
     <string name="text_plugin_deferred_notice">以下插件的最新版本需要更高版本的 AutoJs6, 暂不能在插件中心安装. AutoJs6 新版本发布后, 它们将回到插件列表.</string>
@@ -2058,6 +2071,7 @@
     <string name="text_plugin_deferred_plugins_with_count">暂缓的插件 (%1$d)</string>
     <string name="text_plugin_deferred_requires_host_version">要求 AutoJs6 versionCode: %1$d</string>
     <string name="text_plugin_download_again">重新下载</string>
+    <string name="text_plugin_download_and_install">下载并安装</string>
     <string name="text_plugin_download_cd_cancel">取消下载 %1$s</string>
     <string name="text_plugin_download_cd_deferred">%1$s 暂不能安装</string>
     <string name="text_plugin_download_cd_download">安装 %1$s</string>

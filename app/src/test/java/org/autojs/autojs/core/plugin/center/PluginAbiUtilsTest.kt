@@ -45,4 +45,22 @@ class PluginAbiUtilsTest {
         assertEquals(listOf("x86"), PluginAbiUtils.resolveSupportedAbisForDisplay(null, null, listOf("x86")))
         assertNull(PluginAbiUtils.resolveSupportedAbisForDisplay(null, null, null))
     }
+
+    // feedback-680 P31.4 (Q177): a plugin loaded into the AutoJs6 process is judged by the process ABI.
+    // zh-CN: feedback-680 P31.4 (Q177): 加载进 AutoJs6 进程的插件按进程的 ABI 判断.
+    @Test fun pluginsLoadedInTheProcessHaveToShareAnAbiWithTheProcess() {
+        val translated = listOf("arm64-v8a", "armeabi-v7a", "x86_64", "x86")
+        val arm64Only = listOf("arm64-v8a")
+        assertTrue(PluginAbiUtils.hasMismatchWithDevice(arm64Only, translated, listOf("x86_64"), inProcess = true))
+        assertFalse(PluginAbiUtils.hasMismatchWithDevice(listOf("arm64-v8a", "x86_64"), translated, listOf("x86_64"), inProcess = true))
+        assertFalse(PluginAbiUtils.hasMismatchWithDevice(listOf("universal"), translated, listOf("x86_64"), inProcess = true))
+        // A plugin with its own process may use the device ABIs. zh-CN: 有自己进程的插件可以用设备的 ABI.
+        assertFalse(PluginAbiUtils.hasMismatchWithDevice(arm64Only, translated, listOf("x86_64"), inProcess = false))
+        // An unknown process ABI falls back to the device. zh-CN: 进程的 ABI 未知时回到设备.
+        assertFalse(PluginAbiUtils.hasMismatchWithDevice(arm64Only, translated, emptyList(), inProcess = true))
+        // A 32-bit process on a 64-bit phone. zh-CN: 64 位手机上的 32 位进程.
+        val armPhone = listOf("arm64-v8a", "armeabi-v7a", "armeabi")
+        assertTrue(PluginAbiUtils.hasMismatchWithDevice(arm64Only, armPhone, listOf("armeabi-v7a", "armeabi"), inProcess = true))
+        assertFalse(PluginAbiUtils.hasMismatchWithDevice(listOf("armeabi-v7a"), armPhone, listOf("armeabi-v7a", "armeabi"), inProcess = true))
+    }
 }

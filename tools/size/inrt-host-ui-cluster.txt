@@ -281,6 +281,7 @@ core.plugin.center  # P6.15 (D35): the plugin center, the plugin settings pages,
 !core.plugin.center.PluginError  # P6.15: with PluginErrorCode, read by PluginSuspensionReason that PluginEnableStore stores (issues P25). zh-CN: 与 PluginErrorCode 一起由 PluginEnableStore 存储的 PluginSuspensionReason 读取 (issues P25)
 !core.plugin.center.PluginErrorCode  # P6.15
 !core.plugin.center.PluginIndexRelease  # P6.15
+!core.plugin.center.PluginIndexReleaseAsset  # P6.15: the packages of a PluginIndexRelease (feedback-680 P31.1). zh-CN: PluginIndexRelease 的各个安装包 (feedback-680 P31.1)
 !core.plugin.center.PluginIndexSource  # P6.15
 !core.plugin.center.PluginInfoServiceHost  # P6.15
 !core.plugin.center.PluginLocalNetworkPermission  # P6.15

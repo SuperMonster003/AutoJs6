@@ -407,6 +407,17 @@ object PluginCenterKeys : SettingsDomain {
     }
 
     /**
+     * The ABI chosen in "Choose ABI to download and install" per package name (`PluginAbiChoiceStore`, docs/feedback-680/ROADMAP.md
+     * P31.3, Q176): an ABI name or `universal`; missing means automatic. Updates and prefetches install the package of this ABI.
+     * zh-CN: 每个包名在 "选择 ABI 下载安装" 中所选的 ABI (`PluginAbiChoiceStore`, docs/feedback-680/ROADMAP.md P31.3, Q176): ABI 名称或
+     * `universal`; 缺失表示自动. 更新与预取都安装该 ABI 的包.
+     */
+    @JvmField
+    val ABI_CHOICE = KeyFamily("key_\$_plugin_abi_choice_\$_") { name ->
+        SettingKey.Str(name = name, category = PLUGIN_CENTER, default = SettingDefault.None)
+    }
+
+    /**
      * The variant priority per normalized engine key: a JSON array of package names, read and written as org.json
      * text by `PluginVariantPriorityStore`.
      * zh-CN: 每个规范化引擎键的变体优先级: 包名组成的 JSON 数组, 由 `PluginVariantPriorityStore` 以 org.json 文本读写.
@@ -483,7 +494,7 @@ object PluginCenterKeys : SettingsDomain {
 
     override val families: List<KeyFamily<*, *>> = SORT_ALL.families + SORT_OFFICIAL.families + SORT_THIRD_PARTY.families + listOf(
         HIDDEN_TITLE, HIDDEN_SOURCE, LAUNCHER_ICON,
-        MOUNT_ENABLED, MOUNT_OBJECT_NAME, MOUNT_POINT, UPDATE_CHECK, VARIANT_PRIORITY,
+        MOUNT_ENABLED, MOUNT_OBJECT_NAME, MOUNT_POINT, UPDATE_CHECK, ABI_CHOICE, VARIANT_PRIORITY,
         PLUGIN_ENABLED, PLUGIN_SUSPENDED, PLUGIN_SUSPENDED_REASON,
         LAST_INSTALL_TIME, LAST_UNINSTALL_TIME,
     )

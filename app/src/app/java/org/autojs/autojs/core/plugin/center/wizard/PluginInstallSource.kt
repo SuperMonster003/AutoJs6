@@ -108,14 +108,14 @@ data class PluginInstallTarget(
  * zh-CN: 向导一行对应的目标: 一个下载, 其预期为索引对它的描述 (feedback-680 T3, plugin-center T11); 与之前一样不要求官方证书, 不做更新 (R8).
  */
 internal fun PluginInstallWizardItem.toInstallTarget(): PluginInstallTarget {
-    val release = indexEntry?.releases?.firstOrNull { it.apkUrl == apkUrl }
+    val found = indexEntry?.releases?.firstNotNullOfOrNull { release -> release.packageAt(apkUrl)?.let { release to it } }
     return PluginInstallTarget(
         packageName = packageName,
         title = title,
         source = PluginInstallSource.Download(apkUrl.orEmpty(), apkSha256),
         sizeBytes = apkSizeBytes,
-        versionCode = release?.versionCode,
-        declaredSignerSha256 = release?.apkSignerSha256.orEmpty().toSet(),
+        versionCode = found?.first?.versionCode,
+        declaredSignerSha256 = found?.second?.signerSha256.orEmpty().toSet(),
         isPossiblyIncompatible = isPossiblyIncompatible,
     )
 }

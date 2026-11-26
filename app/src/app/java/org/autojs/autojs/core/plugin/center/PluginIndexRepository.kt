@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import android.util.AtomicFile
 import android.util.Log
+import androidx.annotation.VisibleForTesting
 import androidx.core.net.toUri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -42,7 +43,12 @@ class PluginIndexRepository {
     companion object {
         private const val TAG = "PluginIndexRepository"
         // The JSON file store `JsonFileStores.PLUGIN_INDEX`, plain values of `SettingsJson` (settings P5.1 / P5.3, encodeCache / decodeCache).
-        private const val CACHE_FILE_NAME = "autojs6_plugin_index_v11.json"
+        private const val CACHE_FILE_NAME = "autojs6_plugin_index_v12.json"
+
+        // Caches of earlier formats (v12 keeps every APK asset of a release, docs/feedback-680/ROADMAP.md P31.1): never read,
+        // deleted when the current cache is created and by [clearCache].
+        // zh-CN: 旧格式的缓存 (v12 保留每个版本的全部 APK 资产, docs/feedback-680/ROADMAP.md P31.1): 不再读取, 新建当前缓存时以及 [clearCache] 时删除.
+        private val LEGACY_CACHE_FILE_NAMES = listOf("autojs6_plugin_index_v11.json", "autojs6_plugin_index_v10.json")
 
         private const val OFFICIAL_OWNER = "SuperMonster003"
         private const val OFFICIAL_INDEX_REPO = "AutoJs6-Official-Plugins-Index"
@@ -84,17 +90,23 @@ class PluginIndexRepository {
 
         /**
          * The cache files: the persistent file in filesDir with the siblings of its `AtomicFile` (`.new` / `.bak`) and
-         * the legacy copy in cacheDir, which [resolveCacheFile] would migrate back.
+         * the legacy copy in cacheDir, which [resolveCacheFile] would migrate back, followed by the same files of the
+         * earlier cache formats ([legacyCacheFiles]). The first one is the current persistent file.
          * zh-CN: 缓存文件: filesDir 中的持久文件及其 `AtomicFile` 的同名文件 (`.new` / `.bak`), 以及 cacheDir 中的旧版副本
-         * ([resolveCacheFile] 会把它迁移回来).
+         * ([resolveCacheFile] 会把它迁移回来), 其后是旧缓存格式的同样几个文件 ([legacyCacheFiles]). 第一个是当前的持久文件.
          */
-        internal fun cacheFiles(context: Context): List<File> {
-            val persistentFile = File(File(context.filesDir, "plugin_center"), CACHE_FILE_NAME)
+        internal fun cacheFiles(context: Context): List<File> = cacheFilesOf(context, CACHE_FILE_NAME) + legacyCacheFiles(context)
+
+        /** The files of the earlier cache formats. zh-CN: 旧缓存格式的文件. */
+        internal fun legacyCacheFiles(context: Context): List<File> = LEGACY_CACHE_FILE_NAMES.flatMap { cacheFilesOf(context, it) }
+
+        private fun cacheFilesOf(context: Context, fileName: String): List<File> {
+            val persistentFile = File(File(context.filesDir, "plugin_center"), fileName)
             return listOf(
                 persistentFile,
                 File("${persistentFile.path}.new"),
                 File("${persistentFile.path}.bak"),
-                File(context.cacheDir, CACHE_FILE_NAME),
+                File(context.cacheDir, fileName),
             )
         }
 
@@ -242,6 +254,9 @@ class PluginIndexRepository {
             putOrRemove("apkSha256", release.apkSha256)
             putOrRemove("apkSizeBytes", release.apkSizeBytes)
             if (release.apkSignerSha256.isNotEmpty()) put("apkSignerSha256", ArrayList(release.apkSignerSha256))
+            // Every APK asset (P31.1), with the members of an index asset, so that [releaseAssetOf] reads both alike.
+            // zh-CN: 全部 APK 资产 (P31.1), 成员与索引中的资产相同, 使 [releaseAssetOf] 以同样的方式读取两者.
+            if (release.assets.isNotEmpty()) put("assets", release.assets.map { cacheAsset(it) })
             putOrRemove("changelogUrl", release.changelogUrl)
             putOrRemove("changelogText", release.changelogText)
             put("compatibilityMatrixMatched", release.compatibilityMatrixMatched)
@@ -276,6 +291,42 @@ class PluginIndexRepository {
                 deferredSources = cached?.deferredSources.orEmpty() + fresh.keys,
                 publishedHosts = (cached?.publishedHosts.orEmpty() - fresh.keys) +
                         fresh.mapNotNull { (source, document) -> document.publishedHost?.let { source to it } },
+            )
+        }
+
+        private fun cacheAsset(asset: PluginIndexReleaseAsset): Map<String, Any?> = LinkedHashMap<String, Any?>().apply {
+            put("name", asset.name)
+            put("downloadUrl", asset.url)
+            putOrRemove("size", asset.sizeBytes)
+            putOrRemove("sha256", asset.sha256)
+            if (asset.signerSha256.isNotEmpty()) put("signerSha256", ArrayList(asset.signerSha256))
+        }
+
+        /**
+         * A release asset of the index (an org.json object) or of the cache (a plain map), read through [member]: only APKs
+         * with a name and an address count; the SHA-256 comes from the GitHub `digest` ("sha256:..."), else `sha256` or
+         * `apkSha256`.
+         * zh-CN: 索引 (org.json 对象) 或缓存 (普通映射) 中的发行版资产, 经 [member] 读取: 只认有名称与地址的 APK; SHA-256 取自 GitHub 的
+         * `digest` ("sha256:..."), 否则取 `sha256` 或 `apkSha256`.
+         */
+        internal fun releaseAssetOf(member: (String) -> Any?): PluginIndexReleaseAsset? {
+            fun text(key: String): String? = (member(key) as? String)?.takeIf { it.isNotBlank() }
+            val name = text("name")?.takeIf { it.endsWith(".apk", ignoreCase = true) } ?: return null
+            val url = text("browser_download_url") ?: text("downloadUrl") ?: text("apkUrl") ?: return null
+            val size = when (val value = member("size")) {
+                is Number -> value.toLong()
+                is String -> value.trim().toLongOrNull()
+                else -> null
+            }?.takeIf { it > 0 }
+            val sha256 = text("digest")?.substringAfter("sha256:", missingDelimiterValue = "")
+                ?: text("sha256")
+                ?: text("apkSha256")
+            return PluginIndexReleaseAsset(
+                name = name,
+                url = url,
+                sizeBytes = size,
+                sha256 = sha256?.ifBlank { null },
+                signerSha256 = signerSha256List(member("signerSha256")),
             )
         }
 
@@ -331,6 +382,7 @@ class PluginIndexRepository {
             apkSha256 = release.optString("apkSha256").takeIf { it.isNotBlank() },
             apkSizeBytes = release.optLong("apkSizeBytes", -1L).takeIf { it > 0 },
             apkSignerSha256 = signerSha256List(release["apkSignerSha256"]),
+            assets = release.optArray("assets").orEmpty().mapNotNull { asset -> cacheObject(asset)?.let { obj -> releaseAssetOf { obj[it] } } },
             changelogUrl = release.optString("changelogUrl").takeIf { it.isNotBlank() },
             changelogText = release.optString("changelogText").takeIf { it.isNotBlank() },
             compatibilityMatrixMatched = release.optBoolean("compatibilityMatrixMatched", false),
@@ -392,6 +444,13 @@ class PluginIndexRepository {
         context: Context,
         enabledSources: Set<PluginIndexSource>,
         list: PluginIndexList = PluginIndexList.ITEMS,
+    ): List<PluginIndexEntry> = withAbiChoices(getCachedIndexAutomatic(context, enabledSources, list))
+
+    // [getCachedIndex] with the automatic pick of the cache. zh-CN: 带缓存中自动挑选结果的 [getCachedIndex].
+    private suspend fun getCachedIndexAutomatic(
+        context: Context,
+        enabledSources: Set<PluginIndexSource>,
+        list: PluginIndexList,
     ): List<PluginIndexEntry> = withContext(Dispatchers.IO) {
         if (enabledSources.isEmpty()) {
             return@withContext emptyList()
@@ -418,7 +477,7 @@ class PluginIndexRepository {
         val snapshot = cachedSnapshot(resolveCacheFile(context), cacheGeneration) ?: return@withContext null
         if (source !in snapshot.deferredSources) return@withContext null
         CachedDeferred(
-            entries = snapshot.deferredEntries.filter { it.source == source },
+            entries = withAbiChoicesNow(snapshot.deferredEntries.filter { it.source == source }),
             publishedHost = snapshot.publishedHosts[source],
         )
     }
@@ -449,9 +508,10 @@ class PluginIndexRepository {
         val snapshot = cachedSnapshot(resolveCacheFile(context), cacheGeneration) ?: return@withContext null
         val candidates = snapshot.entries.filter { it.packageName == packageName }
             .ifEmpty { snapshot.deferredEntries.filter { it.packageName == packageName } }
-        candidates.firstOrNull { it.source == source }
+        (candidates.firstOrNull { it.source == source }
             ?: candidates.firstOrNull { it.source == PluginIndexSource.OFFICIAL }
-            ?: candidates.firstOrNull()
+            ?: candidates.firstOrNull())
+            ?.let { withAbiChoicesNow(listOf(it)).first() }
     }
 
     /**
@@ -467,6 +527,15 @@ class PluginIndexRepository {
         enabledSources: Set<PluginIndexSource>,
         onIssue: ((PluginIndexFetchIssue) -> Unit)? = null,
         list: PluginIndexList = PluginIndexList.ITEMS,
+    ): List<PluginIndexEntry> = withAbiChoices(fetchOnlineIndexAutomatic(context, forceRefresh, enabledSources, onIssue, list))
+
+    // [fetchOnlineIndex] with the automatic pick of the index. zh-CN: 带索引中自动挑选结果的 [fetchOnlineIndex].
+    private suspend fun fetchOnlineIndexAutomatic(
+        context: Context,
+        forceRefresh: Boolean,
+        enabledSources: Set<PluginIndexSource>,
+        onIssue: ((PluginIndexFetchIssue) -> Unit)?,
+        list: PluginIndexList,
     ): List<PluginIndexEntry> = withContext(Dispatchers.IO) {
         val currentLanguageTag = normalizeLanguageTag(Language.getPrefLanguage().getLocalCompatibleLanguageTag()) ?: "en"
         val generation = cacheGeneration
@@ -604,6 +673,27 @@ class PluginIndexRepository {
         )
 
         return@withContext filterBySource(if (list == PluginIndexList.DEFERRED) finalDeferred else finalAll, enabledSources)
+    }
+
+    /**
+     * [entries] with the ABI each plugin remembers from "Choose ABI to download and install" applied to its releases
+     * (docs/feedback-680/ROADMAP.md P31.3, Q176), so that the list, the update dialog, "Update all", the prefetch and the
+     * install wizard all download that package. The cache keeps the automatic pick: changing the choice, or going back to
+     * "Automatic", needs no new fetch.
+     * zh-CN: 把每个插件在 "选择 ABI 下载安装" 中记住的 ABI 套用到其各版本后的 [entries] (docs/feedback-680/ROADMAP.md P31.3, Q176), 使列表,
+     * 更新对话框, "全部更新", 预取与安装向导都下载该安装包. 缓存保留自动挑选的结果: 改选或回到 "自动" 都不必重新获取.
+     */
+    private suspend fun withAbiChoices(entries: List<PluginIndexEntry>): List<PluginIndexEntry> =
+        if (entries.isEmpty()) entries else withContext(Dispatchers.IO) { withAbiChoicesNow(entries) }
+
+    /** [withAbiChoices] on the calling thread; also for device tests. zh-CN: 在调用线程上执行的 [withAbiChoices]; 也供设备测试使用. */
+    @VisibleForTesting
+    internal fun withAbiChoicesNow(entries: List<PluginIndexEntry>): List<PluginIndexEntry> {
+        if (entries.isEmpty()) return entries
+        return runCatching {
+            val deviceAbis = AndroidUtils.deviceFilteredAbiList
+            PluginAbiChoicePolicy.applyChoices(entries, AndroidUtils.processAbiList, deviceAbis) { PluginAbiChoiceStore.get(it, deviceAbis) }
+        }.onFailure { Log.w(TAG, "Failed to apply the chosen plugin ABIs: ${it.message}") }.getOrDefault(entries)
     }
 
     private fun filterBySource(
@@ -780,29 +870,9 @@ class PluginIndexRepository {
         }
     }
 
-    private fun parseReleaseAssets(array: JSONArray?): List<ReleaseAsset> {
+    private fun parseReleaseAssets(array: JSONArray?): List<PluginIndexReleaseAsset> {
         if (array == null) return emptyList()
-        val list = mutableListOf<ReleaseAsset>()
-        for (i in 0 until array.length()) {
-            val obj = array.optJSONObject(i) ?: continue
-            val name = obj.optString("name").takeIf { it.isNotBlank() } ?: continue
-            if (!name.endsWith(".apk", ignoreCase = true)) continue
-            val url = obj.optString("browser_download_url").takeIf { it.isNotBlank() }
-                ?: obj.optString("downloadUrl").takeIf { it.isNotBlank() }
-                ?: obj.optString("apkUrl").takeIf { it.isNotBlank() }
-                ?: continue
-            val size = obj.optLong("size", 0L).takeIf { it > 0 } ?: 0L
-            val sha256 = obj.optString("digest")
-                .takeIf { it.isNotBlank() }
-                ?.substringAfter("sha256:", missingDelimiterValue = "")
-                ?: obj.optString("sha256").takeIf { it.isNotBlank() }
-                ?: obj.optString("apkSha256").takeIf { it.isNotBlank() }
-                ?: ""
-            val normalizedSha256 = sha256
-                .ifBlank { null }
-            list += ReleaseAsset(name = name, downloadUrl = url, size = size, sha256 = normalizedSha256, signerSha256 = signerSha256List(obj.opt("signerSha256")))
-        }
-        return list
+        return List(array.length()) { array.optJSONObject(it) }.mapNotNull { obj -> obj?.let { releaseAssetOf(it::opt) } }
     }
 
     private fun parseSupportedAbisFromReleaseAssets(array: JSONArray?): List<String>? {
@@ -820,21 +890,12 @@ class PluginIndexRepository {
         return PluginAbiUtils.normalizeAbiList(foundSpecific).takeIf { it.isNotEmpty() }
     }
 
-    private fun pickAssetByAbiOrFallback(assets: List<ReleaseAsset>): ReleaseAsset? {
-        if (assets.isEmpty()) return null
-
-        // The ABI of the AutoJs6 process comes first: on an x86_64 emulator with ARM translation an arm64-v8a package
-        // cannot be loaded into an x86_64 AutoJs6 process (docs/feedback-680/ROADMAP.md P27, Q161).
-        // zh-CN: AutoJs6 进程的 ABI 优先: 在带 ARM 转译的 x86_64 模拟器上, arm64-v8a 安装包无法加载进 x86_64 的 AutoJs6 进程 (docs/feedback-680/ROADMAP.md P27, Q161).
-        val deviceAbis = AndroidUtils.processPreferredAbiList
-        deviceAbis.forEach { abi ->
-            assets.firstOrNull { PluginAbiUtils.assetMatchesAbi(it.name, abi) }?.let { return it }
-        }
-
-        assets.firstOrNull { it.name.contains("universal", ignoreCase = true) }?.let { return it }
-
-        return assets.maxByOrNull { it.size }
-    }
+    // The ABI of the AutoJs6 process comes first: on an x86_64 emulator with ARM translation an arm64-v8a package
+    // cannot be loaded into an x86_64 AutoJs6 process (docs/feedback-680/ROADMAP.md P27, Q161).
+    // zh-CN: AutoJs6 进程的 ABI 优先: 在带 ARM 转译的 x86_64 模拟器上, arm64-v8a 安装包无法加载进 x86_64 的 AutoJs6 进程 (docs/feedback-680/ROADMAP.md P27, Q161).
+    // A release without packages never reads the ABI lists. zh-CN: 没有安装包的版本不读取 ABI 列表.
+    private fun pickAssetByAbiOrFallback(assets: List<PluginIndexReleaseAsset>): PluginIndexReleaseAsset? =
+        if (assets.isEmpty()) null else PluginAbiChoicePolicy.autoAsset(assets, AndroidUtils.processPreferredAbiList)
 
     private fun languageTagToAndroidResourceDirs(languageTag: String): List<String> {
         val normalized = languageTag.trim()
@@ -876,6 +937,7 @@ class PluginIndexRepository {
         val persistentDir = File(context.filesDir, "plugin_center").apply { mkdirs() }
         val persistentFile = File(persistentDir, CACHE_FILE_NAME)
         if (!persistentFile.exists()) {
+            legacyCacheFiles(context).forEach { runCatching { if (it.isFile) it.delete() } }
             val legacyCacheFile = File(context.cacheDir, CACHE_FILE_NAME)
             if (legacyCacheFile.exists() && legacyCacheFile.canRead()) {
                 runCatching {
@@ -1126,16 +1188,18 @@ class PluginIndexRepository {
                 buildList {
                     for (j in 0 until ja.length()) {
                         val rel = ja.optJSONObject(j) ?: continue
-                        val selectedAsset = pickAssetByAbiOrFallback(parseReleaseAssets(rel.optJSONArray("assets")))
+                        val assets = parseReleaseAssets(rel.optJSONArray("assets"))
+                        val selectedAsset = pickAssetByAbiOrFallback(assets)
                         add(
                             PluginIndexRelease(
                                 versionName = rel.optString("versionName", "0.0.0"),
                                 versionCode = rel.optLong("versionCode", 0L),
                                 versionDate = rel.optString("versionDate").takeIf { it.isNotBlank() },
-                                apkUrl = selectedAsset?.downloadUrl ?: rel.optString("apkUrl").takeIf { it.isNotBlank() },
+                                apkUrl = selectedAsset?.url ?: rel.optString("apkUrl").takeIf { it.isNotBlank() },
                                 apkSha256 = selectedAsset?.sha256 ?: rel.optString("apkSha256").takeIf { it.isNotBlank() },
-                                apkSizeBytes = selectedAsset?.size ?: rel.optLong("apkSizeBytes", -1L).takeIf { it > 0 },
+                                apkSizeBytes = if (selectedAsset != null) selectedAsset.sizeBytes else rel.optLong("apkSizeBytes", -1L).takeIf { it > 0 },
                                 apkSignerSha256 = selectedAsset?.signerSha256?.takeIf { it.isNotEmpty() } ?: signerSha256List(rel.opt("apkSignerSha256")),
+                                assets = assets,
                                 changelogUrl = rel.optString("changelogUrl").takeIf { it.isNotBlank() },
                                 changelogText = rel.optString("changelogText").takeIf { it.isNotBlank() },
                                 compatibilityMatrixMatched = rel.optBoolean("compatibilityMatrixMatched", false),
@@ -1226,14 +1290,6 @@ class PluginIndexRepository {
     private fun isSameLanguageTag(cached: String?, current: String?): Boolean {
         return normalizeLanguageTag(cached) == normalizeLanguageTag(current)
     }
-
-    private data class ReleaseAsset(
-        val name: String,
-        val downloadUrl: String,
-        val size: Long,
-        val sha256: String?,
-        val signerSha256: List<String> = emptyList(),
-    )
 
     /**
      * The cached index. [deferredEntries] are the `deferredItems` of the sources in [deferredSources], the sources fetched

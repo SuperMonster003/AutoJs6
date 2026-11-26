@@ -212,6 +212,31 @@ class PluginIndexCacheJsonTest {
     }
 
     @Test
+    fun releaseAssetsRoundTripAndOlderCachesHaveNone() {
+        // feedback-680 P31.1: the cache keeps every APK of a release after the signers of the automatic pick, with the members
+        // of an index asset; the remembered choice is applied when the list is built, so `abiChoiceMissing` is never cached.
+        // zh-CN: feedback-680 P31.1: 缓存在自动挑选的签名之后保存发行的全部 APK, 成员与索引资产相同; 记住的选择在生成列表时才套用, 因此 `abiChoiceMissing` 从不缓存.
+        val base = "https://github.com/example/plugin/releases/download/v1.0.0"
+        val assets = listOf(
+            PluginIndexReleaseAsset("plugin-arm64-v8a.apk", "$base/plugin-arm64-v8a.apk", 64L, "aa"),
+            PluginIndexReleaseAsset("plugin-x86_64.apk", "$base/plugin-x86_64.apk", null, null, listOf("31a681fcfffb3e428420cae280ded89292b12a3b0f59e19b7a73e32a8ae4c213")),
+        )
+        val release = PluginIndexRelease("1.0.0", 10L, apkUrl = assets[0].url, apkSha256 = "aa", apkSizeBytes = 64L, assets = assets)
+        val snapshot = PluginIndexRepository.CacheSnapshot(
+            entries = listOf(PluginIndexEntry(packageName = "example.assets", title = "Assets", supportedAbis = listOf("arm64-v8a", "x86_64"), releases = listOf(release))),
+            fetchedSources = setOf(PluginIndexSource.OFFICIAL),
+            languageTag = null,
+            fetchedAtMs = emptyMap(),
+        )
+        val text = PluginIndexRepository.encodeCache(snapshot)
+        assertTrue(text.contains(""""apkSizeBytes":64,"assets":[{"name":"plugin-arm64-v8a.apk","downloadUrl":"$base/plugin-arm64-v8a.apk","size":64,"sha256":"aa"},"""))
+        assertEquals(snapshot, PluginIndexRepository.decodeCache(text))
+        val missing = snapshot.copy(entries = snapshot.entries.map { entry -> entry.copy(releases = entry.releases.map { it.copy(abiChoiceMissing = "x86") }) })
+        assertEquals(text, PluginIndexRepository.encodeCache(missing))
+        assertTrue(PluginIndexRepository.decodeCache(oldCache).entries.all { entry -> entry.releases.all { it.assets.isEmpty() } })
+    }
+
+    @Test
     fun malformedCachesAreRejected() {
         for (text in listOf("{}", """{"items":null}""", """{"items":{}}""", """{"items":[{}]}""", """{"items":[42]}""",
             """{"items":[{"packageName":"  "}]}""", "[]", "not json")) {

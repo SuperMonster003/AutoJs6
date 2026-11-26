@@ -794,6 +794,7 @@ class PluginCenterViewModel : ViewModel() {
             description = local?.description ?: index?.description,
             instructionHardCoded = local?.instructionHardCoded ?: index?.instructionHardCoded,
             instructionMarkdownUrl = index?.instructionMarkdownUrl,
+            abiChoiceRelease = PluginAbiChoicePolicy.targetRelease(index?.releases.orEmpty(), local?.versionCode, null, false),
             packageSize = local?.packageSize ?: 0L,
             installableApkUrl = latestRelease?.apkUrl,
             installableApkSha256 = latestRelease?.apkSha256,
@@ -1093,6 +1094,9 @@ class PluginCenterViewModel : ViewModel() {
             updatableChangelogUrl = targetUpdate?.changelogUrl,
             updatableChangelogText = targetUpdate?.changelogText,
             requiresDowngradeReinstall = targetAction?.requiresDowngradeReinstall == true,
+            abiChoiceRelease = PluginAbiChoicePolicy.targetRelease(
+                index?.releases.orEmpty(), versionCodeLocal.takeIf { isInstalled }, targetUpdate, targetAction?.requiresDowngradeReinstall == true,
+            ),
 
             author = author ?: trustInfo.developer,
             collaborators = collaborators,
@@ -1245,6 +1249,9 @@ class PluginCenterViewModel : ViewModel() {
             updatableChangelogUrl = targetUpdate?.changelogUrl,
             updatableChangelogText = targetUpdate?.changelogText,
             requiresDowngradeReinstall = targetAction?.requiresDowngradeReinstall == true,
+            abiChoiceRelease = PluginAbiChoicePolicy.targetRelease(
+                index?.releases.orEmpty(), local.versionCode, targetUpdate, targetAction?.requiresDowngradeReinstall == true,
+            ),
 
             author = local.author ?: index?.author ?: trustInfo.developer,
             collaborators = index?.collaborators ?: emptyList(),

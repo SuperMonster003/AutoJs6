@@ -26,15 +26,22 @@ object PluginInstallCompatibilityPrompt {
      *
      * [onCancel] runs when the user cancels a prompt, so a batch can go on with the next plugin (plugin-center P25).
      * zh-CN: 用户取消提示时执行 [onCancel], 以便批量操作继续处理下一个插件 (plugin-center P25).
+     *
+     * [abiChosen] skips the ABI prompt for a package picked in "Choose ABI to download and install", whose selector only
+     * offers what can run (docs/feedback-680/ROADMAP.md P31.2): on an x86_64 emulator with ARM translation that prompt judges
+     * by arm64 and would call an x86_64 package that runs there a mismatch.
+     * zh-CN: [abiChosen] 为在 "选择 ABI 下载安装" 中选定的安装包跳过 ABI 提示, 选择器只提供能运行的项 (docs/feedback-680/ROADMAP.md P31.2):
+     * 在带 ARM 转译的 x86_64 模拟器上, 那个提示按 arm64 判断, 会把能在其上运行的 x86_64 安装包说成不匹配.
      */
     fun runBeforeDownload(
         context: Context,
         item: PluginCenterItem,
         onReinstall: (() -> Unit)? = null,
         onCancel: () -> Unit = {},
+        abiChosen: Boolean = false,
         onContinue: () -> Unit,
     ) {
-        showHostVersionPrompt(context, item, onCancel) { runDeviceChecks(context, item, onReinstall, onCancel, onContinue) }
+        showHostVersionPrompt(context, item, onCancel) { runDeviceChecks(context, item, onReinstall, onCancel, abiChosen, onContinue) }
     }
 
     /**
@@ -77,11 +84,12 @@ object PluginInstallCompatibilityPrompt {
         item: PluginCenterItem,
         onReinstall: (() -> Unit)?,
         onCancel: () -> Unit,
+        abiChosen: Boolean,
         onContinue: () -> Unit,
     ) {
         if (!item.requiresDowngradeReinstall) {
             PluginNativeAlignmentPrompt.runBeforeAction(context, item, download = true, onCancel = onCancel) {
-                PluginAbiCompatibilityPrompt.runBeforeDownload(context, item, onCancel, onContinue)
+                if (abiChosen) onContinue() else PluginAbiCompatibilityPrompt.runBeforeDownload(context, item, onCancel, onContinue)
             }
             return
         }

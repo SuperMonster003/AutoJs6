@@ -435,6 +435,7 @@
     <string name="mt_color_picker_title">選擇顏色</string>
     <string name="no_root_access_for_record">AutoJs6 無 root 許可權, 無法錄製指令碼</string>
     <string name="plugin_item_info_author">開發者</string>
+    <string name="plugin_item_info_chosen_abi">所選 ABI</string>
     <string name="plugin_item_info_collaborators">合作者</string>
     <string name="plugin_item_info_first_install_time">首次安裝</string>
     <string name="plugin_item_info_installed_abis">已安裝 ABI</string>
@@ -464,6 +465,8 @@
     <string name="prompt_mcp_server_trust">你已手動授權此外掛程式, 但其簽章不在官方或信任清單中. 允許它向已配對 MCP 用戶端提供 AutoJs6 裝置能力?</string>
     <string name="prompt_plugin_abi_mismatch_before_download">外掛 ABI 列表與當前裝置 ABI 列表沒有交集.\n\n外掛 ABI: %1$s\n裝置 ABI: %2$s\n\n是否仍繼續下載?</string>
     <string name="prompt_plugin_abi_mismatch_before_enable">外掛 ABI 列表與當前裝置 ABI 列表沒有交集.\n\n外掛 ABI: %1$s\n裝置 ABI: %2$s\n\n是否仍繼續開啟?</string>
+    <string name="prompt_plugin_abi_mismatch_in_process_before_download">該外掛在 AutoJs6 程序內載入, 但外掛 ABI 列表與 AutoJs6 程序的 ABI 沒有交集.\n\n外掛 ABI: %1$s\nAutoJs6 程序的 ABI: %2$s\n\n是否仍繼續下載?</string>
+    <string name="prompt_plugin_abi_mismatch_in_process_before_enable">該外掛在 AutoJs6 程序內載入, 但外掛 ABI 列表與 AutoJs6 程序的 ABI 沒有交集.\n\n外掛 ABI: %1$s\nAutoJs6 程序的 ABI: %2$s\n\n是否仍繼續開啟?</string>
     <string name="prompt_plugin_batch_hide">隱藏所選的 %1$d 個外掛? 隱藏後它們將不再出現在外掛中心列表中. 可在外掛中心 \"全域性設定\" 中管理所有隱藏外掛.</string>
     <string name="prompt_plugin_batch_uninstall">解除安裝所選的 %1$d 個外掛? 之後系統會逐一請你確認.</string>
     <string name="prompt_plugin_hide_from_center">外掛隱藏後將不再出現在外掛中心列表中. 可在外掛中心 \"全域性設定\" 中管理所有隱藏外掛.</string>
@@ -2020,6 +2023,15 @@
     <string name="text_please_choose_a_script">請選擇指令碼</string>
     <string name="text_please_input_name">請輸入名稱</string>
     <string name="text_please_wait" tools:ignore="TypographyEllipsis">請稍候...</string>
+    <string name="text_plugin_abi_choice_auto">自動 (目前為 %s)</string>
+    <string name="text_plugin_abi_choice_fell_back">所選 ABI %1$s 在此版本中沒有安裝包, 本次按自動選擇 %2$s</string>
+    <string name="text_plugin_abi_label_device">裝置首選 ABI</string>
+    <string name="text_plugin_abi_label_process">AutoJs6 程序的 ABI</string>
+    <string name="text_plugin_abi_labeled">%1$s (%2$s)</string>
+    <string name="text_plugin_abi_reason_in_process">外掛在 AutoJs6 程序內載入, 須與 AutoJs6 程序的 ABI 一致</string>
+    <string name="text_plugin_abi_reason_not_provided">此版本未提供</string>
+    <string name="text_plugin_abi_reason_unsupported">裝置不支援</string>
+    <string name="text_plugin_abi_universal">通用包</string>
     <string name="text_plugin_about_collaborator">合作者</string>
     <string name="text_plugin_about_details">詳細資訊</string>
     <string name="text_plugin_about_github_project_page">GitHub 專案頁面</string>
@@ -2051,6 +2063,7 @@
     <string name="text_plugin_center_cache_installed_metadata">已安裝外掛資訊</string>
     <string name="text_plugin_center_cache_online_index">線上索引</string>
     <string name="text_plugin_center_settings">外掛中心設定</string>
+    <string name="text_plugin_choose_abi_to_install">選擇 ABI 下載安裝</string>
     <string name="text_plugin_deferred_empty_hint">目前沒有暫緩的外掛</string>
     <string name="text_plugin_deferred_installed_version">已安裝: %1$s</string>
     <string name="text_plugin_deferred_notice">以下外掛的最新版本需要更高版本的 AutoJs6, 暫時無法在外掛中心安裝. AutoJs6 新版本發布後, 它們將回到外掛列表.</string>
@@ -2059,6 +2072,7 @@
     <string name="text_plugin_deferred_plugins_with_count">暫緩的外掛 (%1$d)</string>
     <string name="text_plugin_deferred_requires_host_version">要求 AutoJs6 versionCode: %1$d</string>
     <string name="text_plugin_download_again">重新下載</string>
+    <string name="text_plugin_download_and_install">下載並安裝</string>
     <string name="text_plugin_download_cd_cancel">取消下載 %1$s</string>
     <string name="text_plugin_download_cd_deferred">%1$s 暫時無法安裝</string>
     <string name="text_plugin_download_cd_download">安裝 %1$s</string>

@@ -135,7 +135,7 @@ object PluginInfoDialogManager {
             .apply {
                 if (!readOnly) {
                     applyNeutralAction(context, shown)
-                    applyPackageOptions(context, item)
+                    applyPackageOptions(context, shown)
                 }
             }
             // The dismiss listener lives as long as the dialog and keeps [shown] reachable for the weak [current].
@@ -296,34 +296,50 @@ object PluginInfoDialogManager {
     }
 
     /**
-     * "Download again" and "Delete the package" in the options of the dialog while the package store holds the plugin's
-     * release (finished or partly downloaded, plugin-center P3.4, D1). Both close the dialog; the row follows the new state.
-     * zh-CN: 安装包仓库保存着插件的发布 (已下载或部分下载) 时, 对话框选项中提供 "重新下载" 与 "删除安装包" (plugin-center P3.4, D1). 两者都会关闭对话框;
-     * 列表行随新状态更新.
+     * The options of the dialog: "Choose ABI to download and install" whenever the index offers a release of the plugin
+     * (docs/feedback-680/ROADMAP.md P31.2, downloaded or not), then "Download again" and "Delete the package" while the
+     * package store holds the plugin's release (finished or partly downloaded, plugin-center P3.4, D1). The last two close
+     * the dialog; the row follows the new state.
+     * zh-CN: 对话框的选项: 只要索引提供该插件的版本 (无论是否已下载) 就提供 "选择 ABI 下载安装" (docs/feedback-680/ROADMAP.md P31.2); 安装包仓库保存着插件的发布
+     * (已下载或部分下载) 时再提供 "重新下载" 与 "删除安装包" (plugin-center P3.4, D1). 后两者会关闭对话框; 列表行随新状态更新.
      */
-    private fun MaterialDialog.Builder.applyPackageOptions(context: Context, item: PluginCenterItem) {
-        val release = PluginCenterRowDownloadPolicy.releaseOf(item) ?: return
+    private fun MaterialDialog.Builder.applyPackageOptions(context: Context, shown: ShownInfo) {
+        val item = shown.item
+        val chooser = MaterialDialog.OptionMenuItemSpec(context.getString(R.string.text_plugin_choose_abi_to_install)) { dialog ->
+            // The dialog stays until a package is chosen, so cancelling the selector returns to it.
+            // zh-CN: 选定安装包之前对话框保持显示, 取消选择器时回到这里.
+            PluginAbiChooserDialog.show(context, shown.item) { dialog.dismiss() }
+        }.takeIf { PluginAbiChooserDialog.isAvailable(item) }
+        val packageOptions = downloadedPackageOptions(context, item)
+        val all = listOfNotNull(chooser) + packageOptions
+        if (all.isNotEmpty()) options(all)
+    }
+
+    /**
+     * "Download again" and "Delete the package" while the package store holds [item]'s release (see [applyPackageOptions]);
+     * empty otherwise. zh-CN: 安装包仓库保存着 [item] 的发布时的 "重新下载" 与 "删除安装包" (见 [applyPackageOptions]); 否则为空.
+     */
+    private fun downloadedPackageOptions(context: Context, item: PluginCenterItem): List<MaterialDialog.OptionMenuItemSpec> {
+        val release = PluginCenterRowDownloadPolicy.releaseOf(item) ?: return emptyList()
         val state = PluginCenterRowDownloadPolicy.relevantState(item, PluginDownloads.manager(context).state(item.packageName))
-        if (state !is PluginDownloadState.Downloaded && state !is PluginDownloadState.Partial) return
-        val key = state.target?.key ?: return
-        options(
-            listOf(
-                MaterialDialog.OptionMenuItemSpec(context.getString(R.string.text_plugin_download_again)) { dialog ->
-                    dialog.dismiss()
-                    CoroutineScope(Dispatchers.Main).launch {
-                        val request = PluginDownloads.requestFor(context, release.url, release.sha256)
-                        val started = request != null && PluginDownloads.downloadAgain(context, request)
-                        if (!started) ViewUtils.showToast(context, R.string.text_unavailable, true)
-                    }
-                },
-                MaterialDialog.OptionMenuItemSpec(context.getString(R.string.text_plugin_download_delete_package)) { dialog ->
-                    dialog.dismiss()
-                    CoroutineScope(Dispatchers.Main).launch {
-                        val deleted = PluginDownloads.deletePackage(context, item.packageName, key)
-                        ViewUtils.showToast(context, if (deleted) R.string.text_plugin_download_package_deleted else R.string.text_unavailable, !deleted)
-                    }
-                },
-            ),
+        if (state !is PluginDownloadState.Downloaded && state !is PluginDownloadState.Partial) return emptyList()
+        val key = state.target?.key ?: return emptyList()
+        return listOf(
+            MaterialDialog.OptionMenuItemSpec(context.getString(R.string.text_plugin_download_again)) { dialog ->
+                dialog.dismiss()
+                CoroutineScope(Dispatchers.Main).launch {
+                    val request = PluginDownloads.requestFor(context, release.url, release.sha256)
+                    val started = request != null && PluginDownloads.downloadAgain(context, request)
+                    if (!started) ViewUtils.showToast(context, R.string.text_unavailable, true)
+                }
+            },
+            MaterialDialog.OptionMenuItemSpec(context.getString(R.string.text_plugin_download_delete_package)) { dialog ->
+                dialog.dismiss()
+                CoroutineScope(Dispatchers.Main).launch {
+                    val deleted = PluginDownloads.deletePackage(context, item.packageName, key)
+                    ViewUtils.showToast(context, if (deleted) R.string.text_plugin_download_package_deleted else R.string.text_unavailable, !deleted)
+                }
+            },
         )
     }
 
@@ -375,6 +391,10 @@ object PluginInfoDialogManager {
         addItem(R.string.plugin_item_info_supported_abis, id = "pluginItemInfoSupportedAbis").maxLines = 3
         addItem(R.string.plugin_item_info_installed_abis, id = "pluginItemInfoInstalledAbis").apply {
             maxLines = 3
+            isVisible = false
+        }
+        addItem(R.string.plugin_item_info_chosen_abi, id = "pluginItemInfoChosenAbi").apply {
+            maxLines = 5
             isVisible = false
         }
         addItem(R.string.plugin_item_info_first_install_time, id = "pluginItemInfoFirstInstallTime").isVisible = false
@@ -440,6 +460,14 @@ object PluginInfoDialogManager {
                 isVisible = true
             }
         }
+        // The ABI remembered in "Choose ABI to download and install" (feedback-680 P31.3); hidden for "Automatic".
+        // zh-CN: "选择 ABI 下载安装" 中记住的 ABI (feedback-680 P31.3); "自动" 时不显示.
+        PluginAbiChooserDialog.chosenText(context, info.item)?.let { chosen ->
+            items["pluginItemInfoChosenAbi"].apply {
+                setValue(chosen)
+                isVisible = true
+            }
+        }
         if (rebindIcon) {
             bindDialogIcon(context, dialog, info)
         } else {
@@ -453,6 +481,7 @@ object PluginInfoDialogManager {
         "pluginItemInfoCollaboratorsSecond",
         "pluginItemInfoCollaboratorsThird",
         "pluginItemInfoInstalledAbis",
+        "pluginItemInfoChosenAbi",
         "pluginItemInfoFirstInstallTime",
         "pluginItemInfoLastUpdateTime",
         "pluginItemInfoLastInstallTime",
@@ -718,8 +747,16 @@ object PluginInfoDialogManager {
                 version = info.item.updatableVersionName.orEmpty(),
                 inlineText = info.changelogText,
             ) ?: context.getString(R.string.text_no_release_notes)
+            // The chosen ABI has no package in this update, so the automatic one is installed (feedback-680 P31.3, Q176).
+            // zh-CN: 所选 ABI 在此更新中没有安装包, 改为安装自动挑选的包 (feedback-680 P31.3, Q176).
+            val content = PluginAbiChooserDialog.updateFallbackNotice(context, info.item)?.let { notice ->
+                buildString {
+                    append("> ").append(notice).appendLine().appendLine()
+                    append(releaseNotes)
+                }
+            } ?: releaseNotes
             if (dialog.isShowing) {
-                dialog.contentView?.let { Markwon.create(context).setMarkdown(it, releaseNotes) }
+                dialog.contentView?.let { Markwon.create(context).setMarkdown(it, content) }
             }
         }
         dialog.setOnDismissListener { notesJob.cancel() }

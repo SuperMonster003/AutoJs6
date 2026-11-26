@@ -438,6 +438,7 @@
     <string name="mt_color_picker_title">Выбор цвета</string>
     <string name="no_root_access_for_record">AutoJs6 не имеет root-доступа для записи скрипта</string>
     <string name="plugin_item_info_author">Автор</string>
+    <string name="plugin_item_info_chosen_abi">Выбранный ABI</string>
     <string name="plugin_item_info_collaborators">Соавторы</string>
     <string name="plugin_item_info_first_install_time">Перв. устан.</string>
     <string name="plugin_item_info_installed_abis">Установленные ABI</string>
@@ -467,6 +468,8 @@
     <string name="prompt_mcp_server_trust">Плагин разрешен вручную, но его подпись не входит в официальный или доверенный список. Разрешить доступ сопряженных MCP-клиентов к функциям AutoJs6?</string>
     <string name="prompt_plugin_abi_mismatch_before_download">Список ABI плагина не пересекается со списком ABI текущего устройства.\n\nABI плагина: %1$s\nABI устройства: %2$s\n\nВсе равно продолжить загрузку?</string>
     <string name="prompt_plugin_abi_mismatch_before_enable">Список ABI плагина не пересекается со списком ABI текущего устройства.\n\nABI плагина: %1$s\nABI устройства: %2$s\n\nВсе равно продолжить включение?</string>
+    <string name="prompt_plugin_abi_mismatch_in_process_before_download">Этот плагин загружается в процесс AutoJs6, но его список ABI не пересекается с ABI процесса AutoJs6.\n\nABI плагина: %1$s\nABI процесса AutoJs6: %2$s\n\nВсе равно продолжить загрузку?</string>
+    <string name="prompt_plugin_abi_mismatch_in_process_before_enable">Этот плагин загружается в процесс AutoJs6, но его список ABI не пересекается с ABI процесса AutoJs6.\n\nABI плагина: %1$s\nABI процесса AutoJs6: %2$s\n\nВсе равно продолжить включение?</string>
     <string name="prompt_plugin_batch_hide">Скрыть выбранные плагины (%1$d)? Они больше не будут отображаться в списке Центра плагинов. Управлять всеми скрытыми плагинами можно в \"Глобальных настройках\" Центра плагинов.</string>
     <string name="prompt_plugin_batch_uninstall">Удалить выбранные плагины (%1$d)? Затем система попросит подтвердить удаление каждого из них.</string>
     <string name="prompt_plugin_hide_from_center">После скрытия этот плагин больше не будет отображаться в списке Центра плагинов. Управлять всеми скрытыми плагинами можно в \"Глобальных настройках\" Центра плагинов.</string>
@@ -2023,6 +2026,15 @@
     <string name="text_please_choose_a_script">Выберите сценарий</string>
     <string name="text_please_input_name">Введите имя</string>
     <string name="text_please_wait" tools:ignore="TypographyEllipsis">Пожалуйста, подождите...</string>
+    <string name="text_plugin_abi_choice_auto">Автоматически (сейчас %s)</string>
+    <string name="text_plugin_abi_choice_fell_back">Для выбранного ABI %1$s в этой версии нет пакета, на этот раз автоматически используется %2$s</string>
+    <string name="text_plugin_abi_label_device">Предпочтительный ABI устройства</string>
+    <string name="text_plugin_abi_label_process">ABI процесса AutoJs6</string>
+    <string name="text_plugin_abi_labeled">%1$s (%2$s)</string>
+    <string name="text_plugin_abi_reason_in_process">Плагин загружается в процесс AutoJs6 и должен совпадать с ABI процесса AutoJs6</string>
+    <string name="text_plugin_abi_reason_not_provided">Нет в этой версии</string>
+    <string name="text_plugin_abi_reason_unsupported">Не поддерживается устройством</string>
+    <string name="text_plugin_abi_universal">Универсальный пакет</string>
     <string name="text_plugin_about_collaborator">Соавтор</string>
     <string name="text_plugin_about_details">Подробности</string>
     <string name="text_plugin_about_github_project_page">Проект на GitHub</string>
@@ -2054,6 +2066,7 @@
     <string name="text_plugin_center_cache_installed_metadata">Сведения об установленных плагинах</string>
     <string name="text_plugin_center_cache_online_index">Онлайн-индекс</string>
     <string name="text_plugin_center_settings">Настройки центра плагинов</string>
+    <string name="text_plugin_choose_abi_to_install">Выбрать ABI для загрузки и установки</string>
     <string name="text_plugin_deferred_empty_hint">Сейчас нет отложенных плагинов</string>
     <string name="text_plugin_deferred_installed_version">Установлено: %1$s</string>
     <string name="text_plugin_deferred_notice">Последним выпускам этих плагинов нужна более новая версия AutoJs6, поэтому их пока нельзя установить из Центра плагинов. Они вернутся в список плагинов после выхода новой версии AutoJs6.</string>
@@ -2062,6 +2075,7 @@
     <string name="text_plugin_deferred_plugins_with_count">Отложенные плагины (%1$d)</string>
     <string name="text_plugin_deferred_requires_host_version">Требуемый versionCode AutoJs6: %1$d</string>
     <string name="text_plugin_download_again">Скачать заново</string>
+    <string name="text_plugin_download_and_install">Загрузить и установить</string>
     <string name="text_plugin_download_cd_cancel">Отменить загрузку %1$s</string>
     <string name="text_plugin_download_cd_deferred">%1$s пока нельзя установить</string>
     <string name="text_plugin_download_cd_download">Установить %1$s</string>

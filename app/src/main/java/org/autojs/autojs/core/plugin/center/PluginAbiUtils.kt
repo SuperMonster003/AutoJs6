@@ -143,17 +143,39 @@ object PluginAbiUtils {
         else -> parseSupportedAbisFromText(value.toString())
     }
 
+    /**
+     * Whether a plugin with [supportedAbis] cannot run here (the "ABI mismatch" prompt).
+     *
+     * A plugin loaded into the AutoJs6 process ([inProcess], docs/feedback-680/ROADMAP.md P31.4, Q177) has to provide one of
+     * [processAbis], the ABIs of the AutoJs6 process: on an x86_64 emulator with ARM translation an arm64-v8a plugin cannot be
+     * loaded into an x86_64 AutoJs6. Any other plugin runs in a process of its own and needs an ABI of the device family that
+     * [deviceAbis] prefers, or of the family of the AutoJs6 process (an x86_64-only plugin is fine on such an emulator, though
+     * the device list starts with arm64-v8a). Unknown or universal ABIs, and an unknown process ABI, never count as a mismatch.
+     *
+     * zh-CN: 支持 [supportedAbis] 的插件是否无法在此运行 ("ABI 不匹配" 提示). 加载进 AutoJs6 进程的插件 ([inProcess], docs/feedback-680/ROADMAP.md P31.4,
+     * Q177) 必须提供 [processAbis] (AutoJs6 进程的 ABI) 之一: 在带 ARM 转译的 x86_64 模拟器上, arm64-v8a 的插件无法加载进 x86_64 的 AutoJs6.
+     * 其他插件运行在自己的进程里, 需要 [deviceAbis] 首选的设备 ABI 族, 或 AutoJs6 进程所属 ABI 族中的 ABI (在这种模拟器上只有 x86_64 的插件可以运行,
+     * 尽管设备列表以 arm64-v8a 开头). 未知或通用的 ABI, 以及未知的进程 ABI, 都不算不匹配.
+     */
     fun hasMismatchWithDevice(
         supportedAbis: Collection<String>?,
         deviceAbis: Collection<String> = AndroidUtils.deviceFilteredAbiList,
+        processAbis: Collection<String> = AndroidUtils.processAbiList,
+        inProcess: Boolean = false,
     ): Boolean {
         val pluginAbis = normalizeAbiList(supportedAbis)
         if (pluginAbis.isEmpty()) return false
         if (ABI_UNIVERSAL in pluginAbis) return false
+        val ownAbis = normalizeAbiList(processAbis)
+        if (inProcess && ownAbis.isNotEmpty()) {
+            return pluginAbis.none { it in ownAbis }
+        }
         val localAbis = normalizeAbiList(deviceAbis)
         if (localAbis.isEmpty()) return false
         val primaryAbi = resolveDevicePrimaryAbi(localAbis)
-        val effectiveDeviceAbis = filterDeviceAbisByPrimaryFamily(localAbis, primaryAbi)
+        val processFamilies = ownAbis.mapNotNullTo(linkedSetOf(), ::abiFamily)
+        val effectiveDeviceAbis = filterDeviceAbisByPrimaryFamily(localAbis, primaryAbi) +
+                localAbis.filter { abiFamily(it) in processFamilies }
         return pluginAbis.none { it in effectiveDeviceAbis }
     }
 

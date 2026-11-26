@@ -2,7 +2,9 @@ package org.autojs.autojs.core.plugin.center.update
 
 import org.autojs.autojs.core.plugin.center.PluginAbiUtils
 import org.autojs.autojs.core.plugin.center.PluginCenterItem
+import org.autojs.autojs.core.plugin.center.PluginInProcessCatalog
 import org.autojs.autojs.core.plugin.center.PluginNativeAlignmentPolicy
+import org.autojs.autojs.util.AndroidUtils
 
 /**
  * The plugins that "Update all" offers (plugin-center T15, D8, D15): a pure function of the Plugin Center list items and
@@ -81,22 +83,24 @@ object PluginUpdatableSet {
     /**
      * The entries of [items] in title order (case-insensitive, then package name), one per package. [isUpdateCheckEnabled]
      * is the "Check for updates" switch of a package; [deviceAbis] and [pageSize] describe the device (see
-     * `AndroidUtils.deviceFilteredAbiList` and `NativePageSize.current`).
+     * `AndroidUtils.deviceFilteredAbiList` and `NativePageSize.current`), [processAbis] the AutoJs6 process
+     * ([AndroidUtils.processAbiList]).
      *
      * zh-CN: [items] 中的条目, 按标题 (不区分大小写, 其次按包名) 排序, 每个包一个. [isUpdateCheckEnabled] 为包的 "检查更新" 开关; [deviceAbis] 与 [pageSize]
-     * 描述本机 (见 `AndroidUtils.deviceFilteredAbiList` 与 `NativePageSize.current`).
+     * 描述本机 (见 `AndroidUtils.deviceFilteredAbiList` 与 `NativePageSize.current`), [processAbis] 描述 AutoJs6 进程 ([AndroidUtils.processAbiList]).
      */
     fun of(
         items: Collection<PluginCenterItem>,
         isUpdateCheckEnabled: (packageName: String) -> Boolean,
         deviceAbis: Collection<String>,
         pageSize: Long,
+        processAbis: Collection<String> = AndroidUtils.processAbiList,
     ): List<Entry> {
         val seen = HashSet<String>()
         return items.asSequence()
             .filter { isOffered(it, isUpdateCheckEnabled) }
             .filter { seen.add(it.packageName) }
-            .map { Entry(it, incompatibilitiesOf(it, deviceAbis, pageSize)) }
+            .map { Entry(it, incompatibilitiesOf(it, deviceAbis, pageSize, processAbis)) }
             .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER, Entry::title).thenBy(Entry::packageName))
             .toList()
     }
@@ -118,9 +122,16 @@ object PluginUpdatableSet {
      * zh-CN: [item] 的更新为何可能不适用本机, 与单个更新之前的提示 (PluginAbiCompatibilityPrompt, PluginNativeAlignmentPrompt) 的判断一致: 条目的 ABI
      * (未知时取安装包 URL 中的 ABI) 与更新的对齐.
      */
-    fun incompatibilitiesOf(item: PluginCenterItem, deviceAbis: Collection<String>, pageSize: Long): Set<Incompatibility> {
+    fun incompatibilitiesOf(
+        item: PluginCenterItem,
+        deviceAbis: Collection<String>,
+        pageSize: Long,
+        processAbis: Collection<String> = AndroidUtils.processAbiList,
+    ): Set<Incompatibility> {
         val found = LinkedHashSet<Incompatibility>(2)
-        if (PluginAbiUtils.hasMismatchWithDevice(supportedAbisOf(item), deviceAbis)) found += Incompatibility.ABI
+        // A plugin loaded into the AutoJs6 process has to match the process ABI (P31.4, Q177). zh-CN: 加载进 AutoJs6 进程的插件须与进程的 ABI 一致 (P31.4, Q177).
+        val inProcess = PluginInProcessCatalog.isInProcess(item.packageName, item.source)
+        if (PluginAbiUtils.hasMismatchWithDevice(supportedAbisOf(item), deviceAbis, processAbis, inProcess)) found += Incompatibility.ABI
         if (PluginNativeAlignmentPolicy.needsWarning(item.updatableNativePageAlignment, pageSize)) found += Incompatibility.NATIVE_PAGE_SIZE
         return found
     }

@@ -22,6 +22,7 @@ import org.autojs.autojs.core.plugin.center.PluginIndexFetchIssue
 import org.autojs.autojs.core.plugin.center.PluginIndexFetchIssueText
 import org.autojs.autojs.core.plugin.center.PluginIndexRepository
 import org.autojs.autojs.core.plugin.center.PluginIndexSource
+import org.autojs.autojs.core.plugin.center.PluginInProcessCatalog
 import org.autojs.autojs.core.plugin.center.PluginInstalledIconResolver
 import org.autojs.autojs.core.plugin.center.PluginNativeAlignmentPolicy
 import org.autojs.autojs.core.plugin.nativealign.NativePageSize
@@ -199,7 +200,9 @@ object PluginInstallWizardLoader {
             iconBackgroundColor = indexEntry.iconBackgroundColor,
             nightIconBackgroundColor = indexEntry.nightIconBackgroundColor,
             indexEntry = indexEntry,
-            isAbiMismatch = PluginAbiUtils.hasMismatchWithDevice(indexEntry.supportedAbis, deviceAbis),
+            isAbiMismatch = PluginAbiUtils.hasMismatchWithDevice(
+                indexEntry.supportedAbis, deviceAbis, inProcess = PluginInProcessCatalog.isInProcess(indexEntry.packageName, indexEntry.source),
+            ),
             isNativeAlignmentMismatch = PluginNativeAlignmentPolicy.needsWarning(alignment, pageSize),
             isHostVersionTooLow = hostVersionCode != null && PluginHostRequirementPolicy.asksBeforeInstall(
                 installed, hostVersionCode, PluginHostRequirementPolicy.ofRelease(indexEntry.requiresHostVersion, latestRelease),

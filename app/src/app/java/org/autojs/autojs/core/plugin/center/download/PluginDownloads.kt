@@ -153,15 +153,17 @@ object PluginDownloads {
         val entries = runCatching { PluginIndexRepository().getCachedIndex(context.applicationContext, PluginIndexSource.entries.toSet()) }.getOrNull()
             ?: return@withContext null
         for (entry in entries) {
-            val release = entry.releases.firstOrNull { it.apkUrl == url } ?: continue
-            val indexSha256 = PluginPackageKey.normalizeSha256(release.apkSha256)
+            // A package of another ABI ("Choose ABI to download and install", feedback-680 P31.1) is found by its address too.
+            // zh-CN: 其他 ABI 的安装包 ("选择 ABI 下载安装", feedback-680 P31.1) 同样按地址找到.
+            val (release, apk) = entry.releases.firstNotNullOfOrNull { release -> release.packageAt(url)?.let { release to it } } ?: continue
+            val indexSha256 = PluginPackageKey.normalizeSha256(apk.sha256)
             if (indexSha256 != null && indexSha256 != normalized) continue
             val expectation = PluginPackageExpectation(
                 packageName = entry.packageName,
                 versionCode = release.versionCode.takeIf { it > 0 },
-                sizeBytes = release.apkSizeBytes?.takeIf { it > 0 },
+                sizeBytes = apk.sizeBytes?.takeIf { it > 0 },
                 sha256 = normalized,
-                signerSha256 = release.apkSignerSha256.toSet(),
+                signerSha256 = apk.signerSha256.toSet(),
             )
             return@withContext PluginDownloadRequest(
                 packageName = entry.packageName,

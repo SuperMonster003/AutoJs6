@@ -52,7 +52,7 @@ object JsonFileStores {
 
     /** The plugin index of the plugin center (`PluginIndexRepository`; older versions kept it in `cacheDir`). */
     @JvmField
-    val PLUGIN_INDEX = excluded("plugin_center/autojs6_plugin_index_v11.json")
+    val PLUGIN_INDEX = excluded("plugin_center/autojs6_plugin_index_v12.json")
 
     /** The state of one download of a web runtime page (`RuntimeWebLocalDownloads`). */
     @JvmField

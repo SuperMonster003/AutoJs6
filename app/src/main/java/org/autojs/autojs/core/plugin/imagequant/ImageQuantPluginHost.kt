@@ -19,6 +19,7 @@ import org.autojs.autojs.core.plugin.center.PluginCapabilityResolver
 import org.autojs.autojs.core.plugin.center.PluginEnableStore
 import org.autojs.autojs.core.plugin.center.PluginTrustManager
 import org.autojs.autojs.runtime.api.PngQuantBridge
+import org.autojs.autojs.util.AndroidUtils
 import org.autojs.autojs6.BuildConfig
 import org.autojs.autojs6.R
 import org.autojs.plugin.imagequant.api.ImageQuantPluginContract
@@ -145,7 +146,7 @@ object ImageQuantPluginHost {
         val candidate = discovered.candidate
         discovered.error == null && candidate != null && ImageQuantNativeLibraryStager.hasCompatibleLibrary(
             apkPaths = candidate.codePaths,
-            supportedAbis = processSupportedAbis(),
+            supportedAbis = processSupportedAbis(context),
             nativeLibraryFileName = ImageQuantPluginContract.NATIVE_LIBRARY_FILE_NAME,
         )
     }
@@ -377,7 +378,7 @@ object ImageQuantPluginHost {
             apkPaths = candidate.codePaths,
             destinationRoot = runtimeCacheRoot(context),
             packageIdentity = candidate.packageIdentity,
-            supportedAbis = processSupportedAbis(),
+            supportedAbis = processSupportedAbis(context),
             nativeLibraryFileName = ImageQuantPluginContract.NATIVE_LIBRARY_FILE_NAME,
         ).also { validateNativeAlignment(context, it.file, candidate.serviceInfo.packageName) }
     } catch (error: ImageQuantPluginLoadException) {
@@ -409,10 +410,11 @@ object ImageQuantPluginHost {
         return actual
     }
 
-    private fun processSupportedAbis(): List<String> = ImageQuantProcessAbiPolicy.select(
+    private fun processSupportedAbis(context: Context): List<String> = ImageQuantProcessAbiPolicy.select(
         is64Bit = android.os.Process.is64Bit(),
         supported32BitAbis = Build.SUPPORTED_32_BIT_ABIS.toList(),
         supported64BitAbis = Build.SUPPORTED_64_BIT_ABIS.toList(),
+        processInstructionSet = AndroidUtils.processInstructionSet(context.applicationInfo.nativeLibraryDir),
     )
 
     private fun runtimeCacheRoot(context: Context): File {

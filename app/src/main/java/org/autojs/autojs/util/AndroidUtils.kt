@@ -41,6 +41,17 @@ object AndroidUtils {
         get() = preferProcessAbis(deviceFilteredAbiList, processInstructionSet(GlobalAppContext.get().applicationInfo.nativeLibraryDir))
 
     /**
+     * The ABIs whose native code the AutoJs6 process can load, in preference order ([abisOfInstructionSet] of
+     * [processInstructionSet]); empty when the instruction set is unknown or cannot be read (docs/feedback-680/ROADMAP.md P31).
+     * zh-CN: AutoJs6 进程能加载的原生代码的 ABI, 按优先顺序 ([processInstructionSet] 的 [abisOfInstructionSet]); 指令集未知或读不到时为空
+     * (docs/feedback-680/ROADMAP.md P31).
+     */
+    @JvmStatic
+    val processAbiList: List<String>
+        get() = runCatching { abisOfInstructionSet(processInstructionSet(GlobalAppContext.get().applicationInfo.nativeLibraryDir)) }
+            .getOrDefault(emptyList())
+
+    /**
      * Instruction set of the current process, read from the last segment of `ApplicationInfo.nativeLibraryDir`,
      * or null when that segment is not an instruction set (for example `/system/lib64` of a system app).
      *

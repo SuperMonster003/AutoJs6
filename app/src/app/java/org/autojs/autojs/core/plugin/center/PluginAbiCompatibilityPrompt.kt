@@ -28,6 +28,7 @@ object PluginAbiCompatibilityPrompt {
             item = item,
             remindKey = DialogStateKeys.PLUGIN_ABI_MISMATCH_DOWNLOAD_PROMPT,
             contentRes = R.string.prompt_plugin_abi_mismatch_before_download,
+            inProcessContentRes = R.string.prompt_plugin_abi_mismatch_in_process_before_download,
             onCancel = onCancel,
             onContinue = onContinue,
         )
@@ -45,6 +46,7 @@ object PluginAbiCompatibilityPrompt {
                 item = item,
                 remindKey = DialogStateKeys.PLUGIN_ABI_MISMATCH_ENABLE_PROMPT,
                 contentRes = R.string.prompt_plugin_abi_mismatch_before_enable,
+                inProcessContentRes = R.string.prompt_plugin_abi_mismatch_in_process_before_enable,
                 onCancel = onCancel,
                 onContinue = onContinue,
             )
@@ -56,11 +58,18 @@ object PluginAbiCompatibilityPrompt {
         item: PluginCenterItem,
         remindKey: StateKey<Boolean>,
         contentRes: Int,
+        inProcessContentRes: Int,
         onCancel: () -> Unit,
         onContinue: () -> Unit,
     ) {
         val resolvedSupportedAbis = resolveSupportedAbisForPrompt(item)
-        if (!PluginAbiUtils.hasMismatchWithDevice(resolvedSupportedAbis)) {
+        // A plugin loaded into the AutoJs6 process is judged by, and the prompt shows, the ABI of the AutoJs6 process
+        // (docs/feedback-680/ROADMAP.md P31.4, Q177); an unknown process ABI falls back to the device ABIs.
+        // zh-CN: 加载进 AutoJs6 进程的插件按 AutoJs6 进程的 ABI 判断, 提示中也显示它 (docs/feedback-680/ROADMAP.md P31.4, Q177);
+        // 进程的 ABI 未知时回到设备 ABI.
+        val processAbis = AndroidUtils.processAbiList
+        val inProcess = PluginInProcessCatalog.isInProcess(item.packageName, item.source) && processAbis.isNotEmpty()
+        if (!PluginAbiUtils.hasMismatchWithDevice(resolvedSupportedAbis, processAbis = processAbis, inProcess = inProcess)) {
             onContinue()
             return
         }
@@ -69,11 +78,11 @@ object PluginAbiCompatibilityPrompt {
             context.getString(R.string.text_unknown),
             context.getString(R.string.text_all),
         )
-        val deviceAbiText = PluginAbiUtils.formatAbiListOrFallback(
-            AndroidUtils.deviceFilteredAbiList,
+        val ownAbiText = PluginAbiUtils.formatAbiListOrFallback(
+            if (inProcess) processAbis else AndroidUtils.deviceFilteredAbiList,
             context.getString(R.string.text_none),
         )
-        val content = context.getString(contentRes, pluginAbiText, deviceAbiText)
+        val content = context.getString(if (inProcess) inProcessContentRes else contentRes, pluginAbiText, ownAbiText)
         buildAndShowAdaptiveOrNull {
             NotAskAgainDialog.Builder(context, remindKey).apply {
                 title(R.string.text_prompt)

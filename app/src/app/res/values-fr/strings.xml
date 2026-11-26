@@ -438,6 +438,7 @@
     <string name="mt_color_picker_title">Sélecteur de couleur</string>
     <string name="no_root_access_for_record">AutoJs6 n\'a pas d\'accès root pour enregistrer un script.</string>
     <string name="plugin_item_info_author">Auteur</string>
+    <string name="plugin_item_info_chosen_abi">ABI choisie</string>
     <string name="plugin_item_info_collaborators">Collaborateurs</string>
     <string name="plugin_item_info_first_install_time">1re inst.</string>
     <string name="plugin_item_info_installed_abis">ABI installées</string>
@@ -467,6 +468,8 @@
     <string name="prompt_mcp_server_trust">Vous avez autorisé ce plugin manuellement, mais son signataire n\'est ni officiel ni approuvé. L\'autoriser à exposer les capacités AutoJs6 aux clients MCP associés?</string>
     <string name="prompt_plugin_abi_mismatch_before_download">La liste ABI du plugin n\'a aucune intersection avec la liste ABI de l\'appareil actuel.\n\nABI du plugin: %1$s\nABI de l\'appareil: %2$s\n\nContinuer le téléchargement quand même?</string>
     <string name="prompt_plugin_abi_mismatch_before_enable">La liste ABI du plugin n\'a aucune intersection avec la liste ABI de l\'appareil actuel.\n\nABI du plugin: %1$s\nABI de l\'appareil: %2$s\n\nContinuer l\'activation quand même?</string>
+    <string name="prompt_plugin_abi_mismatch_in_process_before_download">Ce plugin est chargé dans le processus AutoJs6, mais sa liste ABI n\'a aucune intersection avec l\'ABI du processus AutoJs6.\n\nABI du plugin: %1$s\nABI du processus AutoJs6: %2$s\n\nContinuer le téléchargement quand même?</string>
+    <string name="prompt_plugin_abi_mismatch_in_process_before_enable">Ce plugin est chargé dans le processus AutoJs6, mais sa liste ABI n\'a aucune intersection avec l\'ABI du processus AutoJs6.\n\nABI du plugin: %1$s\nABI du processus AutoJs6: %2$s\n\nContinuer l\'activation quand même?</string>
     <string name="prompt_plugin_batch_hide">Masquer les plugins sélectionnés (%1$d)? Ils n\'apparaîtront plus dans la liste du Centre des plugins. Vous pouvez gérer tous les plugins masqués dans les \"Paramètres globaux\" du Centre des plugins.</string>
     <string name="prompt_plugin_batch_uninstall">Désinstaller les plugins sélectionnés (%1$d)? Le système vous demandera ensuite de confirmer chacun d\'eux.</string>
     <string name="prompt_plugin_hide_from_center">Après masquage, ce plugin n\'apparaîtra plus dans la liste du Centre des plugins. Vous pouvez gérer tous les plugins masqués dans les \"Paramètres globaux\" du Centre des plugins.</string>
@@ -2023,6 +2026,15 @@
     <string name="text_please_choose_a_script">Choisissez un script</string>
     <string name="text_please_input_name">Saisissez un nom</string>
     <string name="text_please_wait" tools:ignore="TypographyEllipsis">Veuillez patienter...</string>
+    <string name="text_plugin_abi_choice_auto">Automatique (actuellement %s)</string>
+    <string name="text_plugin_abi_choice_fell_back">L\'ABI choisie %1$s n\'a pas de paquet dans cette version, installation automatique de %2$s cette fois</string>
+    <string name="text_plugin_abi_label_device">ABI préférée de l\'appareil</string>
+    <string name="text_plugin_abi_label_process">ABI du processus AutoJs6</string>
+    <string name="text_plugin_abi_labeled">%1$s (%2$s)</string>
+    <string name="text_plugin_abi_reason_in_process">Le plugin est chargé dans le processus AutoJs6 et doit correspondre à l\'ABI du processus AutoJs6</string>
+    <string name="text_plugin_abi_reason_not_provided">Non fournie par cette version</string>
+    <string name="text_plugin_abi_reason_unsupported">Non prise en charge par l\'appareil</string>
+    <string name="text_plugin_abi_universal">Paquet universel</string>
     <string name="text_plugin_about_collaborator">Collaborateur</string>
     <string name="text_plugin_about_details">Détails</string>
     <string name="text_plugin_about_github_project_page">Projet GitHub</string>
@@ -2054,6 +2066,7 @@
     <string name="text_plugin_center_cache_installed_metadata">Informations des plugins installés</string>
     <string name="text_plugin_center_cache_online_index">Index en ligne</string>
     <string name="text_plugin_center_settings">Paramètres du centre des plugins</string>
+    <string name="text_plugin_choose_abi_to_install">Choisir l\'ABI à télécharger et installer</string>
     <string name="text_plugin_deferred_empty_hint">Aucun plugin différé pour le moment</string>
     <string name="text_plugin_deferred_installed_version">Installé: %1$s</string>
     <string name="text_plugin_deferred_notice">Les dernières versions de ces plugins nécessitent une version plus élevée d\'AutoJs6, elles ne peuvent donc pas encore être installées depuis le Centre des plugins. Elles reviendront dans la liste des plugins dès qu\'une nouvelle version d\'AutoJs6 sera publiée.</string>
@@ -2062,6 +2075,7 @@
     <string name="text_plugin_deferred_plugins_with_count">Plugins différés (%1$d)</string>
     <string name="text_plugin_deferred_requires_host_version">versionCode d\'AutoJs6 requis: %1$d</string>
     <string name="text_plugin_download_again">Retélécharger</string>
+    <string name="text_plugin_download_and_install">Télécharger et installer</string>
     <string name="text_plugin_download_cd_cancel">Annuler le téléchargement de %1$s</string>
     <string name="text_plugin_download_cd_deferred">%1$s ne peut pas encore être installé</string>
     <string name="text_plugin_download_cd_download">Installer %1$s</string>

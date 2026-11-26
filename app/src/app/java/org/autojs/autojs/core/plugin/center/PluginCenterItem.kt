@@ -26,6 +26,15 @@ data class PluginCenterItem(
     val updatableChangelogText: String? = null,
     val requiresDowngradeReinstall: Boolean = false,
 
+    /**
+     * The release "Choose ABI to download and install" installs (docs/feedback-680/ROADMAP.md P31.2): the update when there
+     * is one, else the installed version, else the latest release ([PluginAbiChoicePolicy.targetRelease]); null without an
+     * index entry. Its `apk*` members already follow the ABI remembered for the plugin.
+     * zh-CN: "选择 ABI 下载安装" 要安装的版本 (docs/feedback-680/ROADMAP.md P31.2): 有更新时为更新版本, 否则为已安装的版本, 再否则为最新版本
+     * ([PluginAbiChoicePolicy.targetRelease]); 没有索引条目时为 null. 其 `apk*` 成员已按该插件记住的 ABI 套用.
+     */
+    val abiChoiceRelease: PluginIndexRelease? = null,
+
     val author: String? = null,
     val collaborators: List<String> = emptyList(),
     val description: String? = null,

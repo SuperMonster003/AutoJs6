@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Build
 import android.os.Process
 import dalvik.system.PathClassLoader
+import org.autojs.autojs.util.AndroidUtils
 import org.autojs.plugin.compose.api.ComposeUiCapabilityKeys
 import org.autojs.plugin.compose.api.ComposeUiContract
 import org.autojs.plugin.compose.api.ComposeUiErrorCodes
@@ -35,7 +36,13 @@ class ComposeUiPluginLoader {
 
     private fun loadUncached(context: Context, identity: Package, fingerprint: String): Loaded {
         try {
-            val abis = if (Process.is64Bit()) Build.SUPPORTED_64_BIT_ABIS else Build.SUPPORTED_32_BIT_ABIS
+            // The ABI of the AutoJs6 process first: the device list of one bitness may start with another ABI on an emulator
+            // with ARM translation (docs/feedback-680/ROADMAP.md P31.4, Q177).
+            // zh-CN: AutoJs6 进程的 ABI 优先: 在带 ARM 转译的模拟器上, 同位数的设备列表首项可能是别的 ABI (docs/feedback-680/ROADMAP.md P31.4, Q177).
+            val abis = AndroidUtils.preferProcessAbis(
+                abis = (if (Process.is64Bit()) Build.SUPPORTED_64_BIT_ABIS else Build.SUPPORTED_32_BIT_ABIS).toList(),
+                instructionSet = AndroidUtils.processInstructionSet(context.applicationInfo.nativeLibraryDir),
+            )
             val abi = ZipFile(identity.apk).use { zip -> abis.firstOrNull { zip.getEntry("lib/$it/libandroidx.graphics.path.so") != null } }
                 ?: throw ComposeUiError(ComposeUiErrorCodes.PLUGIN_INCOMPATIBLE)
             val nativePath = "${identity.apk}!/lib/$abi"
