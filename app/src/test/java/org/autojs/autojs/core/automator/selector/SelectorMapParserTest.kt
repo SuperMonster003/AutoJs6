@@ -80,6 +80,43 @@ class SelectorMapParserTest {
         assertTrue(parse("screenCenterX" to listOf("true", "0.1")).single() is ToleranceFilter)
     }
 
+    /**
+     * Whole numbers may arrive as `java.lang.Integer` or `Long` rather than `Double` (Java callers, other wrappings).
+     * 6.7.0 rejected an `Integer` scalar with "Invalid selector map element" (issue #581).
+     * zh-CN: 整数可能以 `java.lang.Integer` 或 `Long` 而不是 `Double` 交来 (Java 调用方, 其它包装方式). 6.7.0 对 `Integer` 标量报 "Invalid selector map element" (issue #581).
+     */
+    @Test
+    fun integerAndLongScalarsFitIntProperties() {
+        assertEquals("depth(1)", parse("depth" to 1).single().toString())
+        assertEquals("depth(1)", parse("depth" to 1L).single().toString())
+        assertTrue(parse("depth" to 1).single().filter(login.find("icon")))
+        assertFalse(parse("depth" to 1).single().filter(login))
+        assertTrue(parse("depth" to 1L).single().filter(login.find("icon")))
+        assertFalse(parse("depth" to 1L).single().filter(login))
+        assertTrue(parse("childCount" to 1).single().filter(login))
+        assertTrue(parse("childCount" to 1L).single().filter(login))
+        assertFalse(parse("childCount" to 1).single().filter(login.find("icon")))
+    }
+
+    /**
+     * Arrays of numbers for int properties, whatever the element type. 6.7.0 parsed elements through their string
+     * form, so `[1.0]` failed on `"1.0".toInt()` (issue #581).
+     * zh-CN: 整数属性的数字数组, 不论元素类型. 6.7.0 经字符串形式解析元素, 因此 `[1.0]` 在 `"1.0".toInt()` 处失败 (issue #581).
+     */
+    @Test
+    fun integerAndDoubleArraysFitIntProperties() {
+        assertEquals("depth(1)", parse("depth" to listOf(1)).single().toString())
+        assertEquals("depth(1)", parse("depth" to listOf(1L)).single().toString())
+        assertEquals("depth(1)", parse("depth" to listOf(1.0)).single().toString())
+        assertTrue(parse("depth" to listOf(1)).single().filter(login.find("icon")))
+        assertTrue(parse("depth" to listOf(1.0)).single().filter(login.find("icon")))
+        assertFalse(parse("depth" to listOf(1.0)).single().filter(login))
+        assertTrue(parse("childCount" to listOf(1)).single().filter(login))
+        assertTrue(parse("childCount" to listOf(1.0)).single().filter(login))
+        assertFalse(parse("childCount" to listOf(1.0)).single().filter(login.find("icon")))
+        assertThrows(SelectorMapException.IllegalValue::class.java) { parse("depth" to listOf(1, 2)) }
+    }
+
     @Test
     fun actionAcceptsScalarsAndArrays() {
         assertTrue(parse("action" to "CLICK").single().filter(login))
