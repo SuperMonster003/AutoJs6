@@ -157,6 +157,16 @@ class Node:
         return (x1 + x2) // 2, (y1 + y2) // 2
 
 
+def walk(e, in_menu, out):
+    """The nodes in document order; in_menu marks the drawer list and everything in it."""
+    for c in e.findall('node'):
+        n = Node(c)
+        n.in_menu = in_menu or (n.rid == 'drawer_menu' and n.pkg == HOST)
+        out.append(n)
+        walk(c, n.in_menu, out)
+    return out
+
+
 def dump(serial):
     for _ in range(6):
         try:
@@ -170,7 +180,7 @@ def dump(serial):
         if 'dumped to' in out:
             xml = adb(serial, 'exec-out', 'cat', DUMP)
             try:
-                nodes = [Node(e) for e in ET.fromstring(xml).iter('node')]
+                nodes = walk(ET.fromstring(xml), False, [])
             except ET.ParseError:
                 nodes = None
             if nodes is not None:
@@ -229,9 +239,10 @@ class Drawer:
         mx1, my1, mx2, my2 = menu.box
 
         def inside(n):
-            return n.box[0] >= mx1 and n.box[2] <= mx2 and n.box[1] >= my1 and n.box[3] <= my2
+            return n.in_menu and n.box[0] >= mx1 and n.box[2] <= mx2 and n.box[1] >= my1 and n.box[3] <= my2
 
-        # Only rows inside the drawer: the "Plugins" tab lists a row with the same title behind it.
+        # Only rows of the drawer list: the "Plugins" tab lists a row with the same title behind it, and on a
+        # landscape tablet (OnePlus OPD2413) the drawer is wider than that row, so the bounds alone do not tell.
         t = next((n for n in nodes if n.rid == 'title' and n.text == self.title_text and inside(n)), None)
         if t is None:
             return None
