@@ -282,3 +282,7 @@ engine.LuaStoragePrincipal
 engine.QuickJsPluginScriptEngine
 engine.AutoJs4PluginScriptEngine
 script.AutoJs4ScriptSource
+core.plugin.jvm  # P6.27 (D58): the JVM source engine and the clients of the Java Runtime and Kotlin Runtime plugins; script.JvmFileSource / JvmSourceKind stay. zh-CN: P6.27 (D58): JVM 源码引擎与 Java Runtime, Kotlin Runtime 插件的客户端; script.JvmFileSource / JvmSourceKind 留在 main
+ui.jvm
+engine.RemoteJvmScriptEngine
+engine.JvmExecutionArgumentMapper

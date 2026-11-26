@@ -3,6 +3,7 @@ package org.autojs.autojs.runtime.exception
 import androidx.annotation.StringRes
 import org.autojs.autojs.app.GlobalAppContext
 import org.autojs.autojs.script.JavaScriptSource
+import org.autojs.autojs.script.JvmFileSource
 import org.autojs.autojs.script.LuaScriptSource
 import org.autojs.autojs.script.PythonScriptSource
 import org.autojs.autojs6.BuildConfig
@@ -72,6 +73,14 @@ enum class PackagedAppFeature(
      * zh-CN: 用 QuickJS Runtime 插件运行 JavaScript (P6.23, D53): `"quickjs"` 指令与引擎为 QuickJS 的项目; QuickJS Runtime 引擎在 app 风味中.
      */
     QUICKJS(PackagedAppText(R.string.text_packaged_app_feature_quickjs, "QuickJS scripts"), engine = JavaScriptSource.ENGINE_QUICKJS),
+
+    /**
+     * Running JVM source files (P6.27, D58): `.java` and `.kt` files, compiled and run by the Java Runtime and Kotlin Runtime
+     * plugins; the JVM source engine and the clients of these plugins are in the app flavor.
+     * zh-CN: 运行 JVM 源码文件 (P6.27, D58): 由 Java Runtime 与 Kotlin Runtime 插件编译并运行的 `.java` 与 `.kt` 文件; JVM 源码引擎与
+     * 这些插件的客户端在 app 风味中.
+     */
+    JVM_SOURCE(PackagedAppText(R.string.text_packaged_app_feature_jvm_source, "Java/Kotlin source code (.java, .kt)"), engine = JvmFileSource.ENGINE),
 
     /**
      * Compiling TypeScript when a script runs (P6.13, D39): the TypeScript compiler plugin client is in the app flavor only;

@@ -1151,6 +1151,7 @@
     <string name="text_packaged_app_alternative_typescript_compilation">TypeScript는 패키징할 때 컴파일하세요. 프로젝트 안의 TypeScript는 패키징할 때 JavaScript로 컴파일됩니다.</string>
     <string name="text_packaged_app_alternative_zxing">ZXing을 사용하려면 코어 jar (com.google.zxing:core) 를 프로젝트에 넣고 runtime.loadJar로 불러오세요. 프로젝트 안의 jar는 패키징할 때 DEX로 변환됩니다.</string>
     <string name="text_packaged_app_feature_apk_builder">ApkBuilder를 사용한 APK 빌드</string>
+    <string name="text_packaged_app_feature_jvm_source">Java/Kotlin 소스 코드 (.java, .kt)</string>
     <string name="text_packaged_app_feature_lua">Lua 스크립트</string>
     <string name="text_packaged_app_feature_python">Python 스크립트</string>
     <string name="text_packaged_app_feature_quickjs">QuickJS 스크립트</string>

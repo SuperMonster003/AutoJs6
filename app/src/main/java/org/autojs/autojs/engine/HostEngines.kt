@@ -3,18 +3,22 @@ package org.autojs.autojs.engine
 import android.content.Context
 import org.autojs.autojs.core.console.GlobalConsole
 import org.autojs.autojs.execution.ExecutionConfig
+import org.autojs.autojs.execution.ScriptExecution
+import org.autojs.autojs.execution.ScriptExecutionListener
+import org.autojs.autojs.script.ScriptSource
 
 /**
  * The script engines that only AutoJs6 has, as the code shared with packaged applications reaches them
- * (docs/inrt-slim/ROADMAP.md S2, D40, D53; P6.12, P6.23): the Python, Lua, QuickJS and AutoJs4 Runtime plugin engines, the
- * failure texts of their runtimes, the checks before an interactive run, and the sizes of their process-wide tables for the
- * memory gate. Their clients are in the app flavor only. The shared source set holds only [Delegate], whose defaults
+ * (docs/inrt-slim/ROADMAP.md S2, D40, D53, D58; P6.12, P6.23, P6.27): the Python, Lua, QuickJS and AutoJs4 Runtime plugin
+ * engines and the JVM source engine (`.java` / `.kt` files), the failure texts of their runtimes, the checks before an
+ * interactive run, the explicit run of a JVM source file, and the sizes of their process-wide tables for the memory gate. Their clients are in the app flavor only. The shared source set holds only [Delegate], whose defaults
  * ([PACKAGED_APP]) register none of these engines, so a packaged application that reaches one of them fails with the
  * "only available in AutoJs6" message (`ScriptEngineManager.createEngineOfSourceOrThrow`, P6.10). The app flavor registers
  * its engines at start-up ([register], called from `FlavorRegistrations` before `AutoJs` builds its engine manager).
  *
- * zh-CN: 打包应用与宿主共用的代码所用到的只有 AutoJs6 才有的脚本引擎 (docs/inrt-slim/ROADMAP.md S2, D40, D53; P6.12, P6.23):
- * Python, Lua, QuickJS 与 AutoJs4 Runtime 插件引擎, 其运行时的失败文案, 交互运行前的检查, 以及供内存门禁使用的进程级表的大小.
+ * zh-CN: 打包应用与宿主共用的代码所用到的只有 AutoJs6 才有的脚本引擎 (docs/inrt-slim/ROADMAP.md S2, D40, D53, D58; P6.12, P6.23,
+ * P6.27): Python, Lua, QuickJS 与 AutoJs4 Runtime 插件引擎以及 JVM 源码引擎 (`.java` / `.kt` 文件), 其运行时的失败文案, 交互运行前的检查,
+ * JVM 源码文件的显式运行, 以及供内存门禁使用的进程级表的大小.
  * 它们的客户端只在 app 风味中. 共用源集只有 [Delegate], 其默认值 ([PACKAGED_APP]) 不登记这些引擎, 因此打包应用走到其中之一时以
  * "只在 AutoJs6 中可用" 的消息失败 (`ScriptEngineManager.createEngineOfSourceOrThrow`, P6.10). app 风味在启动时登记其引擎
  * ([register], 由 `FlavorRegistrations` 在 `AutoJs` 创建引擎管理器之前调用).
@@ -39,11 +43,22 @@ object HostEngines {
         fun failureMessage(context: Context, failure: Throwable): String? = failure.message
 
         /**
-         * Before an interactive run of a script of [engineName]: false when the run must not start (the plugin it needs is
-         * missing and the user was told so).
-         * zh-CN: 交互运行 [engineName] 的脚本之前: 不可开始运行时为 false (所需的插件没有安装, 并已告知用户).
+         * Before an interactive run of [source]: false when the run must not start (the plugin it needs is missing and the
+         * user was told so).
+         * zh-CN: 交互运行 [source] 之前: 不可开始运行时为 false (所需的插件没有安装, 并已告知用户).
          */
-        fun ensureInteractiveLaunch(context: Context, engineName: String): Boolean = true
+        fun ensureInteractiveLaunch(context: Context, source: ScriptSource): Boolean = true
+
+        /**
+         * Runs [source] outside the engine manager when this flavor runs it so (a JVM source file, P6.27: the explicit run
+         * checks the provider plugin and the experimental gate first), or null to run it with the engine manager as usual.
+         * A packaged app returns null, so a JVM source file reaches the engine manager, which has no JVM source engine there
+         * and ends the run with the "only available in AutoJs6" message (P6.10).
+         * zh-CN: 本风味以引擎管理器之外的方式运行 [source] 时 (JVM 源码文件, P6.27: 显式运行先检查提供方插件与实验开关) 运行它,
+         * 否则返回 null, 照常由引擎管理器运行. 打包应用返回 null, 因此 JVM 源码文件交给引擎管理器, 而打包应用中没有 JVM 源码引擎,
+         * 运行以 "只在 AutoJs6 中可用" 的消息结束 (P6.10).
+         */
+        fun executeExplicitly(source: ScriptSource, listener: ScriptExecutionListener?, config: ExecutionConfig): ScriptExecution? = null
 
         /**
          * Grants an interactive run of a script of [engineName] what only a run the user started may do (interactive input,

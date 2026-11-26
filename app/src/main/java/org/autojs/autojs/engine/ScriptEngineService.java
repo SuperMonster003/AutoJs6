@@ -8,7 +8,6 @@ import androidx.core.content.ContextCompat;
 import org.autojs.autojs.core.debug.DebugCore;
 import org.autojs.autojs.core.plugin.guide.MissingPluginGuide;
 import org.autojs.autojs.core.plugin.javapackage.PluginJavaPackageMessages;
-import org.autojs.autojs.core.plugin.jvm.JvmSourceUserFacingException;
 import org.autojs.autojs.engine.compile.CompileSupport;
 import org.autojs.autojs.execution.ExecutionConfig;
 import org.autojs.autojs.leakcanary.LeakCanarySetup;
@@ -28,6 +27,7 @@ import org.autojs.autojs.runtime.api.modules.engines.Engines;
 import org.autojs.autojs.runtime.memory.MemoryDiagnostics;
 import org.autojs.autojs.runtime.exception.ScriptCompilationException;
 import org.autojs.autojs.runtime.exception.ScriptInterruptedException;
+import org.autojs.autojs.runtime.exception.UserFacingScriptFailure;
 import org.autojs.autojs.script.JavaScriptSource;
 import org.autojs.autojs.script.ScriptSource;
 import org.autojs.autojs.util.ViewUtils;
@@ -125,9 +125,11 @@ public class ScriptEngineService {
                         mGlobalConsole.error(compilationException.getConsoleMessage());
                     } else if (engine instanceof JavaScriptEngine scriptEngine) {
                         message = withGuidance(message, logJavaScriptRuntimeFailure(scriptEngine, e));
-                    } else if (e instanceof JvmSourceUserFacingException) {
-                        // Provider/compiler details are streamed by RemoteJvmScriptEngine. Keep the
+                    } else if (e instanceof UserFacingScriptFailure) {
+                        // Provider/compiler details are streamed by RemoteJvmScriptEngine (app flavor, P6.27). Keep the
                         // stable terminal message in Console without exposing the Binder cause chain.
+                        // zh-CN: 提供方与编译器的详细信息已由 RemoteJvmScriptEngine (app 风味, P6.27) 输出. 控制台只保留稳定的结束消息,
+                        // zh-CN: 不暴露 Binder 的 cause 链.
                         message = e.getMessage();
                         mGlobalConsole.error(message);
                     } else {

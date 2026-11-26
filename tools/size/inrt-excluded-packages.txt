@@ -24,6 +24,9 @@ org.autojs.plugin.packagearchive
 org.autojs.plugin.lua
 org.autojs.plugin.quickjs
 org.autojs.plugin.autojs4
+# P6.27 (D58): the JVM Source API stub of the Java Runtime and Kotlin Runtime plugins.
+# zh-CN: P6.27 (D58): Java Runtime 与 Kotlin Runtime 插件的 JVM Source API 存根.
+org.autojs.plugin.jvmsource
 
 # P6.9 (D43, D44): libraries; a script that names them gets the guidance of PluginJavaPackageCatalog.HOST_ONLY.
 # zh-CN: P6.9 (D43, D44): 库; 脚本引用时得到 PluginJavaPackageCatalog.HOST_ONLY 的指引.

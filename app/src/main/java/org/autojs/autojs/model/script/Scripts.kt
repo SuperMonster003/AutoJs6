@@ -6,7 +6,6 @@ import android.net.Uri
 import org.autojs.autojs.AutoJs
 import org.autojs.autojs.app.GlobalAppContext
 import org.autojs.autojs.core.debug.DebugStartRequest
-import org.autojs.autojs.core.plugin.jvm.JvmSourceExplicitRunner
 import org.autojs.autojs.engine.HostEngines
 import org.autojs.autojs.execution.ExecutionConfig
 import org.autojs.autojs.execution.ScriptExecution
@@ -20,7 +19,6 @@ import org.autojs.autojs.script.JavaScriptSource
 import org.autojs.autojs.script.PythonScriptSource
 import org.autojs.autojs.script.ScriptLaunchSourceFactory
 import org.autojs.autojs.script.ScriptSource
-import org.autojs.autojs.ui.jvm.JvmSourcePluginUi
 import org.autojs.autojs.util.IntentUtils
 import org.autojs.autojs.util.IntentUtils.ToastExceptionHolder
 import org.autojs.autojs.util.ViewUtils
@@ -173,17 +171,9 @@ object Scripts {
         launch: ScriptLaunchSourceFactory.Launch,
         config: ExecutionConfig,
     ): ScriptExecution? = try {
-        val source = launch.source
-        if (source is JvmFileSource) {
-            JvmSourceExplicitRunner.runJvmSourceExplicit(
-                file = source.file,
-                config = config,
-                overriddenFullPath = source.overriddenFullPath,
-                originUri = source.originUri,
-            )
-        } else {
-            AutoJs.instance.scriptEngineService.execute(source, config)
-        }
+        // A JVM source file runs explicitly in the app flavor (P6.27). zh-CN: JVM 源码文件在 app 风味中显式运行 (P6.27).
+        HostEngines.delegate.executeExplicitly(launch.source, null, config)
+            ?: AutoJs.instance.scriptEngineService.execute(launch.source, config)
     } catch (e: Exception) {
         e.printStackTrace()
         ViewUtils.showToast(context, e.message, true)
@@ -206,13 +196,7 @@ object Scripts {
         launch: ScriptLaunchSourceFactory.Launch,
         config: ExecutionConfig,
     ): ScriptExecution? {
-        if (
-            launch.source is JvmFileSource &&
-            !JvmSourcePluginUi.ensureAvailableForInteractiveLaunch(context, launch.source.sourceKind)
-        ) {
-            return null
-        }
-        if (!HostEngines.delegate.ensureInteractiveLaunch(context, launch.engineName)) {
+        if (!HostEngines.delegate.ensureInteractiveLaunch(context, launch.source)) {
             return null
         }
         HostEngines.delegate.authorizeInteractiveExecution(config, context, launch.engineName)
@@ -291,19 +275,12 @@ object Scripts {
             workingDirectory = workingDirectory,
             defaultWorkingDirectory = file.parent ?: "",
         )
-        if (interactiveContext != null && !HostEngines.delegate.ensureInteractiveLaunch(interactiveContext, launch.engineName)) {
+        if (interactiveContext != null && !HostEngines.delegate.ensureInteractiveLaunch(interactiveContext, launch.source)) {
             return null
         }
         val source = launch.source.apply {
             this.overriddenFullPath = overriddenFullPath
             this.originUri = originUri
-        }
-        if (
-            interactiveContext != null &&
-            source is JvmFileSource &&
-            !JvmSourcePluginUi.ensureAvailableForInteractiveLaunch(interactiveContext, source.sourceKind)
-        ) {
-            return null
         }
         val config = launch.createExecutionConfig().apply { nodeLaunchStartedAtMs = launchStartedAt }
         if (interactiveContext != null) {
@@ -314,21 +291,13 @@ object Scripts {
         if (debugRequest != null && source !is JvmFileSource && launch.engineName == JavaScriptSource.ENGINE) {
             config.debugRequest = debugRequest
         }
-        return if (source is JvmFileSource) {
-            JvmSourceExplicitRunner.runJvmSourceExplicit(
-                file = source.file,
-                listener = BROADCAST_SENDER_SCRIPT_EXECUTION_LISTENER,
-                config = config,
-                overriddenFullPath = source.overriddenFullPath,
-                originUri = source.originUri,
-            )
-        } else {
-            AutoJs.instance.scriptEngineService.execute(
+        // A JVM source file runs explicitly in the app flavor (P6.27). zh-CN: JVM 源码文件在 app 风味中显式运行 (P6.27).
+        return HostEngines.delegate.executeExplicitly(source, BROADCAST_SENDER_SCRIPT_EXECUTION_LISTENER, config)
+            ?: AutoJs.instance.scriptEngineService.execute(
                 source,
                 BROADCAST_SENDER_SCRIPT_EXECUTION_LISTENER,
                 config,
             )
-        }
     }
 
     @JvmStatic

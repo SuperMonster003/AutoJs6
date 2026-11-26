@@ -1,9 +1,11 @@
 package org.autojs.autojs.engine
 
+import org.autojs.autojs.execution.ExecutionConfig
 import org.autojs.autojs.runtime.exception.PackagedAppFeature
 import org.autojs.autojs.runtime.exception.PackagedAppUnavailable
 import org.autojs.autojs.runtime.exception.PackagedAppUnavailableException
 import org.autojs.autojs.script.JavaScriptSource
+import org.autojs.autojs.script.JvmFileSource
 import org.autojs.autojs.script.LuaScriptSource
 import org.autojs.autojs.script.PythonScriptSource
 import org.autojs.autojs.script.ScriptLaunchSourceFactory
@@ -11,6 +13,7 @@ import org.autojs.autojs.script.ScriptSource
 import org.autojs.autojs.script.StringScriptSource
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -21,13 +24,13 @@ import java.nio.file.Files
 
 /**
  * The script engines only AutoJs6 has, in the packaged app template (the inrt flavor; docs/inrt-slim/ROADMAP.md D40, D53,
- * P6.10, P6.12, P6.23): none is registered ([HostEngines.PACKAGED_APP]), and a `.lua` file, a script with the `"quickjs"`
- * directive and a `.py` file each end with the "only available in AutoJs6" error of their feature instead of "engine not
- * found" or the Python launch boundary.
+ * D58, P6.10, P6.12, P6.23, P6.27): none is registered ([HostEngines.PACKAGED_APP]), and a `.lua` file, a script with the
+ * `"quickjs"` directive, a `.py` file and a `.java` / `.kt` file each end with the "only available in AutoJs6" error of their
+ * feature instead of "engine not found" or the Python launch boundary; a JVM source file is not run explicitly.
  *
- * zh-CN: 打包应用模板 (inrt 风味; docs/inrt-slim/ROADMAP.md D40, D53, P6.10, P6.12, P6.23) 中只有 AutoJs6 才有的脚本引擎: 一个也没有登记
- * ([HostEngines.PACKAGED_APP]), `.lua` 文件, 带 `"quickjs"` 指令的脚本与 `.py` 文件都以其功能的 "只在 AutoJs6 中可用" 错误结束,
- * 而不是 "找不到引擎" 或 Python 启动边界.
+ * zh-CN: 打包应用模板 (inrt 风味; docs/inrt-slim/ROADMAP.md D40, D53, D58, P6.10, P6.12, P6.23, P6.27) 中只有 AutoJs6 才有的脚本引擎:
+ * 一个也没有登记 ([HostEngines.PACKAGED_APP]), `.lua` 文件, 带 `"quickjs"` 指令的脚本, `.py` 文件与 `.java` / `.kt` 文件都以其功能的
+ * "只在 AutoJs6 中可用" 错误结束, 而不是 "找不到引擎" 或 Python 启动边界; JVM 源码文件不做显式运行.
  *
  * Created by Claude (Opus 5.5) on Nov 26, 2026.
  */
@@ -71,6 +74,21 @@ class PackagedAppEnginesTest {
     fun aPythonFileGivesTheOnlyInAutoJs6Error() {
         assertUnavailable(PackagedAppFeature.PYTHON) { fileSource("main.py", "print('hello')\n") }
         assertUnavailable(PackagedAppFeature.PYTHON) { PackagedAppUnavailable.checkEngine(PythonScriptSource.ENGINE) }
+    }
+
+    @Test
+    fun aJvmSourceFileGivesTheOnlyInAutoJs6Error() {
+        listOf(
+            "Main.java" to "public class Main { public static void main(String[] args) {} }",
+            "main.kt" to "fun main() {}",
+        ).forEach { (name, text) ->
+            val source = fileSource(name, text)
+            assertTrue(name, source is JvmFileSource)
+            assertEquals(JvmFileSource.ENGINE, source.engineName)
+            assertNull(name, HostEngines.delegate.executeExplicitly(source, null, ExecutionConfig()))
+            assertUnavailable(PackagedAppFeature.JVM_SOURCE) { ScriptEngineManager(null).createEngineOfSourceOrThrow(source) }
+        }
+        assertUnavailable(PackagedAppFeature.JVM_SOURCE) { PackagedAppUnavailable.checkEngine(JvmFileSource.ENGINE) }
     }
 
     /** The other engines keep "engine not found". zh-CN: 其他引擎仍是 "找不到引擎". */

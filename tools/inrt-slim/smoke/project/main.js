@@ -248,6 +248,41 @@ threads.start(function () {
         record('r8Unavailable', ok, details.join('; '));
     });
 
+    // A JVM source file (`.java`) launched like engines.execScriptFile launches it ends with "only available in AutoJs6" and
+    // the JVM_SOURCE feature, reported to the execution listener, instead of failing silently or crashing: the JVM source
+    // engine is in AutoJs6 only (docs/inrt-slim/ROADMAP.md P6.27, D58). The driver expects it with --jvm-source.
+    // zh-CN: 像 engines.execScriptFile 那样启动的 JVM 源码文件 (`.java`) 以带 JVM_SOURCE 的 "只在 AutoJs6 中可用" 结束, 并报给执行监听器,
+    // 而不是静默失败或崩溃: JVM 源码引擎只在 AutoJs6 中 (docs/inrt-slim/ROADMAP.md P6.27, D58). 驱动脚本在 --jvm-source 时要求通过.
+    attempt('jvmSourceUnavailable', function () {
+        var file = new java.io.File(context.getCacheDir(), 'Main.java');
+        files.write(file.getAbsolutePath(), 'public class Main { public static void main(String[] args) { System.out.println("inrt-slim"); } }');
+        var source = Packages.org.autojs.autojs.script.ScriptLaunchSourceFactory.createPathLaunch(file.getAbsolutePath()).getSource();
+        var isJvm = source instanceof Packages.org.autojs.autojs.script.JvmFileSource;
+        var outcome = null;
+        var listener = new Packages.org.autojs.autojs.execution.ScriptExecutionListener({
+            onStart: function (execution) {
+            },
+            onSuccess: function (execution, value) {
+                outcome = { error: null };
+            },
+            onException: function (execution, e) {
+                outcome = { error: e };
+            },
+        });
+        Packages.org.autojs.autojs.engine.ScriptEngineService.getInstance()
+            .execute(source, listener, new Packages.org.autojs.autojs.execution.ExecutionConfig());
+        if (!waitUntil(function () {
+            return outcome !== null;
+        }, 15000)) {
+            record('jvmSourceUnavailable', false, 'source ' + source.getClass().getSimpleName() + ', no result after 15 s');
+            return;
+        }
+        var error = causeOf(outcome.error, Packages.org.autojs.autojs.runtime.exception.PackagedAppUnavailableException);
+        var feature = error ? String(error.getFeature()) : 'none';
+        record('jvmSourceUnavailable', isJvm && feature === 'JVM_SOURCE', 'source ' + source.getClass().getSimpleName()
+            + ', ' + feature + ': ' + (error ? error.getMessage() : outcome.error));
+    });
+
     // The docs example of a project that brings its own ZXing core jar (doc site api/scriptingJava.md "打包应用不包含的库",
     // docs/inrt-slim/ROADMAP.md D51 / Q106 C): only when the driver put libs/core-3.4.1.jar into the project (--zxing-jar).
     // zh-CN: 项目自带 ZXing 核心 jar 的文档示例 (文档站 api/scriptingJava.md "打包应用不包含的库", docs/inrt-slim/ROADMAP.md D51 / Q106 C):

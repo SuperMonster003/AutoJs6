@@ -1146,6 +1146,7 @@
     <string name="text_packaged_app_alternative_typescript_compilation">Compile TypeScript when packaging: TypeScript in the project is compiled to JavaScript when the app is packaged.</string>
     <string name="text_packaged_app_alternative_zxing">To use ZXing, put its core jar (com.google.zxing:core) in the project and load it with runtime.loadJar: jars in the project are converted to DEX when the app is packaged.</string>
     <string name="text_packaged_app_feature_apk_builder">Building APKs with ApkBuilder</string>
+    <string name="text_packaged_app_feature_jvm_source">Java/Kotlin source code (.java, .kt)</string>
     <string name="text_packaged_app_feature_lua">Lua scripts</string>
     <string name="text_packaged_app_feature_python">Python scripts</string>
     <string name="text_packaged_app_feature_quickjs">QuickJS scripts</string>

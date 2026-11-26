@@ -15,7 +15,6 @@ import org.autojs.autojs.core.activity.ActivityInfoProvider
 import org.autojs.autojs.core.console.ConsoleEntryStore
 import org.autojs.autojs.core.console.ConsoleImpl
 import org.autojs.autojs.core.console.GlobalConsole
-import org.autojs.autojs.core.plugin.jvm.RemoteJvmSourceHost
 import org.autojs.autojs.core.pref.Pref.registerOnSharedPreferenceChangeListener
 import org.autojs.autojs.core.record.accessibility.AccessibilityActionRecorder
 import org.autojs.autojs.engine.LoopBasedJavaScriptEngine
@@ -23,7 +22,6 @@ import org.autojs.autojs.engine.compile.CompileSupport
 import org.autojs.autojs.engine.BunPluginScriptEngine
 import org.autojs.autojs.engine.HostEngines
 import org.autojs.autojs.engine.NodeJavaScriptEngineFactory
-import org.autojs.autojs.engine.RemoteJvmScriptEngine
 import org.autojs.autojs.engine.RootAutomatorEngine
 import org.autojs.autojs.engine.ScriptEngineManager
 import org.autojs.autojs.engine.ScriptEngineService
@@ -37,7 +35,6 @@ import org.autojs.autojs.runtime.api.Shell
 import org.autojs.autojs.runtime.api.WrappedShizuku
 import org.autojs.autojs.script.AutoFileSource
 import org.autojs.autojs.script.JavaScriptSource
-import org.autojs.autojs.script.JvmFileSource
 import org.autojs.autojs.tool.UiHandler
 import org.autojs.autojs.ui.accessibility.A11yRestrictedSettingsGuide
 import org.autojs.autojs.util.StringUtils
@@ -88,25 +85,12 @@ abstract class AbstractAutoJs protected constructor(val application: Application
         scriptEngineManager.registerEngine(JavaScriptSource.ENGINE_BUN) {
             BunPluginScriptEngine(applicationContext, globalConsole)
         }
-        // Python, QuickJS, AutoJs4 and Lua: registered by the app flavor only (docs/inrt-slim/ROADMAP.md P6.12, P6.23); a packaged
-        // app that reaches one of them fails with the "only available in AutoJs6" message (ScriptEngineManager, P6.10).
-        // zh-CN: Python, QuickJS, AutoJs4 与 Lua: 只由 app 风味登记 (docs/inrt-slim/ROADMAP.md P6.12, P6.23); 打包应用走到其中之一时以
-        // zh-CN: "只在 AutoJs6 中可用" 的消息失败 (ScriptEngineManager, P6.10).
+        // Python, QuickJS, AutoJs4, Lua and the JVM source engine: registered by the app flavor only (docs/inrt-slim/ROADMAP.md
+        // P6.12, P6.23, P6.27); a packaged app that reaches one of them fails with the "only available in AutoJs6" message
+        // (ScriptEngineManager, P6.10).
+        // zh-CN: Python, QuickJS, AutoJs4, Lua 与 JVM 源码引擎: 只由 app 风味登记 (docs/inrt-slim/ROADMAP.md P6.12, P6.23, P6.27);
+        // zh-CN: 打包应用走到其中之一时以 "只在 AutoJs6 中可用" 的消息失败 (ScriptEngineManager, P6.10).
         HostEngines.delegate.registerEngines(scriptEngineManager, applicationContext) { globalConsole }
-        if (BuildConfig.JVM_SOURCE_EXPERIMENTAL_ENABLED) {
-            scriptEngineManager.registerEngine(JvmFileSource.ENGINE) {
-                RemoteJvmScriptEngine(
-                    RemoteJvmSourceHost.createAndroid(
-                        context = applicationContext,
-                        featureEnabled = BuildConfig.JVM_SOURCE_EXPERIMENTAL_ENABLED,
-                        hostVersionCode = BuildConfig.VERSION_CODE.toLong(),
-                        launchPackage = appUtils::launchPackage,
-                        hasResumedActivity = { appUtils.currentActivity != null },
-                    ),
-                    globalConsole,
-                )
-            }
-        }
         initContextFactory()
         scriptEngineManager.registerEngine(AutoFileSource.ENGINE) { RootAutomatorEngine(applicationContext) }
         ScriptEngineServiceBuilder()

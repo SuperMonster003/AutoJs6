@@ -1,5 +1,6 @@
 package org.autojs.autojs.core.plugin.jvm
 
+import org.autojs.autojs.runtime.exception.UserFacingScriptFailure
 import org.autojs.plugin.jvmsource.api.JvmDiagnosticSeverity
 import org.autojs.plugin.jvmsource.api.JvmSourceDiagnostic
 import org.autojs.plugin.jvmsource.api.JvmSourcePackagePathPolicy
@@ -75,10 +76,14 @@ data class JvmSourceUserFailure(
     }
 }
 
-/** Exception safe to surface through ScriptEngineService and user-visible diagnostics. */
+/**
+ * Exception safe to surface through ScriptEngineService and user-visible diagnostics; ScriptEngineService knows it as
+ * [UserFacingScriptFailure] (P6.27). zh-CN: 可经 ScriptEngineService 与用户可见的诊断展示的异常; ScriptEngineService 将其视为
+ * [UserFacingScriptFailure] (P6.27).
+ */
 open class JvmSourceUserFacingException(
     val failure: JvmSourceUserFailure,
-) : RuntimeException("[${failure.code.stableCode}] ${failure.message}")
+) : RuntimeException("[${failure.code.stableCode}] ${failure.message}"), UserFacingScriptFailure
 
 data class JvmSourcePublicDiagnostic(
     val severity: JvmDiagnosticSeverity,

@@ -832,8 +832,9 @@ dependencies /* Unclassified */ {
     // (docs/inrt-slim/ROADMAP.md P6.13).
     implementation(project(":plugin-api:protocol-wire-api"))
 
-    // Plugin API: JVM Source API
-    implementation(project(":plugin-api:jvm-source-api"))
+    // Plugin API: JVM Source API is in the app flavor, see the "Flavored" dependencies after the android block
+    // (docs/inrt-slim/ROADMAP.md P6.27).
+    // zh-CN: 插件 API: JVM Source API 在 app 风味中, 见 android 块之后的 "Flavored" 依赖 (docs/inrt-slim/ROADMAP.md P6.27).
 
     // Plugin API: Editor API
     implementation(project(":plugin-api:editor-api"))
@@ -1520,6 +1521,12 @@ dependencies /* Flavored (after the android block, which creates the flavor conf
     "appImplementation"(project(":plugin-api:lua-runtime-api"))
     "appImplementation"(project(":plugin-api:quickjs-runtime-api"))
     "appImplementation"(project(":plugin-api:autojs4-runtime-api"))
+
+    // The JVM source engine (D58, P6.27): its client of the Java Runtime and Kotlin Runtime plugins is in the app flavor, and a
+    // packaged app that runs a .java / .kt file gets the "only available in AutoJs6" message (PackagedAppFeature.JVM_SOURCE).
+    // zh-CN: JVM 源码引擎 (D58, P6.27): 其 Java Runtime 与 Kotlin Runtime 插件的客户端在 app 风味中, 打包应用运行 .java / .kt 文件时
+    // 得到 "只在 AutoJs6 中可用" 的消息 (PackagedAppFeature.JVM_SOURCE).
+    "appImplementation"(project(":plugin-api:jvm-source-api"))
 
 }
 

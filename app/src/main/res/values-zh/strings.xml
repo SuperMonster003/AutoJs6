@@ -1146,6 +1146,7 @@
     <string name="text_packaged_app_alternative_typescript_compilation">TS 请在打包时编译: 项目内的 TypeScript 会在打包时编译为 JavaScript.</string>
     <string name="text_packaged_app_alternative_zxing">如需使用 ZXing, 请把它的核心 jar (com.google.zxing:core) 放进项目, 用 runtime.loadJar 加载: 项目内的 jar 会在打包时转换为 DEX.</string>
     <string name="text_packaged_app_feature_apk_builder">用 ApkBuilder 构建 APK</string>
+    <string name="text_packaged_app_feature_jvm_source">Java/Kotlin 源码 (.java, .kt)</string>
     <string name="text_packaged_app_feature_lua">Lua 脚本</string>
     <string name="text_packaged_app_feature_python">Python 脚本</string>
     <string name="text_packaged_app_feature_quickjs">QuickJS 脚本</string>

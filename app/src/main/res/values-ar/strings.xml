@@ -1151,6 +1151,7 @@
     <string name="text_packaged_app_alternative_typescript_compilation">ترجم TypeScript عند التحزيم: يُترجَم TypeScript الموجود في المشروع إلى JavaScript عند تحزيم التطبيق.</string>
     <string name="text_packaged_app_alternative_zxing">لاستخدام ZXing, ضع ملف jar الأساسي الخاص به (com.google.zxing:core) في المشروع وحمّله باستخدام runtime.loadJar: تُحوَّل ملفات jar الموجودة في المشروع إلى DEX عند تحزيم التطبيق.</string>
     <string name="text_packaged_app_feature_apk_builder">بناء ملفات APK باستخدام ApkBuilder</string>
+    <string name="text_packaged_app_feature_jvm_source">شفرة Java/Kotlin المصدرية (.java, .kt)</string>
     <string name="text_packaged_app_feature_lua">سكربتات Lua</string>
     <string name="text_packaged_app_feature_python">سكربتات Python</string>
     <string name="text_packaged_app_feature_quickjs">سكربتات QuickJS</string>
