@@ -1,6 +1,5 @@
 package org.autojs.autojs.core.debug
 
-import org.autojs.autojs.core.plugin.typescript.TypeScriptSourceMapBinding
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -117,19 +116,14 @@ class DebugSourcesTest {
         }
     }
 
-    // Generated line 1: none; 2 -> 1; 3: none; 4 -> 3; 5 -> 3; 6 -> 4 (see TypeScriptSourceMapTest).
-    // zh-CN: 生成行 1 无映射; 2 -> 1; 3 无映射; 4 -> 3; 5 -> 3; 6 -> 4 (见 TypeScriptSourceMapTest).
-    private val mappings = ";AAAA;;AAEA;AAAA;AACA"
+    // Generated line 1: none; 2 -> 1; 3: none; 4 -> 3; 5 -> 3; 6 -> 4: the line map of the source map mappings
+    // ";AAAA;;AAEA;AAAA;AACA" (see TypeScriptSourceMapTest; DebugTypeScriptSourcesTest checks the table, P6.13).
+    // zh-CN: 生成行 1 无映射; 2 -> 1; 3 无映射; 4 -> 3; 5 -> 3; 6 -> 4: 源映射 mappings ";AAAA;;AAEA;AAAA;AACA" 的行映射
+    // (见 TypeScriptSourceMapTest; DebugTypeScriptSourcesTest 核对此表, P6.13).
+    private val lineMap = DebugLineTableSourceMap(mapOf(2 to 1, 4 to 3, 5 to 3, 6 to 4))
 
-    private fun mapped(tsName: String, generatedName: String, tsText: String): DebugMappedSource {
-        val binding = TypeScriptSourceMapBinding.parse(
-            sourceMapText = """{"version":3,"file":"main.js","sourceRoot":"","sources":["main.ts"],"names":[],"mappings":"$mappings"}""",
-            generatedSourceName = generatedName,
-            expectedGeneratedFileName = "main.js",
-            originalSourceName = tsName,
-        )
-        return DebugMappedSource(generatedName, tsName, DebugTypeScriptSources.lineMapOf(binding), originalText = { tsText })
-    }
+    private fun mapped(tsName: String, generatedName: String, tsText: String): DebugMappedSource =
+        DebugMappedSource(generatedName, tsName, lineMap, originalText = { tsText })
 
     @Test(timeout = 30_000)
     fun typeScriptBreakpointsStepsAndFramesAreShownAtTheTsFile() {
@@ -235,13 +229,7 @@ class DebugSourcesTest {
         val recorder = Recorder()
         val session = target.attach(recorder)
         session.setExceptionBreakpoints(setOf(ExceptionFilter.ALL))
-        val binding = TypeScriptSourceMapBinding.parse(
-            sourceMapText = """{"version":3,"file":"main.js","sourceRoot":"","sources":["fail.ts"],"names":[],"mappings":"$mappings"}""",
-            generatedSourceName = generatedName,
-            expectedGeneratedFileName = "main.js",
-            originalSourceName = tsName,
-        )
-        target.useSourceMaps(listOf(DebugMappedSource(generatedName, tsName, DebugTypeScriptSources.lineMapOf(binding))))
+        target.useSourceMaps(listOf(DebugMappedSource(generatedName, tsName, lineMap)))
 
         val thread = run(target, generatedName, js)
         val stopped = recorder.next<DebugEvent.Stopped>()

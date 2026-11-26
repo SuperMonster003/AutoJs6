@@ -2,10 +2,10 @@ package org.autojs.autojs.execution;
 
 import android.util.Log;
 import androidx.annotation.Nullable;
-import org.autojs.autojs.core.plugin.typescript.TypeScriptExecutionCompiler;
-import org.autojs.autojs.core.plugin.typescript.TypeScriptExecutionPerformance;
+import org.autojs.autojs.core.plugin.typescript.TypeScriptPreparation;
 import org.autojs.autojs.engine.ScriptEngine;
 import org.autojs.autojs.engine.ScriptEngineManager;
+import org.autojs.autojs.engine.compile.CompileSupport;
 import org.autojs.autojs.lang.ThreadCompat;
 import org.autojs.autojs.runtime.exception.ScriptInterruptedException;
 import org.autojs.autojs.script.ScriptSource;
@@ -33,9 +33,11 @@ public class RunnableScriptExecution extends ScriptExecution.AbstractScriptExecu
 
     public Object execute() {
         try {
-            boolean typeScriptPreparation = TypeScriptExecutionCompiler.requiresPreparation(getSource());
+            boolean typeScriptPreparation = TypeScriptPreparation.requiresPreparation(getSource());
             long compileStartedAt = android.os.SystemClock.elapsedRealtime();
-            mExecutionSource = TypeScriptExecutionCompiler.prepare(
+            // TypeScript is compiled by the compilation support of the app flavor; a packaged app throws here (P6.13, D39).
+            // zh-CN: TypeScript 由 app 风味的编译支持编译; 打包应用在这里抛出异常 (P6.13, D39).
+            mExecutionSource = CompileSupport.getDelegate().prepare(
                     mScriptEngineManager.getAndroidContext(),
                     getSource()
             );
@@ -45,10 +47,11 @@ public class RunnableScriptExecution extends ScriptExecution.AbstractScriptExecu
             mScriptEngine = mScriptEngineManager.createEngineOfSourceOrThrow(mExecutionSource, getId());
             mScriptEngine.setTag(ExecutionConfig.tag, getConfig());
             if (typeScriptPreparation) {
-                TypeScriptExecutionPerformance.report(
-                        TypeScriptExecutionPerformance.ENTRY_THREAD,
+                CompileSupport.getDelegate().reportPreparation(
+                        CompileSupport.PREPARATION_ENTRY_THREAD,
                         prepareMs,
-                        android.os.SystemClock.elapsedRealtime() - engineCreateStartedAt
+                        android.os.SystemClock.elapsedRealtime() - engineCreateStartedAt,
+                        0L
                 );
             }
         } catch (Throwable e) {

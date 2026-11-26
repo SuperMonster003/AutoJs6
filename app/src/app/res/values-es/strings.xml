@@ -307,6 +307,7 @@
     <string name="error_text_cannot_be_encoded_with_charset">El texto actual no se puede codificar con %1$s</string>
     <string name="error_trash_data_damaged">El archivo de datos de este elemento de la papelera está dañado y no se puede previsualizar ni restaurar</string>
     <string name="error_trash_data_missing">Falta el archivo de datos de este elemento de la papelera, por lo que no se puede previsualizar ni restaurar. Considere eliminar el elemento</string>
+    <string name="error_typescript_compilation_failed">La compilación de TypeScript falló</string>
     <string name="error_typescript_project_rename_failed">Error al cambiar el nombre en el proyecto. No se conservaron cambios parciales.</string>
     <string name="error_typescript_project_rename_rollback_failed">Error al cambiar el nombre y la reversión automática quedó incompleta. Vuelva a cargar el editor antes de continuar. Copias de recuperación:</string>
     <string name="error_typescript_project_rename_save_first">Guarde el documento activo antes de cambiar el nombre de un símbolo del proyecto.</string>
@@ -1183,11 +1184,13 @@
     <string name="text_editor_shortcut_input_bar">Ajustes de símbolos de entrada rápida</string>
     <string name="text_editor_theme">Tema del editor</string>
     <string name="text_editor_theme_mode">Modo de tema del editor</string>
+    <string name="text_editor_ui_preview_binding_not_evaluated">La vista previa no evalúa {{%1$s}}: solo se permiten literales, las declaraciones literales del script, operadores y llamadas a métodos</string>
     <string name="text_editor_ui_preview_label">Vista previa del diseño en el editor</string>
     <string name="text_editor_ui_preview_layout_failed">Error de diseño en la línea %1$d: %2$s</string>
     <string name="text_editor_ui_preview_layout_failed_without_line">Error de diseño: %1$s</string>
     <string name="text_editor_ui_preview_layout_only">Solo el diseño, el script no se ejecuta</string>
     <string name="text_editor_ui_preview_line_note">Línea %1$d: %2$s</string>
+    <string name="text_editor_ui_preview_name_unavailable">%1$s no está disponible en la vista previa, que solo conoce las declaraciones literales del script</string>
     <string name="text_editor_ui_preview_no_layout">No se encontró ninguna llamada a ui.layout con un literal XML</string>
     <string name="text_editor_ui_preview_session_lost">La vista previa se detuvo, edita el script o toca aquí para recargarla</string>
     <string name="text_editor_ui_preview_showing_last_layout">Se muestra el último diseño que funcionó</string>
@@ -2102,6 +2105,8 @@
     <string name="text_trash_restore_partial">Se restauraron %1$d entradas del archivo; %2$d no se pudieron leer porque el archivo está dañado. El elemento permanece en la papelera</string>
     <string name="text_tritanopia">Tritanopía (azul)</string>
     <string name="text_type">Tipo</string>
+    <string name="text_typescript_compilation_finished">Compilación de TypeScript completada en %1$d ms</string>
+    <string name="text_typescript_compiling" tools:ignore="TypographyEllipsis">Compilando TypeScript...</string>
     <string name="text_typescript_project_rename">Cambiar nombre de símbolo del proyecto</string>
     <string name="text_typescript_project_rename_applied">Se cambió el nombre del símbolo en todos los archivos afectados</string>
     <string name="text_typescript_project_rename_preview">¿Cambiar \"%1$s\" por \"%2$s\" en %3$d archivos (%4$d referencias)? Todos los archivos afectados se guardarán como una sola transacción.</string>
@@ -2182,6 +2187,8 @@
     <string name="text_xiaomi_background_popup_permission">Ventanas emergentes en segundo plano</string>
     <string name="text_yearly_task">Tarea anual</string>
     <string name="text_zero_means_unlimited">0 significa sin límite</string>
+    <string name="ui_preview_default_label">Vista previa de 3-Block Compose</string>
+    <string name="ui_preview_window_function_ignored">ui.%1$s no tiene efecto en la vista previa de 3-Block Compose, que no tiene ventana de Activity</string>
     <string name="warn_continue_operation_without_saving_settings">La configuración no se ha guardado. ¿Seguro que quieres continuar?</string>
     <string name="warn_exit_without_saving_settings">La configuración no se ha guardado. ¿Seguro que quieres salir?</string>
     <string name="warning_apk_build_locales_not_in_template">Idiomas ignorados en \"%1$s\": %2$s. La plantilla no tiene recursos para estos idiomas.</string>

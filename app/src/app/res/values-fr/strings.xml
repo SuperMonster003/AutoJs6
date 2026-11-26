@@ -307,6 +307,7 @@
     <string name="error_text_cannot_be_encoded_with_charset">Le texte actuel ne peut pas être encodé en %1$s</string>
     <string name="error_trash_data_damaged">Le fichier de données de cet élément de la corbeille est endommagé et ne peut être ni prévisualisé ni restauré</string>
     <string name="error_trash_data_missing">Le fichier de données de cet élément de la corbeille est manquant, il ne peut donc être ni prévisualisé ni restauré. Envisagez de supprimer l\'élément</string>
+    <string name="error_typescript_compilation_failed">La compilation TypeScript a échoué</string>
     <string name="error_typescript_project_rename_failed">Échec du renommage du projet. Aucune modification partielle n\'a été conservée.</string>
     <string name="error_typescript_project_rename_rollback_failed">Le renommage a échoué et le retour arrière automatique est incomplet. Rechargez l\'éditeur avant de continuer. Copies de récupération:</string>
     <string name="error_typescript_project_rename_save_first">Enregistrez le document actif avant de renommer un symbole du projet.</string>
@@ -1183,11 +1184,13 @@
     <string name="text_editor_shortcut_input_bar">Paramètres des symboles de saisie rapide</string>
     <string name="text_editor_theme">Thème de l\'éditeur</string>
     <string name="text_editor_theme_mode">Mode de thème de l\'éditeur</string>
+    <string name="text_editor_ui_preview_binding_not_evaluated">L\'aperçu n\'évalue pas {{%1$s}}: seuls les littéraux, les déclarations littérales du script, les opérateurs et les appels de méthode sont autorisés</string>
     <string name="text_editor_ui_preview_label">Aperçu de la mise en page dans l\'éditeur</string>
     <string name="text_editor_ui_preview_layout_failed">Échec de la mise en page à la ligne %1$d: %2$s</string>
     <string name="text_editor_ui_preview_layout_failed_without_line">Échec de la mise en page: %1$s</string>
     <string name="text_editor_ui_preview_layout_only">Mise en page uniquement, le script n\'est pas exécuté</string>
     <string name="text_editor_ui_preview_line_note">Ligne %1$d: %2$s</string>
+    <string name="text_editor_ui_preview_name_unavailable">%1$s n\'est pas disponible dans l\'aperçu, qui ne connaît que les déclarations littérales du script</string>
     <string name="text_editor_ui_preview_no_layout">Aucun appel à ui.layout avec un littéral XML n\'a été trouvé</string>
     <string name="text_editor_ui_preview_session_lost">L\'aperçu s\'est arrêté, modifiez le script ou touchez ici pour le recharger</string>
     <string name="text_editor_ui_preview_showing_last_layout">Affichage de la dernière mise en page réussie</string>
@@ -2102,6 +2105,8 @@
     <string name="text_trash_restore_partial">%1$d entrées de l\'archive restaurées ; %2$d n\'ont pas pu être lues car l\'archive est endommagée. L\'élément reste dans la corbeille</string>
     <string name="text_tritanopia">Tritanopie (bleu)</string>
     <string name="text_type">Type</string>
+    <string name="text_typescript_compilation_finished">Compilation TypeScript terminée en %1$d ms</string>
+    <string name="text_typescript_compiling" tools:ignore="TypographyEllipsis">Compilation de TypeScript...</string>
     <string name="text_typescript_project_rename">Renommer le symbole du projet</string>
     <string name="text_typescript_project_rename_applied">Symbole renommé dans tous les fichiers concernés</string>
     <string name="text_typescript_project_rename_preview">Renommer \"%1$s\" en \"%2$s\" dans %3$d fichiers (%4$d références)? Tous les fichiers concernés seront enregistrés dans une seule transaction.</string>
@@ -2182,6 +2187,8 @@
     <string name="text_xiaomi_background_popup_permission">Fenêtres contextuelles en arrière-plan</string>
     <string name="text_yearly_task">Tâche annuelle</string>
     <string name="text_zero_means_unlimited">0 signifie illimité</string>
+    <string name="ui_preview_default_label">Aperçu 3-Block Compose</string>
+    <string name="ui_preview_window_function_ignored">ui.%1$s est sans effet dans l\'aperçu 3-Block Compose, qui n\'a pas de fenêtre Activity</string>
     <string name="warn_continue_operation_without_saving_settings">Les paramètres ne sont pas enregistrés. Continuer?</string>
     <string name="warn_exit_without_saving_settings">Les paramètres ne sont pas enregistrés. Quitter?</string>
     <string name="warning_apk_build_locales_not_in_template">Langues ignorées dans \"%1$s\" : %2$s. Le modèle ne contient pas de ressources pour ces langues.</string>

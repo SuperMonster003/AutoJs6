@@ -7,7 +7,6 @@ import dalvik.system.DexClassLoader
 import net.lingala.zip4j.ZipFile
 import net.lingala.zip4j.exception.ZipException
 import net.lingala.zip4j.model.ZipParameters
-import org.autojs.autojs.core.plugin.dex.AndroidDexCompilerRuntime
 import org.autojs.autojs.core.plugin.dex.DexCompilerClasspathDecisionRunner
 import org.autojs.autojs.core.plugin.dex.DexCompilerLocalD8Plan
 import org.autojs.autojs.core.plugin.dex.DexCompilerLocalRuntimeLibraryFingerprint
@@ -18,7 +17,7 @@ import org.autojs.autojs.core.plugin.dex.DexCompilerRuntimeDiagnostics
 import org.autojs.autojs.core.plugin.dex.DexCompilerVerifiedArtifact
 import org.autojs.autojs.core.plugin.javapackage.PluginJavaPackageCatalog
 import org.autojs.autojs.core.plugin.javapackage.PluginJavaPackages
-import org.autojs.autojs.core.plugin.r8.R8CompilerLoadableDexZip
+import org.autojs.autojs.engine.compile.CompileSupport
 import org.autojs.autojs.pio.PFiles.deleteFilesOfDir
 import org.autojs.autojs.runtime.exception.ScriptInterruptedException
 import org.autojs.autojs.util.MD5Utils.md5
@@ -201,9 +200,9 @@ class AndroidClassLoader internal constructor(
         require(classpath.isNotEmpty()) { "Ordered classpath must not be empty" }
         throwIfInterrupted()
         if (!ClassFileDexer.isD8Available) return loadJarWithoutD8(jar, jar)
-        val coordinator = AndroidDexCompilerRuntime.coordinatorOrNull()
-            ?: throw IOException("DEX compiler input snapshot store is unavailable")
-        val decision = coordinator.compileWithClasspath(jar, classpath)
+        // The provider of the app flavor, or the local input set freezer of a packaged app (P6.13, D39).
+        // zh-CN: app 风味的 provider, 或打包应用的本地输入冻结器 (P6.13, D39).
+        val decision = CompileSupport.delegate.dexCompileWithClasspath(jar, classpath)
         return DexCompilerClasspathDecisionRunner.consume(
             decision = decision,
             loadPublished = ::loadVerifiedDexZip,
@@ -250,12 +249,11 @@ class AndroidClassLoader internal constructor(
         } else {
             null
         }
-        val coordinator = if (allowExperimentalCompiler) {
-            AndroidDexCompilerRuntime.coordinatorOrNull()
+        val decision = testDecision ?: if (allowExperimentalCompiler) {
+            CompileSupport.delegate.dexCompileDecision(jar)
         } else {
             null
         }
-        val decision = testDecision ?: coordinator?.compile(jar)
         if (decision == null) {
             return loadJarLocallySynchronized(jar).also {
                 DexCompilerRuntimeDiagnostics.recordBuiltIn()
@@ -308,13 +306,13 @@ class AndroidClassLoader internal constructor(
      * [loadJar] in an app without D8, a packaged app that did not select "Runtime DEX compilation" (docs/inrt-slim/ROADMAP.md
      * D3 / P2.2): a jar that already holds `classes*.dex` (such as a project jar that packaging converted, P2.5) is loaded as
      * it is; class files cannot be converted, which [ClassFileDexer.dexCompilationUnavailable] explains, naming [reported]
-     * (the file the script asked for). The DEX compiler provider ([AndroidDexCompilerRuntime]) is skipped: its opt-in lives
+     * (the file the script asked for). The DEX compiler provider ([CompileSupport.Delegate.dexCompileDecision]) is skipped: its opt-in lives
      * in the developer settings of the host, a packaged app does not hold the plugin permission, and its fallback is local D8.
      *
      * zh-CN: 不带 D8 的应用 (未勾选 "运行时 DEX 编译" 的打包应用, docs/inrt-slim/ROADMAP.md D3 / P2.2) 中的 [loadJar]: 已含
      * `classes*.dex` 的 jar (例如打包时已转换的项目内 jar, P2.5) 直接加载; class 文件无法转换, 由
      * [ClassFileDexer.dexCompilationUnavailable] 说明原因并给出 [reported] (脚本请求的文件). 跳过 DEX 编译器 provider
-     * ([AndroidDexCompilerRuntime]): 它的选择加入位于宿主的开发者设置, 打包应用没有插件权限, 其回退也是本地 D8.
+     * ([CompileSupport.Delegate.dexCompileDecision]): 它的选择加入位于宿主的开发者设置, 打包应用没有插件权限, 其回退也是本地 D8.
      */
     @Throws(IOException::class)
     private fun loadJarWithoutD8(jar: File, reported: File): DexClassLoader {
@@ -428,12 +426,12 @@ class AndroidClassLoader internal constructor(
     }
 
     /** R8-only loading seam; it never invokes the raw-JAR D8 / legacy dx conversion methods. */
-    internal fun loadR8CompilerDexZip(artifact: R8CompilerLoadableDexZip): DexClassLoader {
+    internal fun loadR8CompilerDexZip(sha256: String, sizeBytes: Long, openRead: () -> InputStream): DexClassLoader {
         throwIfInterrupted()
         return loadVerifiedDexZipSource(
-            outputSha256 = artifact.sha256,
-            sizeBytes = artifact.sizeBytes,
-            source = artifact.openRead(),
+            outputSha256 = sha256,
+            sizeBytes = sizeBytes,
+            source = openRead(),
             adoptionPrefix = "r8_verified",
         )
     }

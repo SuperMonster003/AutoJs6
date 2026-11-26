@@ -226,3 +226,38 @@ apkbuilder.keystore.KeyStoreDao  # D38 (P6.11): the key store database of the bu
 apkbuilder.keystore.KeyStoreDatabase  # D38 (P6.11)
 apkbuilder.keystore.KeyStoreRepository  # D38 (P6.11)
 ui.viewmodel.KeyStoreViewModel  # D38 (P6.11): only the build page and the key store page use it. zh-CN: D38 (P6.11): 只有打包页与密钥库页使用
+core.plugin.compile  # D39 (P6.13): HostCompileSupport, the compilation support the app flavor registers at CompileSupport (engine.compile, main). zh-CN: D39 (P6.13): app 风味在 CompileSupport (engine.compile, main) 注册的编译支持 HostCompileSupport
+core.plugin.dex  # D39 (P6.13): the DEX compiler plugin client; the local D8 of the "Runtime DEX compilation" add-on (P2.7), its decisions and diagnostics, and the local input set freezer of loadJarWithClasspath stay in main. zh-CN: D39 (P6.13): DEX 编译插件的客户端; "运行时 DEX 编译" 附加件的本地 D8 (P2.7), 其决定与诊断, 以及 loadJarWithClasspath 的本地输入冻结器留在 main
+!core.plugin.dex.DexCompilerClasspathDecisionRunner  # D39 (P6.13)
+!core.plugin.dex.DexCompilerComponent  # D39 (P6.13)
+!core.plugin.dex.DexCompilerComponentCodec  # D39 (P6.13)
+!core.plugin.dex.DexCompilerExperimentalFailure  # D39 (P6.13)
+!core.plugin.dex.DexCompilerLocalD8Plan  # D39 (P6.13)
+!core.plugin.dex.DexCompilerLocalD8PlanKt  # D39 (P6.13): the top-level helpers of DexCompilerLocalD8Plan.kt. zh-CN: DexCompilerLocalD8Plan.kt 的顶层函数
+!core.plugin.dex.DexCompilerLocalD8SemanticKey  # D39 (P6.13)
+!core.plugin.dex.DexCompilerLocalRuntimeLibraryFingerprint  # D39 (P6.13)
+!core.plugin.dex.DexCompilerLocalInputSetFreezer  # D39 (P6.13)
+!core.plugin.dex.DexCompilerResolvedInputSet  # D39 (P6.13)
+!core.plugin.dex.DexCompilerRetainedInput  # D39 (P6.13)
+!core.plugin.dex.DexCompilerStreamCancelledException  # D39 (P6.13)
+!core.plugin.dex.DexCompilerVerifiedArtifact  # D39 (P6.13)
+!core.plugin.dex.DexCompilerLocalReason  # D39 (P6.13)
+!core.plugin.dex.DexCompilerRemoteFailureInfo  # D39 (P6.13)
+!core.plugin.dex.DexCompilerRuntimeAndroidTestInstrumentation  # D39 (P6.13)
+!core.plugin.dex.DexCompilerRuntimeAndroidTestProbe  # D39 (P6.13)
+!core.plugin.dex.DexCompilerRuntimeDecision  # D39 (P6.13)
+!core.plugin.dex.DexCompilerLastRoute  # D39 (P6.13)
+!core.plugin.dex.DexCompilerRuntimeDiagnostics  # D39 (P6.13)
+!core.plugin.dex.DexCompilerRuntimeHint  # D39 (P6.13)
+!core.plugin.dex.DexCompilerRuntimePath  # D39 (P6.13)
+core.plugin.r8  # D39 (P6.13): the R8 compiler plugin client (loadJarWithR8, retrace); the component codec of the plugin settings stays in main. zh-CN: D39 (P6.13): R8 编译插件的客户端 (loadJarWithR8, retrace); 插件设置的组件编解码留在 main
+!core.plugin.r8.R8CompilerComponent  # D39 (P6.13)
+!core.plugin.r8.R8CompilerComponentCodec  # D39 (P6.13)
+!core.plugin.r8.R8CompilerComponentKt  # D39 (P6.13): the top-level helpers of R8CompilerComponent.kt. zh-CN: R8CompilerComponent.kt 的顶层函数
+core.plugin.typescript  # D39 (P6.13): the TypeScript compiler plugin client; TypeScriptPreparation (does a source need compiling) stays in main. zh-CN: D39 (P6.13): TypeScript 编译插件的客户端; TypeScriptPreparation (源码是否需要编译) 留在 main
+!core.plugin.typescript.TypeScriptPreparation  # D39 (P6.13)
+engine.NodeJsTypeScriptModuleSourceProvider  # D39 (P6.13): on-demand TypeScript modules of a Node.js project. zh-CN: D39 (P6.13): Node.js 项目的按需 TypeScript 模块
+core.debug.DebugTypeScriptSources  # D39 (P6.13): source maps of debugged TypeScript (3-Probe); DebugSourceMap stays in main. zh-CN: D39 (P6.13): 被调试的 TypeScript 的源映射 (3-Probe); DebugSourceMap 留在 main
+core.ui.preview.UiPreviewScriptRun  # D39 (P6.13): the layout preview of the editor compiles TypeScript; the rest of core.ui.preview stays in main. zh-CN: D39 (P6.13): 编辑器的布局预览要编译 TypeScript; core.ui.preview 的其余部分留在 main
+core.ui.preview.UiPreviewService  # D39 (P6.13)
+core.ui.preview.UiPreviewSession  # D39 (P6.13)

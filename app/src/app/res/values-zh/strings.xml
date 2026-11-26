@@ -303,6 +303,7 @@
     <string name="error_text_cannot_be_encoded_with_charset">当前文本无法使用 %1$s 编码</string>
     <string name="error_trash_data_damaged">该回收站条目的数据文件已损坏, 无法预览或恢复</string>
     <string name="error_trash_data_missing">该回收站条目的数据文件缺失, 无法预览或恢复, 建议移除该条目</string>
+    <string name="error_typescript_compilation_failed">TypeScript 编译失败</string>
     <string name="error_typescript_project_rename_failed">项目重命名失败. 未保留局部更改.</string>
     <string name="error_typescript_project_rename_rollback_failed">项目重命名失败且自动回滚不完整. 请先重新加载编辑器再继续. 恢复副本:</string>
     <string name="error_typescript_project_rename_save_first">重命名项目符号前请先保存活动文档.</string>
@@ -1179,11 +1180,13 @@
     <string name="text_editor_shortcut_input_bar">快捷符号设置</string>
     <string name="text_editor_theme">编辑器主题</string>
     <string name="text_editor_theme_mode">编辑器主题使用方式</string>
+    <string name="text_editor_ui_preview_binding_not_evaluated">预览不求值 {{%1$s}}: 只允许字面量, 脚本的字面量声明, 运算符与方法调用</string>
     <string name="text_editor_ui_preview_label">编辑器布局预览</string>
     <string name="text_editor_ui_preview_layout_failed">第 %1$d 行布局失败: %2$s</string>
     <string name="text_editor_ui_preview_layout_failed_without_line">布局失败: %1$s</string>
     <string name="text_editor_ui_preview_layout_only">仅布局, 不运行脚本</string>
     <string name="text_editor_ui_preview_line_note">第 %1$d 行: %2$s</string>
+    <string name="text_editor_ui_preview_name_unavailable">%1$s 在预览中不可用, 预览只认识脚本的字面量声明</string>
     <string name="text_editor_ui_preview_no_layout">没有找到使用 XML 字面量的 ui.layout 调用</string>
     <string name="text_editor_ui_preview_session_lost">预览已停止, 编辑脚本或点此处重新加载</string>
     <string name="text_editor_ui_preview_showing_last_layout">当前显示的是上一次成功的布局</string>
@@ -2098,6 +2101,8 @@
     <string name="text_trash_restore_partial">已恢复 %1$d 个归档条目, %2$d 个因归档损坏无法读取, 该条目仍保留在回收站</string>
     <string name="text_tritanopia">蓝色盲</string>
     <string name="text_type">类型</string>
+    <string name="text_typescript_compilation_finished">TypeScript 编译完成, 用时 %1$d ms</string>
+    <string name="text_typescript_compiling" tools:ignore="TypographyEllipsis">正在编译 TypeScript...</string>
     <string name="text_typescript_project_rename">重命名项目符号</string>
     <string name="text_typescript_project_rename_applied">已在所有受影响文件中重命名项目符号</string>
     <string name="text_typescript_project_rename_preview">将 \"%1$s\" 重命名为 \"%2$s\", 涉及 %3$d 个文件和 %4$d 个引用? 所有受影响文件将作为一个事务保存.</string>
@@ -2178,6 +2183,8 @@
     <string name="text_xiaomi_background_popup_permission">后台弹出界面</string>
     <string name="text_yearly_task">每年任务</string>
     <string name="text_zero_means_unlimited">0 表示不限制</string>
+    <string name="ui_preview_default_label">3-Block Compose 预览</string>
+    <string name="ui_preview_window_function_ignored">ui.%1$s 在 3-Block Compose 预览中无效 (预览没有 Activity 窗口)</string>
     <string name="warn_continue_operation_without_saving_settings">设置尚未保存, 确定要继续操作吗</string>
     <string name="warn_exit_without_saving_settings">设置尚未保存, 确定要退出吗</string>
     <string name="warning_apk_build_locales_not_in_template">\"%1$s\" 中忽略的语言: %2$s. 模板没有这些语言的资源.</string>

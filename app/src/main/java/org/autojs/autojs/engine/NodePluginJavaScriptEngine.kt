@@ -6,19 +6,13 @@ import org.autojs.autojs.core.console.ConsoleImpl
 import org.autojs.autojs.core.plugin.guide.MissingPluginGuide
 import org.autojs.autojs.core.looper.LooperHelper
 import org.autojs.autojs.core.plugin.center.PluginStorageAccess
-import org.autojs.autojs.core.plugin.typescript.CompiledTypeScriptSource
-import org.autojs.autojs.core.plugin.typescript.TypeScriptExecutableSource
-import org.autojs.autojs.core.plugin.typescript.TypeScriptExecutionCompiler
-import org.autojs.autojs.core.plugin.typescript.TypeScriptNodeRuntimeProjectBuilder
-import org.autojs.autojs.core.plugin.typescript.TypeScriptNodeStackTraceFormatter
-import org.autojs.autojs.core.plugin.typescript.TypeScriptSourceMapBindings
+import org.autojs.autojs.engine.compile.CompileSupport
 import org.autojs.autojs.engine.encryption.ScriptEncryption
 import org.autojs.autojs.script.EncryptedScriptFileHeader
 import org.autojs.autojs.script.JavaScriptFileSource
 import org.autojs.autojs.script.JavaScriptSource
 import org.autojs.autojs.script.NodeProjectLaunchSource
 import org.autojs.plugin.nodejs.api.NodeJsRuntimeContract
-import org.autojs.plugin.typescript.api.TypeScriptCompilerContract
 import java.io.File
 import java.io.IOException
 import java.util.UUID
@@ -41,86 +35,26 @@ class NodePluginJavaScriptEngine(
 
     override fun doExecution(source: JavaScriptSource): Any? {
         val preparingAt = android.os.SystemClock.elapsedRealtime()
-        val compiledSource = source as? CompiledTypeScriptSource
-        val compiled = compiledSource?.executable?.takeIf { executable ->
-            executable.targetProfile == TypeScriptCompilerContract.PROFILE_NODE
-        }
+        // TypeScript compiled for Node.js is set up by the compilation support of the app flavor (P6.13, D39); a packaged app
+        // does not compile TypeScript at runtime, so it has none.
+        // zh-CN: 面向 Node.js 编译的 TypeScript 由 app 风味的编译支持准备 (P6.13, D39); 打包应用不在运行时编译 TypeScript, 因此没有.
+        val compiled = CompileSupport.delegate.nodeExecution(this, androidContext, source)
         // A 3-Probe debug launch runs as this execution with its own runtime execution id and no timeout (P2.6, Q79).
         // zh-CN: 3-Probe 调试启动作为本执行运行, 使用其自己的运行时执行 id, 且不带超时 (P2.6, Q79).
         val debugLaunch = executionConfig()?.nodeDebugLaunch
         val executionId = debugLaunch?.executionId ?: newExecutionId()
         // A debug launch puts the project bootstrap in front of the first line of the entry (Q102 B / Q101 C).
         // zh-CN: 调试启动把项目引导代码放在入口第一行之前的同一行 (Q102 B / Q101 C).
-        val baseRequest = buildRequest(source, debugPrologue = debugLaunch != null).let { request ->
+        val baseRequest = (
+            compiled?.buildRequest(debugPrologue = debugLaunch != null)
+                ?: buildRequest(source, debugPrologue = debugLaunch != null)
+            ).let { request ->
             debugLaunch?.requestOf(request) ?: request.copy(executionId = executionId)
-        }.let { request ->
-            // The frontend of a debug launch maps the compiled TypeScript by inline source maps (P2.6, Q80 B); before the
-            // on-demand provider below, which counts the module sources.
-            // zh-CN: 调试启动的前端依据内联源映射换算编译后的 TypeScript (P2.6, Q80 B); 放在下面按需提供者之前, 它要计入模块源码的大小.
-            if (debugLaunch != null && compiled != null) {
-                withDebugSourceMaps(request, compiled, requireNotNull(compiledSource))
-            } else {
-                request
-            }
         }
-        val onDemandTypeScriptProvider = compiled
-            ?.takeIf { executable -> executable.isProjectCompilation }
-            ?.let { executable ->
-                NodeJsTypeScriptModuleSourceProvider(
-                    context = androidContext,
-                    rootDirectory = requireNotNull(executable.projectRoot),
-                    entryFile = requireNotNull(
-                        requireNotNull(compiledSource).originalSource as? JavaScriptFileSource,
-                    ).file,
-                    executionId = executionId,
-                    timeoutMs = baseRequest.timeoutMs,
-                    initialSourceCount = baseRequest.moduleSources.size,
-                    initialSourceBytes = baseRequest.moduleSources.values.sumOf { moduleSource ->
-                        moduleSource.toByteArray(Charsets.UTF_8).size.toLong()
-                    },
-                )
-            }
-        val request = if (onDemandTypeScriptProvider == null) {
-            baseRequest
-        } else {
-            baseRequest.copy(
-                moduleSourceProvider = onDemandTypeScriptProvider,
-                moduleSourceProviderVersion = NodeJsRuntimeContract
-                    .MODULE_SOURCE_PROVIDER_CONTRACT_VERSION,
-            )
-        }
-        val sourceMapBindings = compiled?.let { executable ->
-            val generatedNames = if (executable.isProjectCompilation) {
-                val root = requireNotNull(executable.projectRoot).normalizedCanonicalFile()
-                executable.modules.associate { module ->
-                    module.javaScriptPath to File(
-                        root,
-                        executable.runtimeRelativeGeneratedPath(module),
-                    ).absoluteFile.normalize().path
-                }
-            } else {
-                mapOf(executable.entryModulePath to request.sourceName)
-            }
-            executable.sourceMapBindings(
-                generatedSourceNames = generatedNames,
-                entryGeneratedLineOffset = request.sourceLineOffset,
-            )
-        }
-        compiled?.let { executable ->
-            setTag(
-                TypeScriptExecutionCompiler.SOURCE_MAP_ENGINE_TAG,
-                requireNotNull(sourceMapBindings),
-            )
-            setTag(TypeScriptExecutionCompiler.GENERATED_SOURCE_ENGINE_TAG, request.sourceName)
-            executable.diagnostics.forEach { diagnostic ->
-                runtime.console.warn(
-                    TypeScriptExecutionCompiler.formatDiagnostic(
-                        executable.sourceName,
-                        diagnostic,
-                    ),
-                )
-            }
-        }
+        // Compiled TypeScript adds the source maps of a debug launch, the module provider of a project, the source maps of
+        // the engine and the diagnostics.
+        // zh-CN: 编译后的 TypeScript 再加上调试启动的源映射, 项目的模块提供者, 引擎的源映射与诊断.
+        val request = compiled?.prepare(baseRequest, executionId, debugLaunch = debugLaunch != null) ?: baseRequest
         debugLaunch?.checkNotStopped()
         activeExecutionId = executionId
         val input = NodeRuntimeConsoleInput(runtime.console) { message ->
@@ -164,23 +98,7 @@ class NodePluginJavaScriptEngine(
                 activeExecutionId = null
             }
         }
-        val effectiveSourceMapBindings = sourceMapBindings?.let { initial ->
-            val dynamic = onDemandTypeScriptProvider?.sourceMapBindings().orEmpty()
-            if (dynamic.isEmpty()) initial else TypeScriptSourceMapBindings.of(
-                initial.bindings + dynamic,
-            ).also { combined ->
-                setTag(TypeScriptExecutionCompiler.SOURCE_MAP_ENGINE_TAG, combined)
-            }
-        }
-        val result = if (compiled == null || rawResult.errorStack.isNullOrBlank()) {
-            rawResult
-        } else {
-            val mappedStack = TypeScriptNodeStackTraceFormatter.format(
-                bindings = requireNotNull(effectiveSourceMapBindings),
-                stack = rawResult.errorStack,
-            )
-            if (mappedStack == null) rawResult else rawResult.copy(errorStack = mappedStack)
-        }
+        val result = compiled?.mapResult(rawResult) ?: rawResult
         lastPluginScriptResult = result
         debugLaunch?.finished(result)
         return finishExecution(request, result)
@@ -215,121 +133,7 @@ class NodePluginJavaScriptEngine(
                 "{id=" + id + ",source='" + getTag(TAG_SOURCE) + "',cwd='" + cwd() + "'}"
     }
 
-    /**
-     * [request] with the source maps of [executable] inlined for the frontend of a debug launch (3-Probe P2.6, Q80 B): the entry
-     * in the main script and, for a project, every precompiled module in `moduleSources`. Modules a project compiles on demand
-     * keep the comments of the compiler.
-     * zh-CN: 为调试启动的前端内联了 [executable] 源映射的 [request] (3-Probe P2.6, Q80 B): 主脚本里的入口, 项目还包括 `moduleSources` 里每个预编译模块.
-     * 项目按需编译的模块保留编译器原来的注释.
-     */
-    private fun withDebugSourceMaps(
-        request: NodePluginScriptRequest,
-        executable: TypeScriptExecutableSource,
-        compiled: CompiledTypeScriptSource,
-    ): NodePluginScriptRequest {
-        if (executable.isProjectCompilation) {
-            val root = requireNotNull(executable.projectRoot).normalizedCanonicalFile()
-            val modules = executable.modules.map { module ->
-                NodeDebugSourceMap.Module(
-                    sourceMap = module.sourceMap,
-                    generatedPath = File(root, executable.runtimeRelativeGeneratedPath(module)).absoluteFile.normalize().path,
-                    originalFile = File(root, module.source.projectRelativePath).absoluteFile.normalize(),
-                )
-            }
-            val entry = modules[executable.modules.indexOf(executable.entryModule)].copy(generatedPath = request.sourceName)
-            return NodeDebugSourceMap.apply(request, entry, modules)
-        }
-        val original = (compiled.originalSource as? JavaScriptFileSource)?.file?.normalizedCanonicalFile()
-            ?: executable.entryModule.source.originalFile
-            ?: return request
-        val name = File(request.sourceName)
-        val generated = when {
-            name.isAbsolute -> name
-            else -> File(request.workingDirectory ?: request.sandboxRoot ?: return request, request.sourceName)
-        }
-        val entry = NodeDebugSourceMap.Module(executable.entryModule.sourceMap, generated.absoluteFile.normalize().path, original)
-        return NodeDebugSourceMap.apply(request, entry, emptyList())
-    }
-
     private fun buildRequest(source: JavaScriptSource, debugPrologue: Boolean = false): NodePluginScriptRequest {
-        val compiled = source as? CompiledTypeScriptSource
-        if (
-            compiled?.executable?.targetProfile == TypeScriptCompilerContract.PROFILE_NODE
-        ) {
-            val original = compiled.originalSource
-            val executable = compiled.executable
-            if (executable.isProjectCompilation) {
-                val projectRoot = requireNotNull(executable.projectRoot).normalizedCanonicalFile()
-                val fileSource = requireNotNull(original as? JavaScriptFileSource)
-                val sourceFile = fileSource.file.normalizedCanonicalFile()
-                require(sourceFile.path.startsWith(projectRoot.path + File.separator)) {
-                    "Compiled Node TypeScript entry escapes its project root."
-                }
-                val runtimeProject = TypeScriptNodeRuntimeProjectBuilder.build(executable)
-                val launchSource = fileSource as? NodeProjectLaunchSource
-                val projectRequest = if (launchSource == null) {
-                    NodeProjectRunner.buildResolvedEntryRequest(
-                        NodeProjectRunner.Request(
-                            projectRoot = projectRoot,
-                            entryFile = sourceFile,
-                            workingDirectory = projectRoot,
-                            entrySource = compiled.prefixedEntrySource(executable.javaScript),
-                            moduleSources = runtimeProject.moduleSources,
-                        ),
-                        debugPrologue,
-                    )
-                } else {
-                    val plan = NodeProjectRunner.resolveProjectLaunchPlanWithDescriptor(
-                        NodeProjectRunner.buildProjectRequest(launchSource),
-                    )
-                    require(plan.entryFile.normalizedCanonicalFile().path == sourceFile.path) {
-                        "Compiled Node TypeScript launch resolved a different project entry."
-                    }
-                    NodeProjectRunner.buildResolvedProjectLaunchRequest(
-                        plan.copy(
-                            entrySource = compiled.prefixedEntrySource(executable.javaScript),
-                            moduleSources = plan.moduleSources + runtimeProject.moduleSources,
-                        ),
-                        debugPrologue,
-                    )
-                }
-                // A project budget leaves room for the compilation; no budget (0) stays without a limit.
-                val timeoutMs = if (launchSource?.nodeProjectTimeoutMs == null && projectRequest.timeoutMs > 0L) {
-                    maxOf(projectRequest.timeoutMs, DEFAULT_TYPESCRIPT_PROJECT_TIMEOUT_MS)
-                } else {
-                    projectRequest.timeoutMs
-                }
-                return projectRequest.copy(
-                    sourceLineOffset = Math.addExact(
-                        projectRequest.sourceLineOffset,
-                        compiled.entryGeneratedLineOffset,
-                    ),
-                    sourceName = runtimeProject.entryGeneratedSourceName,
-                    timeoutMs = timeoutMs,
-                    typeScriptPrecompiledSnapshot = true,
-                    typeScriptPrecompiledSourceNames = runtimeProject.precompiledSourceNames,
-                    workspaceModuleSources = runtimeProject.workspaceModuleSources,
-                    spawnDepth = currentSpawnDepth(),
-                )
-            }
-            val sourceFile = (original as? JavaScriptFileSource)
-                ?.file
-                ?.normalizedCanonicalFile()
-            val workingDirectory = sourceFile?.parentFile?.normalizedCanonicalFile()
-                ?: cwd()?.takeIf(String::isNotBlank)?.let(::File)?.normalizedCanonicalFile()
-                ?: androidContext.cacheDir.normalizedCanonicalFile()
-            return NodePluginScriptRequest(
-                source = normalizeSource(
-                    compiled.prefixedEntrySource(compiled.executable.javaScript),
-                ),
-                sourceName = compiled.executable.generatedSourceName,
-                sourceLineOffset = compiled.entryGeneratedLineOffset,
-                workingDirectory = workingDirectory.path,
-                sandboxRoot = workingDirectory.path,
-                typeScriptPrecompiledSnapshot = true,
-                spawnDepth = currentSpawnDepth(),
-            )
-        }
         val launchSource = source as? NodeProjectLaunchSource
         if (launchSource != null) {
             val plan = NodeProjectRunner
@@ -454,7 +258,7 @@ class NodePluginJavaScriptEngine(
         return normalizeSource(cleartext.toString(Charsets.UTF_8))
     }
 
-    private fun normalizeSource(source: String): String = when {
+    internal fun normalizeSource(source: String): String = when {
         source.startsWith(BOM_SHEBANG_PREFIX) -> BOM + SHEBANG_COMMENT_PREFIX + source.substring(BOM_SHEBANG_PREFIX.length)
         source.startsWith(SHEBANG_PREFIX) -> SHEBANG_COMMENT_PREFIX + source.substring(SHEBANG_PREFIX.length)
         else -> source
@@ -463,7 +267,7 @@ class NodePluginJavaScriptEngine(
     private fun executionConfig(): org.autojs.autojs.execution.ExecutionConfig? =
         getTag(org.autojs.autojs.execution.ExecutionConfig.tag) as? org.autojs.autojs.execution.ExecutionConfig
 
-    private fun currentSpawnDepth(): Int {
+    internal fun currentSpawnDepth(): Int {
         val config = getTag(org.autojs.autojs.execution.ExecutionConfig.tag)
             as? org.autojs.autojs.execution.ExecutionConfig
             ?: return 0
@@ -486,7 +290,6 @@ class NodePluginJavaScriptEngine(
     private companion object {
         private const val TAG = "NodePluginJavaScriptEngine"
         private const val DEFAULT_SOURCE_NAME = "<node-plugin-user-script.js>"
-        private const val DEFAULT_TYPESCRIPT_PROJECT_TIMEOUT_MS = 30_000L
         private const val SCRIPT_OUTPUT_LOG_LINE_MAX_CHARS = 1800
         private const val ENCRYPTED_BLOCK_BYTES = 16L
         private const val BOM = "\uFEFF"

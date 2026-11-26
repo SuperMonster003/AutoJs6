@@ -27,7 +27,10 @@ class R8CompilerHostBoundaryTest {
         val settings = root.resolve("settings.gradle.kts").readText()
         val wrapperBuild = root.resolve("libs/r8-compiler-api-0_2_0/build.gradle.kts").readText()
         assertTrue(appBuild.contains("implementation(project(\":plugin-api:protocol-wire-api\"))"))
-        assertTrue(appBuild.contains("implementation(project(\":libs:r8-compiler-api-0_2_0\"))"))
+        // The R8 compiler client lives in the app flavor, so packaged apps do not carry the wrapper (inrt-slim P6.13, D39).
+        // zh-CN: R8 编译器客户端在 app 风味里, 打包应用不带这个包装模块 (inrt-slim P6.13, D39).
+        assertTrue(appBuild.contains("\"appImplementation\"(project(\":libs:r8-compiler-api-0_2_0\"))"))
+        assertFalse(appBuild.contains("    implementation(project(\":libs:r8-compiler-api-0_2_0\"))"))
         assertFalse(appBuild.contains("implementation(project(\":libs:r8-compiler-api-0_1_0\"))"))
         assertTrue(settings.contains("\"r8-compiler-api-0_2_0\""))
         assertTrue(wrapperBuild.contains("files += \"r8-compiler-api-0.2.0.aar\""))
@@ -37,9 +40,12 @@ class R8CompilerHostBoundaryTest {
 
     @Test
     fun r8HostSourcesDoNotReachIntoDexTransportOrPreferenceNamespace() {
-        val sources = hostRoot()
-            .resolve("app/src/main/java/org/autojs/autojs/core/plugin/r8")
-            .walkTopDown()
+        // The package spans the main source set (the component codec) and the app flavor (the client, P6.13).
+        // zh-CN: 这个包分在 main 源集 (组件编解码) 与 app 风味 (客户端, P6.13) 两处.
+        val root = hostRoot()
+        val sources = listOf("main", "app")
+            .map { root.resolve("app/src/$it/java/org/autojs/autojs/core/plugin/r8") }
+            .flatMap { it.walkTopDown().toList() }
             .filter(File::isFile)
             .filter { it.extension == "kt" }
             .toList()

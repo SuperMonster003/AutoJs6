@@ -50,6 +50,33 @@ enum class PackagedAppFeature(val title: PackagedAppText, val alternative: Packa
      */
     PYTHON(PackagedAppText(R.string.text_packaged_app_feature_python, "Python scripts")),
 
+    /**
+     * Compiling TypeScript when a script runs (P6.13, D39): the TypeScript compiler plugin client is in the app flavor only;
+     * TypeScript in a project is compiled when the project is packaged.
+     * zh-CN: 运行脚本时编译 TypeScript (P6.13, D39): TypeScript 编译插件的客户端只在 app 风味中; 项目里的 TypeScript 在打包时编译.
+     */
+    TYPESCRIPT_COMPILATION(
+        PackagedAppText(R.string.text_packaged_app_feature_typescript_compilation, "Compiling TypeScript at runtime"),
+        PackagedAppText(
+            R.string.text_packaged_app_alternative_typescript_compilation,
+            "Compile TypeScript when packaging: TypeScript in the project is compiled to JavaScript when the app is packaged.",
+        ),
+    ),
+
+    /**
+     * The explicit R8 routes `runtime.loadJarWithR8` and `runtime.retraceR8Stack` (P6.13, D39): the R8 compiler plugin client
+     * is in the app flavor only. `runtime.loadJar` and `runtime.loadJarWithClasspath` keep working with the local D8.
+     * zh-CN: 显式 R8 路线 `runtime.loadJarWithR8` 与 `runtime.retraceR8Stack` (P6.13, D39): R8 编译插件的客户端只在 app 风味中.
+     * `runtime.loadJar` 与 `runtime.loadJarWithClasspath` 照旧使用本地 D8.
+     */
+    R8_COMPILER(
+        PackagedAppText(R.string.text_packaged_app_feature_r8_compiler, "Loading jars with R8 (runtime.loadJarWithR8, runtime.retraceR8Stack)"),
+        PackagedAppText(
+            R.string.text_packaged_app_alternative_r8_compiler,
+            "Put the jar in the project and load it with runtime.loadJar: jars in the project are converted to DEX when the app is packaged.",
+        ),
+    ),
+
 }
 
 /**

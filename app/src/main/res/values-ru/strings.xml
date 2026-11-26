@@ -325,7 +325,6 @@
     <string name="error_the_transformer_for_required_property_cannot_return_nullish">Преобразователь для требуемого свойства \"%1$s\" не может возвращать пустое значение</string>
     <string name="error_thread_is_not_alive">Нить не жива</string>
     <string name="error_timeout_while_querying_plugin_info">Тайм-аут при запросе информации о плагине %1$s.</string>
-    <string name="error_typescript_compilation_failed">Не удалось скомпилировать TypeScript</string>
     <string name="error_typescript_compiler_plugin_unavailable">Плагин компилятора TypeScript недоступен. Установите или включите его в Центре плагинов и повторите попытку.</string>
     <string name="error_typescript_source_not_executable">Исходный файл TypeScript \"%1$s\" нельзя выполнить в однофайловом профиле Rhino</string>
     <string name="error_typescript_tsx_attribute_finite_number">Атрибут TypeScript TSX \"%1$s\" должен быть конечным числом.</string>
@@ -799,8 +798,6 @@
     <string name="text_drawer_close">Закрыть боковую панель</string>
     <string name="text_drawer_open">Открыть боковую панель</string>
     <string name="text_edit_by_other_apps">Редактировать в других приложениях</string>
-    <string name="text_editor_ui_preview_binding_not_evaluated">Предпросмотр не вычисляет {{%1$s}}: разрешены только литералы, литеральные объявления скрипта, операторы и вызовы методов</string>
-    <string name="text_editor_ui_preview_name_unavailable">%1$s недоступно в предпросмотре, который знает только литеральные объявления скрипта</string>
     <string name="text_email">Электронная почта</string>
     <string name="text_email_cannot_be_empty">Электронная почта не может быть пустой</string>
     <string name="text_email_format_error">Неверный формат электронной почты</string>
@@ -1157,9 +1154,13 @@
     <string name="text_override_range_once">%1$s (только %2$d)</string>
     <string name="text_package_name">Имя пакета</string>
     <string name="text_packaged_app_alternative_apk_builder">Соберите APK в AutoJs6.</string>
+    <string name="text_packaged_app_alternative_r8_compiler">Поместите jar в проект и загрузите его через runtime.loadJar: jar-файлы проекта преобразуются в DEX при упаковке приложения.</string>
+    <string name="text_packaged_app_alternative_typescript_compilation">Компилируйте TypeScript при упаковке: TypeScript проекта компилируется в JavaScript при упаковке приложения.</string>
     <string name="text_packaged_app_alternative_zxing">Чтобы использовать ZXing, поместите его основной jar (com.google.zxing:core) в проект и загрузите его через runtime.loadJar: jar-файлы проекта преобразуются в DEX при упаковке приложения.</string>
     <string name="text_packaged_app_feature_apk_builder">Сборка APK с помощью ApkBuilder</string>
     <string name="text_packaged_app_feature_python">Скрипты Python</string>
+    <string name="text_packaged_app_feature_r8_compiler">Загрузка jar с помощью R8 (runtime.loadJarWithR8, runtime.retraceR8Stack)</string>
+    <string name="text_packaged_app_feature_typescript_compilation">Компиляция TypeScript во время выполнения</string>
     <string name="text_password">Пароль</string>
     <string name="text_path_is_empty">Путь пуст</string>
     <string name="text_pause">Пауза</string>
@@ -1558,8 +1559,6 @@
     <string name="text_tutorial">Учебник</string>
     <string name="text_type_file">Файл</string>
     <string name="text_type_folder">Папка</string>
-    <string name="text_typescript_compilation_finished">Компиляция TypeScript завершена за %1$d мс</string>
-    <string name="text_typescript_compiling" tools:ignore="TypographyEllipsis">Компиляция TypeScript...</string>
     <string name="text_typescript_console">Консоль TypeScript</string>
     <string name="text_typescript_console_hint">Введите выражение или инструкцию TypeScript</string>
     <string name="text_unavailable">Недоступно</string>
@@ -1613,6 +1612,4 @@
     <string name="ui_android_attribute_unknown">%1$s не является атрибутом %2$s и был пропущен</string>
     <string name="ui_android_attribute_unsupported">%1$s у %2$s нельзя применить на этом устройстве, атрибут пропущен</string>
     <string name="warn_async_functions_pending_at_script_end">Скрипт завершён, но функций async, ожидающих Promise, осталось: %1$d, первая в %2$s:%3$d. Незавершённый Promise не удерживает скрипт в работе</string>
-    <string name="ui_preview_window_function_ignored">ui.%1$s не действует в предпросмотре 3-Block Compose, у которого нет окна Activity</string>
-    <string name="ui_preview_default_label">Предпросмотр 3-Block Compose</string>
 </resources>

@@ -307,6 +307,7 @@
     <string name="error_text_cannot_be_encoded_with_charset">Текущий текст невозможно закодировать в %1$s</string>
     <string name="error_trash_data_damaged">Файл данных этого элемента корзины поврежден, его нельзя просмотреть или восстановить</string>
     <string name="error_trash_data_missing">Файл данных этого элемента корзины отсутствует, поэтому его нельзя просмотреть или восстановить. Рекомендуется удалить элемент</string>
+    <string name="error_typescript_compilation_failed">Не удалось скомпилировать TypeScript</string>
     <string name="error_typescript_project_rename_failed">Не удалось переименовать символ в проекте. Частичные изменения не сохранены.</string>
     <string name="error_typescript_project_rename_rollback_failed">Переименование завершилось ошибкой, а автоматический откат выполнен не полностью. Перезагрузите редактор перед продолжением. Резервные копии:</string>
     <string name="error_typescript_project_rename_save_first">Сохраните активный документ перед переименованием символа проекта.</string>
@@ -1183,11 +1184,13 @@
     <string name="text_editor_shortcut_input_bar">Настройки быстрых символов</string>
     <string name="text_editor_theme">Тема редактора</string>
     <string name="text_editor_theme_mode">Режим темы редактора</string>
+    <string name="text_editor_ui_preview_binding_not_evaluated">Предпросмотр не вычисляет {{%1$s}}: разрешены только литералы, литеральные объявления скрипта, операторы и вызовы методов</string>
     <string name="text_editor_ui_preview_label">Предпросмотр макета в редакторе</string>
     <string name="text_editor_ui_preview_layout_failed">Ошибка макета в строке %1$d: %2$s</string>
     <string name="text_editor_ui_preview_layout_failed_without_line">Ошибка макета: %1$s</string>
     <string name="text_editor_ui_preview_layout_only">Только макет, скрипт не запускается</string>
     <string name="text_editor_ui_preview_line_note">Строка %1$d: %2$s</string>
+    <string name="text_editor_ui_preview_name_unavailable">%1$s недоступно в предпросмотре, который знает только литеральные объявления скрипта</string>
     <string name="text_editor_ui_preview_no_layout">Не найден вызов ui.layout с XML-литералом</string>
     <string name="text_editor_ui_preview_session_lost">Предпросмотр остановлен, измените скрипт или нажмите здесь, чтобы перезагрузить его</string>
     <string name="text_editor_ui_preview_showing_last_layout">Показан последний успешный макет</string>
@@ -2102,6 +2105,8 @@
     <string name="text_trash_restore_partial">Восстановлено записей архива: %1$d; не удалось прочитать %2$d из-за повреждения архива. Элемент остается в корзине</string>
     <string name="text_tritanopia">Тританопия (синий)</string>
     <string name="text_type">Тип</string>
+    <string name="text_typescript_compilation_finished">Компиляция TypeScript завершена за %1$d мс</string>
+    <string name="text_typescript_compiling" tools:ignore="TypographyEllipsis">Компиляция TypeScript...</string>
     <string name="text_typescript_project_rename">Переименовать символ проекта</string>
     <string name="text_typescript_project_rename_applied">Символ переименован во всех затронутых файлах</string>
     <string name="text_typescript_project_rename_preview">Переименовать \"%1$s\" в \"%2$s\" в %3$d файлах (%4$d ссылок)? Все затронутые файлы будут сохранены одной транзакцией.</string>
@@ -2182,6 +2187,8 @@
     <string name="text_xiaomi_background_popup_permission">Всплывающие окна в фоне</string>
     <string name="text_yearly_task">Ежегодная задача</string>
     <string name="text_zero_means_unlimited">0 означает отсутствие ограничений</string>
+    <string name="ui_preview_default_label">Предпросмотр 3-Block Compose</string>
+    <string name="ui_preview_window_function_ignored">ui.%1$s не действует в предпросмотре 3-Block Compose, у которого нет окна Activity</string>
     <string name="warn_continue_operation_without_saving_settings">Настройки не сохранены. Продолжить?</string>
     <string name="warn_exit_without_saving_settings">Настройки не сохранены. Выйти?</string>
     <string name="warning_apk_build_locales_not_in_template">Языки, пропущенные в \"%1$s\": %2$s. В шаблоне нет ресурсов для этих языков.</string>

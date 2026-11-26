@@ -326,7 +326,6 @@
     <string name="error_the_transformer_for_required_property_cannot_return_nullish">必要なプロパティ \"%1$s\" のトランスフォーマーは null を返すことができません</string>
     <string name="error_thread_is_not_alive">スレッドが生きていない</string>
     <string name="error_timeout_while_querying_plugin_info">%1$s プラグイン情報の取得がタイムアウトしました.</string>
-    <string name="error_typescript_compilation_failed">TypeScript のコンパイルに失敗しました</string>
     <string name="error_typescript_compiler_plugin_unavailable">TypeScript コンパイラプラグインを利用できません. プラグインセンターでインストールまたは有効化してから再試行してください.</string>
     <string name="error_typescript_source_not_executable">TypeScript ソース \"%1$s\" は Rhino 単一ファイルプロファイルでは実行できません</string>
     <string name="error_typescript_tsx_attribute_finite_number">TypeScript TSX 属性 \"%1$s\" は有限数でなければなりません.</string>
@@ -800,8 +799,6 @@
     <string name="text_drawer_close">ドロワーを閉じる</string>
     <string name="text_drawer_open">ドロワーを開く</string>
     <string name="text_edit_by_other_apps">他のアプリで編集</string>
-    <string name="text_editor_ui_preview_binding_not_evaluated">プレビューは {{%1$s}} を評価しません: リテラル, スクリプトのリテラル宣言, 演算子, メソッド呼び出しのみ使用できます</string>
-    <string name="text_editor_ui_preview_name_unavailable">%1$s はプレビューでは使用できません, プレビューはスクリプトのリテラル宣言のみを認識します</string>
     <string name="text_email">電子メール</string>
     <string name="text_email_cannot_be_empty">電子メールを空にすることはできません</string>
     <string name="text_email_format_error">電子メールの形式が無効です</string>
@@ -1158,9 +1155,13 @@
     <string name="text_override_range_once">%1$s (%2$d 年のみ)</string>
     <string name="text_package_name">パッケージ名</string>
     <string name="text_packaged_app_alternative_apk_builder">代わりに AutoJs6 で APK をビルドしてください.</string>
+    <string name="text_packaged_app_alternative_r8_compiler">jar をプロジェクトに入れて runtime.loadJar で読み込んでください. プロジェクト内の jar はパッケージ化の際に DEX に変換されます.</string>
+    <string name="text_packaged_app_alternative_typescript_compilation">TypeScript はパッケージ化の際にコンパイルしてください. プロジェクト内の TypeScript はパッケージ化の際に JavaScript にコンパイルされます.</string>
     <string name="text_packaged_app_alternative_zxing">ZXing を使うには, コア jar (com.google.zxing:core) をプロジェクトに入れて runtime.loadJar で読み込んでください. プロジェクト内の jar はパッケージ化の際に DEX に変換されます.</string>
     <string name="text_packaged_app_feature_apk_builder">ApkBuilder による APK のビルド</string>
     <string name="text_packaged_app_feature_python">Python スクリプト</string>
+    <string name="text_packaged_app_feature_r8_compiler">R8 による jar の読み込み (runtime.loadJarWithR8, runtime.retraceR8Stack)</string>
+    <string name="text_packaged_app_feature_typescript_compilation">実行時の TypeScript のコンパイル</string>
     <string name="text_password">パスワード</string>
     <string name="text_path_is_empty">パスが空です</string>
     <string name="text_pause">一時停止</string>
@@ -1559,8 +1560,6 @@
     <string name="text_tutorial">チュートリアル</string>
     <string name="text_type_file">ファイル</string>
     <string name="text_type_folder">フォルダー</string>
-    <string name="text_typescript_compilation_finished">TypeScript のコンパイルが %1$d ms で完了しました</string>
-    <string name="text_typescript_compiling" tools:ignore="TypographyEllipsis">TypeScript をコンパイル中...</string>
     <string name="text_typescript_console">TypeScript コンソール</string>
     <string name="text_typescript_console_hint">TypeScript の式または文を入力</string>
     <string name="text_unavailable">使用できません</string>
@@ -1614,6 +1613,4 @@
     <string name="ui_android_attribute_unknown">%1$s は %2$s の属性ではないため無視しました</string>
     <string name="ui_android_attribute_unsupported">%2$s の %1$s はこの端末では設定できないため無視しました</string>
     <string name="warn_async_functions_pending_at_script_end">スクリプトは終了しましたが, %1$d 個の async 関数がまだ Promise を待っています. 最初の位置は %2$s:%3$d です. 未確定の Promise はスクリプトの実行を維持しません</string>
-    <string name="ui_preview_window_function_ignored">ui.%1$s は 3-Block Compose プレビューでは無効です (プレビューには Activity ウィンドウがありません)</string>
-    <string name="ui_preview_default_label">3-Block Compose プレビュー</string>
 </resources>

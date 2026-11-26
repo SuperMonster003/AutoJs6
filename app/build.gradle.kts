@@ -826,12 +826,11 @@ dependencies /* Unclassified */ {
     // Plugin API: Common API
     implementation(project(":plugin-api:common-plugin-api"))
 
-    // Plugin API: DEX Compiler API
-    implementation(project(":plugin-api:dex-compiler-api"))
-
-    // Independent frozen R8 Compiler API
+    // Plugin API: DEX Compiler API and the independent frozen R8 Compiler API are in the app flavor, see the "Flavored"
+    // dependencies after the android block (docs/inrt-slim/ROADMAP.md P6.13).
+    // zh-CN: 插件 API: DEX Compiler API 与独立冻结的 R8 Compiler API 在 app 风味中, 见 android 块之后的 "Flavored" 依赖
+    // (docs/inrt-slim/ROADMAP.md P6.13).
     implementation(project(":plugin-api:protocol-wire-api"))
-    implementation(project(":libs:r8-compiler-api-0_2_0"))
 
     // Plugin API: JVM Source API
     implementation(project(":plugin-api:jvm-source-api"))
@@ -862,9 +861,6 @@ dependencies /* Unclassified */ {
 
     // Plugin API: Python Runtime API
     implementation(project(":plugin-api:python-runtime-api"))
-
-    // Plugin API: TypeScript Compiler API
-    implementation(project(":plugin-api:typescript-api"))
 
     // Plugin API: APK Builder Template API. The main source set uses only its constants; the plugin client is in the app flavor,
     // see the "Flavored" dependencies after the android block (docs/inrt-slim/ROADMAP.md P6.11).
@@ -1505,6 +1501,17 @@ dependencies /* Flavored (after the android block, which creates the flavor conf
     // (PackagedAppFeature.APK_BUILDER).
     "appImplementation"(project(":plugin-api:apk-builder-template"))
     "appImplementation"(project(":modules:apk-verifier"))
+
+    // The compilation support (D39, P6.13): the clients of the TypeScript compiler, DEX compiler and R8 compiler plugins.
+    // The registration point CompileSupport in the main source set keeps the packaged application's behavior: TypeScript is
+    // compiled when the app is packaged, loadJarWithR8 / retrace throw (PackagedAppFeature.TYPESCRIPT_COMPILATION /
+    // R8_COMPILER), and runtime.loadJar keeps the local D8 of the "Runtime DEX compilation" add-on.
+    // zh-CN: 编译支持 (D39, P6.13): TypeScript 编译插件, DEX 编译插件与 R8 编译插件的客户端. main 源集中的注册点 CompileSupport
+    // 保持打包应用的行为: TypeScript 在打包时编译, loadJarWithR8 / retrace 抛出异常 (PackagedAppFeature.TYPESCRIPT_COMPILATION /
+    // R8_COMPILER), runtime.loadJar 仍用 "运行时 DEX 编译" 附加件的本地 D8.
+    "appImplementation"(project(":plugin-api:typescript-api"))
+    "appImplementation"(project(":plugin-api:dex-compiler-api"))
+    "appImplementation"(project(":libs:r8-compiler-api-0_2_0"))
 
 }
 

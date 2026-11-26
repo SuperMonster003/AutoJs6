@@ -25,11 +25,11 @@ import org.autojs.autojs.app.GlobalAppContext
 import org.autojs.autojs.core.accessibility.companion.AccessibilityCompanionSync
 import org.autojs.autojs.core.plugin.terminal.TerminalLegacyCleanup
 import org.autojs.autojs.core.plugin.opencv.OpenCvPluginHost
-import org.autojs.autojs.core.plugin.typescript.TypeScriptCompilerStartupPrewarm
 import org.autojs.autojs.core.pref.keys.AppearanceKeys
 import org.autojs.autojs.core.ui.inflater.ImageLoader
 import org.autojs.autojs.core.ui.inflater.util.Drawables
 import org.autojs.autojs.engine.NodeJsRuntimePluginHost
+import org.autojs.autojs.engine.compile.CompileSupport
 import org.autojs.autojs.event.GlobalKeyObserver
 import org.autojs.autojs.external.receiver.DynamicBroadcastReceivers
 import org.autojs.autojs.inrt.InrtShortcuts
@@ -80,14 +80,14 @@ class App : Application(), WorkManagerConfiguration.Provider {
 
     private val deferredTypeScriptCompilerPrewarm = Runnable {
         if (deferredTypeScriptCompilerPrewarmScheduled.compareAndSet(true, false)) {
-            TypeScriptCompilerStartupPrewarm.requestAsync(this, "app-start")
+            CompileSupport.delegate.requestStartupPrewarm(this, "app-start")
             scheduleTypeScriptCompilerStartupRelease()
         }
     }
 
     private val deferredTypeScriptCompilerStartupRelease = Runnable {
         if (deferredTypeScriptCompilerStartupReleaseScheduled.compareAndSet(true, false)) {
-            TypeScriptCompilerStartupPrewarm.release("app-start-idle-timeout")
+            CompileSupport.delegate.releaseStartupPrewarm("app-start-idle-timeout")
         }
     }
 
@@ -419,12 +419,12 @@ class App : Application(), WorkManagerConfiguration.Provider {
             level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW &&
             level != ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN
         ) {
-            TypeScriptCompilerStartupPrewarm.release("trim-memory-$level")
+            CompileSupport.delegate.releaseStartupPrewarm("trim-memory-$level")
         }
     }
 
     override fun onLowMemory() {
-        TypeScriptCompilerStartupPrewarm.release("low-memory")
+        CompileSupport.delegate.releaseStartupPrewarm("low-memory")
         super.onLowMemory()
     }
 
@@ -437,7 +437,7 @@ class App : Application(), WorkManagerConfiguration.Provider {
     private fun clearInternal() {
         cancelDeferredNodePluginPrewarm()
         cancelDeferredTypeScriptCompilerPrewarm()
-        TypeScriptCompilerStartupPrewarm.release("app-clear")
+        CompileSupport.delegate.releaseStartupPrewarm("app-clear")
         if (deferredMaintenanceScheduled.compareAndSet(true, false)) {
             mainHandler.removeCallbacks(deferredMaintenance)
         }

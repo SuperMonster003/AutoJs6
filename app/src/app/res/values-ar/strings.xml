@@ -309,6 +309,7 @@
     <string name="error_text_cannot_be_encoded_with_charset">لا يمكن ترميز النص الحالي باستخدام %1$s</string>
     <string name="error_trash_data_damaged">ملف البيانات لعنصر سلة المحذوفات هذا تالف ولا يمكن معاينته أو استعادته</string>
     <string name="error_trash_data_missing">ملف البيانات لعنصر سلة المحذوفات هذا مفقود, لذا لا يمكن معاينته أو استعادته. يُنصح بإزالة العنصر</string>
+    <string name="error_typescript_compilation_failed">فشل ترجمة TypeScript</string>
     <string name="error_typescript_project_rename_failed">فشلت إعادة التسمية في المشروع. لم يتم الاحتفاظ بأي تغييرات جزئية.</string>
     <string name="error_typescript_project_rename_rollback_failed">فشلت إعادة التسمية ولم يكتمل التراجع التلقائي. أعد تحميل المحرر قبل المتابعة. نُسخ الاسترداد:</string>
     <string name="error_typescript_project_rename_save_first">احفظ المستند النشط قبل إعادة تسمية رمز في المشروع.</string>
@@ -1185,11 +1186,13 @@
     <string name="text_editor_shortcut_input_bar">إعدادات رموز الاختصار</string>
     <string name="text_editor_theme">موضوع المحرر</string>
     <string name="text_editor_theme_mode">وضع سمة المحرر</string>
+    <string name="text_editor_ui_preview_binding_not_evaluated">لا تقيّم المعاينة {{%1$s}}: يُسمح فقط بالقيم الحرفية وتصريحات البرنامج النصي الحرفية والعوامل واستدعاءات الدوال</string>
     <string name="text_editor_ui_preview_label">معاينة تخطيط المحرر</string>
     <string name="text_editor_ui_preview_layout_failed">فشل التخطيط في السطر %1$d: %2$s</string>
     <string name="text_editor_ui_preview_layout_failed_without_line">فشل التخطيط: %1$s</string>
     <string name="text_editor_ui_preview_layout_only">التخطيط فقط, لا يتم تشغيل البرنامج النصي</string>
     <string name="text_editor_ui_preview_line_note">السطر %1$d: %2$s</string>
+    <string name="text_editor_ui_preview_name_unavailable">%1$s غير متاح في المعاينة, فهي لا تعرف سوى التصريحات الحرفية للبرنامج النصي</string>
     <string name="text_editor_ui_preview_no_layout">لم يتم العثور على استدعاء ui.layout بقيمة XML حرفية</string>
     <string name="text_editor_ui_preview_session_lost">توقفت المعاينة, عدّل البرنامج النصي أو اضغط هنا لإعادة التحميل</string>
     <string name="text_editor_ui_preview_showing_last_layout">يتم عرض آخر تخطيط ناجح</string>
@@ -2104,6 +2107,8 @@
     <string name="text_trash_restore_partial">تمت استعادة %1$d من عناصر الأرشيف; تعذرت قراءة %2$d بسبب تلف الأرشيف. يبقى العنصر في سلة المحذوفات</string>
     <string name="text_tritanopia">عمى الأزرق</string>
     <string name="text_type">النوع</string>
+    <string name="text_typescript_compilation_finished">اكتملت ترجمة TypeScript في %1$d ms</string>
+    <string name="text_typescript_compiling" tools:ignore="TypographyEllipsis">جار ترجمة TypeScript...</string>
     <string name="text_typescript_project_rename">إعادة تسمية رمز المشروع</string>
     <string name="text_typescript_project_rename_applied">تمت إعادة تسمية الرمز في جميع الملفات المتأثرة</string>
     <string name="text_typescript_project_rename_preview">هل تريد إعادة تسمية \"%1$s\" إلى \"%2$s\" في %3$d ملفات (%4$d مراجع)؟ سيتم حفظ جميع الملفات المتأثرة كمعاملة واحدة.</string>
@@ -2184,6 +2189,8 @@
     <string name="text_xiaomi_background_popup_permission">النوافذ المنبثقة في الخلفية</string>
     <string name="text_yearly_task">مهمة سنوية</string>
     <string name="text_zero_means_unlimited">0 يعني بلا حدود</string>
+    <string name="ui_preview_default_label">معاينة ⁨3-Block Compose⁩</string>
+    <string name="ui_preview_window_function_ignored">ui.%1$s ليس له تأثير في معاينة ⁨3-Block Compose⁩, التي لا تملك نافذة Activity</string>
     <string name="warn_continue_operation_without_saving_settings">لم يتم حفظ الإعدادات. هل تريد المتابعة?</string>
     <string name="warn_exit_without_saving_settings">لم يتم حفظ الإعدادات. هل تريد الخروج?</string>
     <string name="warning_apk_build_locales_not_in_template">لغات تم تجاهلها في \"%1$s\": %2$s. لا يحتوي القالب على موارد لهذه اللغات.</string>

@@ -15,11 +15,11 @@ import org.autojs.autojs.core.activity.ActivityInfoProvider
 import org.autojs.autojs.core.console.ConsoleEntryStore
 import org.autojs.autojs.core.console.ConsoleImpl
 import org.autojs.autojs.core.console.GlobalConsole
-import org.autojs.autojs.core.plugin.dex.AndroidDexCompilerRuntime
 import org.autojs.autojs.core.plugin.jvm.RemoteJvmSourceHost
 import org.autojs.autojs.core.pref.Pref.registerOnSharedPreferenceChangeListener
 import org.autojs.autojs.core.record.accessibility.AccessibilityActionRecorder
 import org.autojs.autojs.engine.LoopBasedJavaScriptEngine
+import org.autojs.autojs.engine.compile.CompileSupport
 import org.autojs.autojs.engine.AutoJs4PluginScriptEngine
 import org.autojs.autojs.engine.LuaPluginScriptEngine
 import org.autojs.autojs.engine.BunPluginScriptEngine
@@ -146,7 +146,7 @@ abstract class AbstractAutoJs protected constructor(val application: Application
     }
 
     private fun initContextFactory() {
-        AndroidDexCompilerRuntime.initialize(
+        CompileSupport.delegate.initializeDexCompiler(
             context = applicationContext,
             eligibleProcess = App.getProcessNameCompat() == applicationContext.applicationInfo.processName,
         )

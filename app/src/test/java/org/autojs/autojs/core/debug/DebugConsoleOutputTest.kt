@@ -1,6 +1,5 @@
 package org.autojs.autojs.core.debug
 
-import org.autojs.autojs.core.plugin.typescript.TypeScriptSourceMapBinding
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -194,15 +193,10 @@ class DebugConsoleOutputTest {
         assertEquals(DebugEvent.Output(76, OutputCategory.CONSOLE, "line 2", "out.js", 2, OutputLevel.DEBUG), outputs[1])
     }
 
-    private fun mapped(tsName: String, generatedName: String): DebugMappedSource {
-        val binding = TypeScriptSourceMapBinding.parse(
-            sourceMapText = """{"version":3,"file":"main.js","sourceRoot":"","sources":["main.ts"],"names":[],"mappings":";AAAA;;AAEA"}""",
-            generatedSourceName = generatedName,
-            expectedGeneratedFileName = "main.js",
-            originalSourceName = tsName,
-        )
-        return DebugMappedSource(generatedName, tsName, DebugTypeScriptSources.lineMapOf(binding))
-    }
+    // The line map of the source map mappings ";AAAA;;AAEA" (DebugTypeScriptSourcesTest checks the table, P6.13).
+    // zh-CN: 源映射 mappings ";AAAA;;AAEA" 的行映射 (DebugTypeScriptSourcesTest 核对此表, P6.13).
+    private fun mapped(tsName: String, generatedName: String): DebugMappedSource =
+        DebugMappedSource(generatedName, tsName, DebugLineTableSourceMap(mapOf(2 to 1, 4 to 3)))
 
     private companion object {
         val NL = Char(10).toString()

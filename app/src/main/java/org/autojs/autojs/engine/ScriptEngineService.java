@@ -10,7 +10,7 @@ import org.autojs.autojs.core.plugin.guide.MissingPluginGuide;
 import org.autojs.autojs.core.plugin.javapackage.PluginJavaPackageMessages;
 import org.autojs.autojs.core.plugin.jvm.JvmSourceUserFacingException;
 import org.autojs.autojs.core.plugin.lua.AndroidLuaRuntimeFailureMessages;
-import org.autojs.autojs.core.plugin.typescript.TypeScriptRuntimeStackTraceFormatter;
+import org.autojs.autojs.engine.compile.CompileSupport;
 import org.autojs.autojs.execution.ExecutionConfig;
 import org.autojs.autojs.leakcanary.LeakCanarySetup;
 import org.autojs.autojs.execution.LoopedBasedJavaScriptExecution;
@@ -185,7 +185,7 @@ public class ScriptEngineService {
             JavaScriptEngine engine,
             Throwable error
     ) {
-        String mappedStackTrace = TypeScriptRuntimeStackTraceFormatter.format(engine, error);
+        String mappedStackTrace = CompileSupport.getDelegate().formatRuntimeStackTrace(engine, error);
         engine.getRuntime().console.error(mappedStackTrace == null ? error : mappedStackTrace);
         String guidance = PluginJavaPackageMessages.forErrorOfRun(error, engine.getRuntime());
         if (guidance != null) {

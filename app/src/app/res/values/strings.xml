@@ -302,6 +302,7 @@
     <string name="error_text_cannot_be_encoded_with_charset">The current text cannot be encoded with %1$s</string>
     <string name="error_trash_data_damaged">The data file of this trash item is damaged and cannot be previewed or restored</string>
     <string name="error_trash_data_missing">The data file of this trash item is missing, so it cannot be previewed or restored. Consider removing the item</string>
+    <string name="error_typescript_compilation_failed">TypeScript compilation failed</string>
     <string name="error_typescript_project_rename_failed">Project rename failed. No partial changes were kept.</string>
     <string name="error_typescript_project_rename_rollback_failed">Project rename failed and automatic rollback was incomplete. Reload the editor before continuing. Recovery copies:</string>
     <string name="error_typescript_project_rename_save_first">Save the active document before renaming a project symbol.</string>
@@ -1178,11 +1179,13 @@
     <string name="text_editor_shortcut_input_bar">Shortcut symbol settings</string>
     <string name="text_editor_theme">Editor theme</string>
     <string name="text_editor_theme_mode">Editor theme mode</string>
+    <string name="text_editor_ui_preview_binding_not_evaluated">The preview does not evaluate {{%1$s}}: only literals, the literal declarations of the script, operators and method calls are allowed</string>
     <string name="text_editor_ui_preview_label">Editor layout preview</string>
     <string name="text_editor_ui_preview_layout_failed">Layout failed at line %1$d: %2$s</string>
     <string name="text_editor_ui_preview_layout_failed_without_line">Layout failed: %1$s</string>
     <string name="text_editor_ui_preview_layout_only">Layout only, the script is not run</string>
     <string name="text_editor_ui_preview_line_note">Line %1$d: %2$s</string>
+    <string name="text_editor_ui_preview_name_unavailable">%1$s is not available in the preview, which only knows the literal declarations of the script</string>
     <string name="text_editor_ui_preview_no_layout">No ui.layout call with an XML literal was found</string>
     <string name="text_editor_ui_preview_session_lost">The preview stopped, edit the script or tap here to reload it</string>
     <string name="text_editor_ui_preview_showing_last_layout">Showing the last layout that succeeded</string>
@@ -2097,6 +2100,8 @@
     <string name="text_trash_restore_partial">Restored %1$d archive entries; %2$d could not be read because the archive is damaged. The item stays in the trash</string>
     <string name="text_tritanopia">Tritanopia (blue-blind)</string>
     <string name="text_type">Type</string>
+    <string name="text_typescript_compilation_finished">TypeScript compilation finished in %1$d ms</string>
+    <string name="text_typescript_compiling" tools:ignore="TypographyEllipsis">Compiling TypeScript...</string>
     <string name="text_typescript_project_rename">Rename project symbol</string>
     <string name="text_typescript_project_rename_applied">Project symbol renamed in all affected files</string>
     <string name="text_typescript_project_rename_preview">Rename \"%1$s\" to \"%2$s\" in %3$d files (%4$d references)? All affected files will be saved as one transaction.</string>
@@ -2177,6 +2182,8 @@
     <string name="text_xiaomi_background_popup_permission">Display pop-up windows while running in the background</string>
     <string name="text_yearly_task">Yearly task</string>
     <string name="text_zero_means_unlimited">0 means unlimited</string>
+    <string name="ui_preview_default_label">3-Block Compose preview</string>
+    <string name="ui_preview_window_function_ignored">ui.%1$s has no effect in the 3-Block Compose preview, which has no Activity window</string>
     <string name="warn_continue_operation_without_saving_settings">The settings has not been saved, are you sure to continue the operation?</string>
     <string name="warn_exit_without_saving_settings">The settings has not been saved, are you sure to exit?</string>
     <string name="warning_apk_build_locales_not_in_template">Languages ignored in \"%1$s\": %2$s. The template has no resources for these languages.</string>

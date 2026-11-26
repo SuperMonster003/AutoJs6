@@ -309,6 +309,7 @@
     <string name="error_text_cannot_be_encoded_with_charset">현재 텍스트를 %1$s 인코딩으로 표현할 수 없습니다</string>
     <string name="error_trash_data_damaged">이 휴지통 항목의 데이터 파일이 손상되어 미리 보거나 복원할 수 없습니다</string>
     <string name="error_trash_data_missing">이 휴지통 항목의 데이터 파일이 없어 미리 보거나 복원할 수 없습니다. 항목 제거를 고려하세요</string>
+    <string name="error_typescript_compilation_failed">TypeScript 컴파일에 실패했습니다</string>
     <string name="error_typescript_project_rename_failed">프로젝트 이름 바꾸기에 실패했습니다. 부분 변경은 유지되지 않았습니다.</string>
     <string name="error_typescript_project_rename_rollback_failed">이름 바꾸기에 실패했고 자동 롤백도 완료되지 않았습니다. 계속하기 전에 편집기를 다시 불러오세요. 복구 사본:</string>
     <string name="error_typescript_project_rename_save_first">프로젝트 기호의 이름을 바꾸기 전에 현재 문서를 저장하세요.</string>
@@ -1185,11 +1186,13 @@
     <string name="text_editor_shortcut_input_bar">바로 가기 기호 설정</string>
     <string name="text_editor_theme">편집기 테마</string>
     <string name="text_editor_theme_mode">편집기 테마 모드</string>
+    <string name="text_editor_ui_preview_binding_not_evaluated">미리보기는 {{%1$s}}을(를) 평가하지 않음: 리터럴, 스크립트의 리터럴 선언, 연산자, 메서드 호출만 허용됨</string>
     <string name="text_editor_ui_preview_label">편집기 레이아웃 미리보기</string>
     <string name="text_editor_ui_preview_layout_failed">%1$d번째 줄에서 레이아웃 실패: %2$s</string>
     <string name="text_editor_ui_preview_layout_failed_without_line">레이아웃 실패: %1$s</string>
     <string name="text_editor_ui_preview_layout_only">레이아웃만 표시, 스크립트는 실행하지 않음</string>
     <string name="text_editor_ui_preview_line_note">%1$d번째 줄: %2$s</string>
+    <string name="text_editor_ui_preview_name_unavailable">%1$s은(는) 미리보기에서 사용할 수 없음, 미리보기는 스크립트의 리터럴 선언만 인식함</string>
     <string name="text_editor_ui_preview_no_layout">XML 리터럴을 전달하는 ui.layout 호출을 찾을 수 없음</string>
     <string name="text_editor_ui_preview_session_lost">미리보기가 중지됨, 스크립트를 편집하거나 여기를 탭하여 다시 불러오기</string>
     <string name="text_editor_ui_preview_showing_last_layout">마지막으로 성공한 레이아웃을 표시하는 중</string>
@@ -2104,6 +2107,8 @@
     <string name="text_trash_restore_partial">아카이브 항목 %1$d개를 복원했습니다. %2$d개는 아카이브 손상으로 읽을 수 없었습니다. 이 항목은 휴지통에 남아 있습니다</string>
     <string name="text_tritanopia">청색맹</string>
     <string name="text_type">유형</string>
+    <string name="text_typescript_compilation_finished">TypeScript 컴파일 완료, 소요 시간 %1$d ms</string>
+    <string name="text_typescript_compiling" tools:ignore="TypographyEllipsis">TypeScript 컴파일 중...</string>
     <string name="text_typescript_project_rename">프로젝트 기호 이름 바꾸기</string>
     <string name="text_typescript_project_rename_applied">영향을 받는 모든 파일에서 프로젝트 기호 이름을 변경했습니다</string>
     <string name="text_typescript_project_rename_preview">\"%1$s\"을(를) \"%2$s\"로 바꾸시겠습니까? %3$d개 파일의 %4$d개 참조가 대상입니다. 모든 대상 파일을 하나의 트랜잭션으로 저장합니다.</string>
@@ -2184,6 +2189,8 @@
     <string name="text_xiaomi_background_popup_permission">백그라운드 팝업</string>
     <string name="text_yearly_task">연간 작업</string>
     <string name="text_zero_means_unlimited">0은 제한 없음을 의미합니다</string>
+    <string name="ui_preview_default_label">3-Block Compose 미리보기</string>
+    <string name="ui_preview_window_function_ignored">ui.%1$s 은(는) 3-Block Compose 미리보기에서 효과가 없습니다 (미리보기에는 Activity 창이 없습니다)</string>
     <string name="warn_continue_operation_without_saving_settings">설정이 저장되지 않았습니다. 계속할까요?</string>
     <string name="warn_exit_without_saving_settings">설정이 저장되지 않았습니다. 종료할까요?</string>
     <string name="warning_apk_build_locales_not_in_template">\"%1$s\" 에서 무시된 언어: %2$s. 템플릿에 이 언어들의 리소스가 없습니다.</string>

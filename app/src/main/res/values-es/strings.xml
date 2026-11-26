@@ -325,7 +325,6 @@
     <string name="error_the_transformer_for_required_property_cannot_return_nullish">El transformador para la propiedad requerida \"%1$s\" no puede devolver un valor nulo</string>
     <string name="error_thread_is_not_alive">El hilo no está vivo</string>
     <string name="error_timeout_while_querying_plugin_info">Tiempo de espera agotado al consultar la información del plugin %1$s.</string>
-    <string name="error_typescript_compilation_failed">La compilación de TypeScript falló</string>
     <string name="error_typescript_compiler_plugin_unavailable">El plugin compilador TypeScript no está disponible. Instálelo o actívelo en el Centro de plugins y vuelva a intentarlo.</string>
     <string name="error_typescript_source_not_executable">El origen TypeScript \"%1$s\" no se puede ejecutar con el perfil Rhino de un solo archivo</string>
     <string name="error_typescript_tsx_attribute_finite_number">El atributo TypeScript TSX \"%1$s\" debe ser un número finito.</string>
@@ -799,8 +798,6 @@
     <string name="text_drawer_close">Cerrar cajón</string>
     <string name="text_drawer_open">Abrir el cajón</string>
     <string name="text_edit_by_other_apps">Editar con otras aplicaciones</string>
-    <string name="text_editor_ui_preview_binding_not_evaluated">La vista previa no evalúa {{%1$s}}: solo se permiten literales, las declaraciones literales del script, operadores y llamadas a métodos</string>
-    <string name="text_editor_ui_preview_name_unavailable">%1$s no está disponible en la vista previa, que solo conoce las declaraciones literales del script</string>
     <string name="text_email">Correo electrónico</string>
     <string name="text_email_cannot_be_empty">El correo electrónico no puede estar vacío</string>
     <string name="text_email_format_error">Formato de correo electrónico no válido</string>
@@ -1157,9 +1154,13 @@
     <string name="text_override_range_once">%1$s (solo %2$d)</string>
     <string name="text_package_name">Nombre del paquete</string>
     <string name="text_packaged_app_alternative_apk_builder">Construya el APK en AutoJs6 en su lugar.</string>
+    <string name="text_packaged_app_alternative_r8_compiler">Coloque el jar en el proyecto y cárguelo con runtime.loadJar: los jar del proyecto se convierten a DEX al empaquetar la aplicación.</string>
+    <string name="text_packaged_app_alternative_typescript_compilation">Compile TypeScript al empaquetar: el TypeScript del proyecto se compila a JavaScript al empaquetar la aplicación.</string>
     <string name="text_packaged_app_alternative_zxing">Para usar ZXing, coloque su jar principal (com.google.zxing:core) en el proyecto y cárguelo con runtime.loadJar: los jar del proyecto se convierten a DEX al empaquetar la aplicación.</string>
     <string name="text_packaged_app_feature_apk_builder">La construcción de APK con ApkBuilder</string>
     <string name="text_packaged_app_feature_python">Los scripts de Python</string>
+    <string name="text_packaged_app_feature_r8_compiler">La carga de jar con R8 (runtime.loadJarWithR8, runtime.retraceR8Stack)</string>
+    <string name="text_packaged_app_feature_typescript_compilation">La compilación de TypeScript en tiempo de ejecución</string>
     <string name="text_password">Contraseña</string>
     <string name="text_path_is_empty">La ruta está vacía</string>
     <string name="text_pause">Pausar</string>
@@ -1558,8 +1559,6 @@
     <string name="text_tutorial">Tutorial</string>
     <string name="text_type_file">Archivo</string>
     <string name="text_type_folder">Carpeta</string>
-    <string name="text_typescript_compilation_finished">Compilación de TypeScript completada en %1$d ms</string>
-    <string name="text_typescript_compiling" tools:ignore="TypographyEllipsis">Compilando TypeScript...</string>
     <string name="text_typescript_console">Consola TypeScript</string>
     <string name="text_typescript_console_hint">Introduzca una expresión o sentencia TypeScript</string>
     <string name="text_unavailable">No disponible</string>
@@ -1613,6 +1612,4 @@
     <string name="ui_android_attribute_unknown">%1$s no es un atributo de %2$s y se ignoró</string>
     <string name="ui_android_attribute_unsupported">%1$s de %2$s no se puede aplicar en este dispositivo y se ignoró</string>
     <string name="warn_async_functions_pending_at_script_end">El script terminó con %1$d función(es) async aún esperando una Promise, la primera en %2$s:%3$d. Una Promise pendiente no mantiene el script en ejecución</string>
-    <string name="ui_preview_window_function_ignored">ui.%1$s no tiene efecto en la vista previa de 3-Block Compose, que no tiene ventana de Activity</string>
-    <string name="ui_preview_default_label">Vista previa de 3-Block Compose</string>
 </resources>

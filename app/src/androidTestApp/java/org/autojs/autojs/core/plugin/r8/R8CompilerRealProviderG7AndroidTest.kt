@@ -105,10 +105,11 @@ class R8CompilerRealProviderG7AndroidTest {
                 assertTrue("G7 mapping does not contain the deliberately obfuscated crash class", mappingText.contains("$CRASH_CLASS_NAME -> "))
                 assertTrue("G7 usage does not prove removal of the decoy", usageText.contains(REMOVED_CLASS_NAME))
 
+                val loadable = R8CompilerLoadableDexZip.from(transaction.artifact)
                 val dexLoader = AndroidClassLoader(
                     parent = requireNotNull(javaClass.classLoader),
                     cacheDir = loaderCache,
-                ).loadR8CompilerDexZip(R8CompilerLoadableDexZip.from(transaction.artifact))
+                ).loadR8CompilerDexZip(loadable.sha256, loadable.sizeBytes, loadable::openRead)
                 val runtimeFixture = dexLoader.loadClass(RUNTIME_CLASS_NAME)
                 assertEquals("g7-reflection-ok", runtimeFixture.getDeclaredMethod("reflectiveCall").invoke(null))
                 assertEquals(

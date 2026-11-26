@@ -108,7 +108,7 @@ class R8CompilerRealProviderAndroidTest {
                         val fixture = AndroidClassLoader(
                             parent = requireNotNull(javaClass.classLoader),
                             cacheDir = loaderCache,
-                        ).loadR8CompilerDexZip(loadable).loadClass(FIXTURE_CLASS_NAME)
+                        ).loadR8CompilerDexZip(loadable.sha256, loadable.sizeBytes, loadable::openRead).loadClass(FIXTURE_CLASS_NAME)
                         assertEquals(FIXTURE_CLASS_NAME, fixture.name)
                         fixture.getDeclaredMethod("answer").invoke(null) as Int
                     },

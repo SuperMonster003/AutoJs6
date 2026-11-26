@@ -31,13 +31,13 @@ import org.autojs.autojs.core.eventloop.EventEmitter
 import org.autojs.autojs.core.eventloop.SimpleEvent
 import org.autojs.autojs.core.plugin.compose.ComposeActivityInsets
 import org.autojs.autojs.core.plugin.compose.ComposeInsetsHost
-import org.autojs.autojs.core.plugin.typescript.TypeScriptExecutionCompiler
+import org.autojs.autojs.core.plugin.typescript.TypeScriptPreparation
 import org.autojs.autojs.core.ui.UiContentHost
-import org.autojs.autojs.core.plugin.typescript.TypeScriptExecutionPerformance
 import org.autojs.autojs.engine.JavaScriptEngine
 import org.autojs.autojs.engine.LoopBasedJavaScriptEngine
 import org.autojs.autojs.engine.LoopBasedJavaScriptEngine.ExecuteCallback
 import org.autojs.autojs.engine.ScriptEngine
+import org.autojs.autojs.engine.compile.CompileSupport
 import org.autojs.autojs.engine.ScriptEngineManager
 import org.autojs.autojs.engine.ScriptEngineService
 import org.autojs.autojs.execution.ScriptExecution.AbstractScriptExecution
@@ -155,7 +155,7 @@ class ScriptExecuteActivity : AppCompatActivity(), OnActivityResultDelegate.Dele
         mExecutionListener = mScriptExecution.listener
         val source = mScriptExecution.source
         mScriptSource = source
-        if (TypeScriptExecutionCompiler.requiresPreparation(source)) {
+        if (TypeScriptPreparation.requiresPreparation(source)) {
             prepareTypeScriptAndRun(source, savedInstanceState)
         } else {
             initializeAndRun(source, savedInstanceState)
@@ -167,7 +167,7 @@ class ScriptExecuteActivity : AppCompatActivity(), OnActivityResultDelegate.Dele
             Runnable {
                 try {
                     val prepareStartedAt = SystemClock.elapsedRealtime()
-                    val prepared = TypeScriptExecutionCompiler.prepare(applicationContext, source)
+                    val prepared = CompileSupport.delegate.prepare(applicationContext, source)
                     val preparedAt = SystemClock.elapsedRealtime()
                     runOnUiThread {
                         mPreparationThread = null
@@ -199,8 +199,8 @@ class ScriptExecuteActivity : AppCompatActivity(), OnActivityResultDelegate.Dele
             val engine = mScriptExecution.createEngine(this, source).also { mScriptEngine = it }
             mTypeScriptPreparationTiming?.let { timing ->
                 mTypeScriptPreparationTiming = null
-                TypeScriptExecutionPerformance.report(
-                    TypeScriptExecutionPerformance.ENTRY_ACTIVITY,
+                CompileSupport.delegate.reportPreparation(
+                    CompileSupport.PREPARATION_ENTRY_ACTIVITY,
                     timing.prepareMs,
                     SystemClock.elapsedRealtime() - engineCreateStartedAt,
                     timing.dispatchMs,

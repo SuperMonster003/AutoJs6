@@ -2,6 +2,7 @@ package org.autojs.autojs.runtime
 
 import android.content.Context
 import android.os.Build
+import dalvik.system.DexClassLoader
 import android.util.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -19,11 +20,9 @@ import org.autojs.autojs.core.image.capture.ScreenCaptureRequester
 import org.autojs.autojs.core.looper.LooperHelper
 import org.autojs.autojs.core.looper.Loopers
 import org.autojs.autojs.core.plugin.center.PluginAutoMountManager
-import org.autojs.autojs.core.plugin.r8.AndroidR8CompilerHost
-import org.autojs.autojs.core.plugin.r8.R8CompilerExplicitRuntimeRoute
-import org.autojs.autojs.core.plugin.r8.R8RetraceExplicitRuntimeRoute
 import org.autojs.autojs.core.pref.keys.ExtensibilityKeys
 import org.autojs.autojs.engine.RhinoJavaScriptEngine
+import org.autojs.autojs.engine.compile.CompileSupport
 import org.autojs.autojs.lang.ThreadCompat
 import org.autojs.autojs.pio.PFiles
 import org.autojs.autojs.pio.UncheckedIOException
@@ -74,6 +73,7 @@ import org.mozilla.javascript.TopLevel
 import java.io.File
 import java.io.FileFilter
 import java.io.IOException
+import java.io.InputStream
 import java.io.PrintWriter
 import java.io.StringWriter
 import java.lang.ref.WeakReference
@@ -746,25 +746,31 @@ class ScriptRuntime private constructor(builder: Builder) {
         consumerRuleClasspathOrdinals: IntArray,
         exportDirectory: String?,
     ) {
+        // The R8 compiler plugin client is registered by the app flavor; a packaged app throws (P6.13, D39).
+        // zh-CN: R8 编译插件的客户端由 app 风味注册; 打包应用抛出异常 (P6.13, D39).
         try {
-            R8CompilerExplicitRuntimeRoute.dispatch(
-                programPath = program,
-                keepRulePaths = keepRules,
-                orderedClasspathPaths = orderedClasspath,
-                consumerRulePaths = consumerRules,
-                consumerRuleClasspathOrdinals = consumerRuleClasspathOrdinals,
-                minApi = Build.VERSION.SDK_INT,
-                exportDirectoryPath = exportDirectory,
-                resolvePath = files::nonNullPath,
-                compile = { spec ->
-                    AndroidR8CompilerHost.runtimeDispatcher(applicationContext).compile(spec)
-                },
-                loadPublished = { artifact -> ownLoads { sClassLoader.loadR8CompilerDexZip(artifact) } },
+            CompileSupport.delegate.loadJarWithR8(
+                this,
+                program,
+                keepRules,
+                orderedClasspath,
+                consumerRules,
+                consumerRuleClasspathOrdinals,
+                exportDirectory,
             )
         } catch (e: IOException) {
             throw UncheckedIOException(e)
         }
     }
+
+    /**
+     * Loads a verified R8 DEX ZIP ([sha256], [sizeBytes], read by [openRead]) for this script; used by the R8 route of the app
+     * flavor ([CompileSupport.Delegate.loadJarWithR8]).
+     * zh-CN: 以本脚本的名义加载已校验的 R8 DEX ZIP ([sha256], [sizeBytes], 由 [openRead] 读取); 供 app 风味的 R8 路线使用
+     * ([CompileSupport.Delegate.loadJarWithR8]).
+     */
+    internal fun loadR8CompilerDexZip(sha256: String, sizeBytes: Long, openRead: () -> InputStream): DexClassLoader =
+        ownLoads { sClassLoader.loadR8CompilerDexZip(sha256, sizeBytes, openRead) }
 
     /** Provider-only protocol 1.1 stack retrace with mapping provenance verification. */
     fun retraceR8Stack(
@@ -772,15 +778,7 @@ class ScriptRuntime private constructor(builder: Builder) {
         mapping: String,
         retraceMetadata: String,
     ): String = try {
-        R8RetraceExplicitRuntimeRoute.dispatch(
-            obfuscatedStackTrace = obfuscatedStackTrace,
-            mappingPath = mapping,
-            retraceMetadataPath = retraceMetadata,
-            resolvePath = files::nonNullPath,
-            retrace = { spec ->
-                AndroidR8CompilerHost.runtimeRetraceDispatcher(applicationContext).retrace(spec)
-            },
-        )
+        CompileSupport.delegate.retraceR8Stack(this, obfuscatedStackTrace, mapping, retraceMetadata)
     } catch (error: IOException) {
         throw UncheckedIOException(error)
     }

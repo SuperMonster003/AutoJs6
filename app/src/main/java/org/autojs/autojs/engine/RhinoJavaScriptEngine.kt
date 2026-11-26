@@ -8,13 +8,10 @@ import android.view.View
 import org.autojs.autojs.core.console.ConsoleImpl
 import org.autojs.autojs.core.debug.DebugCore
 import org.autojs.autojs.core.debug.DebugTarget
-import org.autojs.autojs.core.debug.DebugTypeScriptSources
 import org.autojs.autojs.core.plugin.scriptmodule.ScriptModulePlugins
-import org.autojs.autojs.core.plugin.typescript.CompiledTypeScriptSource
-import org.autojs.autojs.core.plugin.typescript.TypeScriptExecutionCompiler
-import org.autojs.autojs.core.plugin.typescript.TypeScriptMaterializedRhinoProject
-import org.autojs.autojs.core.plugin.typescript.TypeScriptSourceMapBindings
 import org.autojs.autojs.core.ui.ViewExtras
+import org.autojs.autojs.engine.compile.CompileSupport
+import org.autojs.autojs.engine.compile.RhinoCompiledExecution
 import org.autojs.autojs.engine.module.AndroidRhinoAssetLoader
 import org.autojs.autojs.engine.module.AssetAndUrlModuleSourceProvider
 import org.autojs.autojs.engine.module.PluginModuleScriptProvider
@@ -73,7 +70,7 @@ open class RhinoJavaScriptEngine(private val androidContext: android.content.Con
     private val mAssetLoader = AndroidRhinoAssetLoader(androidContext)
     private lateinit var mRequire: Require
     private lateinit var mModuleScriptProvider: ModuleScriptProvider
-    private var mMaterializedTypeScriptProject: TypeScriptMaterializedRhinoProject? = null
+    private var mCompiledExecution: RhinoCompiledExecution? = null
 
     // The standard objects of this engine, installed with its WrapFactory whenever this engine is bound to its Context
     // (AutoJsContext.bind); declared before context so that createScope sets it after its initializer ran.
@@ -127,59 +124,18 @@ open class RhinoJavaScriptEngine(private val androidContext: android.content.Con
 
     public override fun doExecution(source: JavaScriptSource): Any? {
         try {
-            mMaterializedTypeScriptProject?.close()
-            mMaterializedTypeScriptProject = null
-            val compiledSource = source as? CompiledTypeScriptSource
-            val executable = compiledSource?.executable
-            executable?.let { compiled ->
-                val bindings: TypeScriptSourceMapBindings
-                val generatedSourceName: String
-                if (compiled.isProjectCompilation) {
-                    val project = TypeScriptMaterializedRhinoProject.create(
-                        androidContext,
-                        compiled,
-                        compiledSource.preExecutePrefix,
-                    )
-                    mMaterializedTypeScriptProject = project
-                    bindings = compiled.sourceMapBindings(
-                        generatedSourceNames = project.generatedSourceNames,
-                        entryGeneratedLineOffset = compiledSource.entryGeneratedLineOffset,
-                    )
-                    generatedSourceName = project.entryFile.canonicalPath
-                } else {
-                    bindings = compiled.sourceMapBindings(
-                        generatedSourceNames = mapOf(
-                            compiled.entryModulePath to compiled.generatedSourceName,
-                        ),
-                        entryGeneratedLineOffset = compiledSource.entryGeneratedLineOffset,
-                    )
-                    generatedSourceName = compiled.generatedSourceName
-                }
-                setTag(
-                    TypeScriptExecutionCompiler.SOURCE_MAP_ENGINE_TAG,
-                    bindings,
-                )
-                setTag(
-                    TypeScriptExecutionCompiler.GENERATED_SOURCE_ENGINE_TAG,
-                    generatedSourceName,
-                )
-                // A debugged execution maps its generated code back to the .ts files (3-Probe Debugger P1.6).
-                // zh-CN: 被调试的执行把生成代码映射回 .ts 文件 (3-Probe Debugger P1.6).
-                debugTarget?.useSourceMaps(DebugTypeScriptSources.of(compiledSource, bindings))
-                compiled.diagnostics.forEach { diagnostic ->
-                    runtime.console.warn(
-                        TypeScriptExecutionCompiler.formatDiagnostic(
-                            compiled.sourceName,
-                            diagnostic,
-                        ),
-                    )
-                }
-            }
-            mMaterializedTypeScriptProject?.let { project ->
-                return mRequire.requireMain(context, project.entryFile.canonicalPath)
+            mCompiledExecution?.close()
+            mCompiledExecution = null
+            // Compiled TypeScript is set up by the compilation support of the app flavor (P6.13, D39); a packaged app does
+            // not compile TypeScript at runtime, so it has none.
+            // zh-CN: 编译后的 TypeScript 由 app 风味的编译支持准备 (P6.13, D39); 打包应用不在运行时编译 TypeScript, 因此没有.
+            val compiled = CompileSupport.delegate.rhinoExecution(this, androidContext, source)
+            mCompiledExecution = compiled
+            compiled?.projectEntryFile?.let { entry ->
+                return mRequire.requireMain(context, entry.canonicalPath)
             }
             val reader = preprocess(source.nonNullScriptReader)
-            val sourceName = executable?.generatedSourceName ?: source.fullPath
+            val sourceName = compiled?.generatedSourceName ?: source.fullPath
             val script = context.compileReader(reader, sourceName, 1, null)
             return if (hasFeature(ScriptConfig.FEATURE_CONTINUATION)) {
                 context.executeScriptWithContinuations(script, scriptable)
@@ -202,8 +158,8 @@ open class RhinoJavaScriptEngine(private val androidContext: android.content.Con
 
     @Synchronized
     override fun destroy() {
-        mMaterializedTypeScriptProject?.close()
-        mMaterializedTypeScriptProject = null
+        mCompiledExecution?.close()
+        mCompiledExecution = null
         super.destroy()
         DebugCore.onEngineDestroyed(this)
         Log.d(TAG, "on destroy")
@@ -319,7 +275,7 @@ open class RhinoJavaScriptEngine(private val androidContext: android.content.Con
             nativeScope = scope,
             moduleScriptProvider = moduleScriptProvider,
             resolve = { specifier, moduleUri ->
-                mMaterializedTypeScriptProject?.resolveCommonJsDependency(specifier, moduleUri)
+                mCompiledExecution?.resolveCommonJsDependency(specifier, moduleUri)
             },
         )
         mRequire.install(scope)
@@ -333,7 +289,7 @@ open class RhinoJavaScriptEngine(private val androidContext: android.content.Con
      * (ROADMAP P3.7) 先询问再加载, 而不是捕获找不到模块的错误.
      */
     internal fun canRequireNamedModule(cx: Context, id: String): Boolean =
-        mMaterializedTypeScriptProject?.resolveCommonJsDependency(id, null) != null ||
+        mCompiledExecution?.resolveCommonJsDependency(id, null) != null ||
             mModuleScriptProvider.getModuleScript(cx, id, null, null, null) != null
 
     protected fun createScope(context: Context) = TopLevelScope().apply {

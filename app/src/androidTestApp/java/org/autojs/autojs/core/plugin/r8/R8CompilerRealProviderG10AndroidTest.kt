@@ -128,10 +128,11 @@ class R8CompilerRealProviderG10AndroidTest {
                 assertTrue("The G10 mapping did not obfuscate the crash class", obfuscatedClass != CRASH_CLASS_NAME)
                 assertTrue("The G10 mapping lacks a verifiable hash", mappingText.contains("# pg_map_hash: SHA-256 "))
 
+                val loadable = R8CompilerLoadableDexZip.from(transaction.artifact)
                 val dexLoader = AndroidClassLoader(
                     parent = requireNotNull(javaClass.classLoader),
                     cacheDir = loaderCache,
-                ).loadR8CompilerDexZip(R8CompilerLoadableDexZip.from(transaction.artifact))
+                ).loadR8CompilerDexZip(loadable.sha256, loadable.sizeBytes, loadable::openRead)
                 val runtimeFixture = dexLoader.loadClass(RUNTIME_CLASS_NAME)
                 val marker = "$RETRACE_MARKER_PREFIX$token"
                 val crashFailure = runCatching {

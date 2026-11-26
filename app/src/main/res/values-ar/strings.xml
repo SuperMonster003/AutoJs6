@@ -327,7 +327,6 @@
     <string name="error_the_transformer_for_required_property_cannot_return_nullish">لا يمكن لمحول الخاصية المطلوبة \"%1$s\" إرجاع قيمة فارغة</string>
     <string name="error_thread_is_not_alive">الموضوع ليس على قيد الحياة</string>
     <string name="error_timeout_while_querying_plugin_info">انتهت مهلة الاستعلام عن معلومات المكوّن الإضافي %1$s.</string>
-    <string name="error_typescript_compilation_failed">فشل ترجمة TypeScript</string>
     <string name="error_typescript_compiler_plugin_unavailable">ملحق مترجم TypeScript غير متاح. ثبته أو مكّنه في مركز الملحقات ثم أعد المحاولة.</string>
     <string name="error_typescript_source_not_executable">لا يمكن تنفيذ مصدر TypeScript \"%1$s\" ضمن ملف تعريف Rhino للملف الواحد</string>
     <string name="error_typescript_tsx_attribute_finite_number">يجب أن تكون سمة TypeScript TSX \"%1$s\" رقما محدودا.</string>
@@ -801,8 +800,6 @@
     <string name="text_drawer_close">إغلاق القائمة الجانبية</string>
     <string name="text_drawer_open">فتح القائمة الجانبية</string>
     <string name="text_edit_by_other_apps">تحرير باستخدام تطبيقات أخرى</string>
-    <string name="text_editor_ui_preview_binding_not_evaluated">لا تقيّم المعاينة {{%1$s}}: يُسمح فقط بالقيم الحرفية وتصريحات البرنامج النصي الحرفية والعوامل واستدعاءات الدوال</string>
-    <string name="text_editor_ui_preview_name_unavailable">%1$s غير متاح في المعاينة, فهي لا تعرف سوى التصريحات الحرفية للبرنامج النصي</string>
     <string name="text_email">البريد الإلكتروني</string>
     <string name="text_email_cannot_be_empty">البريد الإلكتروني لا يمكن أن يكون فارغًا</string>
     <string name="text_email_format_error">تنسيق البريد الإلكتروني غير صالح</string>
@@ -1159,9 +1156,13 @@
     <string name="text_override_range_once">%1$s (%2$d فقط)</string>
     <string name="text_package_name">اسم الحزمة</string>
     <string name="text_packaged_app_alternative_apk_builder">أنشئ ملف APK في AutoJs6 بدلا من ذلك.</string>
+    <string name="text_packaged_app_alternative_r8_compiler">ضع ملف jar في المشروع وحمّله باستخدام runtime.loadJar: تُحوَّل ملفات jar الموجودة في المشروع إلى DEX عند تحزيم التطبيق.</string>
+    <string name="text_packaged_app_alternative_typescript_compilation">ترجم TypeScript عند التحزيم: يُترجَم TypeScript الموجود في المشروع إلى JavaScript عند تحزيم التطبيق.</string>
     <string name="text_packaged_app_alternative_zxing">لاستخدام ZXing, ضع ملف jar الأساسي الخاص به (com.google.zxing:core) في المشروع وحمّله باستخدام runtime.loadJar: تُحوَّل ملفات jar الموجودة في المشروع إلى DEX عند تحزيم التطبيق.</string>
     <string name="text_packaged_app_feature_apk_builder">بناء ملفات APK باستخدام ApkBuilder</string>
     <string name="text_packaged_app_feature_python">سكربتات Python</string>
+    <string name="text_packaged_app_feature_r8_compiler">تحميل ملفات jar باستخدام R8 (runtime.loadJarWithR8, runtime.retraceR8Stack)</string>
+    <string name="text_packaged_app_feature_typescript_compilation">ترجمة TypeScript أثناء التشغيل</string>
     <string name="text_password">كلمة المرور</string>
     <string name="text_path_is_empty">المسار فارغ</string>
     <string name="text_pause">إيقاف مؤقت</string>
@@ -1560,8 +1561,6 @@
     <string name="text_tutorial">الدورة التعليمية</string>
     <string name="text_type_file">ملف</string>
     <string name="text_type_folder">مجلد</string>
-    <string name="text_typescript_compilation_finished">اكتملت ترجمة TypeScript في %1$d ms</string>
-    <string name="text_typescript_compiling" tools:ignore="TypographyEllipsis">جار ترجمة TypeScript...</string>
     <string name="text_typescript_console">وحدة تحكم TypeScript</string>
     <string name="text_typescript_console_hint">أدخل تعبير TypeScript أو عبارة</string>
     <string name="text_unavailable">غير متوفره</string>
@@ -1615,6 +1614,4 @@
     <string name="ui_android_attribute_unknown">%1$s ليست سمة في %2$s وتم تجاهلها</string>
     <string name="ui_android_attribute_unsupported">لا يمكن تعيين %1$s في %2$s على هذا الجهاز وتم تجاهلها</string>
     <string name="warn_async_functions_pending_at_script_end">انتهى البرنامج النصي وما زالت %1$d من دوال async تنتظر Promise, أولها في %2$s:%3$d. لا تبقي Promise المعلقة البرنامج النصي قيد التشغيل</string>
-    <string name="ui_preview_window_function_ignored">ui.%1$s ليس له تأثير في معاينة ⁨3-Block Compose⁩, التي لا تملك نافذة Activity</string>
-    <string name="ui_preview_default_label">معاينة ⁨3-Block Compose⁩</string>
 </resources>

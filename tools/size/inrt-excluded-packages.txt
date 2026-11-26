@@ -44,3 +44,11 @@ org.autojs.plugin.explorer.api
 org.autojs.plugin.apkbuilder
 com.android.apksig
 com.mcal.apksigner
+
+# P6.13 (D39): the protocol stubs of the TypeScript compiler, DEX compiler and R8 compiler plugins. The local D8 of the
+# "Runtime DEX compilation" add-on (com.android.tools.r8, inrtCompileOnly since P2.3) is not one of them.
+# zh-CN: P6.13 (D39): TypeScript 编译插件, DEX 编译插件与 R8 编译插件的协议存根. "运行时 DEX 编译" 附加件的本地 D8
+# (com.android.tools.r8, 自 P2.3 起为 inrtCompileOnly) 不在此列.
+org.autojs.plugin.typescript
+org.autojs.plugin.dexcompiler
+org.autojs.plugin.r8compiler

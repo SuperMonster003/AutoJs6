@@ -322,7 +322,6 @@
     <string name="error_the_transformer_for_required_property_cannot_return_nullish">The transformer for required property \"%1$s\" cannot return nullish</string>
     <string name="error_thread_is_not_alive">Thread is not alive</string>
     <string name="error_timeout_while_querying_plugin_info">Timeout while querying %1$s plugin info.</string>
-    <string name="error_typescript_compilation_failed">TypeScript compilation failed</string>
     <string name="error_typescript_compiler_plugin_unavailable">TypeScript Compiler plugin is unavailable. Install or enable it in Plugin Center, then try again.</string>
     <string name="error_typescript_source_not_executable">TypeScript source \"%1$s\" is not executable in the single-file Rhino profile</string>
     <string name="error_typescript_tsx_attribute_finite_number">TypeScript TSX attribute \"%1$s\" must be a finite number.</string>
@@ -796,8 +795,6 @@
     <string name="text_drawer_close">Close drawer</string>
     <string name="text_drawer_open">Open drawer</string>
     <string name="text_edit_by_other_apps">Edit with other apps</string>
-    <string name="text_editor_ui_preview_binding_not_evaluated">The preview does not evaluate {{%1$s}}: only literals, the literal declarations of the script, operators and method calls are allowed</string>
-    <string name="text_editor_ui_preview_name_unavailable">%1$s is not available in the preview, which only knows the literal declarations of the script</string>
     <string name="text_email">E-mail</string>
     <string name="text_email_cannot_be_empty">E-mail cannot be empty</string>
     <string name="text_email_format_error">Invalid e-mail format</string>
@@ -1154,9 +1151,13 @@
     <string name="text_override_range_once">%1$s (%2$d only)</string>
     <string name="text_package_name">Package name</string>
     <string name="text_packaged_app_alternative_apk_builder">Build the APK in AutoJs6 instead.</string>
+    <string name="text_packaged_app_alternative_r8_compiler">Put the jar in the project and load it with runtime.loadJar: jars in the project are converted to DEX when the app is packaged.</string>
+    <string name="text_packaged_app_alternative_typescript_compilation">Compile TypeScript when packaging: TypeScript in the project is compiled to JavaScript when the app is packaged.</string>
     <string name="text_packaged_app_alternative_zxing">To use ZXing, put its core jar (com.google.zxing:core) in the project and load it with runtime.loadJar: jars in the project are converted to DEX when the app is packaged.</string>
     <string name="text_packaged_app_feature_apk_builder">Building APKs with ApkBuilder</string>
     <string name="text_packaged_app_feature_python">Python scripts</string>
+    <string name="text_packaged_app_feature_r8_compiler">Loading jars with R8 (runtime.loadJarWithR8, runtime.retraceR8Stack)</string>
+    <string name="text_packaged_app_feature_typescript_compilation">Compiling TypeScript at runtime</string>
     <string name="text_password">Password</string>
     <string name="text_path_is_empty">Path is empty</string>
     <string name="text_pause">Pause</string>
@@ -1555,8 +1556,6 @@
     <string name="text_tutorial">Tutorial</string>
     <string name="text_type_file">File</string>
     <string name="text_type_folder">Folder</string>
-    <string name="text_typescript_compilation_finished">TypeScript compilation finished in %1$d ms</string>
-    <string name="text_typescript_compiling" tools:ignore="TypographyEllipsis">Compiling TypeScript...</string>
     <string name="text_typescript_console">TypeScript console</string>
     <string name="text_typescript_console_hint">Enter a TypeScript expression or statement</string>
     <string name="text_unavailable">Unavailable</string>
@@ -1610,6 +1609,4 @@
     <string name="ui_android_attribute_unknown">%1$s is not an attribute of %2$s and was ignored</string>
     <string name="ui_android_attribute_unsupported">%1$s of %2$s cannot be set on this device and was ignored</string>
     <string name="warn_async_functions_pending_at_script_end">The script ended with %1$d async function(s) still waiting for a Promise, the first at %2$s:%3$d. A pending Promise does not keep a script running</string>
-    <string name="ui_preview_window_function_ignored">ui.%1$s has no effect in the 3-Block Compose preview, which has no Activity window</string>
-    <string name="ui_preview_default_label">3-Block Compose preview</string>
 </resources>

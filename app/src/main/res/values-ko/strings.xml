@@ -327,7 +327,6 @@
     <string name="error_the_transformer_for_required_property_cannot_return_nullish">필수 속성 \"%1$s\" 에 대한 변환기는 null 값을 반환할 수 없습니다</string>
     <string name="error_thread_is_not_alive">스레드는 살아 있지 않습니다</string>
     <string name="error_timeout_while_querying_plugin_info">%1$s 플러그인 정보 조회가 시간 초과되었습니다.</string>
-    <string name="error_typescript_compilation_failed">TypeScript 컴파일에 실패했습니다</string>
     <string name="error_typescript_compiler_plugin_unavailable">TypeScript 컴파일러 플러그인을 사용할 수 없습니다. 플러그인 센터에서 설치하거나 활성화한 후 다시 시도하세요.</string>
     <string name="error_typescript_source_not_executable">TypeScript 소스 \"%1$s\" 은(는) Rhino 단일 파일 프로필에서 실행할 수 없습니다</string>
     <string name="error_typescript_tsx_attribute_finite_number">TypeScript TSX 속성 \"%1$s\"은(는) 유한한 숫자여야 합니다.</string>
@@ -801,8 +800,6 @@
     <string name="text_drawer_close">사이드 메뉴 닫기</string>
     <string name="text_drawer_open">사이드 메뉴 열기</string>
     <string name="text_edit_by_other_apps">다른 앱으로 편집</string>
-    <string name="text_editor_ui_preview_binding_not_evaluated">미리보기는 {{%1$s}}을(를) 평가하지 않음: 리터럴, 스크립트의 리터럴 선언, 연산자, 메서드 호출만 허용됨</string>
-    <string name="text_editor_ui_preview_name_unavailable">%1$s은(는) 미리보기에서 사용할 수 없음, 미리보기는 스크립트의 리터럴 선언만 인식함</string>
     <string name="text_email">이메일</string>
     <string name="text_email_cannot_be_empty">이메일이 비어질 수 없다</string>
     <string name="text_email_format_error">잘못된 이메일 형식</string>
@@ -1159,9 +1156,13 @@
     <string name="text_override_range_once">%1$s (%2$d년만)</string>
     <string name="text_package_name">패키지 이름</string>
     <string name="text_packaged_app_alternative_apk_builder">대신 AutoJs6에서 APK를 빌드하세요.</string>
+    <string name="text_packaged_app_alternative_r8_compiler">jar를 프로젝트에 넣고 runtime.loadJar로 불러오세요. 프로젝트 안의 jar는 패키징할 때 DEX로 변환됩니다.</string>
+    <string name="text_packaged_app_alternative_typescript_compilation">TypeScript는 패키징할 때 컴파일하세요. 프로젝트 안의 TypeScript는 패키징할 때 JavaScript로 컴파일됩니다.</string>
     <string name="text_packaged_app_alternative_zxing">ZXing을 사용하려면 코어 jar (com.google.zxing:core) 를 프로젝트에 넣고 runtime.loadJar로 불러오세요. 프로젝트 안의 jar는 패키징할 때 DEX로 변환됩니다.</string>
     <string name="text_packaged_app_feature_apk_builder">ApkBuilder를 사용한 APK 빌드</string>
     <string name="text_packaged_app_feature_python">Python 스크립트</string>
+    <string name="text_packaged_app_feature_r8_compiler">R8을 사용한 jar 불러오기 (runtime.loadJarWithR8, runtime.retraceR8Stack)</string>
+    <string name="text_packaged_app_feature_typescript_compilation">런타임 TypeScript 컴파일</string>
     <string name="text_password">비밀번호</string>
     <string name="text_path_is_empty">경로는 비어 있습니다</string>
     <string name="text_pause">일시 중지</string>
@@ -1560,8 +1561,6 @@
     <string name="text_tutorial">튜토리얼</string>
     <string name="text_type_file">파일</string>
     <string name="text_type_folder">폴더</string>
-    <string name="text_typescript_compilation_finished">TypeScript 컴파일 완료, 소요 시간 %1$d ms</string>
-    <string name="text_typescript_compiling" tools:ignore="TypographyEllipsis">TypeScript 컴파일 중...</string>
     <string name="text_typescript_console">TypeScript 콘솔</string>
     <string name="text_typescript_console_hint">TypeScript 식 또는 문 입력</string>
     <string name="text_unavailable">사용할 수 없음</string>
@@ -1615,6 +1614,4 @@
     <string name="ui_android_attribute_unknown">%1$s은(는) %2$s의 속성이 아니므로 무시했습니다</string>
     <string name="ui_android_attribute_unsupported">%2$s의 %1$s은(는) 이 기기에서 설정할 수 없어 무시했습니다</string>
     <string name="warn_async_functions_pending_at_script_end">스크립트가 종료되었지만 async 함수 %1$d개가 아직 Promise 를 기다리고 있습니다. 첫 번째 위치는 %2$s:%3$d 입니다. 대기 중인 Promise 는 스크립트를 계속 실행하지 않습니다</string>
-    <string name="ui_preview_window_function_ignored">ui.%1$s 은(는) 3-Block Compose 미리보기에서 효과가 없습니다 (미리보기에는 Activity 창이 없습니다)</string>
-    <string name="ui_preview_default_label">3-Block Compose 미리보기</string>
 </resources>

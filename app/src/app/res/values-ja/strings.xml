@@ -308,6 +308,7 @@
     <string name="error_text_cannot_be_encoded_with_charset">現在のテキストを %1$s でエンコードできません</string>
     <string name="error_trash_data_damaged">このゴミ箱項目のデータファイルが破損しているため, プレビューや復元ができません</string>
     <string name="error_trash_data_missing">このゴミ箱項目のデータファイルが見つからないため, プレビューや復元ができません. 項目の削除を検討してください</string>
+    <string name="error_typescript_compilation_failed">TypeScript のコンパイルに失敗しました</string>
     <string name="error_typescript_project_rename_failed">プロジェクトの名前変更に失敗しました. 部分的な変更は保持されていません.</string>
     <string name="error_typescript_project_rename_rollback_failed">名前変更に失敗し自動ロールバックも完了しませんでした. 続行する前にエディターを再読み込みしてください. 復旧コピー:</string>
     <string name="error_typescript_project_rename_save_first">プロジェクトシンボルの名前を変更する前に現在のドキュメントを保存してください.</string>
@@ -1184,11 +1185,13 @@
     <string name="text_editor_shortcut_input_bar">ショートカット記号設定</string>
     <string name="text_editor_theme">エディターテーマ</string>
     <string name="text_editor_theme_mode">エディターテーマモード</string>
+    <string name="text_editor_ui_preview_binding_not_evaluated">プレビューは {{%1$s}} を評価しません: リテラル, スクリプトのリテラル宣言, 演算子, メソッド呼び出しのみ使用できます</string>
     <string name="text_editor_ui_preview_label">エディターのレイアウトプレビュー</string>
     <string name="text_editor_ui_preview_layout_failed">%1$d 行目でレイアウトに失敗しました: %2$s</string>
     <string name="text_editor_ui_preview_layout_failed_without_line">レイアウトに失敗しました: %1$s</string>
     <string name="text_editor_ui_preview_layout_only">レイアウトのみ, スクリプトは実行しません</string>
     <string name="text_editor_ui_preview_line_note">%1$d 行目: %2$s</string>
+    <string name="text_editor_ui_preview_name_unavailable">%1$s はプレビューでは使用できません, プレビューはスクリプトのリテラル宣言のみを認識します</string>
     <string name="text_editor_ui_preview_no_layout">XML リテラルを渡す ui.layout の呼び出しが見つかりません</string>
     <string name="text_editor_ui_preview_session_lost">プレビューが停止しました, スクリプトを編集するかここをタップして再読み込みしてください</string>
     <string name="text_editor_ui_preview_showing_last_layout">最後に成功したレイアウトを表示しています</string>
@@ -2103,6 +2106,8 @@
     <string name="text_trash_restore_partial">%1$d 件のアーカイブ項目を復元しました. %2$d 件はアーカイブの破損により読み取れませんでした. この項目はゴミ箱に残ります</string>
     <string name="text_tritanopia">3 型色覚 (T 型)</string>
     <string name="text_type">種類</string>
+    <string name="text_typescript_compilation_finished">TypeScript のコンパイルが %1$d ms で完了しました</string>
+    <string name="text_typescript_compiling" tools:ignore="TypographyEllipsis">TypeScript をコンパイル中...</string>
     <string name="text_typescript_project_rename">プロジェクトシンボルの名前を変更</string>
     <string name="text_typescript_project_rename_applied">影響するすべてのファイルでシンボル名を変更しました</string>
     <string name="text_typescript_project_rename_preview">\"%1$s\" を \"%2$s\" に変更しますか? 対象は %3$d ファイルの %4$d 参照です. すべての対象ファイルを 1 つのトランザクションとして保存します.</string>
@@ -2183,6 +2188,8 @@
     <string name="text_xiaomi_background_popup_permission">バックグラウンドでのポップアップ表示</string>
     <string name="text_yearly_task">毎年のタスク</string>
     <string name="text_zero_means_unlimited">0 は無制限を意味します</string>
+    <string name="ui_preview_default_label">3-Block Compose プレビュー</string>
+    <string name="ui_preview_window_function_ignored">ui.%1$s は 3-Block Compose プレビューでは無効です (プレビューには Activity ウィンドウがありません)</string>
     <string name="warn_continue_operation_without_saving_settings">設定が保存されていません. 続行しますか?</string>
     <string name="warn_exit_without_saving_settings">設定が保存されていません. 終了しますか?</string>
     <string name="warning_apk_build_locales_not_in_template">\"%1$s\" で無視された言語: %2$s. テンプレートにはこれらの言語のリソースがありません.</string>

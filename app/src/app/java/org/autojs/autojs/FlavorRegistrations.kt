@@ -7,10 +7,12 @@ import org.autojs.autojs.apkbuilder.ApkBuilder
 import org.autojs.autojs.apkbuilder.template.RemoteApkBuildBackend
 import org.autojs.autojs.core.plugin.AidlPluginHost
 import org.autojs.autojs.core.plugin.center.PluginCenterServiceHosts
+import org.autojs.autojs.core.plugin.compile.HostCompileSupport
 import org.autojs.autojs.core.plugin.explorer.ExplorerActionPluginHost
 import org.autojs.autojs.core.plugin.explorer.output.ExplorerActionOutputCoordinator
 import org.autojs.autojs.core.pref.archive.AndroidSettingsAutoBackup
 import org.autojs.autojs.core.pref.data.SettingsDataCapture
+import org.autojs.autojs.engine.compile.CompileSupport
 import org.autojs.autojs.external.shortcut.ShortcutBackupRepository
 import org.autojs.autojs.model.explorer.ExplorerRefreshNotifier
 import org.autojs.autojs.model.explorer.Explorers
@@ -33,6 +35,7 @@ object FlavorRegistrations {
         HostUi.register(AppHostUi)
         ActivityShortForms.register(HostActivityShortForms)
         ApkBuilder.registerRemoteBuildBackend(RemoteApkBuildBackend)
+        CompileSupport.register(HostCompileSupport)
         SettingsDataCapture.registerShortcutReader { context ->
             val repository = ShortcutBackupRepository.get(context)
             // The page reconciles with the pinned shortcuts first, which needs the device unlocked.

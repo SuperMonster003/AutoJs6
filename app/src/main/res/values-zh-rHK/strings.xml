@@ -322,7 +322,6 @@
     <string name="error_the_transformer_for_required_property_cannot_return_nullish">必需屬性 \"%1$s\" 的轉換器不能返回空值</string>
     <string name="error_thread_is_not_alive">線程處於非活動狀態</string>
     <string name="error_timeout_while_querying_plugin_info">查詢 %1$s 插件信息超時.</string>
-    <string name="error_typescript_compilation_failed">TypeScript 編譯失敗</string>
     <string name="error_typescript_compiler_plugin_unavailable">TypeScript 編譯插件不可用. 請在插件中心安裝或啓用後重試.</string>
     <string name="error_typescript_source_not_executable">TypeScript 源文件 \"%1$s\" 不能在 Rhino 單文件設定中執行</string>
     <string name="error_typescript_tsx_attribute_finite_number">TypeScript TSX 屬性 \"%1$s\" 必須是有限數值.</string>
@@ -796,8 +795,6 @@
     <string name="text_drawer_close">關閉側拉抽屜</string>
     <string name="text_drawer_open">打開側拉抽屜</string>
     <string name="text_edit_by_other_apps">使用其他應用編輯</string>
-    <string name="text_editor_ui_preview_binding_not_evaluated">預覽不求值 {{%1$s}}: 只允許字面量, 腳本的字面量聲明, 運算符與方法調用</string>
-    <string name="text_editor_ui_preview_name_unavailable">%1$s 在預覽中不可用, 預覽只認識腳本的字面量聲明</string>
     <string name="text_email">郵箱</string>
     <string name="text_email_cannot_be_empty">郵箱不能為空</string>
     <string name="text_email_format_error">郵箱格式錯誤</string>
@@ -1154,9 +1151,13 @@
     <string name="text_override_range_once">%1$s (僅 %2$d 年)</string>
     <string name="text_package_name">包名</string>
     <string name="text_packaged_app_alternative_apk_builder">請改在 AutoJs6 中構建 APK.</string>
+    <string name="text_packaged_app_alternative_r8_compiler">請把 jar 放進項目, 用 runtime.loadJar 載入: 項目內的 jar 會在打包時轉換為 DEX.</string>
+    <string name="text_packaged_app_alternative_typescript_compilation">TS 請在打包時編譯: 項目內的 TypeScript 會在打包時編譯為 JavaScript.</string>
     <string name="text_packaged_app_alternative_zxing">如需使用 ZXing, 請把它的核心 jar (com.google.zxing:core) 放進項目, 用 runtime.loadJar 載入: 項目內的 jar 會在打包時轉換為 DEX.</string>
     <string name="text_packaged_app_feature_apk_builder">用 ApkBuilder 構建 APK</string>
     <string name="text_packaged_app_feature_python">Python 腳本</string>
+    <string name="text_packaged_app_feature_r8_compiler">用 R8 載入 jar (runtime.loadJarWithR8, runtime.retraceR8Stack)</string>
+    <string name="text_packaged_app_feature_typescript_compilation">運行時編譯 TypeScript</string>
     <string name="text_password">密碼</string>
     <string name="text_path_is_empty">路徑為空</string>
     <string name="text_pause">暫停</string>
@@ -1555,8 +1556,6 @@
     <string name="text_tutorial">教程</string>
     <string name="text_type_file">文件</string>
     <string name="text_type_folder">文件夾</string>
-    <string name="text_typescript_compilation_finished">TypeScript 編譯完成, 用時 %1$d ms</string>
-    <string name="text_typescript_compiling" tools:ignore="TypographyEllipsis">正在編譯 TypeScript...</string>
     <string name="text_typescript_console">TypeScript 控制枱</string>
     <string name="text_typescript_console_hint">輸入 TypeScript 表達式或語句</string>
     <string name="text_unavailable">不可用</string>
@@ -1610,6 +1609,4 @@
     <string name="ui_android_attribute_unknown">%1$s 不是 %2$s 的屬性, 已忽略</string>
     <string name="ui_android_attribute_unsupported">%2$s 的 %1$s 在此裝置上無法設定, 已忽略</string>
     <string name="warn_async_functions_pending_at_script_end">腳本已結束, 仍有 %1$d 個 async 函數在等待 Promise, 第一個位於 %2$s:%3$d. 未落定的 Promise 不會讓腳本繼續運行</string>
-    <string name="ui_preview_window_function_ignored">ui.%1$s 在 3-Block Compose 預覽中無效 (預覽沒有 Activity 窗口)</string>
-    <string name="ui_preview_default_label">3-Block Compose 預覽</string>
 </resources>
