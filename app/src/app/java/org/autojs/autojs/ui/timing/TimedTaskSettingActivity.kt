@@ -41,6 +41,7 @@ import org.autojs.autojs.permission.IgnoreBatteryOptimizationsPermission
 import org.autojs.autojs.script.PersistedScriptLaunchContext
 import org.autojs.autojs.script.PythonProjectLaunchException
 import org.autojs.autojs.theme.ThemeColorHelper
+import org.autojs.autojs.theme.setThemeColorPrimary
 import org.autojs.autojs.timing.ExactAlarmPermissionHelper.canScheduleExactAlarms
 import org.autojs.autojs.timing.ExactAlarmPermissionHelper.requestExactAlarmPermission
 import org.autojs.autojs.timing.IntentTask
@@ -523,7 +524,7 @@ class TimedTaskSettingActivity : BaseActivity() {
             /* is24HourMode = */ true,
         ).apply {
             version = MaterialTimePickerDialog.Version.VERSION_2
-            ThemeColorHelper.setThemeColorPrimary(this, this@TimedTaskSettingActivity, true)
+            setThemeColorPrimary(this@TimedTaskSettingActivity, true)
             isThemeDark = ViewUtils.isNightModeYes(this@TimedTaskSettingActivity)
         }.show(supportFragmentManager, "TimedTaskTimePickerDialog")
     }
@@ -537,7 +538,7 @@ class TimedTaskSettingActivity : BaseActivity() {
             /* dayOfMonth = */ date.dayOfMonth,
         ).apply {
             version = MaterialDatePickerDialog.Version.VERSION_2
-            ThemeColorHelper.setThemeColorPrimary(this, this@TimedTaskSettingActivity, true)
+            setThemeColorPrimary(this@TimedTaskSettingActivity, true)
             isThemeDark = ViewUtils.isNightModeYes(this@TimedTaskSettingActivity)
         }.show(supportFragmentManager, "TimedTaskDatePickerDialog")
     }
@@ -569,7 +570,7 @@ class TimedTaskSettingActivity : BaseActivity() {
             /* dayOfMonth = */ date.dayOfMonth,
         ).apply {
             version = MaterialDatePickerDialog.Version.VERSION_2
-            ThemeColorHelper.setThemeColorPrimary(this, this@TimedTaskSettingActivity, true)
+            setThemeColorPrimary(this@TimedTaskSettingActivity, true)
             isThemeDark = ViewUtils.isNightModeYes(this@TimedTaskSettingActivity)
         }.show(supportFragmentManager, tag)
     }

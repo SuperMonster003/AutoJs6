@@ -798,8 +798,8 @@ dependencies /* Unclassified */ {
     // Universal Charset Detector
     implementation(libs.juniversalchardet)
 
-    // Material Date Time Picker
-    implementation(project(":modules:material-date-time-picker"))
+    // Material Date Time Picker: added per flavor in the "Flavored" dependencies below the android block (docs/inrt-slim/ROADMAP.md D45, P6.17).
+    // zh-CN: Material Date Time Picker 按风味添加, 见 android 块之后的 "Flavored" 依赖 (docs/inrt-slim/ROADMAP.md D45, P6.17).
 
     // R8: added per flavor in the "Flavored" dependencies below the android block (docs/inrt-slim/ROADMAP.md P2.3).
     // zh-CN: R8 按风味添加, 见 android 块之后的 "Flavored" 依赖 (docs/inrt-slim/ROADMAP.md P2.3).
@@ -1474,6 +1474,9 @@ dependencies /* Flavored (after the android block, which creates the flavor conf
     // @Integrated by SuperMonster003 on Mar 25, 2025.
     //  # implementation("com.jaredrummler:colorpicker:1.1.0")
     "appImplementation"(project(":modules:color-picker"))
+    // Material Date Time Picker (date and time pickers of the timed task settings, D45, P6.17)
+    // zh-CN: Material Date Time Picker (定时任务设置页的日期与时间选择器, D45, P6.17)
+    "appImplementation"(project(":modules:material-date-time-picker"))
 
     // Plugin API stubs the shared code does not need at run time (D39, P6.9): the package archive parser (host app + 3-Setup
     // Installer plugin) is used only by the host's pages; Offline Docs API is compileOnly in the main source set (constants only).

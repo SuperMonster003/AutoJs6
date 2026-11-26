@@ -111,6 +111,7 @@ internal object PluginJavaPackageCatalog {
         HostOnly("com.jaredrummler.android.colorpicker", "ColorPicker"),
         HostOnly("com.jaredrummler.android.widget", "AnimatedSvgView"),
         HostOnly("com.jaredrummler.android.animatedsvgview", "AnimatedSvgView"),
+        HostOnly("com.wdullaer.materialdatetimepicker", "Material Date Time Picker"),
     )
 
     val PACKAGE_NAMES: Set<String> = ENTRIES.mapTo(LinkedHashSet()) { it.packageName }

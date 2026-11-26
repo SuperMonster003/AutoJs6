@@ -27,3 +27,7 @@ org.jdeferred
 com.jaredrummler.android.colorpicker
 com.jaredrummler.android.widget
 com.jaredrummler.android.animatedsvgview
+
+# P6.17 (D45): Material Date Time Picker (modules/material-date-time-picker, the date and time pickers of the timed task settings).
+# zh-CN: P6.17 (D45): Material Date Time Picker (modules/material-date-time-picker, 定时任务设置页的日期与时间选择器).
+com.wdullaer.materialdatetimepicker

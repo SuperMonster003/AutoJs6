@@ -72,6 +72,7 @@ class PackagedAppHostOnlyPackagesTest {
             "org.jdeferred.impl.DeferredObject",
             "com.jaredrummler.android.colorpicker.ColorPickerDialog",
             "com.jaredrummler.android.widget.AnimatedSvgView",
+            "com.wdullaer.materialdatetimepicker.date.DatePickerDialog",
             "org.autojs.plugin.packagearchive.AndroidPackageArchive",
             "org.autojs.autojs.core.companion.CompanionPackReader",
         ).forEach { name ->
