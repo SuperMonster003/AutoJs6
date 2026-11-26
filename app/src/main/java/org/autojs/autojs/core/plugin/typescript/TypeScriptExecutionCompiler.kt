@@ -13,7 +13,6 @@ import org.autojs.autojs.script.JavaScriptFileSource
 import org.autojs.autojs.script.JavaScriptSource
 import org.autojs.autojs.script.NodeProjectLaunchSource
 import org.autojs.autojs.script.ScriptSource
-import org.autojs.autojs.script.SequenceScriptSource
 import org.autojs.autojs.script.TypeScriptFileSource
 import org.autojs.autojs.script.TypeScriptStringSource
 import org.autojs.autojs6.R
@@ -85,7 +84,7 @@ internal object TypeScriptExecutionCompiler {
     /** Runs on the script worker thread before an engine is created. */
     @JvmStatic
     fun prepare(context: Context, source: ScriptSource): ScriptSource {
-        val candidate = preparationCandidate(source) ?: return source
+        val candidate = TypeScriptPreparation.candidate(source) ?: return source
         val targetProfile = if (candidate.source.engineName == JavaScriptSource.ENGINE_NODEJS) {
             TypeScriptCompilerContract.PROFILE_NODE
         } else {
@@ -99,32 +98,7 @@ internal object TypeScriptExecutionCompiler {
     }
 
     @JvmStatic
-    fun requiresPreparation(source: ScriptSource): Boolean = preparationCandidate(source) != null
-
-    private fun preparationCandidate(source: ScriptSource): PreparationCandidate? {
-        if (source is TypeScriptStringSource) {
-            return PreparationCandidate(source).unlessBun()
-        }
-        if (source is JavaScriptFileSource && source.isCompilerBackedTypeScriptSource) {
-            return PreparationCandidate(source).unlessBun()
-        }
-        if (source !is SequenceScriptSource) return null
-        if (source.firstScriptSource.engineName == JavaScriptSource.ENGINE_BUN) {
-            source.engineName
-        }
-        val typeScriptSource = when (val candidate = source.secondScriptSource) {
-            is TypeScriptStringSource -> candidate
-            is JavaScriptFileSource -> candidate.takeIf(JavaScriptFileSource::isCompilerBackedTypeScriptSource)
-            else -> null
-        } ?: return null
-        return PreparationCandidate(
-            source = typeScriptSource,
-            preExecuteScript = source.firstScriptSource.script,
-        ).unlessBun()
-    }
-
-    private fun PreparationCandidate.unlessBun(): PreparationCandidate? =
-        takeUnless { source.engineName == JavaScriptSource.ENGINE_BUN }
+    fun requiresPreparation(source: ScriptSource): Boolean = TypeScriptPreparation.requiresPreparation(source)
 
     private fun compile(
         context: Context,
@@ -343,11 +317,6 @@ internal object TypeScriptExecutionCompiler {
     private const val GENERATED_SUFFIX = ".generated.js"
     private const val NODE_PACKAGE_BOUNDARY_NAME = "package.json"
     private val PROJECT_BOUNDARY_NAMES = listOf("project.json", "tsconfig.json")
-
-    private data class PreparationCandidate(
-        val source: JavaScriptSource,
-        val preExecuteScript: String? = null,
-    )
 }
 
 internal class CompiledTypeScriptSource(

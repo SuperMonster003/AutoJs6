@@ -470,6 +470,7 @@ class DexCompilerRealProviderAndroidTest {
                 "The production DEX compiler runtime was not initialized"
             }
             DexCompilerRuntimeDiagnostics.resetForTest()
+            DexCompilerProviderFailureDiagnostics.resetForTest()
             val cacheRoot = File(context.noBackupFilesDir, "dex-compiler-experimental")
 
             val future = executor.submit {
@@ -485,7 +486,7 @@ class DexCompilerRealProviderAndroidTest {
                 failed as DexCompilerRuntimeDecision.UseLocal
                 failed.fallbackInput?.close()
                 assertEquals(DexCompilerLocalReason.REMOTE_ATTEMPT_FAILED, failed.reason)
-                val remote = requireNotNull(failed.remoteFailure) {
+                val remote = requireNotNull(failed.remoteFailure as? DexCompilerExperimentalOutcome.RemoteFailure) {
                     "Real D8 failure did not retain its structured remote failure"
                 }
                 assertEquals(DexCompilerErrorCode.COMPILATION_FAILED, remote.code)
@@ -533,7 +534,7 @@ class DexCompilerRealProviderAndroidTest {
                     "RemoteFailure.toString leaked the private input path",
                     !remote.toString().contains(invalidProgram.absolutePath),
                 )
-                val processSummary = requireNotNull(DexCompilerRuntimeDiagnostics.latestFailureDetails()) {
+                val processSummary = requireNotNull(DexCompilerProviderFailureDiagnostics.latestFailureDetails()) {
                     "The shared producer did not record its process-local fallback summary"
                 }
                 assertTrue(processSummary.contains("REMOTE_FAILED"))
@@ -565,7 +566,7 @@ class DexCompilerRealProviderAndroidTest {
                 assertEquals(
                     "A successful route update overwrote the earlier R2 provider failure",
                     processSummary,
-                    DexCompilerRuntimeDiagnostics.latestFailureDetails(),
+                    DexCompilerProviderFailureDiagnostics.latestFailureDetails(),
                 )
 
                 when (val cached = coordinator.compile(validProgram)) {
@@ -618,6 +619,7 @@ class DexCompilerRealProviderAndroidTest {
                 }.exceptionOrNull()?.let(cleanupFailures::add)
             }
             DexCompilerRuntimeDiagnostics.resetForTest()
+            DexCompilerProviderFailureDiagnostics.resetForTest()
             runCatching { restoreOptInStore(savedOptIn) }
                 .exceptionOrNull()?.let(cleanupFailures::add)
             listOf(invalidProgram, validProgram).forEach { program ->

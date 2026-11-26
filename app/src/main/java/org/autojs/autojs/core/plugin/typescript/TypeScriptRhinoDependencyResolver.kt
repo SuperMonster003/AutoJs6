@@ -8,13 +8,6 @@ import java.io.File
 import java.net.URI
 import java.util.Locale
 import org.autojs.plugin.typescript.api.TypeScriptR2Contract
-import org.mozilla.javascript.Context
-import org.mozilla.javascript.Scriptable
-import org.mozilla.javascript.TopLevel
-import org.mozilla.javascript.VarScope
-import org.mozilla.javascript.commonjs.module.ModuleScope
-import org.mozilla.javascript.commonjs.module.ModuleScriptProvider
-import org.mozilla.javascript.commonjs.module.Require
 
 /**
  * Resolves static CommonJS package requests against the exact dependency snapshot materialized
@@ -403,34 +396,6 @@ internal class TypeScriptRhinoDependencyResolver(
         const val NODE_MODULES_DIRECTORY = "node_modules"
         const val PACKAGE_MANIFEST_NAME = "package.json"
         val RHINO_ACTIVE_EXPORT_CONDITIONS = setOf("require", "node", "default")
-    }
-}
-
-/** Rewrites only package requests that the current TypeScript dependency snapshot can resolve. */
-internal class TypeScriptRhinoCommonJsRequire(
-    context: Context,
-    nativeScope: TopLevel,
-    moduleScriptProvider: ModuleScriptProvider,
-    private val runtimeProject: () -> TypeScriptMaterializedRhinoProject?,
-) : Require(context, nativeScope, moduleScriptProvider, null, null, true) {
-
-    override fun call(
-        cx: Context,
-        nt: Any?,
-        scope: VarScope,
-        thisObj: Any?,
-        args: Array<out Any?>,
-    ): Any? {
-        val specifier = args.firstOrNull() as? String
-        val moduleScope = ModuleScope.findModuleScope(scope)
-        val resolved = specifier?.let { request ->
-            runtimeProject()?.resolveCommonJsDependency(request, moduleScope?.uri)
-        }
-        if (resolved == null) return super.call(cx, nt, scope, thisObj, args)
-        val rewritten = Array<Any?>(args.size) { index ->
-            if (index == 0) resolved.toURI().toString() else args[index]
-        }
-        return super.call(cx, nt, scope, thisObj, rewritten)
     }
 }
 

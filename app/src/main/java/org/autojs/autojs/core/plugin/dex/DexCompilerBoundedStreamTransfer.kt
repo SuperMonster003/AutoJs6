@@ -22,8 +22,6 @@ internal class DexCompilerStreamLimitExceededException(
     val limitBytes: Long,
 ) : IllegalArgumentException("DEX compiler stream exceeds its $limitBytes byte limit")
 
-internal class DexCompilerStreamCancelledException : IllegalStateException("DEX compiler stream transfer was cancelled")
-
 /**
  * Copies one descriptor stream without ever writing more than [maximumBytes].
  *

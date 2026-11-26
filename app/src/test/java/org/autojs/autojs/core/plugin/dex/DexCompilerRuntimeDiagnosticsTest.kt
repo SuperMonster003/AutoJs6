@@ -15,6 +15,7 @@ class DexCompilerRuntimeDiagnosticsTest {
     @After
     fun reset() {
         DexCompilerRuntimeDiagnostics.resetForTest()
+        DexCompilerProviderFailureDiagnostics.resetForTest()
     }
 
     @Test
@@ -28,11 +29,11 @@ class DexCompilerRuntimeDiagnosticsTest {
         )
         val remote = remoteFailure(diagnostics)
 
-        DexCompilerRuntimeDiagnostics.record(useLocalOutcome(remote))
+        DexCompilerProviderFailureDiagnostics.record(useLocalOutcome(remote))
         DexCompilerRuntimeDiagnostics.recordFallback(useLocalDecision(remote))
 
         val route = requireNotNull(DexCompilerRuntimeDiagnostics.latest())
-        val snapshot = requireNotNull(DexCompilerRuntimeDiagnostics.latestFailureForTest())
+        val snapshot = requireNotNull(DexCompilerProviderFailureDiagnostics.latestFailureForTest())
         assertEquals(DexCompilerRuntimePath.BUILTIN, route.path)
         assertEquals(DexCompilerRuntimeHint.FALLBACK, route.hint)
         assertEquals(DexCompilerExperimentalFailure.REMOTE_FAILED, snapshot.failure)
@@ -47,7 +48,7 @@ class DexCompilerRuntimeDiagnosticsTest {
         assertFalse(snapshot.toString().contains("secret"))
         assertFalse(snapshot.toString().contains("com/example/Private.class"))
         assertFalse(remote.toString().contains("private/source/path"))
-        val details = requireNotNull(DexCompilerRuntimeDiagnostics.latestFailureDetails())
+        val details = requireNotNull(DexCompilerProviderFailureDiagnostics.latestFailureDetails())
         assertTrue(details.contains("REMOTE_FAILED/COMPILATION_FAILED/COMPILATION"))
         assertTrue(details.contains("E2 W2 I1"))
         assertTrue(details.contains("D8_MISSING_DEPENDENCY"))
@@ -58,11 +59,11 @@ class DexCompilerRuntimeDiagnosticsTest {
 
     @Test
     fun routeUpdatesAndNonRemoteFallbacksDoNotOverwriteTheLastProviderFailure() {
-        DexCompilerRuntimeDiagnostics.record(useLocalOutcome(remoteFailure(emptyList())))
-        val original = DexCompilerRuntimeDiagnostics.latestFailureForTest()
+        DexCompilerProviderFailureDiagnostics.record(useLocalOutcome(remoteFailure(emptyList())))
+        val original = DexCompilerProviderFailureDiagnostics.latestFailureForTest()
 
         DexCompilerRuntimeDiagnostics.recordPublished(cacheHit = false)
-        DexCompilerRuntimeDiagnostics.record(
+        DexCompilerProviderFailureDiagnostics.record(
             DexCompilerExperimentalOutcome.UseLocalCompiler(
                 failure = DexCompilerExperimentalFailure.PLUGIN_UNAVAILABLE,
                 pluginWasDispatched = false,
@@ -71,7 +72,7 @@ class DexCompilerRuntimeDiagnosticsTest {
         )
 
         assertEquals(DexCompilerRuntimePath.PLUGIN, DexCompilerRuntimeDiagnostics.latest()?.path)
-        assertEquals(original, DexCompilerRuntimeDiagnostics.latestFailureForTest())
+        assertEquals(original, DexCompilerProviderFailureDiagnostics.latestFailureForTest())
     }
 
     @Test

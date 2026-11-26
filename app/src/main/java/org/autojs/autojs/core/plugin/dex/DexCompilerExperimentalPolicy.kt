@@ -10,16 +10,6 @@ internal enum class DexCompilerTrustLevel {
     REQUIRED,
 }
 
-internal data class DexCompilerComponent(
-    val packageName: String,
-    val className: String,
-) {
-    init {
-        require(packageName.isNotBlank())
-        require(className.isNotBlank())
-    }
-}
-
 internal class DexCompilerPinnedIdentity(
     val component: DexCompilerComponent,
     val packageUid: Int,

@@ -5,7 +5,7 @@ import org.autojs.autojs.execution.ExecutionConfig
 import org.autojs.autojs.execution.ScriptExecution
 import org.autojs.autojs.execution.ScriptExecutionListener
 import org.autojs.autojs.runtime.exception.ScriptInterruptedException
-import org.autojs.autojs.core.plugin.typescript.TypeScriptExecutionCompiler
+import org.autojs.autojs.core.plugin.typescript.TypeScriptPreparation
 import org.autojs.autojs.script.JavaScriptSource
 import org.autojs.autojs.script.ScriptSource
 import org.autojs.autojs.script.TypeScriptStringSource
@@ -373,7 +373,7 @@ class DebugLaunchTest {
             assertEquals(name, source.fullPath)
             assertEquals(name, (source as TypeScriptStringSource).compilationSourceName)
             assertEquals(JavaScriptSource.ENGINE, source.engineName)
-            assertTrue(name, TypeScriptExecutionCompiler.requiresPreparation(source))
+            assertTrue(name, TypeScriptPreparation.requiresPreparation(source))
             assertEquals(DebugTarget.ENGINE_RHINO, ScriptEngineServiceHost.engineKey(source.engineName))
         }
         assertFalse(ScriptEngineServiceHost.textSource(DebugProgram.Text("1", "types.d.ts")) is TypeScriptStringSource)

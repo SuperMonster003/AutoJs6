@@ -5,7 +5,6 @@ import org.autojs.plugin.dexcompiler.api.DexCompileCancellation
 import org.autojs.plugin.dexcompiler.api.DexCompileError
 import org.autojs.plugin.dexcompiler.api.DexCompilerErrorCode
 import org.autojs.plugin.dexcompiler.api.DexCompilerFailurePhase
-import org.autojs.plugin.dexcompiler.api.DexCompileProgress
 import org.autojs.plugin.dexcompiler.api.DexCompileRequest
 import org.autojs.plugin.dexcompiler.api.DexCompileResult
 import org.autojs.plugin.dexcompiler.api.DexCompileStarted
@@ -73,27 +72,6 @@ internal enum class DexCompilerRequestFinalization {
     CAPABILITY_BOUND_EXACT_PROTOCOL,
 }
 
-internal enum class DexCompilerExperimentalFailure {
-    EXPERIMENT_DISABLED,
-    MAIN_THREAD_SYNC_FAIL_OPEN,
-    INPUT_REJECTED,
-    PLUGIN_UNAVAILABLE,
-    IDENTITY_DRIFT,
-    HANDSHAKE_REJECTED,
-    BIND_FAILED,
-    DISPATCH_FAILED,
-    BINDER_DIED,
-    TRANSPORT_VIOLATION,
-    CALLBACK_VIOLATION,
-    REMOTE_FAILED,
-    REMOTE_CANCELLED,
-    TIMEOUT,
-    OUTPUT_REJECTED,
-    WORKER_REJECTED,
-    BLOCKING_EXECUTOR_REJECTED,
-    BUSY,
-}
-
 internal sealed class DexCompilerExperimentalOutcome {
     data class Published(
         val result: DexCompileResult,
@@ -120,9 +98,12 @@ internal sealed class DexCompilerExperimentalOutcome {
         val retryable: Boolean,
         val message: String? = null,
         diagnostics: Collection<DexCompilerDiagnostic> = emptyList(),
-    ) {
+    ) : DexCompilerRemoteFailureInfo {
         val diagnostics: List<DexCompilerDiagnostic> =
             java.util.Collections.unmodifiableList(java.util.ArrayList(diagnostics))
+
+        override val busy: Boolean
+            get() = code == DexCompilerErrorCode.BUSY
 
         override fun toString(): String = buildString {
             append("RemoteFailure(code=$code, phase=$phase, retryable=$retryable, ")

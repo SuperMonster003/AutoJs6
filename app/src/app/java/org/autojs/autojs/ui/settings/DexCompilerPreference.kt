@@ -10,6 +10,7 @@ import org.autojs.autojs.core.plugin.dex.DexCompilerOptInDecision
 import org.autojs.autojs.core.plugin.dex.DexCompilerOptInOptions
 import org.autojs.autojs.core.plugin.dex.DexCompilerOptInPolicy
 import org.autojs.autojs.core.plugin.dex.DexCompilerOptInStore
+import org.autojs.autojs.core.plugin.dex.DexCompilerProviderFailureDiagnostics
 import org.autojs.autojs.core.plugin.dex.DexCompilerRuntimeDiagnostics
 import org.autojs.autojs.core.plugin.dex.DexCompilerRuntimeHint
 import org.autojs.autojs.core.plugin.dex.DexCompilerRuntimePath
@@ -152,7 +153,7 @@ class DexCompilerPreference : MaterialPreference {
             DexCompilerRuntimeHint.FALLBACK -> R.string.text_dex_compiler_hint_fallback
             null -> null
         }?.let(context::getString)
-        val failureDetails = DexCompilerRuntimeDiagnostics.latestFailureDetails()?.let { tokens ->
+        val failureDetails = DexCompilerProviderFailureDiagnostics.latestFailureDetails()?.let { tokens ->
             context.getString(R.string.summary_dex_compiler_last_failure_details, tokens)
         }
         val nextSummary = listOfNotNull(baseSummary, routeSummary, hint, failureDetails).joinToString("\n")

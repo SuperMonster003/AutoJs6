@@ -92,6 +92,7 @@ class DexCompilerR5PerformanceAndroidTest {
             configureRoute(route)
             AndroidDexCompilerRuntime.initialize(context, eligibleProcess = true)
             DexCompilerRuntimeDiagnostics.resetForTest()
+            DexCompilerProviderFailureDiagnostics.resetForTest()
             val cacheDirectory = when (route) {
                 BenchmarkRoute.BUILTIN -> builtInPersistentCache(corpus.spec).apply {
                     assertTrue("Unable to reset the built-in R5.2 cache", !exists() || deleteRecursively())
@@ -218,6 +219,8 @@ class DexCompilerR5PerformanceAndroidTest {
             }
 
             DexCompilerRuntimeDiagnostics.resetForTest()
+
+            DexCompilerProviderFailureDiagnostics.resetForTest()
             val runtime = Runtime.getRuntime()
             SystemClock.sleep(EXTERNAL_SAMPLE_SETTLE_MILLIS)
             val memoryBefore = MemoryEvidence.capture(runtime)

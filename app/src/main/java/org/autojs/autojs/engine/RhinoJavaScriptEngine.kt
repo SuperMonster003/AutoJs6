@@ -13,7 +13,6 @@ import org.autojs.autojs.core.plugin.scriptmodule.ScriptModulePlugins
 import org.autojs.autojs.core.plugin.typescript.CompiledTypeScriptSource
 import org.autojs.autojs.core.plugin.typescript.TypeScriptExecutionCompiler
 import org.autojs.autojs.core.plugin.typescript.TypeScriptMaterializedRhinoProject
-import org.autojs.autojs.core.plugin.typescript.TypeScriptRhinoCommonJsRequire
 import org.autojs.autojs.core.plugin.typescript.TypeScriptSourceMapBindings
 import org.autojs.autojs.core.ui.ViewExtras
 import org.autojs.autojs.engine.module.AndroidRhinoAssetLoader
@@ -315,11 +314,13 @@ open class RhinoJavaScriptEngine(private val androidContext: android.content.Con
             )
         )
         mModuleScriptProvider = moduleScriptProvider
-        mRequire = TypeScriptRhinoCommonJsRequire(
+        mRequire = CompiledProjectCommonJsRequire(
             context = context,
             nativeScope = scope,
             moduleScriptProvider = moduleScriptProvider,
-            runtimeProject = { mMaterializedTypeScriptProject },
+            resolve = { specifier, moduleUri ->
+                mMaterializedTypeScriptProject?.resolveCommonJsDependency(specifier, moduleUri)
+            },
         )
         mRequire.install(scope)
     }
