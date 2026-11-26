@@ -3,6 +3,7 @@ package org.autojs.autojs.core.pref.keys
 import org.autojs.autojs.core.pref.DeploymentKind
 import org.autojs.autojs.core.pref.SettingCategory
 import org.autojs.autojs.core.pref.SettingKind
+import org.autojs.autojs.core.pref.keys.ExplorerKeys.PaneStartDirectory
 import org.autojs.autojs.model.explorer.ExplorerFavoriteList
 import org.autojs.autojs.model.explorer.ExplorerShortcutClickAction
 import org.autojs.autojs.ui.widget.ColumnPolicy
@@ -29,8 +30,9 @@ class ExplorerKeysTest : DomainKeysTestBase() {
         // portrait and landscape (docs/explorer/ROADMAP.md P4.6), 17 since the tap action of the favorites and the recent
         // items and the switch "Record folders" (docs/explorer/ROADMAP.md P6.4), 18 since the menu layout
         // (docs/explorer/ROADMAP.md P7.4), 23 since the display mode, the panes and the columns per pane
-        // (docs/multi-column/ROADMAP.md P2.1).
-        assertEquals(23, ExplorerKeys.keys.size)
+        // (docs/multi-column/ROADMAP.md P2.1), 25 since the start directory of panes 2 and up and their custom
+        // directories (docs/multi-column/ROADMAP.md P5.4).
+        assertEquals(25, ExplorerKeys.keys.size)
         assertEquals("/Scripts", ExplorerKeys.WORKING_DIRECTORY.get())
         assertEquals(DeploymentKind.CREATE_DIRECTORY, ExplorerKeys.WORKING_DIRECTORY.deployment)
         assertFalse(ExplorerKeys.WORKING_DIRECTORY.isStored())
@@ -155,9 +157,10 @@ class ExplorerKeysTest : DomainKeysTestBase() {
         assertThrows(IllegalArgumentException::class.java) { ExplorerKeys.setColumnsSetting(landscape = false, columns = 17) }
         assertThrows(IllegalArgumentException::class.java) { ExplorerKeys.setColumnsSetting(landscape = false, columns = -1) }
         // The 17 choices are registered value constants (22 with the hidden files and the extensions, 25 with the
-        // three tap actions of P6.4, 28 with the three display modes of docs/multi-column/ROADMAP.md P2.1).
+        // three tap actions of P6.4, 28 with the three display modes of docs/multi-column/ROADMAP.md P2.1, 31 with the three
+        // start directories of panes 2 and up of P5.4).
         val constants = ExplorerKeys.names.filter { it.kind == SettingKind.VALUE_CONSTANT }.size
-        assertEquals(28, constants)
+        assertEquals(31, constants)
     }
 
     @Test
@@ -205,6 +208,52 @@ class ExplorerKeysTest : DomainKeysTestBase() {
         assertEquals(ExplorerShortcutClickAction.ASK, ExplorerKeys.shortcutClickAction())
         store.put(setting.name, 1)
         assertEquals(ExplorerShortcutClickAction.ASK, ExplorerKeys.shortcutClickAction())
+    }
+
+    @Test
+    fun paneStartDirectoryIsTheWorkingDirectoryByDefaultAndReadsUnknownValuesAsIt() {
+        // docs/multi-column/ROADMAP.md P5.4 (appendix A Q2): an Enum setting of the file manager category, the working
+        // directory by default.
+        val setting = ExplorerKeys.EXPLORER_PANE_START_DIRECTORY
+        assertEquals(key("key_explorer_pane_start_directory"), setting.name)
+        assertEquals(SettingCategory.EXPLORER, setting.category)
+        assertFalse(setting.isStored())
+        assertEquals(listOf("working", "last", "custom").map { key("key_explorer_pane_start_directory_$it") }, setting.candidates)
+        assertEquals(PaneStartDirectory.WORKING, ExplorerKeys.paneStartDirectory())
+        PaneStartDirectory.entries.forEach { choice ->
+            ExplorerKeys.setPaneStartDirectory(choice)
+            assertEquals(choice, ExplorerKeys.paneStartDirectory())
+        }
+        assertEquals(key("key_explorer_pane_start_directory_custom"), store.getString(setting.name, null))
+        // A key out of the candidates or a value of another type reads as the working directory.
+        store.put(setting.name, "key_\$_explorer_pane_start_directory_removed")
+        assertEquals(PaneStartDirectory.WORKING, ExplorerKeys.paneStartDirectory())
+        store.put(setting.name, 1)
+        assertEquals(PaneStartDirectory.WORKING, ExplorerKeys.paneStartDirectory())
+    }
+
+    @Test
+    fun paneStartDirectoriesAreStoredLikeTheWorkingDirectory() {
+        // docs/multi-column/ROADMAP.md P5.4: a Json setting of the file manager category, no custom directories by default.
+        val setting = ExplorerKeys.EXPLORER_PANE_START_DIRECTORIES
+        assertEquals(key("key_explorer_pane_start_directories"), setting.name)
+        assertEquals(SettingCategory.EXPLORER, setting.category)
+        assertEquals(SettingKind.SETTING, setting.kind)
+        assertEquals("json", setting.type.tag)
+        assertEquals("[]", setting.defaultText)
+        assertFalse(setting.isStored())
+        val root = "/storage/emulated/0"
+        // Under the storage root a directory is stored relative to it, the root itself as "/" (not "", which means
+        // "none"); outside it as a file URI; a value that is no absolute path counts as none; trailing nones are left out.
+        val stored = ExplorerKeys.encodePaneStartDirectories(
+            listOf("$root/Download", "", root, "/data/local/tmp/a b", "relative", "/a${0.toChar()}b", "", ""),
+            root,
+        )
+        assertEquals(listOf("/Download", "", "/", "file:///data/local/tmp/a%20b"), stored)
+        assertEquals(listOf("$root/Download", "", root, "/data/local/tmp/a b"), ExplorerKeys.decodePaneStartDirectories(stored, root))
+        assertEquals(emptyList<String>(), ExplorerKeys.encodePaneStartDirectories(listOf("", "relative"), root))
+        // A value written by hand without the leading slash still reads relative to the storage root.
+        assertEquals(listOf("$root/Scripts", ""), ExplorerKeys.decodePaneStartDirectories(listOf("Scripts", ""), root))
     }
 
     @Test

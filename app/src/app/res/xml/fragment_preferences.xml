@@ -135,6 +135,12 @@
             app:title="@string/text_multi_column"
             app:longClickPrompt="@string/description_explorer_columns_preference" />
 
+        <org.autojs.autojs.ui.settings.ExplorerPaneStartDirectoryPreference
+            app:layout="@layout/preference_custom"
+            app:key="@string/key_explorer_pane_start_directory"
+            app:title="@string/text_explorer_pane_start_directory"
+            app:longClickPrompt="@string/description_explorer_pane_start_directory_preference" />
+
         <org.autojs.autojs.ui.settings.ExplorerMenuCustomizationPreference
             app:layout="@layout/preference_custom"
             app:key="@string/key_explorer_menu_customization_settings"

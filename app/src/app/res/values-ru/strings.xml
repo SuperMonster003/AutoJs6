@@ -101,6 +101,7 @@
     <string name="description_editor_theme_mode_preference">Выберите, будет ли редактор запоминать отдельные темы для светлого и тёмного режимов AutoJs6 или использовать одну тему в обоих режимах.</string>
     <string name="description_editor_word_wrap_indent_style_preference">Продолжающий отступ выравнивает перенесённые визуальные строки по исходному отступу. Перенос без отступа начинает визуальные строки у края области просмотра.</string>
     <string name="description_explorer_columns_preference">Задаёт число столбцов главной страницы файлов проводника AutoJs6 отдельно для книжной и альбомной ориентации.\n\nАвто: по одному столбцу на каждые 300dp, когда ширина списка достигает 600dp; иначе один столбец.\nФиксированное число не превышает число столбцов, которое помещается на экране (не менее 90dp каждый), и уменьшается, когда список уже, например в режиме разделённого экрана.\nСписок, ширина которого больше высоты, считается альбомным, в том числе в режиме разделённого экрана.\nДиалоги выбора файла и список скриптов плавающего окна не зависят от этой настройки и делятся на столбцы автоматически.\n\nВ узких столбцах кнопки строки переходят в меню Ещё, затем по очереди скрываются значок, дата и размер. Имя файла видно всегда.</string>
+    <string name="description_explorer_pane_start_directory_preference">Задаёт каталоги, которые открывают панели 2 и далее на главной странице файлов проводника AutoJs6, когда AutoJs6 запускается заново (в режимах разделения многоколоночного вида).\n\nРабочий каталог: каждая панель открывает рабочий каталог.\nПоследний каталог: каждая панель открывает каталог, в котором была в последний раз.\nСвой каталог: задайте каталог для каждой панели; панель без каталога открывает рабочий каталог.\n\nЕсли каталог панели больше не существует или недоступен для чтения, она открывает рабочий каталог. Панель 1 всегда открывает рабочий каталог. При пересоздании страницы, например при повороте экрана, каждая панель остаётся на месте.</string>
     <string name="description_explorer_shortcut_click_action_preference">Что происходит при нажатии на элемент в избранном или недавних. Действие по умолчанию: папка открывается, файл ведёт себя так же, как при нажатии в списке файлов. Перейти к расположению файла: открывает папку с элементом и выделяет его. Всегда спрашивать: выбор при каждом нажатии, отметьте \"Больше не спрашивать\", чтобы запомнить выбор.</string>
     <string name="description_extending_js_build_in_objects">Расширение встроенных объектов JavaScript может повысить гибкость кода и обеспечить более богатую функциональность, но может привести к конфликтам и даже поломкам.\nВсе сценарии имеют встроенные расширения, включенные по умолчанию, когда опция включена.\nВстроенные расширения часто небезопасны, и их не рекомендуется использовать, пока принципы и риски встроенных расширений не будут четко поняты.\nКогда опция выключена, встроенные расширения все еще можно включить через глобальный объект plugins, как описано в документации проекта.</string>
     <string name="description_file_extensions_preference">Используется для настройки отображения расширений файлов в файловом менеджере AutoJs6.</string>
@@ -219,6 +220,9 @@
     <string name="entry_editor_theme_mode_unified">Одна тема для обоих режимов</string>
     <string name="entry_editor_word_wrap_indent_style_classic">Перенос без отступа</string>
     <string name="entry_editor_word_wrap_indent_style_continuation">Продолжающий отступ</string>
+    <string name="entry_explorer_pane_start_directory_custom">Свой каталог</string>
+    <string name="entry_explorer_pane_start_directory_last">Последний каталог</string>
+    <string name="entry_explorer_pane_start_directory_working">Рабочий каталог</string>
     <string name="entry_explorer_shortcut_click_action_ask">Всегда спрашивать</string>
     <string name="entry_explorer_shortcut_click_action_default">Действие по умолчанию</string>
     <string name="entry_explorer_shortcut_click_action_locate">Перейти к расположению файла</string>
@@ -1493,6 +1497,9 @@
     <string name="text_explorer_nav_remove_favorite">Из избранного</string>
     <string name="text_explorer_nav_set_working_dir">Сделать рабочим</string>
     <string name="text_explorer_nav_up">Вверх</string>
+    <string name="text_explorer_pane_number">Панель %1$d</string>
+    <string name="text_explorer_pane_start_directory">Начальный каталог панелей 2 и далее</string>
+    <string name="text_explorer_pane_start_directory_unset">Не задан (рабочий каталог)</string>
     <string name="text_explorer_path_copied">Путь скопирован: %1$s</string>
     <string name="text_explorer_path_menu">Просмотр и навигация</string>
     <string name="text_explorer_pdf_searchable">Создать PDF с поиском</string>

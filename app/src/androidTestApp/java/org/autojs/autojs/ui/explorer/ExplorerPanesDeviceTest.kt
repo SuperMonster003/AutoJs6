@@ -16,6 +16,7 @@ import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.view.inspector.WindowInspector
 import android.widget.EditText
+import android.widget.RadioButton
 import android.widget.TextView
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
@@ -25,17 +26,22 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.viewpager.widget.ViewPager
+import com.afollestad.materialdialogs.DialogAction
+import com.afollestad.materialdialogs.MaterialDialog
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import org.autojs.autojs.core.pref.PrefKey
 import org.autojs.autojs.core.pref.keys.ExplorerKeys
+import org.autojs.autojs.core.pref.keys.ExplorerKeys.PaneStartDirectory
 import org.autojs.autojs.core.pref.keys.MiscStateKeys
 import org.autojs.autojs.theme.ThemeColorManager
 import org.autojs.autojs.ui.main.FloatingActionMenu
 import org.autojs.autojs.ui.main.MainActivity
 import org.autojs.autojs.ui.main.scripts.ExplorerFragment
+import org.autojs.autojs.ui.settings.ExplorerPaneStartDirectoryPreference
 import org.autojs.autojs.ui.widget.MultiColumnGroup
 import org.autojs.autojs.ui.widget.MultiColumnMode
 import org.autojs.autojs.ui.widget.MultiColumnPanes
+import org.autojs.autojs.util.WorkingDirectoryUtils
 import org.autojs.autojs6.R
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -61,14 +67,20 @@ import kotlin.math.sqrt
  * back after the page is recreated; a pane whose directory cannot be listed leaves the other working; one pane selects
  * at a time, its toolbar spanning the page and the navigation bar colored and restored once; a pinch changes the panes
  * in "Split" and the columns per pane in "Split + tiled" (T8, Q1 (a)); a pane the settings remove is forgotten and one
- * they add opens the directory of the active pane (T29 / T30); the panes follow the layout direction. Run once more with
- * the app locale set to Arabic and `-e expectRtl true` for a right-to-left page.
+ * they add opens the directory of the active pane (T29 / T30); the panes follow the layout direction. After a cold start
+ * panes 2 and up open the directory "Start directory of panes 2 and up" names (P5.4, appendix A Q2): the working
+ * directory, the last directory of each pane or its custom directory, the working directory for a pane without a usable
+ * one, while a recreated page keeps its panes; its dialog shows the rows of the panes for custom directories and stores
+ * on "OK" only. The checks of pane 3 need a page of three panes (the tablet size). Run once more with the app locale set
+ * to Arabic and `-e expectRtl true` for a right-to-left page.
  *
  * zh-CN: 主界面文件页的分栏 (docs/multi-column/ROADMAP.md P5.2, T11 / T12, T29 - T32), 在真实页面上以注入的触摸与按键驱动: 两栏各自
  * 保留目录, 历史与滚动位置; 悬浮按钮与返回键作用于活动栏 (最后触摸的栏), 其路径行带标记; 页面重建后各栏回到原来的目录; 一栏的目录
  * 无法列出时另一栏照常使用; 同一时间只有一栏多选, 工具栏横跨整页, 导航栏只着色一次并还原一次; 缩放在 "分栏" 下改变栏数, 在
  * "分栏 + 平铺" 下改变每栏列数 (T8, Q1 (a)); 设置移除的栏被丢弃, 设置增加的栏打开活动栏的目录 (T29 / T30); 栏序跟随布局方向.
- * 应用语言设为阿拉伯语并加 `-e expectRtl true` 再运行一次, 核对从右到左的页面.
+ * 冷启动后第 2 栏起各栏打开 "第 2 栏起的启动目录" 指定的目录 (P5.4, 附录 A Q2): 工作目录, 各栏上次的目录或其自定义目录, 没有可用
+ * 目录的栏打开工作目录, 而页面重建时各栏保持原样; 其对话框在自定义目录时显示各栏的行, 且只在 "确定" 时写入. 第 3 栏的核对需要能容纳
+ * 三栏的页面 (平板尺寸). 应用语言设为阿拉伯语并加 `-e expectRtl true` 再运行一次, 核对从右到左的页面.
  */
 @RunWith(AndroidJUnit4::class)
 class ExplorerPanesDeviceTest {
@@ -82,6 +94,7 @@ class ExplorerPanesDeviceTest {
     private val fixture = File(context.filesDir, "mc-panes")
     private val dirA = File(fixture, "alpha")
     private val dirB = File(fixture, "bravo")
+    private val work = File(fixture, "work")
 
     private fun <T : Any> keep(key: PrefKey<T>) {
         val saved = key.storedOrNull()
@@ -98,6 +111,10 @@ class ExplorerPanesDeviceTest {
         keep(ExplorerKeys.EXPLORER_PANE_COLUMNS_PORTRAIT)
         keep(ExplorerKeys.EXPLORER_PANE_COLUMNS_LANDSCAPE)
         keep(ExplorerKeys.EXPLORER_RECENT_ITEMS)
+        keep(ExplorerKeys.WORKING_DIRECTORY)
+        keep(ExplorerKeys.EXPLORER_PANE_START_DIRECTORY)
+        keep(ExplorerKeys.EXPLORER_PANE_START_DIRECTORIES)
+        keep(MiscStateKeys.EXPLORER_VIEW_PANE_LAST_DIRECTORIES)
         keep(MiscStateKeys.EXPLORER_VIEW_PAGE_STATE)
         keep(MiscStateKeys.EXPLORER_VIEW_CURRENT)
         keep(MiscStateKeys.EXPLORER_VIEW_ROOT)
@@ -105,7 +122,7 @@ class ExplorerPanesDeviceTest {
         keep(MiscStateKeys.EXPLORER_VIEW_PANES)
         keep(MiscStateKeys.SETUP_WIZARD_WELCOME_DONE)
         fixture.deleteRecursively()
-        listOf(dirA to "a", dirB to "b").forEach { (dir, prefix) ->
+        listOf(dirA to "a", dirB to "b", work to "w").forEach { (dir, prefix) ->
             File(dir, "sub").mkdirs()
             File(dir, "sub/inner-$prefix.js").writeText("// inner")
             repeat(FILES) { File(dir, "$prefix-%02d.js".format(Locale.ROOT, it)).writeText("// $it") }
@@ -352,6 +369,153 @@ class ExplorerPanesDeviceTest {
         page.main { page.container.layoutDirection = View.LAYOUT_DIRECTION_INHERIT }
     }
 
+    // ------------------------------------------------------------------------------------------------ cold start (P5.4)
+
+    @Test
+    fun afterAColdStartPanesTwoAndUpOpenTheDirectoryTheSettingNames() {
+        startFromTheFixture()
+        // The working directory (the default) for every pane. zh-CN: 工作目录 (默认): 每一栏.
+        assertEquals(PaneStartDirectory.WORKING, ExplorerKeys.paneStartDirectory())
+        coldStart { page -> page.awaitPaneDirectories(work, work, work) }
+
+        // The custom directory of each pane. zh-CN: 各栏的自定义目录.
+        ExplorerKeys.setPaneStartDirectory(PaneStartDirectory.CUSTOM)
+        ExplorerKeys.setPaneStartDirectories(listOf(dirA.absolutePath, dirB.absolutePath))
+        coldStart { page ->
+            val panes = page.awaitPaneDirectories(work, dirA, dirB)
+            // A real tap: the pane remembers where it went. zh-CN: 真实点击: 该栏记住它去过的目录.
+            page.tap(page.row(panes[1], "sub"))
+            page.awaitDirectory(panes[1], File(dirA, "sub"))
+        }
+
+        // The last directory of each pane, pane 1 still the working directory. zh-CN: 各栏上次的目录, 第 1 栏仍是工作目录.
+        ExplorerKeys.setPaneStartDirectory(PaneStartDirectory.LAST)
+        coldStart { page -> page.awaitPaneDirectories(work, File(dirA, "sub"), dirB) }
+    }
+
+    @Test
+    fun aPaneWithoutAUsableDirectoryOpensTheWorkingDirectory() {
+        startFromTheFixture()
+        val gone = File(fixture, "gone").apply { mkdirs() }
+        ExplorerKeys.setPaneStartDirectory(PaneStartDirectory.CUSTOM)
+
+        // Only pane 2 set: pane 3 opens the working directory. zh-CN: 只设定了第 2 栏: 第 3 栏打开工作目录.
+        ExplorerKeys.setPaneStartDirectories(listOf(dirA.absolutePath))
+        coldStart { page -> page.awaitPaneDirectories(work, dirA, work) }
+
+        // A directory deleted after it was chosen, as a custom and as a last directory.
+        // zh-CN: 选定后被删除的目录, 作为自定义目录与作为上次的目录.
+        ExplorerKeys.setPaneStartDirectories(listOf(gone.absolutePath, dirB.absolutePath))
+        assertTrue(gone.delete())
+        coldStart { page -> page.awaitPaneDirectories(work, work, dirB) }
+        MiscStateKeys.EXPLORER_VIEW_PANE_LAST_DIRECTORIES.set(listOf(gone.absolutePath, dirA.absolutePath), commit = true)
+        ExplorerKeys.setPaneStartDirectory(PaneStartDirectory.LAST)
+        coldStart { page -> page.awaitPaneDirectories(work, work, dirA) }
+    }
+
+    @Test
+    fun aRecreatedPageKeepsItsPanesWhateverTheSetting() {
+        startFromTheFixture()
+        ExplorerKeys.setPaneStartDirectory(PaneStartDirectory.CUSTOM)
+        ExplorerKeys.setPaneStartDirectories(listOf(dirA.absolutePath, dirB.absolutePath))
+        coldStart { page ->
+            val panes = page.awaitPaneDirectories(work, dirA, dirB)
+            page.tap(page.row(panes[1], "sub"))
+            page.awaitDirectory(panes[1], File(dirA, "sub"))
+            // A recreated page is no cold start: changed custom directories and another choice leave the panes.
+            // zh-CN: 页面重建不是冷启动: 自定义目录改变或选项改变都不影响各栏.
+            ExplorerKeys.setPaneStartDirectories(listOf(dirB.absolutePath, dirA.absolutePath))
+            page.recreate()
+            page.awaitPaneDirectories(work, File(dirA, "sub"), dirB)
+            ExplorerKeys.setPaneStartDirectory(PaneStartDirectory.WORKING)
+            page.recreate()
+            page.awaitPaneDirectories(work, File(dirA, "sub"), dirB)
+        }
+    }
+
+    @Test
+    fun theStartDirectoryDialogShowsThePaneRowsForCustomAndStoresOnOkOnly() = withPanes(MultiColumnMode.SPLIT, panes = 2) { page ->
+        ExplorerKeys.setPaneStartDirectory(PaneStartDirectory.LAST)
+        ExplorerKeys.setPaneStartDirectories(listOf(dirA.absolutePath, "", dirB.absolutePath))
+        val unset = context.getString(R.string.text_explorer_pane_start_directory_unset)
+        var changed = 0
+
+        // Cancel: nothing stored. zh-CN: 取消: 不写入.
+        page.startDirectoryDialog({ changed++ }) { dialog, content, rows ->
+            page.main {
+                assertTrue("The stored choice is checked", content.findViewWithTag<RadioButton>(PaneStartDirectory.LAST).isChecked)
+                assertFalse("No rows unless custom", rows.isShown)
+                // A radio button has no click listener of its own, so performClick() returns false; the rows below show it took.
+                // zh-CN: 单选按钮自身没有点击监听器, performClick() 返回 false; 下面行的显示说明点击已生效.
+                content.findViewWithTag<RadioButton>(PaneStartDirectory.CUSTOM).performClick()
+            }
+            page.await({ "The rows show for custom directories" }) { rows.isShown }
+            page.main {
+                // One row per pane from pane 2, as many as the stored directories at least.
+                // zh-CN: 从第 2 栏起每栏一行, 不少于已存的目录数.
+                assertTrue("Rows for panes 2 to 4: ${rows.childCount}", rows.childCount >= 3)
+                val (row2, row3, row4) = (2..4).map { rows.findViewWithTag<ViewGroup>(it) }
+                assertEquals(listOf(context.getString(R.string.text_explorer_pane_number, 2), dirA.absolutePath), texts(row2))
+                assertEquals(listOf(context.getString(R.string.text_explorer_pane_number, 3), unset), texts(row3))
+                assertFalse("No clear button for an unset pane", row3.findViewWithTag<View>(ExplorerPaneStartDirectoryPreference.CLEAR_TAG).isShown)
+                assertEquals(dirB.absolutePath, texts(row4)[1])
+                assertTrue(row4.findViewWithTag<View>(ExplorerPaneStartDirectoryPreference.CLEAR_TAG).performClick())
+                assertEquals(unset, texts(row4)[1])
+                assertTrue(dialog.getActionButton(DialogAction.NEGATIVE).performClick())
+            }
+        }
+        assertEquals(0, changed)
+        assertEquals(PaneStartDirectory.LAST, ExplorerKeys.paneStartDirectory())
+        assertEquals(listOf(dirA.absolutePath, "", dirB.absolutePath), ExplorerKeys.paneStartDirectories())
+
+        // OK: the choice and the directories, without the trailing unset panes. zh-CN: 确定: 写入选项与目录, 末尾未设定的栏省略.
+        page.startDirectoryDialog({ changed++ }) { dialog, content, rows ->
+            page.main {
+                content.findViewWithTag<RadioButton>(PaneStartDirectory.CUSTOM).performClick()
+                assertTrue("Custom checked", content.findViewWithTag<RadioButton>(PaneStartDirectory.CUSTOM).isChecked)
+                assertTrue(rows.findViewWithTag<ViewGroup>(4).findViewWithTag<View>(ExplorerPaneStartDirectoryPreference.CLEAR_TAG).performClick())
+                assertTrue(dialog.getActionButton(DialogAction.POSITIVE).performClick())
+            }
+        }
+        assertEquals(1, changed)
+        assertEquals(PaneStartDirectory.CUSTOM, ExplorerKeys.paneStartDirectory())
+        assertEquals(listOf(dirA.absolutePath), ExplorerKeys.paneStartDirectories())
+
+        // "Use default": the working directory and no custom directories. zh-CN: "使用默认值": 工作目录, 没有自定义目录.
+        page.main {
+            val content = ExplorerPaneStartDirectoryPreference.Content(page.activity, PaneStartDirectory.CUSTOM, listOf(dirA.absolutePath), 2)
+            content.restoreDefaults()
+            assertEquals(PaneStartDirectory.WORKING, content.choice)
+            assertEquals(emptyList<String>(), content.directories)
+            assertTrue(content.view.findViewWithTag<RadioButton>(PaneStartDirectory.WORKING).isChecked)
+            assertFalse(content.view.findViewWithTag<View>(ExplorerPaneStartDirectoryPreference.ROWS_TAG).isVisible)
+        }
+    }
+
+    /** The fixture's "work" as the working directory. zh-CN: 以夹具的 "work" 为工作目录. */
+    private fun startFromTheFixture() {
+        WorkingDirectoryUtils.setAbsolutePath(work.absolutePath)
+        assertEquals(work.absolutePath, WorkingDirectoryUtils.path)
+        MiscStateKeys.EXPLORER_VIEW_PANE_LAST_DIRECTORIES.remove()
+    }
+
+    /**
+     * A cold start of the page with three panes (as many as it holds): [withPanes] launches the activity anew, which
+     * clears the state of the panes (ExplorerViewStateLifecyclePolicy).
+     * zh-CN: 以三栏 (页面能容纳的最多栏数以内) 冷启动页面: [withPanes] 重新启动活动, 各栏的状态随之清除 (ExplorerViewStateLifecyclePolicy).
+     */
+    private fun coldStart(block: (Page) -> Unit) = withPanes(MultiColumnMode.SPLIT, panes = 3, block)
+
+    private fun texts(row: ViewGroup): List<String> {
+        val result = ArrayList<String>()
+        fun walk(view: View) {
+            if (view is TextView && view !is RadioButton) result += view.text.toString()
+            if (view is ViewGroup) for (i in 0 until view.childCount) walk(view.getChildAt(i))
+        }
+        walk(row)
+        return result
+    }
+
     // ------------------------------------------------------------------------------------------------ page
 
     private fun withPanes(mode: MultiColumnMode, panes: Int, block: (Page) -> Unit) {
@@ -497,6 +661,37 @@ class ExplorerPanesDeviceTest {
             // A finger of the next pinch on the bar while it fades out would go to the bar.
             // zh-CN: 浮动条淡出期间, 下一次缩放落在它上面的手指会交给浮动条.
             await({ "The floating bar went" }) { view.multiColumnPinchForTest?.bar?.view?.isVisible != true }
+        }
+
+        /**
+         * Waits for the panes the page holds of [dirs] (pane i in dirs[i]) and returns them.
+         * zh-CN: 等待页面能容纳的各栏 (第 i 栏在 dirs[i]) 并返回它们.
+         */
+        fun awaitPaneDirectories(vararg dirs: File): List<ExplorerView> {
+            await({ "The panes are laid out" }, 15_000L) { container.width > 0 && !container.isLayoutRequested }
+            val count = main { minOf(dirs.size, container.maxPanes()) }
+            Log.i(TAG, "cold start: $count of ${dirs.size} pane(s) shown")
+            val views = awaitPanes(count)
+            views.forEachIndexed { i, view -> awaitDirectory(view, dirs[i]) }
+            return views
+        }
+
+        /**
+         * Shows "Start directory of panes 2 and up" and runs [block] with the dialog, its content and the rows of the
+         * panes, then waits for the dialog to close.
+         * zh-CN: 显示 "第 2 栏起的启动目录" 对话框, 以对话框, 其内容与各栏的行运行 [block], 然后等待对话框关闭.
+         */
+        fun startDirectoryDialog(onChanged: () -> Unit, block: (MaterialDialog, View, ViewGroup) -> Unit) {
+            val dialog = main { ExplorerPaneStartDirectoryPreference.show(activity, onChanged) }
+            val content = main { dialog.customView!! }
+            val rows = main { content.findViewWithTag<ViewGroup>(ExplorerPaneStartDirectoryPreference.ROWS_TAG) }
+            await({ "The dialog shows" }) { content.isShown }
+            try {
+                block(dialog, content, rows)
+                await({ "The dialog closed" }) { !dialog.isShowing }
+            } finally {
+                main { if (dialog.isShowing) dialog.dismiss() }
+            }
         }
 
         fun recreate() {

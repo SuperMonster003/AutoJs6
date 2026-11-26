@@ -103,6 +103,7 @@
     <string name="description_editor_theme_mode_preference">اختر ما إذا كان المحرر يتذكر سمتين منفصلتين لوضعي AutoJs6 الفاتح والداكن أو يستخدم سمة مشتركة في كلا الوضعين.</string>
     <string name="description_editor_word_wrap_indent_style_preference">تحافظ المسافة البادئة للاستمرار على محاذاة الأسطر المرئية الملتفة مع المسافة البادئة الأصلية. تبدأ المتابعة بمحاذاة الحافة من حافة إطار العرض.</string>
     <string name="description_explorer_columns_preference">يضبط عدد أعمدة صفحة الملفات الرئيسية في مستكشف ملفات AutoJs6 للوضع العمودي والوضع الأفقي كل على حدة.\n\nتلقائي: عمود لكل 300dp عندما يبلغ عرض القائمة 600dp, وإلا فعمود واحد.\nلا يتجاوز العدد الثابت عدد الأعمدة التي تتسع لها الشاشة (90dp على الأقل لكل عمود), ويقل عندما تضيق القائمة, كما في وضع تقسيم الشاشة.\nتعامل القائمة الأعرض من ارتفاعها كوضع أفقي, وكذلك في وضع تقسيم الشاشة.\nلا تتأثر نوافذ اختيار الملفات وقائمة النصوص البرمجية في النافذة العائمة بهذا الإعداد وتبقى على الأعمدة التلقائية.\n\nفي الأعمدة الضيقة تنتقل أزرار الصف إلى قائمة المزيد, ثم تُخفى الأيقونة والتاريخ والحجم بالترتيب. ويبقى اسم الملف ظاهرا دائما.</string>
+    <string name="description_explorer_pane_start_directory_preference">يضبط الأدلة التي تفتحها الأجزاء من 2 فصاعدا في صفحة الملفات الرئيسية في مستكشف ملفات AutoJs6 عند تشغيل AutoJs6 من جديد, في أوضاع التقسيم لعرض متعدد الأعمدة.\n\nدليل العمل: يفتح كل جزء دليل العمل.\nآخر دليل: يفتح كل جزء الدليل الذي كان فيه آخر مرة.\nدليل مخصص: عيّن دليلا لكل جزء; الجزء الذي ليس له دليل يفتح دليل العمل.\n\nالجزء الذي لم يعد دليله موجودا أو لا يمكن قراءته يفتح دليل العمل. يفتح الجزء 1 دليل العمل دائما. عند إعادة إنشاء الصفحة, مثل تدوير الشاشة, يبقى كل جزء حيث كان.</string>
     <string name="description_explorer_shortcut_click_action_preference">ما يحدث عند النقر على عنصر في المفضلة أو العناصر الأخيرة. الإجراء الافتراضي: يُفتح المجلد, ويتصرف الملف كما عند النقر عليه في قائمة الملفات. الانتقال إلى موقع الملف: يفتح المجلد الذي يحتوي العنصر ويبرزه. السؤال في كل مرة: تختار عند كل نقرة, وحدد \"عدم السؤال مرة أخرى\" لتذكر اختيارك.</string>
     <string name="description_extending_js_build_in_objects">يمكن أن يؤدي توسيع كائنات JavaScript المضمنة إلى زيادة مرونة التعليمات البرمجية وتمكين وظائف أكثر ثراءً ، ولكن يمكن أن يتسبب في حدوث تعارضات وحتى حدوث تعطل.\nتحتوي جميع البرامج النصية على امتدادات مضمنة يتم تمكينها افتراضيًا عند تشغيل الخيار.\nغالبًا ما تكون الامتدادات المضمنة غير آمنة ، ولا يوصى بها ما لم يتم فهم مبادئ ومخاطر الإضافات المضمنة بوضوح.\nعند إيقاف تشغيل الخيار ، لا يزال من الممكن تمكين الامتدادات المضمنة من خلال الكائن العام للمكونات الإضافية ، كما هو موضح في وثائق المشروع.</string>
     <string name="description_file_extensions_preference">يُستخدم لتحديد ما إذا كان يجب عرض امتدادات الملف في مستكشف ملفات AutoJs6.</string>
@@ -221,6 +222,9 @@
     <string name="entry_editor_theme_mode_unified">استخدام سمة واحدة لكلا الوضعين</string>
     <string name="entry_editor_word_wrap_indent_style_classic">متابعة بمحاذاة الحافة</string>
     <string name="entry_editor_word_wrap_indent_style_continuation">مسافة بادئة للاستمرار</string>
+    <string name="entry_explorer_pane_start_directory_custom">دليل مخصص</string>
+    <string name="entry_explorer_pane_start_directory_last">آخر دليل</string>
+    <string name="entry_explorer_pane_start_directory_working">دليل العمل</string>
     <string name="entry_explorer_shortcut_click_action_ask">السؤال في كل مرة</string>
     <string name="entry_explorer_shortcut_click_action_default">الإجراء الافتراضي</string>
     <string name="entry_explorer_shortcut_click_action_locate">الانتقال إلى موقع الملف</string>
@@ -1495,6 +1499,9 @@
     <string name="text_explorer_nav_remove_favorite">إزالة من المفضلة</string>
     <string name="text_explorer_nav_set_working_dir">تعيين كدليل العمل</string>
     <string name="text_explorer_nav_up">للأعلى</string>
+    <string name="text_explorer_pane_number">الجزء %1$d</string>
+    <string name="text_explorer_pane_start_directory">دليل البدء للأجزاء من 2 فصاعدا</string>
+    <string name="text_explorer_pane_start_directory_unset">غير معين (دليل العمل)</string>
     <string name="text_explorer_path_copied">تم نسخ المسار: %1$s</string>
     <string name="text_explorer_path_menu">التصفح والتنقل</string>
     <string name="text_explorer_pdf_searchable">إنشاء PDF قابل للبحث</string>

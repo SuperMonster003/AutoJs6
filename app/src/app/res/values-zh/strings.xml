@@ -97,6 +97,7 @@
     <string name="description_editor_theme_mode_preference">选择代码编辑器是否在 AutoJs6 亮色模式和暗色模式下分别记忆主题, 或在两种模式下始终使用同一个主题.</string>
     <string name="description_editor_word_wrap_indent_style_preference">延续缩进会让自动换行后的视觉续行与原行缩进对齐. 顶格续行会让视觉续行从可视区域边缘开始.</string>
     <string name="description_explorer_columns_preference">用于分别设置竖屏与横屏时 AutoJs6 文件管理器主界面文件页的列数.\n\n自动: 列表宽度达到 600dp 时每 300dp 一列, 否则为单列.\n固定列数不超过屏幕能容纳的列数 (每列至少 90dp), 列表较窄 (例如分屏) 时相应减少.\n列表宽度大于高度时按横屏处理, 分屏时同样适用.\n文件选择对话框与悬浮窗脚本列表不受此设置影响, 仍自动分列.\n\n列较窄时, 行内按钮收进更多菜单, 再依次隐藏图标, 修改日期与文件大小, 文件名始终显示.</string>
+    <string name="description_explorer_pane_start_directory_preference">用于设置 AutoJs6 重新启动后, AutoJs6 文件管理器主界面文件页第 2 栏起各栏打开的目录 (多栏显示的分栏模式).\n\n工作目录: 各栏都打开工作目录.\n上次的目录: 各栏打开上次所在的目录.\n自定义目录: 为每栏设定一个目录; 没有设定的栏打开工作目录.\n\n目录已不存在或无法读取时, 该栏打开工作目录. 第 1 栏总是打开工作目录. 页面重建 (例如旋转屏幕) 时, 各栏保持原来的目录.</string>
     <string name="description_explorer_shortcut_click_action_preference">在收藏夹或最近访问中点击条目时的处理方式. 默认行为: 文件夹进入该目录, 文件与在文件列表中点击相同. 跳转到文件位置: 打开所在目录并高亮该条目. 每次询问: 每次点击时选择, 勾选 \"不再询问\" 后记住所选.</string>
     <string name="description_extending_js_build_in_objects">扩展 JavaScript 内置对象可以增加代码灵活性并实现更丰富的功能, 但可能造成冲突甚至破坏.\n选项开启后所有脚本均默认启用内置扩展.\n内置扩展往往是不安全的, 除非明确了解内置扩展的原理及风险, 否则不建议启用.\n选项关闭后, 仍然可以通过 plugins 全局对象启用内置扩展, 详见项目文档.</string>
     <string name="description_file_extensions_preference">用于设置是否在 AutoJs6 文件管理器中显示文件扩展名.</string>
@@ -215,6 +216,9 @@
     <string name="entry_editor_theme_mode_unified">亮暗主题统一</string>
     <string name="entry_editor_word_wrap_indent_style_classic">顶格续行</string>
     <string name="entry_editor_word_wrap_indent_style_continuation">延续缩进</string>
+    <string name="entry_explorer_pane_start_directory_custom">自定义目录</string>
+    <string name="entry_explorer_pane_start_directory_last">上次的目录</string>
+    <string name="entry_explorer_pane_start_directory_working">工作目录</string>
     <string name="entry_explorer_shortcut_click_action_ask">每次询问</string>
     <string name="entry_explorer_shortcut_click_action_default">默认行为</string>
     <string name="entry_explorer_shortcut_click_action_locate">跳转到文件位置</string>
@@ -1489,6 +1493,9 @@
     <string name="text_explorer_nav_remove_favorite">取消收藏</string>
     <string name="text_explorer_nav_set_working_dir">设为工作目录</string>
     <string name="text_explorer_nav_up">上级</string>
+    <string name="text_explorer_pane_number">第 %1$d 栏</string>
+    <string name="text_explorer_pane_start_directory">第 2 栏起的启动目录</string>
+    <string name="text_explorer_pane_start_directory_unset">未设置 (工作目录)</string>
     <string name="text_explorer_path_copied">已复制路径: %1$s</string>
     <string name="text_explorer_path_menu">浏览与导航</string>
     <string name="text_explorer_pdf_searchable">生成可搜索 PDF</string>

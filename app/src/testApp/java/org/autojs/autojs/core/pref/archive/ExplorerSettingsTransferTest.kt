@@ -9,6 +9,7 @@ import org.autojs.autojs.core.pref.keys.ExplorerKeys
 import org.autojs.autojs.core.pref.keys.MiscStateKeys
 import org.autojs.autojs.core.pref.store.StoreId
 import org.autojs.autojs.model.explorer.ExplorerFavoriteList
+import org.autojs.autojs.ui.explorer.ExplorerViewStateStore
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -74,6 +75,47 @@ class ExplorerSettingsTransferTest : DomainKeysTestBase() {
         assertFalse(ExplorerKeys.EXPLORER_RECENT_HISTORY.get())
         assertTrue(ExplorerKeys.EXPLORER_RECENT_RECORDS_DIRECTORIES.get())
         assertFalse(MiscStateKeys.EXPLORER_PATH_MENU_MORE_EXPANDED.isStored())
+    }
+
+    @Test
+    fun theStartDirectoryOfPanesTwoAndUpTravelsWithTheFileManagerCategory() {
+        // docs/multi-column/ROADMAP.md P5.4: the choice and the custom directories are settings of the "File manager"
+        // category; the last directory of each pane is a remembered state of `other` and stays out of the category.
+        ExplorerKeys.setPaneStartDirectory(ExplorerKeys.PaneStartDirectory.CUSTOM)
+        ExplorerKeys.EXPLORER_PANE_START_DIRECTORIES.set(listOf("/Download", "", "file:///data/local/tmp/a"))
+        ExplorerViewStateStore.recordPaneDirectory(1, "/sdcard/Music")
+        val directories = store.getString(ExplorerKeys.EXPLORER_PANE_START_DIRECTORIES.name, null)!!
+
+        val category = SettingsSnapshot.capture(listOf(SettingCategory.EXPLORER)).category("explorer")!!
+        val exported = category.stores.getValue(StoreId.DEFAULT.name)
+        assertTrue(ExplorerKeys.EXPLORER_PANE_START_DIRECTORY.name in exported)
+        assertEquals(TypedValue("json", directories), exported[ExplorerKeys.EXPLORER_PANE_START_DIRECTORIES.name])
+        assertFalse(MiscStateKeys.EXPLORER_VIEW_PANE_LAST_DIRECTORIES.name in exported)
+        val other = SettingsSnapshot.capture(listOf(SettingCategory.OTHER)).category("other")!!.stores.getValue(StoreId.DEFAULT.name)
+        assertTrue(MiscStateKeys.EXPLORER_VIEW_PANE_LAST_DIRECTORIES.name in other)
+
+        val file = SettingsSnapshotCodec.decodeCategoryText(SettingsSnapshotCodec.categoryText(category))
+        store.clear(commit = true)
+        assertEquals(ExplorerKeys.PaneStartDirectory.WORKING, ExplorerKeys.paneStartDirectory())
+        val plan = SettingsImportPlanner.plan(listOf(file), listOf("explorer"), ImportEnvironment())
+        assertEquals(emptyList<ImportPlan.Skip>(), plan.skips)
+        assertEquals(
+            setOf(ExplorerKeys.EXPLORER_PANE_START_DIRECTORY.name, ExplorerKeys.EXPLORER_PANE_START_DIRECTORIES.name),
+            plan.puts.map { it.name }.toSet(),
+        )
+        SettingsImportApplier.apply(plan, noAction)
+        assertEquals(ExplorerKeys.PaneStartDirectory.CUSTOM, ExplorerKeys.paneStartDirectory())
+        assertEquals(directories, store.getString(ExplorerKeys.EXPLORER_PANE_START_DIRECTORIES.name, null))
+        assertFalse(MiscStateKeys.EXPLORER_VIEW_PANE_LAST_DIRECTORIES.isStored())
+
+        // An object is no list of directories.
+        val name = ExplorerKeys.EXPLORER_PANE_START_DIRECTORIES.name
+        val refused = SettingsImportPlanner.plan(
+            listOf(SettingsSnapshotCodec.Decoded(SettingsSnapshot.Category("explorer", linkedMapOf(StoreId.DEFAULT.name to mapOf(name to TypedValue("json", "{\"a\": 1}")))), emptyList())),
+            listOf("explorer"),
+            ImportEnvironment(),
+        )
+        assertEquals(SkipReason.INVALID_VALUE, refused.skips.single().reason)
     }
 
     @Test

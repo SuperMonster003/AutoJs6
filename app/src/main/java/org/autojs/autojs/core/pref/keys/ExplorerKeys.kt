@@ -9,12 +9,15 @@ import org.autojs.autojs.core.pref.SettingDefault
 import org.autojs.autojs.core.pref.SettingKey
 import org.autojs.autojs.core.pref.SettingType
 import org.autojs.autojs.core.pref.SettingsDomain
+import org.autojs.autojs.core.pref.SettingsJson
 import org.autojs.autojs.model.explorer.ExplorerFavoriteList
 import org.autojs.autojs.model.explorer.ExplorerRecentList
 import org.autojs.autojs.model.explorer.ExplorerShortcutClickAction
 import org.autojs.autojs.ui.explorer.ExplorerMenuCustomization
 import org.autojs.autojs.ui.widget.MultiColumnPolicy
 import org.autojs.autojs.ui.widget.MultiColumnStore
+import org.autojs.autojs.util.EnvironmentUtils
+import org.autojs.autojs.util.WorkingDirectoryPathPolicy
 import org.autojs.autojs6.R
 
 /**
@@ -265,6 +268,57 @@ object ExplorerKeys : SettingsDomain {
         EXPLORER_COLUMNS_VALUES,
     )
 
+    // Where panes 2 and up of the main file page open after a cold start (docs/multi-column/ROADMAP.md P5.4, T11,
+    // appendix A Q2), read through paneStartDirectory() / paneStartDirectories() below; the first pane always opens the
+    // working directory, and a recreated page keeps the directories of its panes.
+    // zh-CN: 主界面文件页冷启动后第 2 栏起各栏打开的目录 (docs/multi-column/ROADMAP.md P5.4, T11, 附录 A Q2), 经下方的
+    // paneStartDirectory() / paneStartDirectories() 读取; 第 1 栏总是打开工作目录, 页面重建时各栏保留原来的目录.
+
+    /**
+     * Where panes 2 and up open after a cold start, in the order of the choices of [EXPLORER_PANE_START_DIRECTORY].
+     * zh-CN: 冷启动后第 2 栏起各栏打开的位置, 顺序与 [EXPLORER_PANE_START_DIRECTORY] 的候选项一致.
+     */
+    enum class PaneStartDirectory {
+        /** The working directory (the default). zh-CN: 工作目录 (默认). */
+        WORKING,
+
+        /** The directory each pane was in last. zh-CN: 各栏上次所在的目录. */
+        LAST,
+
+        /** A directory set for each pane ([EXPLORER_PANE_START_DIRECTORIES]). zh-CN: 为每栏设定的目录 ([EXPLORER_PANE_START_DIRECTORIES]). */
+        CUSTOM,
+    }
+
+    private val EXPLORER_PANE_START_DIRECTORY_VALUES = intArrayOf(
+        R.string.key_explorer_pane_start_directory_working,
+        R.string.key_explorer_pane_start_directory_last,
+        R.string.key_explorer_pane_start_directory_custom,
+    )
+
+    /**
+     * "Start directory of panes 2 and up": the working directory (the default), the last directory of each pane or a
+     * custom directory per pane ([PaneStartDirectory]); a pane without a usable directory opens the working directory.
+     * zh-CN: "第 2 栏起的启动目录": 工作目录 (默认), 各栏上次的目录, 或每栏一个自定义目录 ([PaneStartDirectory]); 没有可用目录的栏
+     * 打开工作目录.
+     */
+    @JvmField
+    val EXPLORER_PANE_START_DIRECTORY = SettingKey.Enum(
+        R.string.key_explorer_pane_start_directory, EXPLORER, keyChoices(*EXPLORER_PANE_START_DIRECTORY_VALUES),
+        keyResource(R.string.default_key_explorer_pane_start_directory, "default_key_explorer_pane_start_directory"),
+    )
+
+    /**
+     * The custom directories of "Start directory of panes 2 and up", a JSON array of strings whose item i belongs to pane
+     * i + 2, stored as the working directory is (relative to the shared storage, or a `file:` URI outside it), "" for a
+     * pane without one; read and written through [paneStartDirectories] / [setPaneStartDirectories].
+     * zh-CN: "第 2 栏起的启动目录" 的自定义目录, 字符串组成的 JSON 数组, 第 i 项属于第 i + 2 栏, 存储方式与工作目录相同 (相对于共享
+     * 存储, 存储之外为 `file:` URI), 没有设定的栏为 ""; 经 [paneStartDirectories] / [setPaneStartDirectories] 读写.
+     */
+    @JvmField
+    val EXPLORER_PANE_START_DIRECTORIES = SettingKey.Json(
+        R.string.key_explorer_pane_start_directories, EXPLORER, SettingType.Json(SettingsJson.STRING_LIST), SettingDefault.of(emptyList()),
+    )
+
     // The second-level pages of the favorites and the recent items (docs/explorer/ROADMAP.md D17 / T21, P6.4), read
     // through shortcutClickAction() / setShortcutClickAction() and recordRecentItem() below.
     // zh-CN: 收藏夹与最近访问二级页的设置 (docs/explorer/ROADMAP.md D17 / T21, P6.4), 经下方的 shortcutClickAction() /
@@ -312,13 +366,14 @@ object ExplorerKeys : SettingsDomain {
         EXPLORER_FAVORITES, EXPLORER_RECENT_ITEMS, EXPLORER_RECENT_HISTORY,
         EXPLORER_COLUMNS_PORTRAIT, EXPLORER_COLUMNS_LANDSCAPE,
         EXPLORER_DISPLAY_MODE, EXPLORER_PANES_PORTRAIT, EXPLORER_PANES_LANDSCAPE, EXPLORER_PANE_COLUMNS_PORTRAIT, EXPLORER_PANE_COLUMNS_LANDSCAPE,
+        EXPLORER_PANE_START_DIRECTORY, EXPLORER_PANE_START_DIRECTORIES,
         EXPLORER_SHORTCUT_CLICK_ACTION, EXPLORER_RECENT_RECORDS_DIRECTORIES,
         EXPLORER_MENU_CUSTOMIZATION,
     )
 
     override val names: List<RegisteredName> = valueConstants(
         *HIDDEN_FILES_VALUES, *FILE_EXTENSIONS_VALUES, *EXPLORER_COLUMNS_VALUES, *EXPLORER_SHORTCUT_CLICK_ACTION_VALUES,
-        *EXPLORER_DISPLAY_MODE_VALUES,
+        *EXPLORER_DISPLAY_MODE_VALUES, *EXPLORER_PANE_START_DIRECTORY_VALUES,
     ) +
             // Entries of the page that hold no value.
             excludedNames(
@@ -419,6 +474,69 @@ object ExplorerKeys : SettingsDomain {
     fun setShortcutClickAction(action: ExplorerShortcutClickAction) {
         EXPLORER_SHORTCUT_CLICK_ACTION.set(keyOf(EXPLORER_SHORTCUT_CLICK_ACTION_VALUES[action.ordinal]))
     }
+
+    /**
+     * Where panes 2 and up open after a cold start; a stored key that is no choice reads as
+     * [PaneStartDirectory.WORKING] (the default).
+     * zh-CN: 冷启动后第 2 栏起各栏打开的位置; 存储的键不在候选项中时读作 [PaneStartDirectory.WORKING] (默认值).
+     */
+    @JvmStatic
+    fun paneStartDirectory(): PaneStartDirectory {
+        val stored = try {
+            EXPLORER_PANE_START_DIRECTORY.storedKeyOrDefault()
+        } catch (_: ClassCastException) {
+            return PaneStartDirectory.WORKING
+        }
+        val index = EXPLORER_PANE_START_DIRECTORY_VALUES.indexOfFirst { keyOf(it) == stored }
+        return PaneStartDirectory.entries.getOrNull(index) ?: PaneStartDirectory.WORKING
+    }
+
+    /** Stores where panes 2 and up open after a cold start. zh-CN: 写入冷启动后第 2 栏起各栏打开的位置. */
+    @JvmStatic
+    fun setPaneStartDirectory(choice: PaneStartDirectory) {
+        EXPLORER_PANE_START_DIRECTORY.set(keyOf(EXPLORER_PANE_START_DIRECTORY_VALUES[choice.ordinal]))
+    }
+
+    /**
+     * The custom directories of panes 2 and up as absolute paths, item i for pane i + 2, "" for a pane without one;
+     * empty when there are none or the stored value cannot be read.
+     * zh-CN: 第 2 栏起各栏的自定义目录 (绝对路径), 第 i 项属于第 i + 2 栏, 没有设定的栏为 ""; 没有或存储值无法读取时为空.
+     */
+    @JvmStatic
+    fun paneStartDirectories(): List<String> = decodePaneStartDirectories(readList(EXPLORER_PANE_START_DIRECTORIES), EnvironmentUtils.externalStoragePath)
+
+    /**
+     * Stores the custom directories [paths] of panes 2 and up (absolute paths, item i for pane i + 2, "" for a pane
+     * without one); none at all removes the stored value.
+     * zh-CN: 写入第 2 栏起各栏的自定义目录 [paths] (绝对路径, 第 i 项属于第 i + 2 栏, 没有设定的栏为 ""); 全部没有时删除存储值.
+     */
+    @JvmStatic
+    fun setPaneStartDirectories(paths: List<String>) {
+        val stored = encodePaneStartDirectories(paths, EnvironmentUtils.externalStoragePath)
+        if (stored.isNotEmpty()) EXPLORER_PANE_START_DIRECTORIES.set(stored)
+        else if (EXPLORER_PANE_START_DIRECTORIES.isStored()) EXPLORER_PANE_START_DIRECTORIES.remove()
+    }
+
+    /**
+     * [paths] (absolute, "" for none) as [EXPLORER_PANE_START_DIRECTORIES] stores them under [storageRoot]: the storage
+     * root itself is "/" so that it is not taken for "none", a value that is no absolute path counts as none, and the
+     * trailing panes without one are left out.
+     * zh-CN: 按 [EXPLORER_PANE_START_DIRECTORIES] 在 [storageRoot] 下的存储方式表示 [paths] (绝对路径, 没有为 ""): 存储根目录本身记为
+     * "/", 以免被当成没有; 不是绝对路径的值视为没有; 末尾没有设定的栏省略.
+     */
+    internal fun encodePaneStartDirectories(paths: List<String>, storageRoot: String): List<String> = paths.map { path ->
+        if (!path.startsWith('/') || NUL in path) "" else WorkingDirectoryPathPolicy.encodeAbsolute(path, storageRoot).ifEmpty { "/" }
+    }.dropLastWhile { it.isEmpty() }
+
+    /**
+     * The absolute paths of the stored custom directories [stored] under [storageRoot] ("" stays "").
+     * zh-CN: 存储的自定义目录 [stored] 在 [storageRoot] 下的绝对路径 ("" 保持为 "").
+     */
+    internal fun decodePaneStartDirectories(stored: List<String>, storageRoot: String): List<String> = stored.map { value ->
+        if (value.isEmpty()) "" else WorkingDirectoryPathPolicy.resolveStored(value, storageRoot)
+    }
+
+    private const val NUL = 0.toChar()
 
     /**
      * The stored layout of the file and directory menus; the default layout when there is none or the stored value

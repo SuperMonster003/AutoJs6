@@ -85,6 +85,7 @@ class MiscStateKeysTest : DomainKeysTestBase() {
         assertEquals(ExplorerViewStateStore.prefKey("explorer_root"), MiscStateKeys.EXPLORER_VIEW_ROOT.name)
         assertEquals(ExplorerViewStateStore.prefKey("explorer_history"), MiscStateKeys.EXPLORER_VIEW_HISTORY.name)
         assertEquals(ExplorerViewStateStore.prefKey("explorer_panes"), MiscStateKeys.EXPLORER_VIEW_PANES.name)
+        assertEquals(ExplorerViewStateStore.prefKey("explorer_pane_last_directories"), MiscStateKeys.EXPLORER_VIEW_PANE_LAST_DIRECTORIES.name)
         val sortConfig = ExplorerItemManager.SortConfig::class.java.name
         assertEquals("$sortConfig.file_sort_type", ExplorerKeys.EXPLORER_FILE_SORT_TYPE.name)
         assertEquals("$sortConfig.dir_sort_type", ExplorerKeys.EXPLORER_DIR_SORT_TYPE.name)
@@ -260,6 +261,22 @@ class MiscStateKeysTest : DomainKeysTestBase() {
         ExplorerViewStateStore.savePageScroll(3, pane = 1)
         ExplorerViewStateStore.clear()
         assertTrue(store.all().keys.none { it.startsWith("ExplorerView.") })
+        // The last directory of each pane from pane 1 on (docs/multi-column/ROADMAP.md P5.4) is kept over a cold start.
+        val lastDirectories = "ExplorerView.explorer_pane_last_directories"
+        assertEquals(emptyList<String>(), ExplorerViewStateStore.lastPaneDirectories())
+        ExplorerViewStateStore.recordPaneDirectory(0, "/sdcard/Music")
+        ExplorerViewStateStore.recordPaneDirectory(2, "")
+        assertNull(store.getString(lastDirectories, null))
+        ExplorerViewStateStore.recordPaneDirectory(2, "/sdcard/Download")
+        assertEquals(listOf("", "/sdcard/Download"), ExplorerViewStateStore.lastPaneDirectories())
+        ExplorerViewStateStore.recordPaneDirectory(1, "/sdcard")
+        assertEquals("[\"/sdcard\",\"/sdcard/Download\"]", store.getString(lastDirectories, null))
+        ExplorerViewStateStore.clear()
+        assertEquals(listOf("/sdcard", "/sdcard/Download"), ExplorerViewStateStore.lastPaneDirectories())
+        // A value of another type reads as none.
+        store.put(lastDirectories, 3)
+        assertEquals(emptyList<String>(), ExplorerViewStateStore.lastPaneDirectories())
+        MiscStateKeys.EXPLORER_VIEW_PANE_LAST_DIRECTORIES.remove()
         // ExplorerItemManager.saveSortConfig writes the four in one edit.
         val sortConfig = ExplorerItemManager.SortConfig().apply {
             fileSortType = ExplorerItemManager.SORT_TYPE_DATE

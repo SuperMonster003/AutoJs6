@@ -305,6 +305,20 @@ object MiscStateKeys : SettingsDomain {
     )
 
     /**
+     * The last directory of panes 2 and up of the file manager page (docs/multi-column/ROADMAP.md P5.4), a JSON array of
+     * absolute paths whose item i belongs to pane i + 2, "" for a pane without one: written whenever a pane loads a
+     * directory, read by "Last directory" of `ExplorerKeys.EXPLORER_PANE_START_DIRECTORY`. A cold start does not clear
+     * it (unlike the keys above); remembered on this device and not exported with the "File manager" category.
+     * zh-CN: 文件管理器页面第 2 栏起各栏上次的目录 (docs/multi-column/ROADMAP.md P5.4), 绝对路径组成的 JSON 数组, 第 i 项属于第 i + 2
+     * 栏, 没有的栏为 "": 每当一栏加载目录时写入, 供 `ExplorerKeys.EXPLORER_PANE_START_DIRECTORY` 的 "上次的目录" 读取. 冷启动不清除
+     * (与上面几个键不同); 只在本机记住, 不随 "文件管理器" 分类导出.
+     */
+    @JvmField
+    val EXPLORER_VIEW_PANE_LAST_DIRECTORIES = StateKey.json(
+        name = "ExplorerView.explorer_pane_last_directories", type = SettingType.Json(SettingsJson.STRING_LIST), default = SettingDefault.of(emptyList()),
+    )
+
+    /**
      * The section "More" of the path menu of the file manager is expanded (docs/explorer/ROADMAP.md D6 / T9); collapsed
      * until the user expands it, remembered on this device and not exported with the "File manager" category.
      * zh-CN: 文件管理器路径菜单的 "更多" 区段已展开 (docs/explorer/ROADMAP.md D6 / T9); 用户展开前为收起, 只在本机记住, 不随
@@ -356,7 +370,7 @@ object MiscStateKeys : SettingsDomain {
         COLOR_SELECT_LIBRARY_NAME, COLOR_SELECT_ITEM_NAME,
         THEME_COLOR_SCRIPT_UNDO, INTELLIGENT_COLOR_ACTIVE_SNAPSHOT, INTELLIGENT_COLOR_RUNTIME_STATE, INTELLIGENT_COLOR_SCRIPT_STATE,
         CIRCULAR_MENU_LAST_ORIENTATION,
-        EXPLORER_VIEW_PAGE_STATE, EXPLORER_VIEW_CURRENT, EXPLORER_VIEW_ROOT, EXPLORER_VIEW_HISTORY, EXPLORER_VIEW_PANES,
+        EXPLORER_VIEW_PAGE_STATE, EXPLORER_VIEW_CURRENT, EXPLORER_VIEW_ROOT, EXPLORER_VIEW_HISTORY, EXPLORER_VIEW_PANES, EXPLORER_VIEW_PANE_LAST_DIRECTORIES,
         EXPLORER_PATH_MENU_MORE_EXPANDED,
         LAYOUT_INSPECTOR_FIELD_MODE_INTRODUCED, LAYOUT_INSPECTOR_SELECTOR_MODE_INTRODUCED, LAYOUT_INSPECTOR_QUERY_HISTORY,
         ENABLE_OBSERVE_KEY, A11Y_RESTRICTED_SETTINGS_GUIDE_PERIOD,

@@ -14,13 +14,14 @@ import org.autojs.autojs.util.WorkingDirectoryUtils
  * The panes of the main file page (docs/multi-column/ROADMAP.md P5.1, T11): one [ExplorerView] per pane of [container],
  * the first being the one the layout declares. It lays out every list for the display mode (the orientation decided by
  * the container, T6), owns the one pinch with its floating bar in [overlay] for all lists, gives a new pane its directory
- * and lets go of a pane that leaves (T30). The page acts with its floating button, its search and the back key on
+ * (after a cold start the one "Start directory of panes 2 and up" names, for which it remembers the last directory of
+ * each pane, P5.4) and lets go of a pane that leaves (T30). The page acts with its floating button, its search and the back key on
  * [active]. With several panes one selects at a time, its selection toolbar spanning [overlay] (T12 / T31), and the path
  * row of the active pane is marked (T32).
  *
  * zh-CN: 主界面文件页的各栏 (docs/multi-column/ROADMAP.md P5.1, T11): [container] 的每一栏是一个 [ExplorerView], 第 1 栏是布局声明的那个.
- * 它按显示模式排列每个列表 (横竖由容器判定, T6), 持有服务于所有列表的同一个缩放及位于 [overlay] 的浮动条, 为新栏选定目录, 并释放
- * 离开的栏 (T30). 页面的悬浮按钮, 搜索与返回键作用于 [active]. 多栏时同一时间只有一栏多选, 其多选工具栏横跨 [overlay] (T12 / T31),
+ * 它按显示模式排列每个列表 (横竖由容器判定, T6), 持有服务于所有列表的同一个缩放及位于 [overlay] 的浮动条, 为新栏选定目录 (冷启动后
+ * 按 "第 2 栏起的启动目录" 选定, 并为此记住各栏上次的目录, P5.4), 并释放离开的栏 (T30). 页面的悬浮按钮, 搜索与返回键作用于 [active]. 多栏时同一时间只有一栏多选, 其多选工具栏横跨 [overlay] (T12 / T31),
  * 活动栏的路径行带标记 (T32).
  */
 internal class ExplorerPanes(
@@ -126,8 +127,7 @@ internal class ExplorerPanes(
         }
     }
 
-    @Suppress("UNUSED_PARAMETER")
-    private fun coldStartDirectory(index: Int): String = WorkingDirectoryUtils.path
+    private fun coldStartDirectory(index: Int): String = ExplorerPaneStartDirectory.forPane(index)
 
     override fun onPaneRemoved(index: Int, view: View, change: MultiColumnPanes.Change) {
         val explorer = view as? ExplorerView ?: return
@@ -241,4 +241,10 @@ internal class ExplorerPanes(
     }
 
     override fun onSelectionToolbarChanged(view: ExplorerView) = updateCoveredListBottoms()
+
+    override fun onDirectoryLoaded(view: ExplorerView) {
+        val index = view.paneIndex
+        if (index < 1) return
+        view.persistentDirectoryPath?.let { ExplorerViewStateStore.recordPaneDirectory(index, it) }
+    }
 }

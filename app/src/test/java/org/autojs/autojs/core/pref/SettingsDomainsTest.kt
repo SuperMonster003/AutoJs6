@@ -245,6 +245,10 @@ class SettingsDomainsTest {
             "key_plugin_center_panes_landscape" to "2",
             "key_plugin_center_pane_columns_portrait" to "R.string.default_key_explorer_columns",
             "key_plugin_center_pane_columns_landscape" to "R.string.default_key_explorer_columns",
+            // Where panes 2 and up of the main file page open after a cold start (docs/multi-column/ROADMAP.md P5.4,
+            // appendix A Q2): the working directory by default, no custom directories.
+            "key_explorer_pane_start_directory" to "R.string.default_key_explorer_pane_start_directory",
+            "key_explorer_pane_start_directories" to "[]",
         )
 
         /**

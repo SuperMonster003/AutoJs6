@@ -29,6 +29,7 @@
     <string name="default_key_editor_word_wrap_indent_style" translatable="false">@string/key_editor_word_wrap_indent_style_continuation</string>
     <string name="default_key_explorer_columns" translatable="false">@string/key_explorer_columns_auto</string>
     <string name="default_key_explorer_display_mode" translatable="false">@string/key_explorer_display_mode_tiled</string>
+    <string name="default_key_explorer_pane_start_directory" translatable="false">@string/key_explorer_pane_start_directory_working</string>
     <string name="default_key_explorer_shortcut_click_action" translatable="false">@string/key_explorer_shortcut_click_action_ask</string>
     <string name="default_key_file_extensions" translatable="false">@string/key_file_extensions_show_all</string>
     <string name="default_key_hang_auto_restart" translatable="false">@string/key_hang_auto_restart_60s</string>
@@ -237,6 +238,11 @@
     <string name="key_explorer_menu_customization_settings" translatable="false">key_$_explorer_menu_customization_settings</string>
     <string name="key_explorer_pane_columns_landscape" translatable="false">key_$_explorer_pane_columns_landscape</string>
     <string name="key_explorer_pane_columns_portrait" translatable="false">key_$_explorer_pane_columns_portrait</string>
+    <string name="key_explorer_pane_start_directories" translatable="false">key_$_explorer_pane_start_directories</string>
+    <string name="key_explorer_pane_start_directory" translatable="false">key_$_explorer_pane_start_directory</string>
+    <string name="key_explorer_pane_start_directory_custom" translatable="false">key_$_explorer_pane_start_directory_custom</string>
+    <string name="key_explorer_pane_start_directory_last" translatable="false">key_$_explorer_pane_start_directory_last</string>
+    <string name="key_explorer_pane_start_directory_working" translatable="false">key_$_explorer_pane_start_directory_working</string>
     <string name="key_explorer_panes_landscape" translatable="false">key_$_explorer_panes_landscape</string>
     <string name="key_explorer_panes_portrait" translatable="false">key_$_explorer_panes_portrait</string>
     <string name="key_explorer_path_menu_more_expanded" translatable="false">key_$_explorer_path_menu_more_expanded</string>

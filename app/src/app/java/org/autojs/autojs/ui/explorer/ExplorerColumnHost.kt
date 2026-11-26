@@ -57,4 +57,11 @@ internal interface ExplorerColumnHost {
      * zh-CN: [view] 的多选工具栏显示, 隐藏或高度变化 (T12, P5.2).
      */
     fun onSelectionToolbarChanged(view: ExplorerView) = Unit
+
+    /**
+     * [view] loaded a directory: the page remembers it as the last directory of the pane, for "Last directory" of
+     * "Start directory of panes 2 and up" (P5.4).
+     * zh-CN: [view] 加载了一个目录: 页面把它记作该栏上次的目录, 供 "第 2 栏起的启动目录" 的 "上次的目录" 使用 (P5.4).
+     */
+    fun onDirectoryLoaded(view: ExplorerView) = Unit
 }

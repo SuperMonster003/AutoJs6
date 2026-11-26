@@ -98,6 +98,7 @@
     <string name="description_editor_theme_mode_preference">選擇程式碼編輯器是否在 AutoJs6 淺色模式和深色模式下分別記錄主題, 或在兩種模式下使用同一主題.</string>
     <string name="description_editor_word_wrap_indent_style_preference">接續縮排會讓自動換行後的視覺接續行與原行縮排對齊. 頂格接續會讓視覺接續行從檢視區邊緣開始.</string>
     <string name="description_explorer_columns_preference">用於分別設定直向與橫向時 AutoJs6 檔案管理器主畫面檔案頁的欄數.\n\n自動: 清單寬度達到 600dp 時每 300dp 一欄, 否則為單欄.\n固定欄數不超過螢幕能容納的欄數 (每欄至少 90dp), 清單較窄 (例如分割畫面) 時相應減少.\n清單寬度大於高度時視為橫向, 分割畫面時同樣適用.\n檔案選擇對話方塊與懸浮窗指令碼清單不受此設定影響, 仍自動分欄.\n\n欄位較窄時, 項目上的按鈕會收進更多選單, 再依序隱藏圖示, 修改日期與檔案大小, 檔名始終顯示.</string>
+    <string name="description_explorer_pane_start_directory_preference">用於設定 AutoJs6 重新啟動後, AutoJs6 檔案管理器主畫面檔案頁第 2 個窗格起各窗格開啟的目錄 (多欄顯示的分割窗格模式).\n\n工作目錄: 所有窗格都開啟工作目錄.\n上次的目錄: 各窗格開啟上次所在的目錄.\n自訂目錄: 為每個窗格設定一個目錄; 未設定的窗格開啟工作目錄.\n\n目錄已不存在或無法讀取時, 該窗格開啟工作目錄. 第 1 個窗格一律開啟工作目錄. 頁面重建 (例如旋轉螢幕) 時, 各窗格保持原來的目錄.</string>
     <string name="description_explorer_shortcut_click_action_preference">在收藏夾或最近存取中點選項目時的處理方式. 預設行為: 資料夾會進入該目錄, 檔案則與在檔案清單中點選相同. 跳到檔案位置: 開啟所在目錄並醒目標示該項目. 每次詢問: 每次點選時選擇, 勾選 \"不再詢問\" 後會記住所選.</string>
     <string name="description_extending_js_build_in_objects">擴充套件 JavaScript 內建物件可以增加程式碼靈活性並實現更豐富的功能, 但可能造成衝突甚至破壞.\n選項開啟後所有指令碼均預設啟用內建擴充套件.\n內建擴充套件往往是不安全的, 除非明確瞭解內建擴充套件的原理及風險, 否則不建議啟用.\n選項關閉後, 仍然可以透過 plugins 全域性物件啟用內建擴充套件, 詳見專案文件.</string>
     <string name="description_file_extensions_preference">設定是否在 AutoJs6 檔案管理器中顯示副檔名.</string>
@@ -216,6 +217,9 @@
     <string name="entry_editor_theme_mode_unified">淺色與深色主題共用</string>
     <string name="entry_editor_word_wrap_indent_style_classic">頂格接續</string>
     <string name="entry_editor_word_wrap_indent_style_continuation">接續縮排</string>
+    <string name="entry_explorer_pane_start_directory_custom">自訂目錄</string>
+    <string name="entry_explorer_pane_start_directory_last">上次的目錄</string>
+    <string name="entry_explorer_pane_start_directory_working">工作目錄</string>
     <string name="entry_explorer_shortcut_click_action_ask">每次詢問</string>
     <string name="entry_explorer_shortcut_click_action_default">預設行為</string>
     <string name="entry_explorer_shortcut_click_action_locate">跳到檔案位置</string>
@@ -1490,6 +1494,9 @@
     <string name="text_explorer_nav_remove_favorite">取消收藏</string>
     <string name="text_explorer_nav_set_working_dir">設為工作目錄</string>
     <string name="text_explorer_nav_up">上一層</string>
+    <string name="text_explorer_pane_number">第 %1$d 個窗格</string>
+    <string name="text_explorer_pane_start_directory">第 2 個窗格起的啟動目錄</string>
+    <string name="text_explorer_pane_start_directory_unset">未設定 (工作目錄)</string>
     <string name="text_explorer_path_copied">已複製路徑: %1$s</string>
     <string name="text_explorer_path_menu">瀏覽與導覽</string>
     <string name="text_explorer_pdf_searchable">產生可搜尋 PDF</string>

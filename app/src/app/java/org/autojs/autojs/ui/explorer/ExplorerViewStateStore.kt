@@ -94,6 +94,29 @@ internal object ExplorerViewStateStore {
         else MiscStateKeys.EXPLORER_VIEW_PANES.set(panes.take(kept))
     }
 
+    /**
+     * The last directory of each pane from pane 1 on (docs/multi-column/ROADMAP.md P5.4): item i belongs to pane i + 1,
+     * "" for a pane without one. Unlike the state above, a cold start does not clear it ([clear]).
+     * zh-CN: 第 1 栏起各栏上次的目录 (docs/multi-column/ROADMAP.md P5.4): 第 i 项属于第 i + 1 栏, 没有的栏为 "". 与上面的状态不同,
+     * 冷启动不清除 ([clear]).
+     */
+    fun lastPaneDirectories(): List<String> = try {
+        MiscStateKeys.EXPLORER_VIEW_PANE_LAST_DIRECTORIES.get()
+    } catch (_: ClassCastException) {
+        emptyList()
+    }
+
+    /**
+     * Remembers [path] as the last directory of pane [pane] (1 and up; pane 0 opens the working directory anyway).
+     * zh-CN: 把 [path] 记作第 [pane] 栏 (1 起; 第 0 栏总是打开工作目录) 上次的目录.
+     */
+    fun recordPaneDirectory(pane: Int, path: String) {
+        if (pane < 1 || path.isEmpty()) return
+        val directories = lastPaneDirectories()
+        val updated = ExplorerPaneStartDirectory.withDirectory(directories, pane, path)
+        if (updated != directories) MiscStateKeys.EXPLORER_VIEW_PANE_LAST_DIRECTORIES.set(updated)
+    }
+
     fun clear() {
         SettingsStores.default.edit {
             remove(MiscStateKeys.EXPLORER_VIEW_PAGE_STATE.name)

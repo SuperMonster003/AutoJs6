@@ -102,6 +102,7 @@
     <string name="description_editor_theme_mode_preference">エディターが AutoJs6 のライトモードとダークモードで別々のテーマを記憶するか, 両方のモードで1つの共通テーマを使用するかを選択します.</string>
     <string name="description_editor_word_wrap_indent_style_preference">継続インデントでは, 折り返された表示行が元のインデントに揃います. 行頭からの継続では, 折り返された表示行がビューポートの端から始まります.</string>
     <string name="description_explorer_columns_preference">AutoJs6 ファイルエクスプローラーのメイン画面のファイルページの列数を, 縦向きと横向きで個別に設定します.\n\n自動: 一覧の幅が 600dp 以上で 300dp ごとに 1 列, それ以外は 1 列です.\n固定の列数は画面に収まる列数を超えず (1 列あたり 90dp 以上), 一覧が狭いとき (分割画面など) は減ります.\n一覧の幅が高さより大きい場合は横向きとして扱い, 分割画面でも同様です.\nファイル選択ダイアログとフローティングウィンドウのスクリプト一覧はこの設定の影響を受けず, 自動の列数のままです.\n\n列が狭いと, 行のボタンは詳細メニューに移り, アイコン, 更新日時, サイズの順に非表示になります. ファイル名は常に表示されます.</string>
+    <string name="description_explorer_pane_start_directory_preference">AutoJs6 を新たに起動したときに, AutoJs6 ファイルエクスプローラーのメイン画面のファイルページで 2 番目以降のペインが開くディレクトリを設定します (マルチカラム表示の分割モード).\n\n作業ディレクトリ: すべてのペインが作業ディレクトリを開きます.\n前回のディレクトリ: 各ペインが前回いたディレクトリを開きます.\nカスタムディレクトリ: ペインごとにディレクトリを設定します. 設定のないペインは作業ディレクトリを開きます.\n\nディレクトリが存在しないか読み取れない場合, そのペインは作業ディレクトリを開きます. 1 番目のペインは常に作業ディレクトリを開きます. 画面の回転などでページが再作成されたときは, 各ペインは元のディレクトリのままです.</string>
     <string name="description_explorer_shortcut_click_action_preference">お気に入りや最近使用の項目をタップしたときの動作です. 既定の動作: フォルダーはそのディレクトリを開き, ファイルはファイル一覧でタップしたときと同じ動作をします. ファイルの場所へ移動: 項目のあるディレクトリを開いて強調表示します. 毎回確認する: タップのたびに選択します. \"今後確認しない\" をオンにすると選択を記憶します.</string>
     <string name="description_extending_js_build_in_objects">JavaScript の組み込みオブジェクトを拡張すると, コードの柔軟性が増し, より豊かな機能を実現できますが, 衝突や破損を引き起こす可能性もあります.\nこのオプションをオンにすると, すべてのスクリプトはデフォルトで組み込みの拡張機能を有効にします.\n組み込みの拡張機能は安全でないことが多いので, 組み込みの拡張機能の原理とリスクが明確に理解されていない限り, 推奨されません.\nこのオプションをオフにした場合でも, プロジェクトのドキュメントで説明されているように, plugins グローバルオブジェクトを使用して組み込み拡張機能を有効にすることができます</string>
     <string name="description_file_extensions_preference">AutoJs6のファイルエクスプローラーでファイル拡張子を表示するかどうかの設定に使用されます.</string>
@@ -220,6 +221,9 @@
     <string name="entry_editor_theme_mode_unified">両方のモードで1つのテーマを使用</string>
     <string name="entry_editor_word_wrap_indent_style_classic">行頭から継続</string>
     <string name="entry_editor_word_wrap_indent_style_continuation">継続行をインデント</string>
+    <string name="entry_explorer_pane_start_directory_custom">カスタムディレクトリ</string>
+    <string name="entry_explorer_pane_start_directory_last">前回のディレクトリ</string>
+    <string name="entry_explorer_pane_start_directory_working">作業ディレクトリ</string>
     <string name="entry_explorer_shortcut_click_action_ask">毎回確認する</string>
     <string name="entry_explorer_shortcut_click_action_default">既定の動作</string>
     <string name="entry_explorer_shortcut_click_action_locate">ファイルの場所へ移動</string>
@@ -1494,6 +1498,9 @@
     <string name="text_explorer_nav_remove_favorite">お気に入り解除</string>
     <string name="text_explorer_nav_set_working_dir">作業ディレクトリに</string>
     <string name="text_explorer_nav_up">上へ</string>
+    <string name="text_explorer_pane_number">ペイン %1$d</string>
+    <string name="text_explorer_pane_start_directory">2 番目以降のペインの起動時ディレクトリ</string>
+    <string name="text_explorer_pane_start_directory_unset">未設定 (作業ディレクトリ)</string>
     <string name="text_explorer_path_copied">パスをコピーしました: %1$s</string>
     <string name="text_explorer_path_menu">参照と移動</string>
     <string name="text_explorer_pdf_searchable">検索可能な PDF を作成</string>

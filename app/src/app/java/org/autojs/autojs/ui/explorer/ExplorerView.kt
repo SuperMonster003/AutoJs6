@@ -2600,6 +2600,7 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
                 updateDirectoryAccessState()
                 updateProjectToolbarVisibility()
                 recordRecentDirectory(pageState.page)
+                columnHost?.onDirectoryLoaded(this@ExplorerView)
                 val oldManager = explorerItemManager
                 val oldMeta = mRefreshMetaByPath
                 val applyPageStateScroll = mApplyPageStateScrollOnRefresh

@@ -101,6 +101,7 @@
     <string name="description_editor_theme_mode_preference">Choisissez si l\'éditeur mémorise des thèmes distincts pour les modes clair et sombre d\'AutoJs6 ou utilise un thème commun dans les deux modes.</string>
     <string name="description_editor_word_wrap_indent_style_preference">L\'indentation de continuation aligne les lignes visuelles renvoyées avec l\'indentation d\'origine. La continuation sans indentation commence les lignes visuelles renvoyées au bord de la zone visible.</string>
     <string name="description_explorer_columns_preference">Règle le nombre de colonnes de la page Fichiers principale de l\'explorateur de fichiers AutoJs6, séparément en portrait et en paysage.\n\nAuto: une colonne par tranche de 300dp dès que la liste atteint 600dp; une seule colonne sinon.\nUn nombre fixe ne dépasse pas le nombre de colonnes que l\'écran peut contenir (au moins 90dp chacune) et diminue quand la liste est plus étroite, par exemple en écran partagé.\nUne liste plus large que haute compte comme paysage, y compris en écran partagé.\nLes sélecteurs de fichiers et la liste de scripts de la fenêtre flottante ne sont pas concernés et gardent les colonnes automatiques.\n\nDans les colonnes étroites, les boutons de la ligne passent dans le menu Plus, puis l\'icône, la date et la taille sont masquées tour à tour. Le nom de fichier reste toujours affiché.</string>
+    <string name="description_explorer_pane_start_directory_preference">Définit les répertoires qu\'ouvrent les panneaux 2 et suivants de la page Fichiers principale de l\'explorateur de fichiers AutoJs6 quand AutoJs6 redémarre, dans les modes scindés de l\'affichage multicolonne.\n\nRépertoire de travail: chaque panneau ouvre le répertoire de travail.\nDernier répertoire: chaque panneau ouvre le répertoire où il se trouvait en dernier.\nRépertoire personnalisé: définissez un répertoire pour chaque panneau; un panneau sans répertoire ouvre le répertoire de travail.\n\nUn panneau dont le répertoire n\'existe plus ou est illisible ouvre le répertoire de travail. Le panneau 1 ouvre toujours le répertoire de travail. Quand la page est recréée, par exemple lors d\'une rotation, chaque panneau reste où il était.</string>
     <string name="description_explorer_shortcut_click_action_preference">Ce qui se passe quand vous touchez un élément des favoris ou des éléments récents. Action par défaut: un dossier s\'ouvre, un fichier se comporte comme dans la liste des fichiers. Aller à l\'emplacement du fichier: ouvre le dossier qui contient l\'élément et le met en évidence. Toujours demander: vous choisissez à chaque toucher, cochez \"Ne plus demander\" pour garder le choix.</string>
     <string name="description_extending_js_build_in_objects">L\'extension des objets JavaScript intégrés peut augmenter la flexibilité du code et permettre des fonctionnalités plus riches, mais elle peut provoquer des conflits et même des pannes.\nTous les scripts ont des extensions intégrées activées par défaut lorsque l\'option est activée.\nLes extensions intégrées sont souvent peu sûres et ne sont pas recommandées, sauf si les principes et les risques des extensions intégrées sont clairement compris.\nLorsque l\'option est désactivée, les extensions intégrées peuvent toujours être activées via l\'objet global plugins, comme décrit dans la documentation du projet.</string>
     <string name="description_file_extensions_preference">Permet de définir l\'affichage des extensions de fichier dans l\'explorateur AutoJs6.</string>
@@ -219,6 +220,9 @@
     <string name="entry_editor_theme_mode_unified">Utiliser un thème dans les deux modes</string>
     <string name="entry_editor_word_wrap_indent_style_classic">Continuation sans indentation</string>
     <string name="entry_editor_word_wrap_indent_style_continuation">Indentation de continuation</string>
+    <string name="entry_explorer_pane_start_directory_custom">Répertoire personnalisé</string>
+    <string name="entry_explorer_pane_start_directory_last">Dernier répertoire</string>
+    <string name="entry_explorer_pane_start_directory_working">Répertoire de travail</string>
     <string name="entry_explorer_shortcut_click_action_ask">Toujours demander</string>
     <string name="entry_explorer_shortcut_click_action_default">Action par défaut</string>
     <string name="entry_explorer_shortcut_click_action_locate">Aller à l\'emplacement du fichier</string>
@@ -1493,6 +1497,9 @@
     <string name="text_explorer_nav_remove_favorite">Retirer des favoris</string>
     <string name="text_explorer_nav_set_working_dir">Définir accueil</string>
     <string name="text_explorer_nav_up">Parent</string>
+    <string name="text_explorer_pane_number">Panneau %1$d</string>
+    <string name="text_explorer_pane_start_directory">Répertoire de départ des panneaux 2 et suivants</string>
+    <string name="text_explorer_pane_start_directory_unset">Non défini (répertoire de travail)</string>
     <string name="text_explorer_path_copied">Chemin copié: %1$s</string>
     <string name="text_explorer_path_menu">Parcourir et naviguer</string>
     <string name="text_explorer_pdf_searchable">Créer un PDF interrogeable</string>
