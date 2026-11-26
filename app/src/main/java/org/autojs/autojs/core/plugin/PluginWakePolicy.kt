@@ -19,6 +19,15 @@ class PluginWakePolicy(
         clock() - failed >= backoffMillis
     }
 
+    /**
+     * Whether a wake of [packageName] did not help less than [windowMillis] ago.
+     * zh-CN: [packageName] 是否在不到 [windowMillis] 之前有过无效的唤醒.
+     */
+    fun failedWithin(packageName: String, windowMillis: Long): Boolean = synchronized(failedAt) {
+        val failed = failedAt[packageName] ?: return false
+        clock() - failed < windowMillis
+    }
+
     /** The binding succeeded after the wake. zh-CN: 唤醒后绑定成功. */
     fun onWakeHelped(packageName: String): Unit = synchronized(failedAt) { failedAt.remove(packageName) }
 
@@ -41,5 +50,14 @@ class PluginWakePolicy(
          * zh-CN: 官方插件的绑定抛出 SecurityException 并被唤醒后, 唯一一次绑定前的等待 (docs/issues/ROADMAP.md D26): 足够冷启动插件进程.
          */
         const val DENIED_RETRY_DELAY_MS = 1_000L
+
+        /**
+         * How long after a wake that did not help a denied binding (a SecurityException) is not woken again, even when
+         * the user asked for it: one user action may bind several times (the plugin selection discovers the plugins
+         * once more after a failure), and it should wake the plugin once (docs/issues/ROADMAP.md D26).
+         * zh-CN: 唤醒无效后, 被拒 (SecurityException) 的绑定在多长时间内不再唤醒, 即使是用户主动发起的: 一次用户操作可能多次绑定
+         * (插件选择在失败后会重新发现一次插件), 只应唤醒一次 (docs/issues/ROADMAP.md D26).
+         */
+        const val DENIED_REPEAT_WINDOW_MS = 5_000L
     }
 }

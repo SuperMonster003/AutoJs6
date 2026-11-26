@@ -52,6 +52,11 @@ object PluginAutoWake {
     private const val TAG = "PluginAutoWake"
 
     private val policy = PluginWakePolicy()
+
+    /** [PluginWakePolicy.DENIED_REPEAT_WINDOW_MS]; tests shorten it. zh-CN: 测试会缩短它. */
+    @VisibleForTesting
+    @Volatile
+    internal var deniedRepeatWindowMs = PluginWakePolicy.DENIED_REPEAT_WINDOW_MS
     private val locks = ConcurrentHashMap<String, Mutex>()
     private val blockingLocks = ConcurrentHashMap<String, ReentrantLock>()
 
@@ -166,11 +171,13 @@ object PluginAutoWake {
      * Runs [bind]; when the system refuses the binding (a [PluginBindRefusedException], also as a cause) and the
      * plugin may be woken, wakes it and runs [bind] again after each pause of [PluginWakePolicy.RETRY_DELAYS_MS] until
      * it succeeds. When the binding threw a SecurityException (a [PluginBindDeniedException]) and the plugin is an
-     * official one that may be woken, wakes it and runs [bind] once more (D26). Concurrent calls for one package share
-     * one wake.
+     * official one that may be woken, wakes it and runs [bind] once more (D26); within
+     * [PluginWakePolicy.DENIED_REPEAT_WINDOW_MS] of a wake that did not help it is not woken again in any scope, so that
+     * one user action wakes it once. Concurrent calls for one package share one wake.
      * zh-CN: 执行 [bind]; 系统拒绝绑定 ([PluginBindRefusedException], 也可作为原因) 且插件可以唤醒时, 唤醒插件并在
      * [PluginWakePolicy.RETRY_DELAYS_MS] 的每次等待后再次执行 [bind], 直至成功. 绑定抛出 SecurityException ([PluginBindDeniedException])
-     * 且插件是可以唤醒的官方插件时, 唤醒插件并再执行一次 [bind] (D26). 同一包的并发调用共用一次唤醒.
+     * 且插件是可以唤醒的官方插件时, 唤醒插件并再执行一次 [bind] (D26); 唤醒无效后的 [PluginWakePolicy.DENIED_REPEAT_WINDOW_MS] 内,
+     * 任何模式下都不再唤醒, 使一次用户操作只唤醒一次. 同一包的并发调用共用一次唤醒.
      */
     suspend fun <T> retryRefusedBind(
         context: Context,
@@ -207,7 +214,7 @@ object PluginAutoWake {
                         if (again.refusal() == null) throw again
                     }
                 }
-                if (mode.honorsBackoff && !policy.mayWake(packageName)) throw first
+                if ((mode.honorsBackoff && !policy.mayWake(packageName)) || repeatsDeniedWake(packageName, refusal)) throw first
                 if (!wake(waker, packageName, refusal)) throw first
                 var last = first
                 for (delayMs in refusal.retryDelaysMs) {
@@ -354,8 +361,16 @@ object PluginAutoWake {
         Mode.OFF -> false
         else -> (!mode.honorsBackoff || policy.mayWake(packageName)) &&
                 (!mode.needsEligibility || waker.isEligible(packageName, defaultEnabled)) &&
-                (refusal == Refusal.REFUSED || waker.isOfficial(packageName))
+                (refusal == Refusal.REFUSED || waker.isOfficial(packageName)) &&
+                !repeatsDeniedWake(packageName, refusal)
     }
+
+    /**
+     * A denied binding right after a wake that did not help, within the same user action (D26).
+     * zh-CN: 紧接在无效唤醒之后 (同一次用户操作内) 的被拒绑定 (D26).
+     */
+    private fun repeatsDeniedWake(packageName: String, refusal: Refusal): Boolean =
+        refusal == Refusal.DENIED && policy.failedWithin(packageName, deniedRepeatWindowMs)
 
     private fun wake(waker: Waker, packageName: String, refusal: Refusal): Boolean {
         val started = waker.startWake(packageName)

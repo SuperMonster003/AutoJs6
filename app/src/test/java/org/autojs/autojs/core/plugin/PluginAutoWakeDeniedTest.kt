@@ -130,16 +130,49 @@ class PluginAutoWakeDeniedTest {
         assertThrows(PluginBindDeniedException::class.java) { retry(waker, pkg, failures = Int.MAX_VALUE) }
         assertEquals(1, binds.get())
         assertEquals(1, waker.woken.size)
-        // A call the user asked for is not backed off. zh-CN: 用户主动发起的调用不受退避限制.
+        // A later call the user asked for is not backed off. zh-CN: 之后用户主动发起的调用不受退避限制.
         binds.set(0)
         val bind = binding(pkg, failures = 1)
-        val result = runBlocking {
-            withContext(PluginAutoWake.UserRequest) {
-                PluginAutoWake.retryRefusedBind(waker, pkg, true, { pauses += it }) { bind() }
+        val result = laterUserAction {
+            runBlocking {
+                withContext(PluginAutoWake.UserRequest) {
+                    PluginAutoWake.retryRefusedBind(waker, pkg, true, { pauses += it }) { bind() }
+                }
             }
         }
         assertEquals("proxy", result)
         assertEquals(2, waker.woken.size)
+    }
+
+    @Test
+    fun oneUserActionThatBindsTwiceWakesOnce() {
+        // The plugin selection discovers the plugins once more after a failure, so a tap on the drawer switch binds twice.
+        // zh-CN: 插件选择在失败后会重新发现一次插件, 因此点按抽屉开关会绑定两次.
+        val pkg = "org.autojs.plugin.denied.action"
+        val waker = FakeWaker()
+        repeat(2) {
+            assertThrows(PluginBindDeniedException::class.java) {
+                runBlocking {
+                    withContext(PluginAutoWake.UserRequest) {
+                        PluginAutoWake.retryRefusedBind(waker, pkg, true, { pauses += it }) { binding(pkg, Int.MAX_VALUE)() }
+                    }
+                }
+            }
+        }
+        assertEquals(listOf(pkg), waker.woken)
+        // Two bindings in the first call (before and after the wake), one in the second. zh-CN: 第一次调用两次绑定 (唤醒前后), 第二次一次.
+        assertEquals(3, binds.get())
+        assertEquals(listOf(PluginWakePolicy.DENIED_RETRY_DELAY_MS), pauses)
+    }
+
+    /** Runs [block] as if [PluginWakePolicy.DENIED_REPEAT_WINDOW_MS] had passed. zh-CN: 如同已过 [PluginWakePolicy.DENIED_REPEAT_WINDOW_MS] 一样运行 [block]. */
+    private fun <T> laterUserAction(block: () -> T): T {
+        PluginAutoWake.deniedRepeatWindowMs = 0L
+        try {
+            return block()
+        } finally {
+            PluginAutoWake.deniedRepeatWindowMs = PluginWakePolicy.DENIED_REPEAT_WINDOW_MS
+        }
     }
 
     @Test
