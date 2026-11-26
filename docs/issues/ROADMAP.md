@@ -34,6 +34,7 @@
 | P13 较早条目的调查与回复草稿 (第二期, 只读调查) | 宿主 #581, #574, #566 / #568, #580 / #422, #592, #588, MCP Server #1, VSCode 扩展 #37, 文档站 #14 逐条给出结论, 证据与回复草稿; 要改代码的登记待决, 本阶段不改产品代码 | P13.1-P13.6 勾选, 调研笔记 research-02 写成, 11 份回复草稿, 待决 Q46-Q51 登记 | 只读宿主与关联仓库, 本文; 设备: 临时 AVD (API 33) | 1 (issues-triage, 2026-11-15 完成) |
 | P14 issue #575 RapidOCR JNI 结果转换的局部引用 (第二期) | 核实两个 Rapid OCR 插件 (v3 / v6) 结果转换在各 Android 版本上的局部引用影响, 修复 (已在插件 1.0.4 修复, 本期只核实与取证), 审计其他 OCR 插件, 回复草稿 | P14.1-P14.5 勾选, API 24 修前第 36 块溢出 / 修后 20000 块不溢出, 修前修后结果一致, 端到端 180 块, 附录 B.12 | 插件 `AutoJs6-Plugin-Rapid-OCR-PP-OCRv3` / `-v6` (本期无代码改动) | 1 (issues-rapidocr; 2026-11-15 完成) |
 | P16 3-Stone AI #1 在线服务自定义请求头的设计 (第二期, 只读调研) | 核实 OpenCode Go 的会话头要求与其他网关的同类需求, 读清插件现状, 写出设计与 10 项选择题, 起草 issue 回复; 实现交 3-stone 主题新一期 | P16.1-P16.4 勾选, 设计笔记 research-03 写成, 待决 Q65-Q74 登记 | 只读 `../AutoJs6-Plugin-Three-Stone-AI`, 本文 | 1 (issues-stone-headers, 2026-11-15 完成) |
+| P21 10 个非 OCR 插件的 JNI 局部引用审计 (第三期, 只读) | 对 ImGui, Image-Quantization, Lua-Runtime, MediaInfo, NodeJs-Runtime, QuickJS-Runtime, R8-Compiler, Three-Hanzi-CC, TypeScript-Engine, Yolo-NCNN 的 15 个自写 JNI 文件逐个读码, 查 #575 同类的局部引用问题 (Q61 A), 有问题再出题 | P21.1-P21.4 勾选, 调研笔记 research-07 写成; 结果 15 个文件全部无问题, 无待决 | 只读 10 个插件仓库, 本文 | 1 (issues-jni-audit, 2026-11-26 完成) |
 
 依赖: P1 -> P2 -> P4 在同一个宿主会话里顺序做 (都改 `ProjectConfig` 周边与 changelog, 分开会互相等待). P3.1-P3.3 只读宿主源码, 与宿主会话并行; P3.4 在 P1 / P2 落地后核对措辞. P5 / P6 (批次 2, issues-q6q7) 在同一会话做: 先 P6 (只改 `ProjectConfig.java` 与往返测试), 再 P5 (打包应用的启动器, 文档与 changelog), 共用一次隔离克隆构建与设备时段. P8 (批次 4, issues-q9q11) 只改正则兜底, 它的测试与文档, 不依赖 P7. P9 (issues-q9q11 续做) 在 P8 的扫描器与测试类上改, 只依赖 P8.
 
@@ -190,6 +191,7 @@
 | T72 | P16 保密值存储: 一个服务的全部保密值合成一条 Android Keystore 加密记录, 记录 ID `<profileId>.headers` (现有 ID 格式允许, 存储层不改); 删除服务, 复制, 导入, 改提供方或主机时与 API Key 同步清除; "清除 API Key" 不动请求头 | 3-stone 新一期实现 registry 之前 |
 | T73 | P16 会话号派生: `ses_` + SHA-256("3-stone/x-session/v1" NUL profileId NUL 对话键) 的前 32 位小写十六进制; 对话键: 聊天 = conversationId, 摘要检查点 = 所属 conversationId, 脚本持久会话 = persistentSessionId, 连接测试与一次性请求 = 每次随机 UUID; 经 `AiBackendSessionRequest` 新增的可选字段传到 `OnlineAiSession`. 依据: 聊天的后端会话会因压缩, 换模型, 重启而重建 (research-03 1.6), 按 `createSession` 生成做不到 "每个对话稳定"; Q69 选 B 时派生输入加 modelId | 3-stone 新一期实现会话贯通之前 |
 | T74 | P16 验收不用真实密钥: 单测用假 `Call.Factory` 截获请求头; 真机用无效占位密钥测试连接 OpenCode Go, 400 MissingSessionID 变 401 即证明头已送达 (2026-11-15 已用 curl 验证此法, research-03 2.2) | 3-stone 新一期实现之前 |
+| T95 | P21 (Q61 A) 审计的 15 个文件全部无问题: 10 个插件不改代码, 不出版本, 不写 changelog; 为这张卡预留的 Q97 - Q101 与 T96 - T99 不使用. 结论以各仓库 2026-11-26 的 HEAD 为准 (research-07 第一节列出 hash), 之后新增或改动的 JNI 代码不在结论内 | P21.4 |
 
 ---
 
@@ -459,6 +461,15 @@
 2. 请求层: `OnlineAiRequestSupport.prepare` 合并自定义头并做冲突检查, 三个协议适配器传入; 错误详情脱敏扩展到保密值; 对话键经 `AiBackendSessionRequest` 贯通到聊天, 摘要检查点, 脚本会话与连接测试 (T73).
 3. 界面: 入口行, 二级页, 对话框, 常用预设, OpenCode Go 提示; 仓库已有的全部 values 语言目录同时写全; 标题唯一性检查.
 4. 收口: changelog 10 种语言, `.readme` 10 种语言, 单测 + 仪器测试 + 不用真实密钥的真机验收 (T74), 发布.
+
+### P21 10 个非 OCR 插件的 JNI 局部引用只读审计 (第三期; T95; Q61 A; 只读 10 个插件仓库, 不改代码)
+
+结论: 10 个插件共 15 个自写 JNI 文件全部无问题, 没有 #575 那样随输入或时间增长而不释放的局部引用; 不改代码, 不出版本, 不登记待决 (T95). 逐文件的结论, 创建点行号与依据见 `../.claude/boards/notes/issues/research-07-jni-local-ref-audit.md` (下称 research-07, 不在仓库内).
+
+- [x] P21.1 范围与方法 (research-07 第一节). 10 个仓库里 git 跟踪的, 含 `JNIEnv` 的自写 C / C++ 文件共 15 个 (NodeJs-Runtime 4 个, 其余各 1 个); 第三方源码与不编入的 libimagequant 上游 Java 绑定 (`external/libimagequant/org/pngquant/PngQuant.c`) 不审. 基线为各仓库 HEAD (research-07 列出 hash, 工作区均无未提交改动). 10 个插件的 `MIN_SDK_VERSION` 都是 24, 都覆盖 Android 7.x (表上限 512, 溢出即中止, B.12). 口径: 逐个列出全部创建点所在的函数并追到调用者, 只把次数随输入或时间增长的 (循环, 回调, 附着在本地线程上长期不返回 Java 的循环, 被 Lua `pcall` 接住的 `luaL_error` 失败路径) 算作问题; 严重程度分 高 / 中 / 低 / 无. (issues-jni-audit, 2026-11-26)
+- [x] P21.2 运行时类插件 (research-07 QuickJS-Runtime, NodeJs-Runtime, Lua-Runtime 三节). 结果: QuickJS 的脚本输出 `emitOutput` 按块创建并即删; Node 的输出回调, 读管道线程 (成对附着 / 分离), 原生桥 `post`, npm 准备回调与数组转换都在同一次回调或循环内删除; Lua 的 `print` / `console.*`, `device.info`, `storage.*`, `ui.toast`, `require` 回调在成功与失败路径 (含 `luaL_error` 之前) 都删除. 三者均无问题. (同上)
+- [x] P21.3 其余 7 个插件 (research-07 对应各节). 结果: TypeScript-Engine 只调 `fcntl`; R8-Compiler 的文件是测试夹具 (插件本身没有原生代码); Three-Hanzi-CC 的转换循环只处理 C++ 缓冲区; Yolo-NCNN 的检测结果整体编码为一个 `float[]`, 引用数与检测框数无关; MediaInfo 读文件循环的取消检查只取 `int`; Image-Quantization 的像素循环不创建引用, 进度与编码取消回调只取布尔值, 其余引用由 RAII `LocalRef` 持有; ImGui 的系统 CJK 字形回调每字 2 个即删, 剪贴板回调与选项数组循环同样即删. 均无问题. (同上)
+- [x] P21.4 汇总. 结果: research-07 写成 (开头为结论摘要与 10 行结论表); 无发现, 不登记待决 (Q97 - Q101 不使用), 不修代码, 不出补丁版 (T95); 另记 4 条与本题无关或不影响的观察, 均不登记: MediaInfo 取消 getter 假如抛异常会在异常挂起时调 JNI (实际 getter 不会抛), NodeJs-Runtime `nativeRunMain` 输出重定向启动失败时留下 2 个全局引用 (每进程一次), Yolo-NCNN `throw_java` 不删 `FindClass` (每次调用至多 1 个), ImGui `DragDropPayloadToJava` 内存不足时少删 1 个数组 (返回即释放). 未在 GitHub 发言, 无回复草稿 (#575 的回复已由 P14.5 起草). (同上)
 
 ---
 
@@ -799,7 +810,7 @@ JVM (克隆): `ForegroundServicePermissionGuardTest` 9 / 9, `StaticReferenceGuar
 | Q50 | #580 / #422 的关闭方式 (P13.4). 选项: A #422 回复结论后关闭; #580 追问并提示 6.8.0 的 `const` 修复, 14 天无回复按 #422 的重复关闭 (推荐, 未先行); B 两条现在都关闭, #580 标为 #422 的重复 | P13.4 | 只影响回复措辞 | 需拍板 |
 | Q51 | 文档站 #14 (运行一段时间后被关闭, 信息不足, 属宿主问题) (P13.5). 选项: A 回复追问与排查建议, 请其到宿主仓库提 issue, 14 天无回复关闭 (推荐, 未先行); B 维护者先 `gh issue transfer` 到宿主仓库再回复 | P13.5 | 只影响回复与 issue 位置 | 需拍板 |
 | Q60 | #575 已在插件 1.0.4 修复并随 1.0.5 公开 (T65), 卡片原定的 "修复两个仓库 + 各备一个补丁版本" 还做不做. 选项: A 保持现状: 不改代码不出版本, issue 用回复草稿说明修复所在版本 (推荐, 已先行) / B 不出版本, 但把本期 API 24 的溢出复现 (修前第 36 块中止) 并入两个仓库 `tools/jni` 的 baseline 模式 (现只许 Android 8+; 改为在 Android 7.x 上期望中止并核对 `max=512`), 只本地提交 / C 仍各出一个补丁版本 1.0.7 (无代码改动, 只为在 changelog 再写一次 #575) | P14.2 / P14.4 | B 约 40 行 x 2 仓库 + API 24 复跑, 约 0.5 小时; C 版本号, 10 语言 changelog, 生成与发布流程约 1 小时, 另需维护者发布 | 待决 (已按 A 先行) |
-| Q61 | 非 OCR 的 10 个带自写 JNI 代码的插件 (ImGui, Image-Quantization, Lua-Runtime, MediaInfo, NodeJs-Runtime (4 个文件), QuickJS-Runtime, R8-Compiler, Three-Hanzi-CC, TypeScript-Engine, Yolo-NCNN) 是否做同类审计. 粗扫 "循环体内直接创建局部引用且无释放" 为 0 处, 但粗扫看不到经辅助函数间接创建的情况 (修前的 Rapid 代码用同一粗扫也是 0 处), 结论要逐个读码. 选项: A 另发一张只读审计卡, 格式同 P14.3, 有问题再出题 (推荐, 未先行: 需调度会话发卡) / B 不做 | 新卡片 | A 约 1 个只读会话 | 待决 |
+| Q61 | 非 OCR 的 10 个带自写 JNI 代码的插件 (ImGui, Image-Quantization, Lua-Runtime, MediaInfo, NodeJs-Runtime (4 个文件), QuickJS-Runtime, R8-Compiler, Three-Hanzi-CC, TypeScript-Engine, Yolo-NCNN) 是否做同类审计. 粗扫 "循环体内直接创建局部引用且无释放" 为 0 处, 但粗扫看不到经辅助函数间接创建的情况 (修前的 Rapid 代码用同一粗扫也是 0 处), 结论要逐个读码. 选项: A 另发一张只读审计卡, 格式同 P14.3, 有问题再出题 (推荐, 未先行: 需调度会话发卡) / B 不做 | 新卡片 (P21) | A 约 1 个只读会话 | 已决 A (2026-11-26); P21 已完成: 15 个文件全部无问题, 不修 (T95) |
 | Q65 | 3-Stone AI 服务上的请求头做成什么形态 (P16, research-03 (a)). 选项: A 有序列表, 每条选 固定值 / 保密值 / 每个对话自动生成, 每个服务最多 16 条 (推荐, 未先行); B issue 原案: 名称到值的映射 (只有固定值), 另把 OpenCode 会话头做成内置特例; C 一个多行文本框, 每行 `名称: 值`, 用占位符表示自动生成 | 3-stone 新一期的数据模型, codec, 界面, 导入导出 | 实现前改选无返工; 实现后 A 改 B 约 0.5 天, 改 C 约 1 天 | 待决 (2026-11-15 issues-stone-headers 登记) |
 | Q66 | 自定义头与插件自己发送的头同名时怎么办 (research-03 (a)). 选项: A 一律不允许, 保存时报错并写明 "由插件发送", 名单约 20 个 (含 Authorization, x-api-key, x-goog-api-key, Content-Type, User-Agent, anthropic-version / anthropic-beta) (推荐, 未先行); B 同 A, 但允许改 User-Agent, anthropic-beta 与插件的值合并; C 自定义的覆盖内置的 (现有 fixedHeaders 的行为) | 校验, 导入, 测试 | 约 0.2 - 0.3 天 | 待决 |
 | Q67 | 请求头的值要不要按密钥对待 (research-03 (b)). 选项: A 每条可选 "保密" (名称含 auth / key / token / secret 时默认选中): 保密值加密存储, 只显示 "已设置", 错误详情脱敏, 导出不带值, 导入后重填; 固定值明文并随导出带出 (推荐, 未先行); B 所有值都按密钥 (全部加密, 全部不导出); C 所有值都按普通配置 (明文, 随导出带出) | 存储, 导入导出, 复制, 脱敏, 界面 | A 改 B 约 0.3 天; 改 C 约 0.5 天 | 待决 |
@@ -886,3 +897,8 @@ JVM (克隆): `ForegroundServicePermissionGuardTest` 9 / 9, `StaticReferenceGuar
 | `app/src/test/java/org/autojs/autojs/pluginclient/ServerNetworkFollowerTest.kt` (新增) | #600 单测 (7 例) | P11.2 / P11.3 |
 | `tools/issue600/mdns_browse.py`, `network_switch_check.py` (新增) | #600 设备脚本 (mDNS 浏览, 换网检查) | P11.1 / P11.3 |
 | `.changelog/lang_*.json`, `.changelog/translation_baseline.json` 与生成产物 | #597 / #600 的 6.8.1 fix 条目 | P10.4 / P11.4 |
+| `../.claude/boards/notes/issues/research-07-jni-local-ref-audit.md` (不在仓库内) | 10 个非 OCR 插件的 JNI 局部引用审计: 方法与口径, 结论表, 逐文件的创建点行号与依据, 4 条顺带观察 | P21 |
+| `../AutoJs6-Plugin-QuickJS-Runtime/app/src/main/cpp/quickjs_runtime_jni.cpp`, `../AutoJs6-Plugin-Lua-Runtime/app/src/main/cpp/lua_runtime_jni.cpp` | QuickJS / Lua 运行时的 JNI 桥 (审计, 无问题, 未改) | P21.2 |
+| `../AutoJs6-Plugin-NodeJs-Runtime/app/src/main/cpp/node_bridge_core.cpp`, `node_bridge_internal.h`, `node_bridge_jni.cpp`, `node_bridge_native_transport.cpp` | Node 运行时的 JNI 桥 (同上) | P21.2 |
+| `../AutoJs6-Plugin-ImGui/app/src/main/cpp/ImGuiBridge.cpp`, `../AutoJs6-Plugin-Image-Quantization/app/src/main/cpp/PngQuantBridge.cpp`, `../AutoJs6-Plugin-Yolo-NCNN/app/src/main/cpp/yolo_jni.cpp` | ImGui, 图片量化, YOLO 检测的 JNI (同上) | P21.3 |
+| `../AutoJs6-Plugin-MediaInfo/native/bridge/mediainfo_jni.cpp`, `../AutoJs6-Plugin-Three-Hanzi-CC/opencc-native/src/main/cpp/opencc_jni.cpp`, `../AutoJs6-Plugin-TypeScript-Engine/app/src/main/cpp/r2_file_descriptor_open_flags.cpp`, `../AutoJs6-Plugin-R8-Compiler/test-fixtures/g7/native/r8_g7_fixture.c` | MediaInfo, OpenCC, TypeScript 文件描述符标志, R8 测试夹具的 JNI (同上) | P21.3 |
