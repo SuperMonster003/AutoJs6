@@ -437,6 +437,8 @@
   "key_$_plugin_center_hidden_packages": {"kind": "Setting", "category": "plugin_center", "store": "plugin_center_visibility_state", "note": "属于命名存储, 随整份计数"},
   "key_$_plugin_center_hidden_source_": {"kind": "Setting", "category": "plugin_center", "store": "plugin_center_visibility_state", "note": "前缀键, 属于命名存储, 随整份计数"},
   "key_$_plugin_center_hidden_title_": {"kind": "Setting", "category": "plugin_center", "store": "plugin_center_visibility_state", "note": "前缀键, 属于命名存储, 随整份计数"},
+  "key_$_plugin_center_pane_filters": {"kind": "State", "category": "other", "store": "plugin_center_filter_state", "note": "插件中心第 2 栏起各栏的筛选, JSON 数组, 第 n - 1 个元素为第 n 栏 (PluginCenterPaneMemory, docs/multi-column/ROADMAP.md P4.2); 第 1 栏沿用上面的筛选键; 界面状态, 不随 plugin_center 分类导出; 属于命名存储, 随整份计数"},
+  "key_$_plugin_center_pane_sorts": {"kind": "State", "category": "other", "store": "plugin_center_sort_state", "note": "插件中心第 2 栏起各栏的排序记忆, JSON 数组, 第 n - 1 个元素为第 n 栏, 按页面 (ALL / OFFICIAL / THIRD_PARTY) 分别记录 (PluginCenterPaneMemory, docs/multi-column/ROADMAP.md P4.2); 第 1 栏沿用 PluginSortStore 等三组键; 界面状态, 不随 plugin_center 分类导出; 属于命名存储, 随整份计数"},
   "key_$_plugin_center_sort_state": {"kind": "Setting", "category": "plugin_center", "store": "plugin_center_sort_state", "note": "PluginSortStore, 属于命名存储, 随整份计数"},
   "key_$_plugin_center_sort_state_ascending_": {"kind": "Setting", "category": "plugin_center", "store": "plugin_center_sort_state", "note": "前缀键, 属于命名存储, 随整份计数"},
   "key_$_plugin_center_sort_state_mechanism_secondary": {"kind": "Setting", "category": "plugin_center", "store": "plugin_center_sort_state", "note": "属于命名存储, 随整份计数"},

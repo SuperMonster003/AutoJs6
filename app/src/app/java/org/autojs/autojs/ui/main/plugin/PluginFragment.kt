@@ -87,6 +87,11 @@ class PluginFragment : ViewPagerFragment(0), OnFloatingActionButtonClickListener
                 // The floating bar of the multi-column settings stays above the floating button (docs/multi-column/ROADMAP.md T9).
                 // zh-CN: 多栏显示浮动条位于悬浮按钮之上 (docs/multi-column/ROADMAP.md T9).
                 (f as? PluginCenterFragment)?.multiColumnObstacles = { listOf(fab) }
+                // The search box of the toolbar shows the query of the active pane (docs/multi-column/ROADMAP.md T45).
+                // zh-CN: 工具栏的搜索框显示活动栏的搜索词 (docs/multi-column/ROADMAP.md T45).
+                (f as? PluginCenterFragment)?.onActiveQueryChanged = { query ->
+                    if (isShown) (activity as? MainActivity)?.showSearchQuerySilently(query)
+                }
             }
         }, false)
     }

@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- One pane of Plugin Center (docs/multi-column/ROADMAP.md P4.1): its category row, its list and its empty hint. In the
-     "Grid" mode the page has this pane only; in "Split" modes each further pane is a copy of it. zh-CN: 插件中心的一栏
-     (docs/multi-column/ROADMAP.md P4.1): 分类行, 列表与空状态提示. "平铺" 模式下页面只有这一栏; "分栏" 模式下其余各栏都是它的副本. -->
+     "Tiled" mode the page has this pane only; in "Split" modes each further pane is a copy of it (P4.2), the strip on top
+     marking the active one. zh-CN: 插件中心的一栏 (docs/multi-column/ROADMAP.md P4.1): 分类行, 列表与空状态提示. "平铺" 模式下页面只有
+     这一栏; "分栏" 模式下其余各栏都是它的副本 (P4.2), 顶部细条标记活动栏. -->
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
@@ -9,6 +10,14 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical">
+
+    <!-- The active pane while several are laid out (P4.2), in the theme color. zh-CN: 排列多栏时标记活动栏 (P4.2), 使用主题色. -->
+    <View
+        android:id="@+id/plugin_center_pane_active_mark"
+        android:layout_width="match_parent"
+        android:layout_height="2dp"
+        android:visibility="gone"
+        tools:visibility="visible" />
 
     <org.autojs.autojs.theme.widget.ThemeColorHorizontalScrollView
         android:id="@+id/plugin_center_category_bar"

@@ -481,6 +481,28 @@ object PluginCenterKeys : SettingsDomain {
         name = "pins", type = SettingType.Json(SettingsJson.ARRAY), default = SettingDefault.None, store = NamedStores.PLUGIN_CENTER_ATTENTION,
     )
 
+    /**
+     * The sort memory of the Plugin Center panes after the first one (docs/multi-column/ROADMAP.md P4.2), as an org.json
+     * array whose element n - 1 is pane n (`PluginCenterPaneMemory`); pane 0 uses [SORT_ALL], [SORT_OFFICIAL] and
+     * [SORT_THIRD_PARTY]. State of the page, not exported with the plugin_center category.
+     */
+    @JvmField
+    val PANE_SORTS = StateKey.json(
+        name = "key_\$_plugin_center_pane_sorts", type = SettingType.Json(SettingsJson.ARRAY), default = SettingDefault.of(emptyList()),
+        store = NamedStores.PLUGIN_CENTER_SORT_STATE,
+    )
+
+    /**
+     * The filters of the Plugin Center panes after the first one (docs/multi-column/ROADMAP.md P4.2), as an org.json array
+     * whose element n - 1 is pane n (`PluginCenterPaneMemory`); pane 0 uses the filter keys above. State of the page, not
+     * exported with the plugin_center category.
+     */
+    @JvmField
+    val PANE_FILTERS = StateKey.json(
+        name = "key_\$_plugin_center_pane_filters", type = SettingType.Json(SettingsJson.ARRAY), default = SettingDefault.of(emptyList()),
+        store = NamedStores.PLUGIN_CENTER_FILTER_STATE,
+    )
+
     override val keys: List<PrefKey<*>> = listOf(
         PLUGIN_CENTER_SHOW_OFFICIAL_PLUGINS, PLUGIN_CENTER_SHOW_THIRD_PARTY_PLUGINS, PLUGIN_CENTER_AUTO_CHECK_UPDATES, PLUGIN_CENTER_PREFETCH_UPDATES,
         PLUGIN_CENTER_COLUMNS_PORTRAIT, PLUGIN_CENTER_COLUMNS_LANDSCAPE,
@@ -489,7 +511,7 @@ object PluginCenterKeys : SettingsDomain {
         FILTER_LEGACY_ORDINAL, FILTER_INSTALL_STATE, FILTER_ENABLED_STATE, FILTER_MECHANISM_STATE, FILTER_SOURCE_STATE, FILTER_UPDATABLE_ONLY,
     ) + SORT_ALL.keys + SORT_OFFICIAL.keys + SORT_THIRD_PARTY.keys + listOf(
         HIDDEN_PACKAGES, MOUNT_PACKAGES, JVM_SOURCE_EXACT_COMPONENT_JAVA, JVM_SOURCE_EXACT_COMPONENT_KOTLIN,
-        ATTENTION_KNOWN_FIRST_INSTALL_TIMES, ATTENTION_INITIALIZED_SOURCES, ATTENTION_PINS,
+        ATTENTION_KNOWN_FIRST_INSTALL_TIMES, ATTENTION_INITIALIZED_SOURCES, ATTENTION_PINS, PANE_SORTS, PANE_FILTERS,
     )
 
     override val families: List<KeyFamily<*, *>> = SORT_ALL.families + SORT_OFFICIAL.families + SORT_THIRD_PARTY.families + listOf(

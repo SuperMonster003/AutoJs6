@@ -521,6 +521,14 @@ class MainActivity : BaseActivity(), DelegateHost, HostActivity, IntentUtils.App
         }
     }
 
+    /**
+     * Shows [query] in the open search box without searching (the active pane of the Plugins tab changed, docs/multi-column/ROADMAP.md P4.2).
+     * zh-CN: 在已打开的搜索框中显示 [query], 不执行搜索 (插件标签的活动栏发生变化, docs/multi-column/ROADMAP.md P4.2).
+     */
+    fun showSearchQuerySilently(query: String?) {
+        mSearchViewItem?.showQuerySilently(query)
+    }
+
     private fun submitForwardQuery() {
         val event = QueryEvent.FIND_FORWARD
         EventBus.getDefault().post(event)

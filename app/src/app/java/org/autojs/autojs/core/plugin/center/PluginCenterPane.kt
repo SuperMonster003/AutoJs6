@@ -1,6 +1,7 @@
 package org.autojs.autojs.core.plugin.center
 
 import android.view.View
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.RecyclerView
@@ -9,7 +10,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.autojs.autojs.core.plugin.center.PluginCenterFragment.Sort
 import org.autojs.autojs.core.plugin.center.category.PluginCenterCategoryController
-import org.autojs.autojs.core.pref.keys.PluginCenterKeys
+import org.autojs.autojs.theme.ThemeColorManager
 import org.autojs.autojs.ui.widget.ColumnGridDividers
 import org.autojs.autojs.ui.widget.ColumnGridLayoutManager
 import org.autojs.autojs6.R
@@ -21,20 +22,22 @@ import org.autojs.autojs6.databinding.PluginCenterPaneBinding
  * the filter, the sort, the rows kept where the user acted on them, and the scroll position its list view keeps. It turns
  * the rows of the page into its own rows ([render], then [show]). The page keeps what all panes share: the data, the
  * banner, the notice of the "Deferred plugins" page, pull-to-refresh, the selection and its toolbar, the batch actions and
- * the pinch. In the "Grid" mode the page has pane 0 only, whose views, keys and behaviour are those of the list before
- * the panes.
+ * the pinch. In the "Tiled" mode the page has pane 0 only, whose views, keys and behaviour are those of the list before
+ * the panes; "Split" and "Split + tiled" add panes 1 and up, each with its own category, filter, sort, query and scroll
+ * (P4.2, D3), the sort and the filter kept in its [PluginCenterPaneMemory].
  *
  * zh-CN: 插件中心的一栏 (docs/multi-column/ROADMAP.md P4.1): 属于一份列表的内容, 即列表视图, 其适配器, 分块提交与首批行的预加载,
  * 分类行, 空状态提示, 搜索词, 筛选, 排序, 在用户操作处保留的行, 以及列表视图自身保存的滚动位置. 它把页面的数据变成本栏的行 ([render], 然后
  * [show]). 页面保留所有栏共用的内容: 数据, 横幅, "暂缓的插件" 页面的说明, 下拉刷新, 选择及其工具栏, 批量操作与双指缩放. "平铺" 模式下页面只有第
- * 0 栏, 其视图, 键与行为同分栏之前的列表.
+ * 0 栏, 其视图, 键与行为同分栏之前的列表; "分栏" 与 "分栏 + 平铺" 增加第 1 栏起的各栏, 每栏有自己的分类, 筛选, 排序, 搜索词与滚动位置
+ * (P4.2, D3), 排序与筛选记在其 [PluginCenterPaneMemory] 中.
  */
 internal class PluginCenterPane(
     val index: Int,
     val binding: PluginCenterPaneBinding,
     val adapter: PluginCenterItemAdapter,
     private val host: Host,
-    private val prefs: Prefs,
+    val memory: PluginCenterPaneMemory,
     private val state: State,
     preload: Boolean,
 ) {
@@ -56,31 +59,35 @@ internal class PluginCenterPane(
 
         /** The user picked a category in [pane], or its choice was reset. zh-CN: 用户在 [pane] 中选择了分类, 或其选择被重置. */
         fun onCategoryChanged(pane: PluginCenterPane)
+
+        /**
+         * The column setting the grids of the panes use now, for the display mode and the orientation of the whole page (T6),
+         * a pinch preview in place.
+         * zh-CN: 各栏网格当前使用的列数设置, 按显示模式与整个页面的横竖判定 (T6), 缩放预览值优先.
+         */
+        fun columnSetting(): Int
     }
 
     /**
-     * Where the pane reads its sort and its filter. zh-CN: 栏读取其排序与筛选的来源.
+     * What the pane keeps through a recreated view of its page (the query and the scroll position); the page owns it.
+     * zh-CN: 栏在其页面重建视图后仍保留的内容 (搜索词与滚动位置); 由页面持有.
      */
-    interface Prefs {
-        fun sort(): Sort
-        fun ascending(sort: Sort): Boolean
-        fun secondary(primary: Sort): Sort
-        fun filter(): PluginFilterStore.FilterState
-    }
+    class State(var query: String? = null) {
 
-    /**
-     * What the pane keeps through a recreated view of its page (the query); the page owns it. zh-CN: 栏在其页面重建视图后仍保留的内容
-     * (搜索词); 由页面持有.
-     */
-    class State(var query: String? = null)
+        /** The first visible row, or NO_POSITION. zh-CN: 第一个可见行, 没有时为 NO_POSITION. */
+        var scrollPosition: Int = RecyclerView.NO_POSITION
+
+        /** The top of that row from the top of the list. zh-CN: 该行顶部距列表顶部的距离. */
+        var scrollOffset: Int = 0
+    }
 
     val recyclerView: RecyclerView get() = binding.pluginCenterRecyclerView
     val grid: ColumnGridLayoutManager get() = recyclerView.layoutManager as ColumnGridLayoutManager
 
     val query: String? get() = state.query
-    var sort: Sort = prefs.sort()
+    var sort: Sort = memory.sort()
         private set
-    var filter: PluginFilterStore.FilterState = prefs.filter()
+    var filter: PluginFilterStore.FilterState = memory.filter()
         private set
 
     private val sortPolicy = PluginCenterSortPolicy()
@@ -96,6 +103,14 @@ internal class PluginCenterPane(
     private var emptyHintJob: Job? = null
     private var isFirstEnter: Boolean = true
 
+    // The rows arrive a few per frame (PluginCenterFrameChunkedListSubmitter), so the saved scroll position is restored once
+    // the rows shown last are all in the list; the user dragging the list, or a new query, sort, filter or category, ends it.
+    // Every pane does this, pane 0 included, as the adapter sets no restoration policy (T48).
+    // zh-CN: 行是逐帧加入的 (PluginCenterFrameChunkedListSubmitter), 因此在最近显示的行全部进入列表后再恢复保存的滚动位置; 用户拖动列表,
+    // 或新的搜索词, 排序, 筛选与分类会结束恢复. 每栏都这样做, 包括第 0 栏, 因为适配器没有设置恢复策略 (T48).
+    private var restoringScroll = state.scrollPosition != RecyclerView.NO_POSITION
+    private var shownCount = 0
+
     init {
         val context = recyclerView.context
         recyclerView.apply {
@@ -103,7 +118,8 @@ internal class PluginCenterPane(
             // (D19 / T27); the count follows the width, the settings, rotation and split screen without binding again.
             // zh-CN: 宽列表每 PluginCenterColumns.COLUMN_MIN_WIDTH_DP 一列, 或按竖屏与横屏的设置 (D19 / T27); 列数随宽度, 设置,
             // 旋转与分屏更新, 不重新绑定.
-            layoutManager = ColumnGridLayoutManager(context, PluginCenterColumns.policy, PluginCenterKeys::columnsSetting).also { grid ->
+            // The page decides the setting for all panes (docs/multi-column/ROADMAP.md P4.2, T6). zh-CN: 由页面为所有栏决定设置 (P4.2, T6).
+            layoutManager = ColumnGridLayoutManager(context, PluginCenterColumns.policy, { host.columnSetting() }).also { grid ->
                 grid.onColumnsChanged = { columns ->
                     recycledViewPool.setMaxRecycledViews(0, maxOf(RECYCLED_ROWS_PER_COLUMN * columns, RECYCLED_ROWS_SINGLE_COLUMN))
                 }
@@ -126,8 +142,19 @@ internal class PluginCenterPane(
         // land above the viewport: follow it while the list is at the top.
         // zh-CN: RecyclerView 会锚定第一个可见行, 插入或移动到其上方的行 (置顶插件) 会落在可视区上方: 列表位于顶部时跟随显示.
         adapter.registerAdapterDataObserver(object : RecyclerView.AdapterDataObserver() {
-            override fun onItemRangeInserted(positionStart: Int, itemCount: Int) = followRowAboveTheTop(positionStart)
+            override fun onChanged() = restoreScrollIfReady()
+
+            override fun onItemRangeInserted(positionStart: Int, itemCount: Int) {
+                followRowAboveTheTop(positionStart)
+                restoreScrollIfReady()
+            }
+
             override fun onItemRangeMoved(fromPosition: Int, toPosition: Int, itemCount: Int) = followRowAboveTheTop(toPosition)
+        })
+        recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
+                if (newState == RecyclerView.SCROLL_STATE_DRAGGING) restoringScroll = false
+            }
         })
 
         listSubmitter = PluginCenterFrameChunkedListSubmitter(
@@ -141,10 +168,12 @@ internal class PluginCenterPane(
             container = binding.pluginCenterCategoryChips,
             sourceScope = host.sourceScope,
             variantDisplayMode = host.variantDisplayMode,
+            pane = index,
         ) {
             if (!host.isViewAlive()) return@attach
             actionPositionPolicy.clear()
             host.onCategoryChanged(this)
+            restoringScroll = false
             recyclerView.scrollToPosition(0)
         }
 
@@ -224,6 +253,13 @@ internal class PluginCenterPane(
      */
     fun show(rendered: Rendered) {
         val sorted = rendered.sorted
+        // The list got shorter than the saved position once the index loaded: the last row is the closest place.
+        // zh-CN: 索引加载后列表短于保存的位置: 最后一行是最接近的位置.
+        if (restoringScroll && host.isIndexLoaded() && sorted.size <= state.scrollPosition) {
+            if (sorted.isEmpty()) restoringScroll = false else state.scrollPosition = sorted.size - 1
+            state.scrollOffset = 0
+        }
+        shownCount = sorted.size
         if (sorted.isEmpty() || isInitialViewportReady) {
             pendingInitialRenderItems = null
             listSubmitter.submit(sorted)
@@ -241,19 +277,46 @@ internal class PluginCenterPane(
      */
     fun setQuery(query: String?) {
         actionPositionPolicy.clear()
+        restoringScroll = false
         state.query = query?.takeIf { it.isNotBlank() }
     }
 
     /** Sets the sort; the page renders again. zh-CN: 设置排序; 由页面重新渲染. */
     fun setSort(sort: Sort) {
         actionPositionPolicy.clear()
+        restoringScroll = false
         this.sort = sort
     }
 
     /** Sets the filter; the page renders again. zh-CN: 设置筛选; 由页面重新渲染. */
     fun setFilter(filter: PluginFilterStore.FilterState) {
         actionPositionPolicy.clear()
+        restoringScroll = false
         this.filter = filter
+    }
+
+    /**
+     * Saves the scroll position into the state of the pane (the page is saved or its view goes); a restoration still
+     * waiting for its rows keeps the position it restores.
+     * zh-CN: 把滚动位置保存到栏的状态中 (页面被保存或其视图销毁时); 仍在等待行的恢复保留它要恢复的位置.
+     */
+    fun saveScroll() {
+        if (restoringScroll) return
+        val first = if (adapter.itemCount == 0) RecyclerView.NO_POSITION else grid.findFirstVisibleItemPosition()
+        state.scrollPosition = first
+        state.scrollOffset = if (first == RecyclerView.NO_POSITION) 0 else (grid.findViewByPosition(first)?.top ?: 0) - recyclerView.paddingTop
+    }
+
+    private fun restoreScrollIfReady() {
+        if (!restoringScroll || !host.isViewAlive()) return
+        val position = state.scrollPosition
+        if (position == RecyclerView.NO_POSITION) {
+            restoringScroll = false
+            return
+        }
+        if (adapter.itemCount <= position || adapter.itemCount < shownCount) return
+        restoringScroll = false
+        grid.scrollToPositionWithOffset(position, state.scrollOffset)
     }
 
     /**
@@ -262,8 +325,8 @@ internal class PluginCenterPane(
      * zh-CN: 重新读取已存储的排序与筛选 (页面开始时); 筛选未变化时保留用户操作处的行, 从安装器或插件设置返回后仍然保留.
      */
     fun reloadPrefs() {
-        sort = prefs.sort()
-        val filter = prefs.filter()
+        sort = memory.sort()
+        val filter = memory.filter()
         if (filter != this.filter) actionPositionPolicy.clear()
         this.filter = filter
     }
@@ -278,6 +341,20 @@ internal class PluginCenterPane(
 
     /** The user left the page (another tab): the category starts from "All" next time (D14). zh-CN: 用户离开页面 (其他标签): 下次分类从 "全部" 开始 (D14). */
     fun resetCategory() = categoryController.reset()
+
+    /**
+     * Shows or hides the thin strip in the theme color on top of the pane that marks it active (docs/multi-column/ROADMAP.md
+     * P4.2); shown only while several panes are laid out.
+     * zh-CN: 显示或隐藏栏顶标记活动栏的主题色细条 (docs/multi-column/ROADMAP.md P4.2); 仅在排列多栏时显示.
+     */
+    fun setActiveMark(shown: Boolean) {
+        val mark = binding.pluginCenterPaneActiveMark
+        if (shown) mark.setBackgroundColor(ThemeColorManager.colorPrimary)
+        mark.isVisible = shown
+    }
+
+    /** Whether the strip of the active pane shows; tests read it. zh-CN: 活动栏细条是否显示; 供测试读取. */
+    val isActiveMarkShown: Boolean get() = binding.pluginCenterPaneActiveMark.isVisible
 
     /**
      * Updates the empty hint for [filteredItems] (the rows of the pane), [indexLoaded] and [fullItems] (the rows before the
@@ -353,10 +430,11 @@ internal class PluginCenterPane(
 
     /**
      * The view of the page is gone: stops the submission and the preloading, drops the preloaded rows and the chip views;
-     * the category choice stays for a recreated view.
-     * zh-CN: 页面视图已销毁: 停止提交与预加载, 释放预加载的行与标签视图; 所选分类保留给重建的视图.
+     * the category choice stays for a recreated view, unless the pane leaves the page ([forgetCategory]).
+     * zh-CN: 页面视图已销毁: 停止提交与预加载, 释放预加载的行与标签视图; 所选分类保留给重建的视图, 除非该栏离开页面 ([forgetCategory]).
      */
-    fun release() {
+    fun release(forgetCategory: Boolean = false) {
+        if (forgetCategory) categoryController.forget()
         actionPositionPolicy.clear()
         renderedSortSelection = null
         categoryController.release()
@@ -378,12 +456,12 @@ internal class PluginCenterPane(
     )
 
     private fun buildSortComparator(): Comparator<PluginCenterItem> {
-        val secondary = prefs.secondary(sort)
+        val secondary = memory.secondary(sort)
         val selection = SortSelection(
             primary = sort,
-            primaryAscending = prefs.ascending(sort),
+            primaryAscending = memory.ascending(sort),
             secondary = secondary,
-            secondaryAscending = prefs.ascending(secondary),
+            secondaryAscending = memory.ascending(secondary),
         )
         if (renderedSortSelection != null && renderedSortSelection != selection) {
             actionPositionPolicy.clear()
@@ -431,7 +509,7 @@ internal class PluginCenterPane(
     }
 
     private fun followRowAboveTheTop(position: Int) {
-        if (!host.isViewAlive()) return
+        if (!host.isViewAlive() || restoringScroll) return
         if (position == 0 && !recyclerView.canScrollVertically(-1)) recyclerView.scrollToPosition(0)
     }
 

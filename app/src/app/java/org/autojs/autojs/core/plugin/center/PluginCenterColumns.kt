@@ -17,13 +17,15 @@ import org.autojs.autojs6.R
  * [COLUMN_MIN_WIDTH_DP] wide at least (appendix A Q50) and a fixed count keeps [COLUMN_FLOOR_WIDTH_DP] per column
  * (docs/multi-column/ROADMAP.md D1, a phone in portrait keeps 1 or 2). The entries are the menu item "Multi-column" of
  * both lists and Plugin Center settings > Show > "Multi-column", which open the same dialog ([showDialog], T4 / T7); the
- * plugin lists do not show panes yet ([SUPPORTS_SPLIT]).
+ * Plugin Center page and the Plugins tab also show panes ([SUPPORTS_SPLIT], docs/multi-column/ROADMAP.md P4.2), the
+ * install wizard and the page of deferred plugins keep the columns (T27, T40).
  *
  * zh-CN: 插件列表的列数 (docs/plugin-center/ROADMAP.md D19 / D25, T26 - T29): 插件中心独立页, 主页 "插件" 标签与插件安装向导
  * 跟随同一组设置 ([PluginCenterKeys.PLUGIN_CENTER_COLUMNS_PORTRAIT] / `_LANDSCAPE`), 规则与文件列表共用 ([ColumnPolicy]); 只有
  * 每列宽度不同: 插件行的内容比文件行多, 自动时每列至少 [COLUMN_MIN_WIDTH_DP] (附录 A Q50), 固定列数时每列至少
  * [COLUMN_FLOOR_WIDTH_DP] (docs/multi-column/ROADMAP.md D1, 手机竖屏只剩 1 与 2). 入口为两个列表菜单里的 "多栏显示" 与
- * 插件中心设置 > 显示 > "多栏显示", 打开同一个对话框 ([showDialog], T4 / T7); 插件列表暂不分栏 ([SUPPORTS_SPLIT]).
+ * 插件中心设置 > 显示 > "多栏显示", 打开同一个对话框 ([showDialog], T4 / T7); 插件中心独立页与 "插件" 标签还可以分栏
+ * ([SUPPORTS_SPLIT], docs/multi-column/ROADMAP.md P4.2), 安装向导与暂缓插件页面只按列数排列 (T27, T40).
  */
 internal object PluginCenterColumns {
 
@@ -48,13 +50,14 @@ internal object PluginCenterColumns {
     val policy = ColumnPolicy(COLUMN_MIN_WIDTH_DP, COLUMN_FLOOR_WIDTH_DP)
 
     /**
-     * Whether the plugin lists show panes: not before docs/multi-column/ROADMAP.md P5, so the modes "Split" and "Split
-     * + tiled" are not offered and a stored split mode is laid out tiled (T18).
+     * Whether the plugin lists show panes: the Plugin Center page and the Plugins tab do since docs/multi-column/ROADMAP.md
+     * P4.2, so the dialog offers "Split" and "Split + tiled" too; each pane has its own category, filter, sort and search
+     * (D3). The install wizard and the page of deferred plugins keep one list (T27, T40).
      *
-     * zh-CN: 插件列表能否分栏显示: docs/multi-column/ROADMAP.md P5 之前不能, 因此不提供 "分栏" 与 "分栏 + 平铺", 存储的分栏模式按
-     * 平铺排版 (T18).
+     * zh-CN: 插件列表能否分栏显示: 自 docs/multi-column/ROADMAP.md P4.2 起插件中心独立页与 "插件" 标签可以分栏, 因此对话框也提供
+     * "分栏" 与 "分栏 + 平铺"; 每栏有自己的分类, 筛选, 排序与搜索 (D3). 安装向导与暂缓插件页面保持一个列表 (T27, T40).
      */
-    const val SUPPORTS_SPLIT = false
+    const val SUPPORTS_SPLIT = true
 
     /** The layout rule of the plugin lists for all three modes. zh-CN: 插件列表三种模式的排版规则. */
     val multiColumnPolicy = MultiColumnPolicy(policy)

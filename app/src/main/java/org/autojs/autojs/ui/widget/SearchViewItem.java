@@ -104,4 +104,22 @@ public class SearchViewItem implements MenuItemCompat.OnActionExpandListener, Se
         return !isExpanded();
     }
 
+    /**
+     * Shows [query] in the open search box without searching again (the list it acts on changed, for example another
+     * pane of Plugin Center became active, docs/multi-column/ROADMAP.md P4.2).
+     * zh-CN: 在已打开的搜索框中显示 [query], 不重新搜索 (其作用的列表发生变化, 例如插件中心的另一栏成为活动栏, docs/multi-column/ROADMAP.md P4.2).
+     */
+    public void showQuerySilently(String query) {
+        if (mSearchView == null || !isExpanded()) {
+            return;
+        }
+        String text = query == null ? "" : query;
+        if (text.contentEquals(mSearchView.getQuery())) {
+            return;
+        }
+        mSearchView.setOnQueryTextListener(null);
+        mSearchView.setQuery(text, false);
+        mSearchView.setOnQueryTextListener(this);
+    }
+
 }

@@ -57,7 +57,7 @@ internal data class PluginCenterSelectionToolbarState(
 internal class PluginCenterSelectionToolbar(
     private val context: Context,
     private val binding: PluginCenterSelectionToolbarBinding,
-    private val recyclerView: RecyclerView,
+    recyclerView: RecyclerView,
     private val isSelectionActive: () -> Boolean,
     private val setRefreshEnabled: (Boolean) -> Unit,
     private val onAction: (PluginCenterBatchAction) -> Unit,
@@ -80,6 +80,30 @@ internal class PluginCenterSelectionToolbar(
     private var overflowActions: List<PluginCenterBatchAction> = emptyList()
     private var applicable: Map<PluginCenterBatchAction, Int> = emptyMap()
 
+    // The lists the toolbar keeps clear of the navigation bar and of itself, one per pane (docs/multi-column/ROADMAP.md P4.2);
+    // the first is the one given to the constructor.
+    // zh-CN: 工具栏让其避开导航栏与工具栏自身的列表, 每栏一个 (docs/multi-column/ROADMAP.md P4.2); 第一个是构造时给出的列表.
+    private val lists = ArrayList<RecyclerView>()
+    private var listPaddingConfigured = false
+
+    // Holds a list still from a long press until the finger lifts; one listener serves every list.
+    // zh-CN: 从长按到抬起手指期间让列表保持不动; 所有列表共用一个监听器.
+    private val touchBlocker = object : RecyclerView.SimpleOnItemTouchListener() {
+        override fun onInterceptTouchEvent(rv: RecyclerView, e: MotionEvent): Boolean {
+            if (!blockListScrollUntilTouchRelease) return false
+            if (e.actionMasked == MotionEvent.ACTION_UP || e.actionMasked == MotionEvent.ACTION_CANCEL) {
+                unblockListScroll()
+            }
+            return true
+        }
+
+        override fun onTouchEvent(rv: RecyclerView, e: MotionEvent) {
+            if (e.actionMasked == MotionEvent.ACTION_UP || e.actionMasked == MotionEvent.ACTION_CANCEL) {
+                unblockListScroll()
+            }
+        }
+    }
+
     /** The menu of "More" while it shows; tests read it. zh-CN: 正在显示的 "更多" 菜单; 供测试读取. */
     @VisibleForTesting
     internal var shownMoreMenu: PopupMenu? = null
@@ -87,8 +111,26 @@ internal class PluginCenterSelectionToolbar(
 
     init {
         setupActions()
-        setupTouchBlocker()
+        attachList(recyclerView)
         applyTheme()
+    }
+
+    /**
+     * Adds the list of a pane: it keeps clear of the navigation bar and of the toolbar, and holds still after a long press.
+     * zh-CN: 加入一栏的列表: 它避开导航栏与工具栏, 长按后保持不动.
+     */
+    fun attachList(list: RecyclerView) {
+        if (list in lists) return
+        lists += list
+        list.addOnItemTouchListener(touchBlocker)
+        if (listPaddingConfigured) applyListInsets(list)
+    }
+
+    /** Lets go of the list of a pane that leaves. zh-CN: 放开离开的栏的列表. */
+    fun detachList(list: RecyclerView) {
+        if (!lists.remove(list)) return
+        list.removeOnItemTouchListener(touchBlocker)
+        ViewCompat.setOnApplyWindowInsetsListener(list, null)
     }
 
     fun render(state: PluginCenterSelectionToolbarState) {
@@ -196,30 +238,37 @@ internal class PluginCenterSelectionToolbar(
     fun configureListBottomPadding(extraPaddingBottomDp: Float, clipToPadding: Boolean) {
         extraListPaddingBottom = DisplayUtils.dpToPx(extraPaddingBottomDp).roundToInt()
         listClipToPadding = clipToPadding
-        recyclerView.clipToPadding = clipToPadding
-        ViewCompat.setOnApplyWindowInsetsListener(recyclerView) { _, insets ->
+        listPaddingConfigured = true
+        lists.forEach(::applyListInsets)
+    }
+
+    private fun applyListInsets(list: RecyclerView) {
+        list.clipToPadding = listClipToPadding
+        ViewCompat.setOnApplyWindowInsetsListener(list) { _, insets ->
             navigationBarInsetBottom = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
-            recyclerView.clipToPadding = listClipToPadding
+            list.clipToPadding = listClipToPadding
             updateToolbarBottomInset()
             updateListBottomPadding()
             insets
         }
-        ViewCompat.requestApplyInsets(recyclerView)
-        recyclerView.post { ViewCompat.requestApplyInsets(recyclerView) }
+        ViewCompat.requestApplyInsets(list)
+        list.post { ViewCompat.requestApplyInsets(list) }
     }
 
     fun blockListScroll() {
         blockListScrollUntilTouchRelease = true
         setRefreshEnabled(false)
-        recyclerView.stopScroll()
-        recyclerView.parent?.requestDisallowInterceptTouchEvent(true)
+        lists.forEach { list ->
+            list.stopScroll()
+            list.parent?.requestDisallowInterceptTouchEvent(true)
+        }
     }
 
     fun unblockListScroll() {
         if (!blockListScrollUntilTouchRelease) return
         blockListScrollUntilTouchRelease = false
         setRefreshEnabled(!isSelectionActive())
-        recyclerView.parent?.requestDisallowInterceptTouchEvent(false)
+        lists.forEach { it.parent?.requestDisallowInterceptTouchEvent(false) }
     }
 
     fun applyTheme(themeColor: ThemeColor = ThemeColorManager.currentThemeColor) {
@@ -261,24 +310,6 @@ internal class PluginCenterSelectionToolbar(
         binding.pluginSelectionClose.setOnClickListener { onClose() }
         binding.pluginSelectionMore.setOnClickListener { showOverflowActions() }
         binding.pluginSelectionSelectAll.setOnClickListener { onSelectAll(!allSelected) }
-    }
-
-    private fun setupTouchBlocker() {
-        recyclerView.addOnItemTouchListener(object : RecyclerView.SimpleOnItemTouchListener() {
-            override fun onInterceptTouchEvent(rv: RecyclerView, e: MotionEvent): Boolean {
-                if (!blockListScrollUntilTouchRelease) return false
-                if (e.actionMasked == MotionEvent.ACTION_UP || e.actionMasked == MotionEvent.ACTION_CANCEL) {
-                    unblockListScroll()
-                }
-                return true
-            }
-
-            override fun onTouchEvent(rv: RecyclerView, e: MotionEvent) {
-                if (e.actionMasked == MotionEvent.ACTION_UP || e.actionMasked == MotionEvent.ACTION_CANCEL) {
-                    unblockListScroll()
-                }
-            }
-        })
     }
 
     private fun applyButtonAccessibilityRole(view: View) {
@@ -343,7 +374,7 @@ internal class PluginCenterSelectionToolbar(
 
     private fun updateListBottomPadding() {
         val bottomPadding = if (isSelectionActive() || shown) toolbarHeight() else navigationBarInsetBottom
-        recyclerView.updatePadding(bottom = extraListPaddingBottom + bottomPadding)
+        lists.forEach { it.updatePadding(bottom = extraListPaddingBottom + bottomPadding) }
     }
 
     private fun toolbarHeight(): Int {

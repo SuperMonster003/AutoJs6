@@ -23,18 +23,21 @@ import org.autojs.autojs6.R
 import org.autojs.autojs6.databinding.DialogPluginCenterFilterBinding
 import org.autojs.autojs6.databinding.DialogPluginCenterSortBinding
 
-class PluginCenterDialogs(
-    private val activity: FragmentActivity,
-    private val sourceScope: PluginIndexSource? = null,
-) {
+class PluginCenterDialogs(private val activity: FragmentActivity) {
 
+    /**
+     * The sort of the active pane of [center] (docs/multi-column/ROADMAP.md P4.2, D3): read from and stored in that pane's
+     * memory, pane 0 using the stores of the page as before the panes.
+     * zh-CN: [center] 活动栏的排序 (docs/multi-column/ROADMAP.md P4.2, D3): 读写该栏的记忆, 第 0 栏同分栏之前一样使用页面的存储.
+     */
     fun showSortDialog(center: PluginCenterFragment?) {
         if (center == null) return
+        val memory = center.activePaneMemory()
 
         val themeColorStateList = ThemeColorHelper.getThemeColorStateList(activity)
 
         val entries = PluginCenterFragment.Sort.primarySortDisplayOrder()
-        val currentSort = loadPersistedSort()
+        val currentSort = memory.sort()
 
         val binding = DialogPluginCenterSortBinding.inflate(LayoutInflater.from(activity))
         val contentView = binding.root
@@ -74,7 +77,7 @@ class PluginCenterDialogs(
 
         fun refreshSecondaryDirection(sort: PluginCenterFragment.Sort) {
             secondaryOrderGroup.check(
-                if (loadPersistedSortAscending(sort)) secondaryAscendingButton.id else secondaryDescendingButton.id,
+                if (memory.ascending(sort)) secondaryAscendingButton.id else secondaryDescendingButton.id,
             )
         }
 
@@ -234,7 +237,7 @@ class PluginCenterDialogs(
         }
 
         refreshDirectionAndSecondary = { sort ->
-            val isSortAscending = loadPersistedSortAscending(sort)
+            val isSortAscending = memory.ascending(sort)
             if (isSortAscending) {
                 sortOrderGroup.check(sortAscendingButton.id)
             } else {
@@ -244,7 +247,7 @@ class PluginCenterDialogs(
             currentSecondaryCandidates = PluginCenterFragment.Sort.secondaryCandidatesFor(sort)
             val labels = currentSecondaryCandidates.map { activity.getString(it.titleRes) }
             secondarySpinner.adapter = secondarySpinnerAdapter(labels)
-            val persistedSecondary = loadPersistedSecondarySort(sort)
+            val persistedSecondary = memory.secondary(sort)
             val secondaryIndex = currentSecondaryCandidates.indexOf(persistedSecondary)
                 .takeIf { it >= 0 }
                 ?: currentSecondaryCandidates.indexOf(sort.defaultSecondarySort()).coerceAtLeast(0)
@@ -265,7 +268,7 @@ class PluginCenterDialogs(
             .options(
                 listOf(
                     MaterialDialog.OptionMenuItemSpec(activity.getString(R.string.dialog_button_use_default)) { _ ->
-                        clearPersistedSortMemory()
+                        memory.clearSort()
                         val defaultSort = PluginCenterFragment.Sort.defaultPrimarySort()
                         center.setSort(defaultSort)
                         val sortFieldButtonId = radioIdToSort.entries
@@ -285,73 +288,28 @@ class PluginCenterDialogs(
             .onPositive { d, _ ->
                 d.dismiss()
                 val selectedSort = selectedPrimarySort()
-                savePersistedSort(selectedSort)
-                savePersistedSortAscending(selectedSort, sortAscendingButton.isChecked)
+                memory.setSort(selectedSort)
+                memory.setAscending(selectedSort, sortAscendingButton.isChecked)
                 val selectedSecondarySort = currentSecondaryCandidates
                     .getOrNull(secondarySpinner.selectedItemPosition)
                     ?: selectedSort.defaultSecondarySort()
-                savePersistedSecondarySort(selectedSort, selectedSecondarySort)
-                savePersistedSortAscending(selectedSecondarySort, secondaryAscendingButton.isChecked)
+                memory.setSecondary(selectedSort, selectedSecondarySort)
+                memory.setAscending(selectedSecondarySort, secondaryAscendingButton.isChecked)
                 center.setSort(selectedSort)
             }
             .show()
     }
 
-    private fun loadPersistedSort(): PluginCenterFragment.Sort = when (sourceScope) {
-        PluginIndexSource.OFFICIAL -> PluginSortStoreOfficial.getSort(activity)
-        PluginIndexSource.THIRD_PARTY -> PluginSortStoreThirdParty.getSort(activity)
-        null -> PluginSortStore.getSort(activity)
-    }
-
-    private fun loadPersistedSortAscending(sort: PluginCenterFragment.Sort): Boolean = when (sourceScope) {
-        PluginIndexSource.OFFICIAL -> PluginSortStoreOfficial.getAscending(activity, sort)
-        PluginIndexSource.THIRD_PARTY -> PluginSortStoreThirdParty.getAscending(activity, sort)
-        null -> PluginSortStore.getAscending(activity, sort)
-    }
-
-    private fun loadPersistedSecondarySort(primary: PluginCenterFragment.Sort): PluginCenterFragment.Sort = when (sourceScope) {
-        PluginIndexSource.OFFICIAL -> PluginSortStoreOfficial.getSecondarySort(activity, primary)
-        PluginIndexSource.THIRD_PARTY -> PluginSortStoreThirdParty.getSecondarySort(activity, primary)
-        null -> PluginSortStore.getSecondarySort(activity, primary)
-    }
-
-    private fun savePersistedSort(sort: PluginCenterFragment.Sort) {
-        when (sourceScope) {
-            PluginIndexSource.OFFICIAL -> PluginSortStoreOfficial.setSort(activity, sort)
-            PluginIndexSource.THIRD_PARTY -> PluginSortStoreThirdParty.setSort(activity, sort)
-            null -> PluginSortStore.setSort(activity, sort)
-        }
-    }
-
-    private fun savePersistedSortAscending(sort: PluginCenterFragment.Sort, ascending: Boolean) {
-        when (sourceScope) {
-            PluginIndexSource.OFFICIAL -> PluginSortStoreOfficial.setAscending(activity, sort, ascending)
-            PluginIndexSource.THIRD_PARTY -> PluginSortStoreThirdParty.setAscending(activity, sort, ascending)
-            null -> PluginSortStore.setAscending(activity, sort, ascending)
-        }
-    }
-
-    private fun savePersistedSecondarySort(primary: PluginCenterFragment.Sort, secondary: PluginCenterFragment.Sort) {
-        when (sourceScope) {
-            PluginIndexSource.OFFICIAL -> PluginSortStoreOfficial.setSecondarySort(activity, primary, secondary)
-            PluginIndexSource.THIRD_PARTY -> PluginSortStoreThirdParty.setSecondarySort(activity, primary, secondary)
-            null -> PluginSortStore.setSecondarySort(activity, primary, secondary)
-        }
-    }
-
-    private fun clearPersistedSortMemory() {
-        when (sourceScope) {
-            PluginIndexSource.OFFICIAL -> PluginSortStoreOfficial.clearAllSortMemory(activity)
-            PluginIndexSource.THIRD_PARTY -> PluginSortStoreThirdParty.clearAllSortMemory(activity)
-            null -> PluginSortStore.clearAllSortMemory(activity)
-        }
-    }
-
+    /**
+     * The filter of the active pane of [center] (docs/multi-column/ROADMAP.md P4.2, D3), as for [showSortDialog].
+     * zh-CN: [center] 活动栏的筛选 (docs/multi-column/ROADMAP.md P4.2, D3), 同 [showSortDialog].
+     */
     fun showFilterDialog(center: PluginCenterFragment?) {
         if (center == null) return
+        val memory = center.activePaneMemory()
 
         val themeColorStateList = ThemeColorHelper.getThemeColorStateList(activity)
-        val currentState = PluginFilterStore.getFilterState(activity)
+        val currentState = memory.filter()
         val binding = DialogPluginCenterFilterBinding.inflate(LayoutInflater.from(activity))
         val contentView = binding.root
         val itemSpacing = (8 * activity.resources.displayMetrics.density).toInt()
@@ -585,11 +543,7 @@ class PluginCenterDialogs(
             .onPositive { d, _ ->
                 d.dismiss()
                 val selectedState = readFilterState()
-                if (selectedState.isDefault()) {
-                    PluginFilterStore.clearAllFilterMemory(activity)
-                } else {
-                    PluginFilterStore.setFilterState(activity, selectedState)
-                }
+                memory.setFilter(selectedState)
                 center.setFilterState(selectedState)
             }
             .show()

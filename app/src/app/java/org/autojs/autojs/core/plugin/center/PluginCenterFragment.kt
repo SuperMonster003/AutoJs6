@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.SharedPreferences
+import android.content.res.Configuration
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.view.View
@@ -15,6 +16,7 @@ import androidx.core.net.toUri
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.RecyclerView
 import com.afollestad.materialdialogs.MaterialDialog
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -29,6 +31,7 @@ import org.autojs.autojs.core.pref.Pref
 import org.autojs.autojs.core.pref.StateKey
 import org.autojs.autojs.core.plugin.PluginAutoWake
 import org.autojs.autojs.core.plugin.barcode.BarcodePluginHost
+import org.autojs.autojs.core.plugin.center.category.PluginCenterCategoryController
 import org.autojs.autojs.core.plugin.center.download.PluginDownloadState
 import org.autojs.autojs.core.plugin.center.download.PluginDownloads
 import org.autojs.autojs.core.plugin.center.selection.PluginCenterBatchAction
@@ -69,7 +72,10 @@ import org.autojs.autojs.core.pref.keys.DialogStateKeys
 import org.autojs.autojs.core.pref.keys.PluginCenterKeys
 import org.autojs.autojs.ui.common.NotAskAgainDialog
 import org.autojs.autojs.ui.widget.MultiColumnGroup
+import org.autojs.autojs.ui.widget.MultiColumnMode
+import org.autojs.autojs.ui.widget.MultiColumnPanes
 import org.autojs.autojs.ui.widget.MultiColumnPinch
+import org.autojs.autojs.ui.widget.MultiColumnPolicy
 import org.autojs.autojs.util.AndroidUtils
 import org.autojs.autojs.util.ClipboardUtils
 import org.autojs.autojs.util.IntentUtils
@@ -78,6 +84,7 @@ import org.autojs.autojs.util.ViewUtils
 import org.autojs.autojs6.BuildConfig
 import org.autojs.autojs6.R
 import org.autojs.autojs6.databinding.FragmentPluginCenterBinding
+import org.autojs.autojs6.databinding.PluginCenterPaneBinding
 import org.autojs.plugin.imagequant.api.ImageQuantPluginContract
 import org.autojs.plugin.offlinedocs.api.OfflineDocsPluginContract
 import org.autojs.plugin.opencv.api.OpenCvPluginContract
@@ -93,7 +100,7 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
     private lateinit var contextRef: Context
 
     // The panes of the list (docs/multi-column/ROADMAP.md P4.1) while the page has its view: pane 0 is the list of the
-    // layout, the only pane in the "Grid" mode. What each pane keeps through a recreated view is in paneStates.
+    // layout, the only pane in the "Tiled" mode. What each pane keeps through a recreated view is in paneStates.
     // zh-CN: 页面有视图期间列表的各栏 (docs/multi-column/ROADMAP.md P4.1): 第 0 栏是布局中的列表, "平铺" 模式下只有这一栏.
     // 各栏在视图重建后仍保留的内容在 paneStates 中.
     private val panes = ArrayList<PluginCenterPane>()
@@ -246,37 +253,106 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
         override fun isViewAlive() = _binding != null
         override fun isIndexLoaded() = vm.indexLoaded.value
         override fun onCategoryChanged(pane: PluginCenterPane) = renderList()
+        override fun columnSetting(): Int = this@PluginCenterFragment.columnSetting()
     }
 
-    // Pane 0 reads the sort and the filter of the page, as the list did before the panes; a page of one library (scoped)
-    // always uses the default filter.
-    // zh-CN: 第 0 栏读取页面的排序与筛选, 同分栏之前的列表; 单个插件库的页面 (限定范围) 始终使用默认筛选.
-    private val pagePrefs = object : PluginCenterPane.Prefs {
-        override fun sort() = loadPersistedSort(contextRef)
-        override fun ascending(sort: Sort) = loadPersistedSortAscending(contextRef, sort)
-        override fun secondary(primary: Sort) = loadPersistedSecondarySort(contextRef, primary)
-        override fun filter() = loadFilterState(contextRef)
+    // The panes of the page in the "Split" and "Split + tiled" modes (docs/multi-column/ROADMAP.md P4.2): the container
+    // creates panes 1 and up as its width and the settings ask, and lets go of those that leave; the pane touched last
+    // is the active one, which the toolbar acts on.
+    // zh-CN: "分栏" 与 "分栏 + 平铺" 模式下页面的各栏 (docs/multi-column/ROADMAP.md P4.2): 容器按其宽度与设置新建第 1 栏起的各栏,
+    // 并释放离开的栏; 最近触碰的栏为活动栏, 工具栏作用于它.
+    private val paneContainerHost = object : MultiColumnPanes.Host {
+        override fun createPane(index: Int, change: MultiColumnPanes.Change): View {
+            val container = binding.pluginCenterPanes
+            val paneBinding = PluginCenterPaneBinding.inflate(layoutInflater, container, false)
+            // A recreated page, or one that got wider again, gives the pane back what it had (T43); a pane the settings
+            // took away left a fresh state behind, so one they add starts without a query or a scroll position (T44).
+            // zh-CN: 重建的页面, 或再次变宽的页面, 把栏原有的内容还给它 (T43); 被设置去掉的栏留下的是空状态, 因此设置新增的栏不带搜索词与
+            // 滚动位置 (T44).
+            while (paneStates.size <= index) paneStates += PluginCenterPane.State()
+            val pane = PluginCenterPane(
+                index, paneBinding, newAdapter(), paneHost, PluginCenterPaneMemory.of(contextRef, index, sourceScope), paneStates[index], preload = false,
+            )
+            panes += pane
+            bindPane(pane)
+            return paneBinding.root
+        }
+
+        override fun onPaneRemoved(index: Int, view: View, change: MultiColumnPanes.Change) {
+            val pane = panes.firstOrNull { it.index == index } ?: return
+            multiColumnPinch?.detach(pane.recyclerView)
+            selectionToolbar?.detachList(pane.recyclerView)
+            // A pane the page got too narrow for keeps everything and comes back as it was; one the settings no longer ask
+            // for keeps its stored sort and filter, its query, scroll and category go, with those of the panes after it
+            // (T43, as the file page does, T30).
+            // zh-CN: 因页面变窄而离开的栏保留全部内容, 回来时原样恢复; 设置不再需要的栏保留已存储的排序与筛选, 其搜索词, 滚动位置与分类
+            // 连同其后各栏的一并丢弃 (T43, 与文件页的 T30 相同).
+            val keep = change == MultiColumnPanes.Change.RESIZE
+            if (keep) pane.saveScroll()
+            pane.release(forgetCategory = !keep)
+            panes.remove(pane)
+            if (!keep) {
+                for (after in index until paneStates.size) {
+                    paneStates[after] = PluginCenterPane.State()
+                    if (after > index) PluginCenterCategoryController.forget(this@PluginCenterFragment, sourceScope, variantDisplayMode, after)
+                }
+            }
+        }
+
+        override fun onActivePaneChanged(index: Int) {
+            activePaneIndex = index
+            updateActiveMarks()
+            onActiveQueryChanged?.invoke(activePane?.query)
+        }
+
+        override fun onLayoutChanged(layout: MultiColumnPolicy.Layout) {
+            panes.forEach { it.grid.reload() }
+            paneToActivate?.let { index ->
+                paneToActivate = null
+                binding.pluginCenterPanes.setActive(index)
+            }
+            updateActiveMarks()
+            // A pane came or went after the list was rendered: render it again for the new panes (before the first list the
+            // data renders them all).
+            // zh-CN: 列表渲染之后有栏增减: 为新的栏重新渲染 (首次得到列表之前, 由数据统一渲染).
+            if (renderedPaneCount > 0 && panes.size != renderedPaneCount) renderList()
+        }
     }
 
+    // A value of a group laid out in place of the stored one while a pinch or the slider of the bar moves (T8, T9).
+    // zh-CN: 缩放或浮动条滑块移动期间代替已存储值用来排列的某一组的数字 (T8, T9).
+    private var columnPreview: Pair<MultiColumnGroup, Int>? = null
+
+    // The active pane saved with the page, made active again after the first layout of a recreated view.
+    // zh-CN: 随页面保存的活动栏, 在重建的视图首次排列后重新设为活动栏.
+    private var paneToActivate: Int? = null
+
+    // How many panes the last rendering of the list served. zh-CN: 最近一次渲染列表时服务的栏数.
+    private var renderedPaneCount = 0
+
+    /**
+     * Called when the active pane changes with its query, so the search box shows what the search acts on (T45).
+     * zh-CN: 活动栏变化时以其搜索词调用, 使搜索框显示搜索所作用的内容 (T45).
+     */
+    var onActiveQueryChanged: ((String?) -> Unit)? = null
+
+    // The stored sort or filter changed (another page of Plugin Center, a restored backup): every pane reads its own again.
+    // zh-CN: 已存储的排序或筛选发生变化 (插件中心的其他页面, 恢复的备份): 每栏重新读取各自的设置.
     private val sortPrefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
         if (!isAdded || _binding == null) return@OnSharedPreferenceChangeListener
-        val ctx = contextRef
         viewLifecycleOwner.lifecycleScope.launch {
-            panes.firstOrNull()?.let { pane0 ->
-                pane0.setSort(loadPersistedSort(ctx))
-                renderList()
-            }
+            if (panes.isEmpty()) return@launch
+            panes.forEach(PluginCenterPane::reloadPrefs)
+            renderList()
         }
     }
 
     private val filterPrefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
         if (!isAdded || _binding == null) return@OnSharedPreferenceChangeListener
-        val ctx = contextRef
         viewLifecycleOwner.lifecycleScope.launch {
-            panes.firstOrNull()?.let { pane0 ->
-                pane0.setFilter(PluginFilterStore.getFilterState(ctx))
-                renderList()
-            }
+            if (panes.isEmpty()) return@launch
+            panes.forEach(PluginCenterPane::reloadPrefs)
+            renderList()
         }
     }
 
@@ -310,6 +386,25 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
             ?: PluginVariantDisplayMode.STANDARD
         vm.listsDeferred = isDeferredPage
         selectionToRestore = savedInstanceState?.getStringArrayList(STATE_SELECTION)?.takeIf { it.isNotEmpty() && !isDeferredPage }
+        savedInstanceState?.let(::restorePaneStates)
+    }
+
+    /**
+     * Restores what each pane keeps through a recreated page: its query and scroll position, and which pane was active.
+     * zh-CN: 恢复各栏在页面重建后保留的内容: 搜索词与滚动位置, 以及哪一栏是活动栏.
+     */
+    private fun restorePaneStates(saved: Bundle) {
+        val queries = saved.getStringArrayList(STATE_PANE_QUERIES) ?: return
+        val scrolls = saved.getIntArray(STATE_PANE_SCROLLS) ?: IntArray(0)
+        paneStates.clear()
+        queries.forEachIndexed { index, query ->
+            paneStates += PluginCenterPane.State(query.takeIf { it.isNotBlank() }).also { state ->
+                state.scrollPosition = scrolls.getOrElse(index * 2) { RecyclerView.NO_POSITION }
+                state.scrollOffset = scrolls.getOrElse(index * 2 + 1) { 0 }
+            }
+        }
+        if (paneStates.isEmpty()) paneStates += PluginCenterPane.State()
+        activePaneIndex = saved.getInt(STATE_ACTIVE_PANE, 0)
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -323,9 +418,15 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
 
         // Pane 0: the list of the layout with the query of the arguments, the sort and the filter of the page (P4.1).
         // zh-CN: 第 0 栏: 布局中的列表, 使用参数中的搜索词与页面的排序和筛选 (P4.1).
-        val pane0 = PluginCenterPane(0, binding.pluginCenterPane, newAdapter(), paneHost, pagePrefs, paneStates[0], preload = true)
+        val pane0 = PluginCenterPane(
+            0, binding.pluginCenterPane, newAdapter(), paneHost, PluginCenterPaneMemory.of(context, 0, sourceScope), paneStates[0], preload = true,
+        )
         panes += pane0
+        // The container makes the saved active pane active again once it has laid out the panes.
+        // zh-CN: 容器排列各栏后, 再把保存的活动栏设为活动栏.
+        paneToActivate = activePaneIndex.takeIf { it > 0 }
         activePaneIndex = 0
+        renderedPaneCount = 0
 
         // The selection toolbar keeps the list clear of the navigation bar, or of itself while it shows (plugin-center P25).
         // zh-CN: 选择工具栏让列表避开导航栏, 显示期间避开工具栏自身 (plugin-center P25).
@@ -341,21 +442,35 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
         ).also { it.configureListBottomPadding(0f, clipToPadding = false) }
         selection.onChanged = ::onSelectionChanged
 
-        // A pinch on the list changes the number of columns and shows the floating bar (docs/multi-column/ROADMAP.md T8 / T9).
-        // zh-CN: 在列表上双指缩放改变列数并显示浮动条 (docs/multi-column/ROADMAP.md T8 / T9).
+        // A pinch on any list of the page changes the number of columns, or of panes in the "Split" mode, and shows the
+        // floating bar (docs/multi-column/ROADMAP.md T8 / T9, P4.2).
+        // zh-CN: 在页面的任一列表上双指缩放改变列数 ("分栏" 模式下为栏数) 并显示浮动条 (docs/multi-column/ROADMAP.md T8 / T9, P4.2).
         if (!isDeferredPage) {
-            val grid = pane0.grid
+            val container = binding.pluginCenterPanes
             multiColumnPinch = MultiColumnPinch(
-                recyclerView = pane0.recyclerView,
                 container = binding.pluginCenterListArea,
                 store = PluginCenterKeys.MULTI_COLUMN,
                 supportsSplit = PluginCenterColumns.SUPPORTS_SPLIT,
                 page = object : MultiColumnPinch.Page {
                     override fun canPinch() = _binding != null && !isRefreshing() && panes.any { it.adapter.itemCount > 0 }
-                    override fun landscape() = grid.isLandscape
-                    override fun current(group: MultiColumnGroup) = grid.columns
-                    override fun limit(group: MultiColumnGroup) = grid.maxColumns()
-                    override fun preview(group: MultiColumnGroup, setting: Int?) = grid.preview(setting)
+                    override fun landscape() = container.landscape()
+
+                    override fun current(group: MultiColumnGroup) = when (group) {
+                        MultiColumnGroup.PANES -> container.panes.size
+                        else -> (activePane ?: pane0).grid.columns
+                    }
+
+                    override fun limit(group: MultiColumnGroup) = when (group) {
+                        MultiColumnGroup.PANES -> container.maxPanes()
+                        else -> (activePane ?: pane0).grid.maxColumns()
+                    }
+
+                    override fun preview(group: MultiColumnGroup, setting: Int?) {
+                        columnPreview = setting?.let { group to it }
+                        container.preview(group, setting)
+                        panes.forEach { it.grid.reload() }
+                    }
+
                     override fun onChanged() = reloadColumnSettings()
                     override fun openDialog() {
                         showColumnsDialog()
@@ -366,7 +481,7 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
                         return listOf(toolbar) + multiColumnObstacles()
                     }
                 },
-            )
+            ).also { it.attach(pane0.recyclerView) }
         }
 
         installHost = PluginDownloads.hosts(context).register(this) { it.attentionSessionActive }
@@ -375,14 +490,13 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
         // Pull-to-refresh: force refresh index every time (still respects backoff window). The indicator shows on the pane
         // pulled; the page loads once for all panes.
         // zh-CN: 下拉刷新: 每次都强制刷新索引 (仍遵守退避窗口). 指示器显示在被下拉的栏上; 页面为所有栏只加载一次.
-        panes.forEach { pane ->
-            pane.binding.pluginCenterSwipeRefresh.setOnRefreshListener {
-                panes.forEach(PluginCenterPane::clearActionPositions)
-                renderList()
-                scheduleSwipeRefreshIndicatorTimeout(pane)
-                vm.load(contextRef, forceRefreshIndex = true, sourceScope = sourceScope, showRefreshErrors = true)
-            }
-        }
+        setRefreshListener(pane0)
+
+        // The panes of the split modes; the page of deferred plugins keeps one pane (T40).
+        // zh-CN: 分栏模式的各栏; 暂缓插件页面保持一栏 (T40).
+        binding.pluginCenterPanes.setup(
+            PluginCenterColumns.multiColumnPolicy, PluginCenterKeys.MULTI_COLUMN, PluginCenterColumns.SUPPORTS_SPLIT && !isDeferredPage, paneContainerHost,
+        )
 
         // First entry: local priority + index async.
         // zh-CN: 首次进入: 本地优先 + 索引异步.
@@ -566,18 +680,30 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
     }
 
     /**
-     * Update query for filtering the list of the active pane.
-     * zh-CN: 更新用于过滤活动栏列表的查询串.
+     * Update query for filtering the list of the active pane; null (the search closes) clears the queries of all panes (T44).
+     * zh-CN: 更新用于过滤活动栏列表的查询串; 为 null (搜索关闭) 时清除所有栏的搜索词 (T44).
      */
     fun setQuery(query: String?) {
+        if (query == null) {
+            paneStates.forEach { it.query = null }
+            panes.forEach { it.setQuery(null) }
+            if (panes.isNotEmpty()) renderList()
+            return
+        }
         val pane = activePane
         if (pane == null) {
-            paneStates[0].query = query?.takeIf { it.isNotBlank() }
+            paneStates.getOrNull(activePaneIndex)?.query = query.takeIf { it.isNotBlank() }
             return
         }
         pane.setQuery(query)
         renderList()
     }
+
+    /**
+     * Where the dialogs of sort and filter read and write: the memory of the active pane (D3).
+     * zh-CN: 排序与筛选对话框读写的位置: 活动栏的记忆 (D3).
+     */
+    internal fun activePaneMemory(): PluginCenterPaneMemory = activePane?.memory ?: PluginCenterPaneMemory.of(requireContext(), 0, sourceScope)
 
     fun refreshPluginIconsForNightModeChange(force: Boolean = false) {
         scheduleNightModeIconRefresh(force)
@@ -601,29 +727,6 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
         val pane = activePane ?: return
         pane.setFilter(state)
         renderList()
-    }
-
-    private fun loadFilterState(context: Context): PluginFilterStore.FilterState = when {
-        isScopedLibraryMode -> PluginFilterStore.defaultFilterState()
-        else -> PluginFilterStore.getFilterState(context)
-    }
-
-    private fun loadPersistedSort(context: Context): Sort = when (sourceScope) {
-        PluginIndexSource.OFFICIAL -> PluginSortStoreOfficial.getSort(context)
-        PluginIndexSource.THIRD_PARTY -> PluginSortStoreThirdParty.getSort(context)
-        null -> PluginSortStore.getSort(context)
-    }
-
-    private fun loadPersistedSortAscending(context: Context, sort: Sort): Boolean = when (sourceScope) {
-        PluginIndexSource.OFFICIAL -> PluginSortStoreOfficial.getAscending(context, sort)
-        PluginIndexSource.THIRD_PARTY -> PluginSortStoreThirdParty.getAscending(context, sort)
-        null -> PluginSortStore.getAscending(context, sort)
-    }
-
-    private fun loadPersistedSecondarySort(context: Context, primary: Sort): Sort = when (sourceScope) {
-        PluginIndexSource.OFFICIAL -> PluginSortStoreOfficial.getSecondarySort(context, primary)
-        PluginIndexSource.THIRD_PARTY -> PluginSortStoreThirdParty.getSecondarySort(context, primary)
-        null -> PluginSortStore.getSecondarySort(context, primary)
     }
 
     private fun registerSortPrefListener(context: Context) {
@@ -743,7 +846,7 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
 
     /**
      * Renders every pane from the list of the page. The selection, the pins seen, "Update all" and its banner count the
-     * plugins of all panes (each plugin once, in the order of the panes); in the "Grid" mode that is the list of pane 0.
+     * plugins of all panes (each plugin once, in the order of the panes); in the "Tiled" mode that is the list of pane 0.
      * zh-CN: 根据页面的列表渲染各栏. 选择, 已看到的置顶, "全部更新" 及其横幅统计所有栏的插件 (每个插件一次, 按栏序); "平铺" 模式下即第 0 栏的列表.
      */
     private fun renderList() {
@@ -768,6 +871,7 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
         } else if (!selection.retain(sorted) && selection.isActive) renderSelectionToolbar()
 
         panes.forEachIndexed { index, pane -> pane.show(rendered[index]) }
+        renderedPaneCount = panes.size
         renderUpdateAll(visibleItems)
     }
 
@@ -804,8 +908,62 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
      * zh-CN: 重新读取列数设置 (菜单 "列数" 或设置页修改之后), 并按所得列数重新排列列表 (D19).
      */
     fun reloadColumnSettings() {
-        if (_binding != null) panes.forEach { it.grid.reload() }
+        val binding = _binding ?: return
+        // The container lays out the panes the settings ask for again, then every grid reads its setting again.
+        // zh-CN: 容器按设置重新排列各栏, 然后每个网格重新读取其设置.
+        binding.pluginCenterPanes.reload()
+        panes.forEach { it.grid.reload() }
         multiColumnPinch?.refresh()
+    }
+
+    /**
+     * The column setting of the grids for the display mode and the orientation of the page (T6), a pinch preview in place
+     * (ExplorerPanes.columnSetting does the same for the file page).
+     * zh-CN: 各网格的列数设置, 按显示模式与页面的横竖判定 (T6), 缩放预览值优先 (文件页的 ExplorerPanes.columnSetting 做法相同).
+     */
+    private fun columnSetting(): Int {
+        val container = _binding?.pluginCenterPanes
+        val landscape = container?.landscape() ?: (resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE)
+        val store = PluginCenterKeys.MULTI_COLUMN
+        return when (MultiColumnMode.effective(store.mode(), PluginCenterColumns.SUPPORTS_SPLIT && !isDeferredPage)) {
+            MultiColumnMode.TILED -> preview(MultiColumnGroup.COLUMNS) ?: PluginCenterKeys.columnsSetting(landscape)
+            MultiColumnMode.SPLIT -> 1
+            MultiColumnMode.SPLIT_TILED -> preview(MultiColumnGroup.PANE_COLUMNS) ?: store.read(MultiColumnGroup.PANE_COLUMNS, landscape)
+        }
+    }
+
+    private fun preview(group: MultiColumnGroup): Int? = columnPreview?.takeIf { it.first == group }?.second
+
+    /**
+     * Sets up a pane the container created after the first like the first: pull-to-refresh, the selection, the pinch and
+     * the insets of the selection toolbar.
+     * zh-CN: 像第 1 栏一样设置容器在其后新建的栏: 下拉刷新, 多选, 缩放与选择工具栏的边距.
+     */
+    private fun bindPane(pane: PluginCenterPane) {
+        panes.sortBy { it.index }
+        setRefreshListener(pane)
+        pane.binding.pluginCenterSwipeRefresh.isEnabled = !selection.isActive
+        multiColumnPinch?.attach(pane.recyclerView)
+        selectionToolbar?.attachList(pane.recyclerView)
+    }
+
+    private fun setRefreshListener(pane: PluginCenterPane) {
+        pane.binding.pluginCenterSwipeRefresh.setOnRefreshListener {
+            panes.forEach(PluginCenterPane::clearActionPositions)
+            renderList()
+            scheduleSwipeRefreshIndicatorTimeout(pane)
+            vm.load(contextRef, forceRefreshIndex = true, sourceScope = sourceScope, showRefreshErrors = true)
+        }
+    }
+
+    /**
+     * The strip on top of the active pane shows while several panes are laid out. zh-CN: 排列多栏期间, 活动栏顶部显示细条.
+     */
+    private fun updateActiveMarks() {
+        val container = _binding?.pluginCenterPanes ?: return
+        val several = container.panes.size >= 2
+        val active = activePane
+        panes.forEach { it.setActiveMark(several && it === active) }
     }
 
     /**
@@ -1021,6 +1179,14 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
     /** The adapter of the pane at [index] (0 is the first pane). zh-CN: 第 [index] 栏的适配器 (0 为第一栏). */
     @VisibleForTesting
     internal fun paneAdapterForTest(index: Int = 0): PluginCenterItemAdapter? = panes.getOrNull(index)?.adapter
+
+    /** The panes of the page, pane 0 first, hidden ones included. zh-CN: 页面的各栏, 第 0 栏在前, 包括隐藏的栏. */
+    @VisibleForTesting
+    internal val panesForTest: List<PluginCenterPane> get() = panes.sortedBy { it.index }
+
+    /** The index of the pane the toolbar acts on. zh-CN: 工具栏所作用的栏的序号. */
+    @VisibleForTesting
+    internal val activePaneIndexForTest: Int get() = activePane?.index ?: activePaneIndex
 
     /** The packages selected, in their order. zh-CN: 已选插件的包名, 按选择顺序. */
     @VisibleForTesting
@@ -1821,6 +1987,12 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
         super.onSaveInstanceState(outState)
         val saved = if (selection.isActive) selection.packageNames else selectionToRestore
         if (!saved.isNullOrEmpty()) outState.putStringArrayList(STATE_SELECTION, ArrayList(saved))
+        // Each pane keeps its query and scroll position through a recreated page, the active pane stays active.
+        // zh-CN: 每栏在页面重建后保留搜索词与滚动位置, 活动栏仍为活动栏.
+        panes.forEach(PluginCenterPane::saveScroll)
+        outState.putStringArrayList(STATE_PANE_QUERIES, ArrayList(paneStates.map { it.query.orEmpty() }))
+        outState.putIntArray(STATE_PANE_SCROLLS, paneStates.flatMap { listOf(it.scrollPosition, it.scrollOffset) }.toIntArray())
+        outState.putInt(STATE_ACTIVE_PANE, paneToActivate ?: activePaneIndex)
     }
 
     override fun onDestroyView() {
@@ -1839,8 +2011,12 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
         multiColumnPinch?.detach()
         multiColumnPinch = null
         notifySelectionActive(false)
-        panes.forEach(PluginCenterPane::release)
+        panes.forEach { pane ->
+            pane.saveScroll()
+            pane.release()
+        }
         panes.clear()
+        renderedPaneCount = 0
         installHost?.close()
         installHost = null
         updateAllChecklist?.dismiss()
@@ -1911,6 +2087,9 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
         private const val ARG_VARIANT_DISPLAY_MODE = "arg_variant_display_mode"
         private const val ARG_INITIAL_QUERY = "arg_initial_query"
         private const val STATE_SELECTION = "state_selection"
+        private const val STATE_PANE_QUERIES = "state_pane_queries"
+        private const val STATE_PANE_SCROLLS = "state_pane_scrolls"
+        private const val STATE_ACTIVE_PANE = "state_active_pane"
         private const val NIGHT_MODE_ICON_REFRESH_DELAY_MS = 120L
         private const val SWIPE_REFRESH_MAX_VISIBLE_MS = 8_000L
         private const val AUTO_ENABLE_DISCOVERY_TIMEOUT_MS = 20_000L

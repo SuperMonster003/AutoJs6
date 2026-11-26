@@ -55,6 +55,16 @@ internal class PluginCenterCategoryController private constructor(
     }
 
     /**
+     * The pane of this list leaves the page (fewer panes, docs/multi-column/ROADMAP.md P4.2): its choice goes too, so a pane
+     * added later starts from "All".
+     * zh-CN: 本列表所在的栏离开页面 (栏数减少, docs/multi-column/ROADMAP.md P4.2): 其选择一并清除, 之后新增的栏从 "全部" 开始.
+     */
+    fun forget() {
+        selection?.selected = null
+        release()
+    }
+
+    /**
      * The list view is gone: drop the chip views and the callback, keep the choice for a recreated view.
      * zh-CN: 列表视图已销毁: 释放标签视图与回调, 保留所选分类供重建的视图使用.
      */
@@ -74,10 +84,12 @@ internal class PluginCenterCategoryController private constructor(
     companion object {
 
         /**
-         * Sets up category filtering for [fragment]'s list. [onSelectionChanged] renders the list again after the user
-         * picks a category or the choice is reset.
+         * Sets up category filtering for [fragment]'s list, the one of pane [pane] (each pane keeps its own choice,
+         * docs/multi-column/ROADMAP.md D3). [onSelectionChanged] renders the list again after the user picks a category or
+         * the choice is reset.
          *
-         * zh-CN: 为 [fragment] 的列表设置分类筛选. 用户选择分类或选择被重置后, 由 [onSelectionChanged] 重新渲染列表.
+         * zh-CN: 为 [fragment] 中第 [pane] 栏的列表设置分类筛选 (每栏各自保留选择, docs/multi-column/ROADMAP.md D3). 用户选择分类或选择被重置后,
+         * 由 [onSelectionChanged] 重新渲染列表.
          */
         fun attach(
             fragment: Fragment,
@@ -85,14 +97,14 @@ internal class PluginCenterCategoryController private constructor(
             container: LinearLayout,
             sourceScope: PluginIndexSource?,
             variantDisplayMode: PluginVariantDisplayMode,
+            pane: Int = 0,
             onSelectionChanged: () -> Unit,
         ): PluginCenterCategoryController {
             if (!PluginCenterCategoryPolicy.isShownFor(sourceScope, variantDisplayMode)) {
                 scrollView.isVisible = false
                 return PluginCenterCategoryController(null, null)
             }
-            val pageKey = "${sourceScope?.name ?: "ALL"}:${variantDisplayMode.name}"
-            val selection = PluginCenterCategorySelection.of(fragment.requireActivity(), pageKey)
+            val selection = PluginCenterCategorySelection.of(fragment.requireActivity(), pageKey(sourceScope, variantDisplayMode, pane))
             return PluginCenterCategoryController(selection, onSelectionChanged).also { controller ->
                 controller.bar = PluginCenterCategoryBar(scrollView, container, controller::select).also { bar ->
                     // Show the row (with "All", or the choice kept through a rotation) before the first rows arrive,
@@ -102,6 +114,22 @@ internal class PluginCenterCategoryController private constructor(
                 }
             }
         }
+
+        /**
+         * Pane [pane] of [fragment]'s list, not on the page now, is no longer asked for by the settings: its choice goes,
+         * so the pane starts from "All" when it comes back (docs/multi-column/ROADMAP.md T43).
+         *
+         * zh-CN: [fragment] 列表中当前不在页面上的第 [pane] 栏已不再被设置需要: 清除其选择, 该栏回来时从 "全部" 开始
+         * (docs/multi-column/ROADMAP.md T43).
+         */
+        fun forget(fragment: Fragment, sourceScope: PluginIndexSource?, variantDisplayMode: PluginVariantDisplayMode, pane: Int) {
+            if (!PluginCenterCategoryPolicy.isShownFor(sourceScope, variantDisplayMode)) return
+            PluginCenterCategorySelection.of(fragment.requireActivity(), pageKey(sourceScope, variantDisplayMode, pane)).selected = null
+        }
+
+        // Pane 0 keeps the key of the list before the panes. zh-CN: 第 0 栏沿用分栏之前列表的键.
+        private fun pageKey(sourceScope: PluginIndexSource?, variantDisplayMode: PluginVariantDisplayMode, pane: Int): String =
+            "${sourceScope?.name ?: "ALL"}:${variantDisplayMode.name}" + if (pane > 0) ":pane$pane" else ""
 
     }
 

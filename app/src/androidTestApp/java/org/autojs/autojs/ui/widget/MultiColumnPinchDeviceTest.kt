@@ -331,7 +331,13 @@ class MultiColumnPinchDeviceTest {
         private fun grid() = list().layoutManager as ColumnGridLayoutManager
         override fun columns() = grid().columns
         override fun limit() = grid().maxColumns()
-        override fun landscape() = grid().isLandscape
+
+        // The page decides the orientation for all its grids from the whole list area (docs/multi-column/ROADMAP.md T42):
+        // the grid's own guess counts the bottom padding of the selection toolbar, which on a 360 x 640dp display makes
+        // the list look landscape while selecting.
+        // zh-CN: 页面按整个列表区域为所有网格判定横竖 (docs/multi-column/ROADMAP.md T42): 网格自己的判断会算上多选工具栏的底部内边距,
+        // 在 360 x 640dp 的显示屏上选择期间会把列表判成横屏.
+        override fun landscape() = fragment.requireView().findViewById<MultiColumnPanes>(R.id.plugin_center_panes).landscape()
         override fun selecting() = fragment.isSelecting
         override fun selection(): Any = fragment.selectedPackageNamesForTest.toList()
         override fun selectionToolbar(): View? = fragment.view?.findViewById(R.id.plugin_center_selection)

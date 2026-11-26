@@ -32,10 +32,21 @@
         android:layout_height="0dp"
         android:layout_weight="1">
 
-        <!-- The pane of the list (docs/multi-column/ROADMAP.md P4.1): its category row, its list and its empty hint. zh-CN: 列表所在的栏 (docs/multi-column/ROADMAP.md P4.1): 分类行, 列表与空状态提示. -->
-        <include
-            android:id="@+id/plugin_center_pane"
-            layout="@layout/plugin_center_pane" />
+        <!-- The panes of the page (docs/multi-column/ROADMAP.md P4.2); the first is declared here and is never removed, each
+             with its category row, its list and its empty hint (P4.1). zh-CN: 页面的各栏 (docs/multi-column/ROADMAP.md P4.2);
+             第 1 栏在此声明且不会被移除, 每栏有分类行, 列表与空状态提示 (P4.1). -->
+        <org.autojs.autojs.ui.widget.MultiColumnPanes
+            android:id="@+id/plugin_center_panes"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
+
+            <include
+                android:id="@+id/plugin_center_pane"
+                layout="@layout/plugin_center_pane"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1" />
+        </org.autojs.autojs.ui.widget.MultiColumnPanes>
 
         <!-- The selection toolbar (plugin-center P25), shown while plugins are selected. zh-CN: 选择工具栏 (plugin-center P25), 有插件被选中时显示. -->
         <include

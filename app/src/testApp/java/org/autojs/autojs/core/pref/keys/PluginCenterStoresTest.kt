@@ -51,11 +51,20 @@ class PluginCenterStoresTest : DomainKeysTestBase() {
         )
         val rows = SettingsRegistry.describe()
         fun categoriesOf(id: StoreId) = rows.filter { it.store == id.name }.map { it.category }.toSet()
-        assertEquals(setOf("plugin_center"), categoriesOf(NamedStores.PLUGIN_CENTER_SORT_STATE))
+        // The pane memories of docs/multi-column/ROADMAP.md P4.2 are state of the page in the same files, not exported.
+        // zh-CN: 多栏路线图 P4.2 各栏的记忆是同一文件中的页面状态, 不导出.
+        val paneKeys = setOf(PluginCenterKeys.PANE_SORTS.name, PluginCenterKeys.PANE_FILTERS.name)
+        assertEquals(setOf("plugin_center"), rows.filter { it.store == NamedStores.PLUGIN_CENTER_SORT_STATE.name && it.name !in paneKeys }.map { it.category }.toSet())
+        assertEquals(setOf("plugin_center"), rows.filter { it.store == NamedStores.PLUGIN_CENTER_FILTER_STATE.name && it.name !in paneKeys }.map { it.category }.toSet())
+        assertEquals(
+            listOf(NamedStores.PLUGIN_CENTER_SORT_STATE.name to "other", NamedStores.PLUGIN_CENTER_FILTER_STATE.name to "other"),
+            listOf(PluginCenterKeys.PANE_SORTS, PluginCenterKeys.PANE_FILTERS).map { it.store.name to it.category?.id },
+        )
+        assertEquals(listOf(SettingKind.STATE, SettingKind.STATE), listOf(PluginCenterKeys.PANE_SORTS.kind, PluginCenterKeys.PANE_FILTERS.kind))
         assertEquals(setOf("plugin_enable_state"), categoriesOf(NamedStores.PLUGIN_CENTER_ENABLE_STATE))
         assertEquals(setOf("other"), categoriesOf(NamedStores.PLUGIN_CENTER_RECENT) + categoriesOf(NamedStores.PLUGIN_CENTER_ATTENTION))
-        // The three sort stores share one file: 3 x (3 keys + 2 families).
-        assertEquals(15, rows.count { it.store == "plugin_center_sort_state" })
+        // The three sort stores share one file: 3 x (3 keys + 2 families), and the pane sorts.
+        assertEquals(16, rows.count { it.store == "plugin_center_sort_state" })
         assertEquals(
             listOf("key_\$_plugin_center_sort_state", "key_\$_plugin_center_sort_state_official", "key_\$_plugin_center_sort_state_third_party"),
             listOf(PluginCenterKeys.SORT_ALL, PluginCenterKeys.SORT_OFFICIAL, PluginCenterKeys.SORT_THIRD_PARTY).map { it.sort.name },

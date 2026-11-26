@@ -57,9 +57,9 @@ import kotlin.math.roundToInt
  * 975dp, the Xiaomi pad 847 x 1356dp, a 360 x 640dp phone) are checked with their numbers when the display matches one
  * (an AVD takes them with `wm size` / `wm density`); any other display is checked against [MultiColumnPolicy.limits].
  *
- * The Plugin Center does not show panes yet, so its dialog offers no mode and hides the pane groups (T4), and a stored
- * split mode is laid out tiled and kept (T18); the file page shows panes since P5.2, so its dialog offers the mode
- * (Tiled by default, which hides the pane groups as well). The three modes are checked with a dialog of the same
+ * The file page shows panes since P5.2 and the Plugin Center since P4.2, so their dialogs offer the mode (Tiled by
+ * default, which hides the pane groups as well); a page without panes would offer no mode and hide the pane groups (T4),
+ * a stored split mode laid out tiled and kept (T18). The three modes are checked with a dialog of the same
  * policy whose host shows panes ([splitSpec], an in-memory store): each mode shows only its groups (T19) with their
  * defaults, "Panes" moves the limit of "Columns per pane", "Use default" of the title menu brings everything back, and
  * the summary has a form for each mode in every language (T7).
@@ -72,8 +72,8 @@ import kotlin.math.roundToInt
  * (T17). 显示屏符合路线图的设备规格 (XQ-AT72 418 x 975dp, 小米平板 847 x 1356dp, 360 x 640dp 手机) 时按其数字核对 (AVD 用
  * `wm size` / `wm density` 模拟), 其他显示屏按 [MultiColumnPolicy.limits] 核对.
  *
- * 插件中心暂不分栏, 因此它的对话框不提供模式并隐藏分栏的两组 (T4), 存储的分栏模式按平铺排版且保留 (T18); 文件页自 P5.2 起可以分栏,
- * 它的对话框提供模式 (默认 "平铺", 同样隐藏分栏的两组). 三种模式用同一
+ * 文件页自 P5.2 起, 插件中心自 P4.2 起可以分栏, 因此它们的对话框提供模式 (默认 "平铺", 同样隐藏分栏的两组); 不分栏的界面不提供模式
+ * 并隐藏分栏的两组 (T4), 存储的分栏模式按平铺排版且保留 (T18). 三种模式用同一
  * 策略, 宿主能分栏的对话框核对 ([splitSpec], 内存存储): 每种模式只显示自己的组 (T19) 及其默认值, "分栏数" 改变 "每栏列数" 的上限,
  * 标题菜单的 "使用默认值" 恢复全部设置, 副标题在各语言下每种模式各有一种写法 (T7).
  */
@@ -394,7 +394,7 @@ class ColumnsDialogDeviceTest {
             assertDialog("files", dialog!!, files.columns, ExplorerKeys::columnsSetting, ExplorerColumnsDialog.SUPPORTS_SPLIT)
             instrumentation.runOnMainSync { dialog!!.dismiss() }
             scenario.onActivity { activity -> dialog = PluginCenterColumns.showDialog(activity) {} }
-            assertDialog("plugins", dialog!!, plugins.columns, PluginCenterKeys::columnsSetting)
+            assertDialog("plugins", dialog!!, plugins.columns, PluginCenterKeys::columnsSetting, PluginCenterColumns.SUPPORTS_SPLIT)
             instrumentation.runOnMainSync { dialog!!.dismiss() }
         }
     }
@@ -488,11 +488,12 @@ class ColumnsDialogDeviceTest {
     /**
      * T18: on a page without panes a stored split mode (imported, or kept from a host that shows panes) is laid out and
      * summarized as tiled, its dialog offers no mode, and opening and closing it rewrites nothing; "Use default" brings
-     * all seven keys back, the mode included. The file page shows panes since P5.2: the same stored mode is laid out,
-     * summarized and checked in its dialog as it is.
+     * all seven keys back, the mode included. The file page shows panes since P5.2 and the Plugin Center since P4.2: the
+     * same stored mode is laid out, summarized and checked in their dialogs as it is.
      *
      * zh-CN: T18: 不分栏的界面遇到存储的分栏模式 (导入的, 或来自能分栏的宿主) 时按平铺排版与显示副标题, 对话框不提供模式, 打开与关闭都
-     * 不改写; "使用默认值" 恢复全部七个键, 包括模式. 文件页自 P5.2 起可以分栏: 同样的存储模式按原样排版, 显示副标题并在对话框中选中.
+     * 不改写; "使用默认值" 恢复全部七个键, 包括模式. 文件页自 P5.2 起, 插件中心自 P4.2 起可以分栏: 同样的存储模式按原样排版,
+     * 显示副标题并在对话框中选中.
      */
     @Test
     fun aStoredSplitModeIsLaidOutTiledAndKeptWhereThePageHasNoPanes() {
@@ -512,24 +513,38 @@ class ColumnsDialogDeviceTest {
         )
         val plugins = PluginCenterKeys.MULTI_COLUMN.settings()
         val pluginCounts = ColumnsDialog.estimatedCounts(context, PluginCenterColumns.multiColumnPolicy, plugins, PluginCenterColumns.SUPPORTS_SPLIT)
-        assertEquals(
-            "The summary of the plugins reads tiled",
-            ColumnsDialog.summary(context, plugins.copy(mode = MultiColumnMode.TILED), PluginCenterColumns.SUPPORTS_SPLIT, pluginCounts),
-            PluginCenterColumns.summary(context),
-        )
-        val storesWithoutPanes = listOf(PluginCenterKeys.MULTI_COLUMN)
+        val pluginsTiled = ColumnsDialog.summary(context, plugins.copy(mode = MultiColumnMode.TILED), PluginCenterColumns.SUPPORTS_SPLIT, pluginCounts)
+        if (PluginCenterColumns.SUPPORTS_SPLIT) {
+            assertEquals(MultiColumnMode.SPLIT_TILED, pluginCounts.portrait.mode)
+            assertEquals(MultiColumnMode.SPLIT_TILED, pluginCounts.landscape.mode)
+            assertNotEquals("The summary of the plugins reads split + tiled", pluginsTiled, PluginCenterColumns.summary(context))
+        } else {
+            assertEquals("The summary of the plugins reads tiled", pluginsTiled, PluginCenterColumns.summary(context))
+        }
+        val storesWithPanes = listOfNotNull(ExplorerKeys.MULTI_COLUMN, PluginCenterKeys.MULTI_COLUMN.takeIf { PluginCenterColumns.SUPPORTS_SPLIT })
+        val storesWithoutPanes = listOfNotNull(PluginCenterKeys.MULTI_COLUMN.takeUnless { PluginCenterColumns.SUPPORTS_SPLIT })
         ActivityScenario.launch(PluginCenterSettingsActivity::class.java).use { scenario ->
-            // The file page shows panes since docs/multi-column/ROADMAP.md P5.2: its dialog checks the stored mode as it is.
-            // zh-CN: 文件页自 docs/multi-column/ROADMAP.md P5.2 起可以分栏: 它的对话框按原样选中存储的模式.
-            var files: MaterialDialog? = null
-            scenario.onActivity { activity -> files = ExplorerColumnsDialog.show(activity) {} }
-            instrumentation.waitForIdleSync()
-            instrumentation.runOnMainSync {
-                val limits = ColumnsDialog.displayLimits(context, ExplorerColumnsDialog.policy, ExplorerKeys.MULTI_COLUMN.settings())
-                assertMode("files", files!!.customView!!, MultiColumnMode.SPLIT_TILED, limits, ExplorerKeys.MULTI_COLUMN)
-                files!!.dismiss()
+            // The file page shows panes since docs/multi-column/ROADMAP.md P5.2 and the plugin lists since P4.2: their
+            // dialogs check the stored mode as it is.
+            // zh-CN: 文件页自 docs/multi-column/ROADMAP.md P5.2 起, 插件列表自 P4.2 起可以分栏: 它们的对话框按原样选中存储的模式.
+            storesWithPanes.forEach { store ->
+                val label = if (store === ExplorerKeys.MULTI_COLUMN) "files" else "plugins"
+                var shown: MaterialDialog? = null
+                scenario.onActivity { activity ->
+                    shown = when (store) {
+                        ExplorerKeys.MULTI_COLUMN -> ExplorerColumnsDialog.show(activity) {}
+                        else -> PluginCenterColumns.showDialog(activity) {}
+                    }
+                }
+                instrumentation.waitForIdleSync()
+                instrumentation.runOnMainSync {
+                    val policy = if (store === ExplorerKeys.MULTI_COLUMN) ExplorerColumnsDialog.policy else PluginCenterColumns.multiColumnPolicy
+                    val limits = ColumnsDialog.displayLimits(context, policy, store.settings())
+                    assertMode(label, shown!!.customView!!, MultiColumnMode.SPLIT_TILED, limits, store)
+                    shown!!.dismiss()
+                }
+                assertEquals("$label: the mode stays", MultiColumnMode.SPLIT_TILED, store.mode())
             }
-            assertEquals("files: the mode stays", MultiColumnMode.SPLIT_TILED, ExplorerKeys.MULTI_COLUMN.mode())
             storesWithoutPanes.forEach { store ->
                 val label = if (store === ExplorerKeys.MULTI_COLUMN) "files" else "plugins"
                 var changes = 0

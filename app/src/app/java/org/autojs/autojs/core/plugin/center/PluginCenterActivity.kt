@@ -87,6 +87,9 @@ class PluginCenterActivity : BaseActivity() {
         supportFragmentManager.registerFragmentLifecycleCallbacks(object : FragmentManager.FragmentLifecycleCallbacks() {
             override fun onFragmentViewCreated(fm: FragmentManager, f: Fragment, v: View, savedInstanceState: Bundle?) {
                 (f as? PluginCenterFragment)?.onSelectionActiveChanged = { active -> selectionBackCallback.isEnabled = active }
+                // The search box shows the query of the active pane (docs/multi-column/ROADMAP.md T45).
+                // zh-CN: 搜索框显示活动栏的搜索词 (docs/multi-column/ROADMAP.md T45).
+                (f as? PluginCenterFragment)?.onActiveQueryChanged = { query -> searchViewItem?.showQuerySilently(query) }
             }
         }, false)
 
@@ -175,11 +178,11 @@ class PluginCenterActivity : BaseActivity() {
                 true
             }
             R.id.action_sort -> {
-                PluginCenterDialogs(this, sourceScope).showSortDialog(center)
+                PluginCenterDialogs(this).showSortDialog(center)
                 true
             }
             R.id.action_filter -> {
-                PluginCenterDialogs(this, sourceScope).showFilterDialog(center)
+                PluginCenterDialogs(this).showFilterDialog(center)
                 true
             }
             R.id.action_columns -> {
@@ -195,7 +198,7 @@ class PluginCenterActivity : BaseActivity() {
                 true
             }
             R.id.action_show_logs -> {
-                PluginCenterDialogs(this, sourceScope).showProcessLogs()
+                PluginCenterDialogs(this).showProcessLogs()
                 true
             }
             R.id.action_global_settings -> {
