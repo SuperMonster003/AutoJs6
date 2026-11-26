@@ -186,7 +186,11 @@ class PluginCenterColumnsDeviceTest {
                 grid.manager.reload()
                 grid.layout(px(393), px(829))
                 grid.holders().forEach { (position, holder) -> before[position]?.let { assertSame("position $position kept its holder", it, holder) } }
-                check("portrait $fixed, landscape ${5 - fixed}") { w, h -> if (w > h) 5 - fixed else fixed }
+                // Fixed counts keep 180dp per column (docs/multi-column/ROADMAP.md D1): the phone in portrait holds 2.
+                // zh-CN: 固定列数每列至少 180dp (docs/multi-column/ROADMAP.md D1): 手机竖屏最多 2 列.
+                check("portrait $fixed, landscape ${5 - fixed}") { w, h ->
+                    PluginCenterColumns.policy.columns(w.toFloat(), if (w > h) 5 - fixed else fixed)
+                }
             }
             assertEquals("No adapter notification while the columns changed: ${grid.events}", emptyList<String>(), grid.events)
         }
@@ -504,10 +508,14 @@ class PluginCenterColumnsDeviceTest {
             }
             var landscapeNow = false
             var autoCount = 0
+            val fixedCounts = IntArray(5)
             scenario.onActivity {
                 val view = list()
                 landscapeNow = ColumnPolicy.isLandscape(view.width, view.height)
                 autoCount = PluginCenterColumns.policy.columns(view.width, view.paddingLeft, view.paddingRight, density)
+                // A fixed count up to the limit of the list (docs/multi-column/ROADMAP.md T2): a phone in portrait shows 2 of 3 or 4.
+                // zh-CN: 固定列数不超过列表的上限 (docs/multi-column/ROADMAP.md T2): 手机竖屏设 3 或 4 时显示 2 列.
+                (1..4).forEach { fixedCounts[it] = PluginCenterColumns.policy.columns(view.width, view.paddingLeft, view.paddingRight, density, it) }
             }
             awaitColumns(autoCount, "auto")
             (1..4).forEach { fixed ->
@@ -515,7 +523,7 @@ class PluginCenterColumnsDeviceTest {
                     PluginCenterKeys.setColumnsSetting(landscapeNow, fixed)
                     fragment.reloadColumnSettings()
                 }
-                awaitColumns(fixed, "setting $fixed")
+                awaitColumns(fixedCounts[fixed], "setting $fixed")
             }
             // Appendix A Q58 A: the standalone page (settings theme) draws the lines of the home tab under every cell.
             // zh-CN: 附录 A Q58 A: 独立页 (设置页主题) 在每个单元格下方画出主页标签的线.

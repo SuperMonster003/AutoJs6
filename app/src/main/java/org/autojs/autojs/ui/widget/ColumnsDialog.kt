@@ -20,16 +20,20 @@ import kotlin.math.roundToInt
  * The dialog of a pair of column settings ([ColumnPolicy]), shared by the Explorer ("Columns" of the path menu and of
  * Settings > File manager, docs/explorer/ROADMAP.md D13 / P4.7) and the Plugin Center ("Columns" of its menu and of its
  * settings page, docs/plugin-center/ROADMAP.md D19 / T26 / T28): two groups of single choices, portrait and landscape,
- * each "Auto" or 1 to [ColumnPolicy.MAX_COLUMNS] columns. A choice is stored through [Spec.write] and reported at once.
+ * each "Auto" or 1 to [OPTIONS_MAX] columns. A choice is stored through [Spec.write] and reported at once.
  * The options menu of the title holds "Use default" (both back to "Auto") and "Learn more" ([Spec.details]), as in the
  * other settings dialogs.
  *
  * zh-CN: 一对列数设置 ([ColumnPolicy]) 的对话框, 由 Explorer (路径菜单与 设置 > 文件管理器 的 "列数", docs/explorer/ROADMAP.md
  * D13 / P4.7) 与插件中心 (菜单与设置页的 "列数", docs/plugin-center/ROADMAP.md D19 / T26 / T28) 共用: 竖屏与横屏两组单选, 各为
- * "自动" 或 1 到 [ColumnPolicy.MAX_COLUMNS] 列. 选择后立即经 [Spec.write] 写入并通知调用方. 标题栏的选项菜单含 "使用默认值" (两组
+ * "自动" 或 1 到 [OPTIONS_MAX] 列. 选择后立即经 [Spec.write] 写入并通知调用方. 标题栏的选项菜单含 "使用默认值" (两组
  * 改回 "自动") 与 "了解更多" ([Spec.details]), 与其他设置对话框一致.
  */
 internal object ColumnsDialog {
+
+    // The options shown until the dialog follows the limits of the display (docs/multi-column/ROADMAP.md P1.3).
+    // zh-CN: 对话框改为跟随显示屏上限 (docs/multi-column/ROADMAP.md P1.3) 之前显示的选项.
+    private const val OPTIONS_MAX = 4
 
     /**
      * What a host puts into the dialog: the [title], the text of "Learn more" ([details]), how the setting of one
@@ -65,7 +69,7 @@ internal object ColumnsDialog {
             val group = RadioGroup(context).apply {
                 id = if (landscape) R.id.explorer_columns_landscape else R.id.explorer_columns_portrait
                 orientation = RadioGroup.HORIZONTAL
-                (ColumnPolicy.AUTO..ColumnPolicy.MAX_COLUMNS).forEach { value ->
+                (ColumnPolicy.AUTO..OPTIONS_MAX).forEach { value ->
                     val auto = value == ColumnPolicy.AUTO
                     addView(RadioButton(context).apply {
                         id = View.generateViewId()

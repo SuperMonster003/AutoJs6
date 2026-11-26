@@ -12,27 +12,38 @@ import org.autojs.autojs6.R
  * Columns of the plugin lists (docs/plugin-center/ROADMAP.md D19 / D25, T26 - T29): the Plugin Center page, the
  * Plugins tab of the home page and the plugin install wizard follow one pair of settings
  * ([PluginCenterKeys.PLUGIN_CENTER_COLUMNS_PORTRAIT] / `_LANDSCAPE`) with the shared rule of the file list
- * ([ColumnPolicy]); only the column width differs: a plugin row holds more than a file row, so it is
- * [COLUMN_MIN_WIDTH_DP] wide at least (appendix A Q50). The entries are the menu item "Columns" of both lists and
- * Plugin Center settings > Show > "Columns", which open the same dialog ([showDialog]).
+ * ([ColumnPolicy]); only the column widths differ: a plugin row holds more than a file row, so an automatic column is
+ * [COLUMN_MIN_WIDTH_DP] wide at least (appendix A Q50) and a fixed count keeps [COLUMN_FLOOR_WIDTH_DP] per column
+ * (docs/multi-column/ROADMAP.md D1, a phone in portrait keeps 1 or 2). The entries are the menu item "Columns" of both
+ * lists and Plugin Center settings > Show > "Columns", which open the same dialog ([showDialog]).
  *
  * zh-CN: 插件列表的列数 (docs/plugin-center/ROADMAP.md D19 / D25, T26 - T29): 插件中心独立页, 主页 "插件" 标签与插件安装向导
  * 跟随同一组设置 ([PluginCenterKeys.PLUGIN_CENTER_COLUMNS_PORTRAIT] / `_LANDSCAPE`), 规则与文件列表共用 ([ColumnPolicy]); 只有
- * 每列宽度不同: 插件行的内容比文件行多, 每列至少 [COLUMN_MIN_WIDTH_DP] (附录 A Q50). 入口为两个列表菜单里的 "列数" 与
+ * 每列宽度不同: 插件行的内容比文件行多, 自动时每列至少 [COLUMN_MIN_WIDTH_DP] (附录 A Q50), 固定列数时每列至少
+ * [COLUMN_FLOOR_WIDTH_DP] (docs/multi-column/ROADMAP.md D1, 手机竖屏只剩 1 与 2). 入口为两个列表菜单里的 "列数" 与
  * 插件中心设置 > 显示 > "列数", 打开同一个对话框 ([showDialog]).
  */
 internal object PluginCenterColumns {
 
     /**
      * The narrowest column of an automatic count (appendix A Q50): a 1356dp wide tablet in landscape gets 4 columns,
-     * a 960dp one 3. Changing it changes [ColumnPolicy.columns] only, the fixed settings are used as they are.
+     * a 960dp one 3. Changing it changes the automatic count only, the fixed settings follow [COLUMN_FLOOR_WIDTH_DP].
      *
-     * zh-CN: 自动列数下每列的最小宽度 (附录 A Q50): 1356dp 宽的平板横屏为 4 列, 960dp 宽时为 3 列. 修改它只影响
-     * [ColumnPolicy.columns], 固定的设置原样使用.
+     * zh-CN: 自动列数下每列的最小宽度 (附录 A Q50): 1356dp 宽的平板横屏为 4 列, 960dp 宽时为 3 列. 修改它只影响自动列数,
+     * 固定的设置跟随 [COLUMN_FLOOR_WIDTH_DP].
      */
     const val COLUMN_MIN_WIDTH_DP = 320
 
-    val policy = ColumnPolicy(COLUMN_MIN_WIDTH_DP)
+    /**
+     * The floor of one column with a fixed count (docs/multi-column/ROADMAP.md D1): XQ-AT72 (418 x 975dp) allows 2 in
+     * portrait and 5 in landscape, the Xiaomi pad (847 x 1356dp) 4 and 7.
+     *
+     * zh-CN: 固定列数时每列的下限 (docs/multi-column/ROADMAP.md D1): XQ-AT72 (418 x 975dp) 竖屏最多 2 列, 横屏 5 列, 小米平板
+     * (847 x 1356dp) 为 4 与 7.
+     */
+    const val COLUMN_FLOOR_WIDTH_DP = 180
+
+    val policy = ColumnPolicy(COLUMN_MIN_WIDTH_DP, COLUMN_FLOOR_WIDTH_DP)
 
     /**
      * The stored settings of both orientations.
@@ -48,7 +59,7 @@ internal object PluginCenterColumns {
      */
     fun details(context: Context): String = context.getString(
         R.string.description_plugin_center_columns_preference,
-        ColumnPolicy.WIDE_MIN_WIDTH_DP, COLUMN_MIN_WIDTH_DP, ColumnPolicy.MAX_COLUMNS,
+        ColumnPolicy.WIDE_MIN_WIDTH_DP, COLUMN_MIN_WIDTH_DP, ColumnPolicy.STORED_MAX,
     )
 
     /**

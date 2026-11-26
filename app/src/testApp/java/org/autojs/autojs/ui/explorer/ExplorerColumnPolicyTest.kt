@@ -18,7 +18,7 @@ class ExplorerColumnPolicyTest {
     }
 
     @Test
-    fun `wide lists get one column per 300dp up to four`() {
+    fun `wide lists get one column per 300dp, no longer at most four`() {
         assertTrue(ExplorerColumnPolicy.isWide(600f))
         assertEquals(2, ExplorerColumnPolicy.columns(600f))
         assertEquals(2, ExplorerColumnPolicy.columns(720f))
@@ -28,19 +28,47 @@ class ExplorerColumnPolicyTest {
         assertEquals(3, ExplorerColumnPolicy.columns(1152f))
         assertEquals(3, ExplorerColumnPolicy.columns(1199.9f))
         assertEquals(4, ExplorerColumnPolicy.columns(1200f))
-        assertEquals(4, ExplorerColumnPolicy.columns(1500f))
-        assertEquals(4, ExplorerColumnPolicy.columns(2400f))
-        assertEquals(4, ExplorerColumnPolicy.MAX_COLUMNS)
+        // docs/multi-column/ROADMAP.md T2: the cap of 4 is gone, so other hosts (file choosers and the like) get more
+        // columns on lists from 1500dp on.
+        assertEquals(5, ExplorerColumnPolicy.columns(1500f))
+        assertEquals(8, ExplorerColumnPolicy.columns(2400f))
+        assertEquals(16, ExplorerColumnPolicy.STORED_MAX)
+        assertEquals(90, ExplorerColumnPolicy.COLUMN_FLOOR_WIDTH_DP)
     }
 
     @Test
-    fun `a fixed setting is used as it is, also on a narrow list`() {
-        listOf(0f, 360f, 418f, 599f, 720f, 1152f, 2400f).forEach { width ->
+    fun `the limits of the display are one column per 90dp`() {
+        // XQ-AT72 418 x 975dp: 4 / 10; Xiaomi pad 847 x 1356dp: 9 / 15; G8441 360 x 640dp: 4 / 7.
+        assertEquals(ExplorerColumnPolicy.Limits(4, 10), ExplorerColumnPolicy.limits(418f, 975f))
+        assertEquals(ExplorerColumnPolicy.Limits(4, 10), ExplorerColumnPolicy.limits(975f, 418f))
+        assertEquals(ExplorerColumnPolicy.Limits(9, 15), ExplorerColumnPolicy.limits(847f, 1356f))
+        assertEquals(ExplorerColumnPolicy.Limits(9, 15), ExplorerColumnPolicy.limits(1356f, 847f))
+        assertEquals(ExplorerColumnPolicy.Limits(4, 7), ExplorerColumnPolicy.limits(360f, 640f))
+        assertEquals(4, ExplorerColumnPolicy.maxColumns(418f))
+        assertEquals(10, ExplorerColumnPolicy.maxColumns(975f))
+        assertEquals(1, ExplorerColumnPolicy.maxColumns(0f))
+        assertEquals(16, ExplorerColumnPolicy.maxColumns(3000f))
+    }
+
+    @Test
+    fun `a fixed setting is used up to the limit of the list`() {
+        // Any phone of 360dp or wider keeps 1 to 4 in portrait (docs/multi-column/ROADMAP.md 2.1, was appendix B Q16 (a)).
+        listOf(360f, 418f, 599f, 720f, 1152f, 2400f).forEach { width ->
             (1..4).forEach { setting -> assertEquals("width $width, setting $setting", setting, ExplorerColumnPolicy.columns(width, setting)) }
             assertEquals("width $width, auto", ExplorerColumnPolicy.columns(width), ExplorerColumnPolicy.columns(width, ExplorerColumnPolicy.AUTO))
         }
-        // Appendix B Q16 (a): a phone in portrait (XQ-AT72, 418dp) with four columns gets four, no minimum width.
+        // A list not measured yet gets a single column.
+        assertEquals(1, ExplorerColumnPolicy.columns(0f, 4))
+        // XQ-AT72 in portrait (1096 px at 2.625, 418dp): 4 columns of 4, also of 10.
         assertEquals(4, ExplorerColumnPolicy.columns(widthPx = 1096, paddingLeftPx = 0, paddingRightPx = 0, density = 2.625f, setting = 4))
+        assertEquals(4, ExplorerColumnPolicy.columns(widthPx = 1096, paddingLeftPx = 0, paddingRightPx = 0, density = 2.625f, setting = 10))
+        // ... and in landscape (2560 px, 975dp) 10 columns of 10, also of 16.
+        assertEquals(10, ExplorerColumnPolicy.columns(widthPx = 2560, paddingLeftPx = 0, paddingRightPx = 0, density = 2.625f, setting = 10))
+        assertEquals(10, ExplorerColumnPolicy.columns(widthPx = 2560, paddingLeftPx = 0, paddingRightPx = 0, density = 2.625f, setting = 16))
+        // A side bar of 48dp in landscape (927dp left) still holds 10.
+        assertEquals(10, ExplorerColumnPolicy.columns(widthPx = 2560, paddingLeftPx = 126, paddingRightPx = 0, density = 2.625f, setting = 10))
+        // Split screen: half of the tablet in landscape (674dp) holds 7.
+        assertEquals(7, ExplorerColumnPolicy.columns(674f, 15))
         assertEquals(1, ExplorerColumnPolicy.columns(widthPx = 2880, paddingLeftPx = 0, paddingRightPx = 0, density = 2.5f, setting = 1))
         assertEquals(4, ExplorerColumnPolicy.columns(widthPx = 3000, paddingLeftPx = 0, paddingRightPx = 0, density = 2.5f))
         // Without a density only a fixed setting gives more than one column.
@@ -48,14 +76,17 @@ class ExplorerColumnPolicyTest {
     }
 
     @Test
-    fun `an old or hand-written setting out of range falls back to auto`() {
-        listOf(-1, 5, 6, 99, Int.MIN_VALUE, Int.MAX_VALUE).forEach { setting ->
+    fun `a hand-written setting out of range falls back to auto`() {
+        listOf(-1, 17, 99, Int.MIN_VALUE, Int.MAX_VALUE).forEach { setting ->
             assertEquals("setting $setting", ExplorerColumnPolicy.AUTO, ExplorerColumnPolicy.normalize(setting))
             assertEquals("setting $setting", 2, ExplorerColumnPolicy.columns(720f, setting))
             assertEquals("setting $setting", 1, ExplorerColumnPolicy.columns(418f, setting))
         }
-        (0..4).forEach { assertEquals(it, ExplorerColumnPolicy.normalize(it)) }
-        val settings = ExplorerColumnPolicy.Settings(portrait = 9, landscape = -3)
+        (0..16).forEach { assertEquals(it, ExplorerColumnPolicy.normalize(it)) }
+        // A value above the limit of this display (imported from a tablet) is kept and tightened when laid out.
+        assertEquals(9, ExplorerColumnPolicy.Settings(portrait = 9, landscape = 15).forOrientation(false))
+        assertEquals(4, ExplorerColumnPolicy.columns(418f, 9))
+        val settings = ExplorerColumnPolicy.Settings(portrait = 17, landscape = -3)
         assertEquals(ExplorerColumnPolicy.AUTO, settings.forOrientation(false))
         assertEquals(ExplorerColumnPolicy.AUTO, settings.forOrientation(true))
         assertTrue(settings.isAuto)
@@ -102,8 +133,10 @@ class ExplorerColumnPolicyTest {
         // A side bar that takes 48dp in landscape is taken off the estimate too.
         assertEquals(672f, ExplorerColumnPolicy.otherOrientationWidthDp(1104f, 1152f, 720f))
         assertEquals(0f, ExplorerColumnPolicy.otherOrientationWidthDp(100f, 1152f, 720f))
-        // Fixed settings are used as they are for both.
+        // Fixed settings are used up to the limit of each width.
         assertEquals(ExplorerColumnPolicy.Counts(3, 4), ExplorerColumnPolicy.counts(ExplorerColumnPolicy.Settings(3, 4), false, 720f, 720f, 1152f))
+        assertEquals(ExplorerColumnPolicy.Counts(4, 10), ExplorerColumnPolicy.counts(ExplorerColumnPolicy.Settings(10, 16), false, 418f, 418f, 975f))
+        assertEquals(ExplorerColumnPolicy.Counts(4, 10), ExplorerColumnPolicy.counts(ExplorerColumnPolicy.Settings(10, 16), true, 975f, 975f, 418f))
         assertEquals(ExplorerColumnPolicy.Counts(4, 3), ExplorerColumnPolicy.counts(ExplorerColumnPolicy.Settings(4, 0), true, 1152f, 1152f, 720f))
         assertEquals(ExplorerColumnPolicy.Counts(2, 1), ExplorerColumnPolicy.counts(ExplorerColumnPolicy.Settings(0, 1), true, 1152f, 1152f, 720f))
     }
@@ -140,14 +173,18 @@ class ExplorerColumnPolicyTest {
         assertEquals(4, ExplorerColumnPolicy.spanCount(2))
         assertEquals(6, ExplorerColumnPolicy.spanCount(3))
         assertEquals(8, ExplorerColumnPolicy.spanCount(4))
-        assertEquals(8, ExplorerColumnPolicy.spanCount(5))
+        // No longer at most 4 columns (docs/multi-column/ROADMAP.md T2): up to 16.
+        assertEquals(10, ExplorerColumnPolicy.spanCount(5))
+        assertEquals(20, ExplorerColumnPolicy.spanCount(10))
+        assertEquals(32, ExplorerColumnPolicy.spanCount(16))
+        assertEquals(32, ExplorerColumnPolicy.spanCount(17))
         assertEquals(2, ExplorerColumnPolicy.spanCount(0))
 
         val directoryCategory = ExplorerListRow.Category(directories = true)
         val fileCategory = ExplorerListRow.Category(directories = false)
         val directory = ExplorerListRow.Entry(directories = true, index = 0)
         val file = ExplorerListRow.Entry(directories = false, index = 0)
-        (1..4).forEach { columns ->
+        (1..16).forEach { columns ->
             val full = columns * 2
             assertEquals(full, ExplorerColumnPolicy.spanSize(directoryCategory, columns, directorySpanSize = 2))
             assertEquals(full, ExplorerColumnPolicy.spanSize(fileCategory, columns, directorySpanSize = 2))

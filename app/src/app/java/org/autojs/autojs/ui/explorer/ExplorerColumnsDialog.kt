@@ -8,16 +8,18 @@ import org.autojs.autojs6.R
 
 /**
  * The dialog of the column settings (docs/explorer/ROADMAP.md D13 / P4.7), opened from the path menu row "Columns" and
- * from Settings > File manager > "Columns": two groups of single choices, portrait and landscape, each "Auto" or 1 to
- * [ExplorerColumnPolicy.MAX_COLUMNS] columns. A choice is stored ([ExplorerKeys.setColumnsSetting]) and reported at
- * once. The options menu of the title holds "Use default" (both back to "Auto") and "Learn more" (how the counts and
- * narrow rows work), as in the other settings dialogs. Width bound as the other Explorer dialogs ([ExplorerDialogWidth]).
- * The dialog itself is [ColumnsDialog], shared with the Plugin Center (docs/plugin-center/ROADMAP.md T26).
+ * from Settings > File manager > "Columns": two groups of single choices, portrait and landscape, each "Auto" or a fixed
+ * count (at most [ExplorerColumnPolicy.STORED_MAX], up to the limit of the display). A choice is stored
+ * ([ExplorerKeys.setColumnsSetting]) and reported at once. The options menu of the title holds "Use default" (both back
+ * to "Auto") and "Learn more" (how the counts and narrow rows work), as in the other settings dialogs. Width bound as
+ * the other Explorer dialogs ([ExplorerDialogWidth]). The dialog itself is [ColumnsDialog], shared with the Plugin
+ * Center (docs/plugin-center/ROADMAP.md T26).
  *
  * zh-CN: 列数设置对话框 (ROADMAP D13 / P4.7), 由路径菜单 "列数" 行与 设置 > 文件管理器 > "列数" 打开: 竖屏与横屏两组单选, 各为
- * "自动" 或 1 到 [ExplorerColumnPolicy.MAX_COLUMNS] 列. 选择后立即写入 ([ExplorerKeys.setColumnsSetting]) 并通知调用方. 标题栏的
- * 选项菜单含 "使用默认值" (两组改回 "自动") 与 "了解更多" (列数与窄行的说明), 与其他设置对话框一致. 宽度上限与其他文件管理器
- * 对话框相同 ([ExplorerDialogWidth]). 对话框本身是与插件中心共用的 [ColumnsDialog] (docs/plugin-center/ROADMAP.md T26).
+ * "自动" 或固定列数 (最多 [ExplorerColumnPolicy.STORED_MAX], 不超过显示屏的上限). 选择后立即写入
+ * ([ExplorerKeys.setColumnsSetting]) 并通知调用方. 标题栏的选项菜单含 "使用默认值" (两组改回 "自动") 与 "了解更多" (列数与窄行
+ * 的说明), 与其他设置对话框一致. 宽度上限与其他文件管理器对话框相同 ([ExplorerDialogWidth]). 对话框本身是与插件中心共用的
+ * [ColumnsDialog] (docs/plugin-center/ROADMAP.md T26).
  */
 internal object ExplorerColumnsDialog {
 

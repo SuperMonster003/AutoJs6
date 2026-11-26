@@ -154,13 +154,14 @@ class ExplorerPathMenuSectionsTest {
         // Both on "auto": the counts in use (tablet 720dp / 1152dp, appendix B Q13 (a)).
         assertEquals("自动 (竖 2, 横 3)", summary(0, 0, ExplorerColumnPolicy.Counts(2, 3)))
         assertEquals("Auto (portrait 1, landscape 3)", summary(0, 0, ExplorerColumnPolicy.Counts(1, 3), texts))
-        // Fixed: the settings as they are.
+        // Fixed: the effective counts (a stored value above the limit of the display reads tightened).
         assertEquals("竖 2, 横 4", summary(2, 4, ExplorerColumnPolicy.Counts(2, 4)))
         assertEquals("Portrait 4, landscape 1", summary(4, 1, ExplorerColumnPolicy.Counts(4, 1), texts))
+        assertEquals("竖 4, 横 10", summary(10, 16, ExplorerColumnPolicy.Counts(4, 10)))
         // One on "auto": that one shows its count.
         assertEquals("竖 自动 (2), 横 4", summary(0, 4, ExplorerColumnPolicy.Counts(2, 4)))
         assertEquals("Portrait 3, landscape auto (3)", summary(3, 0, ExplorerColumnPolicy.Counts(3, 3), texts))
-        // An old or hand-written value out of range reads as "auto".
-        assertEquals("自动 (竖 1, 横 3)", summary(7, -1, ExplorerColumnPolicy.Counts(1, 3)))
+        // A hand-written value out of range reads as "auto".
+        assertEquals("自动 (竖 1, 横 3)", summary(17, -1, ExplorerColumnPolicy.Counts(1, 3)))
     }
 }
