@@ -41,6 +41,8 @@ import androidx.recyclerview.widget.RecyclerView
 import org.autojs.autojs.core.console.ConsoleImpl.LogEntry
 import org.autojs.autojs.core.plugin.guide.MissingPluginConsoleLink
 import org.autojs.autojs.theme.ThemeColorHelper
+import org.autojs.autojs.theme.ThemeColorManager
+import org.autojs.autojs.theme.ThemeColorMutable
 import org.autojs.autojs.ui.settings.memory.MemoryDiagnosticsEntry
 import org.autojs.autojs.util.ColorUtils
 import org.autojs.autojs.util.DisplayUtils
@@ -132,6 +134,24 @@ open class ConsoleView @JvmOverloads constructor(
     private val mSelectedIds = HashSet<Int>()
 
     private var mMultiSelectMode: ActionMode? = null
+
+    /** The background of the selected entries, see [selectedBackgroundColor]. zh-CN: 选中条目的背景, 见 [selectedBackgroundColor]. */
+    @ColorInt
+    private var mSelectedBackgroundColor = Color.TRANSPARENT
+
+    /**
+     * Repaints the selected entries when the theme color changes while multi-selecting. [ThemeColorManager] keeps a weak
+     * reference, so the view holds it; it is registered once multi-select is enabled.
+     * zh-CN: 多选期间主题色改变时重绘选中的条目. [ThemeColorManager] 持有弱引用, 因此由视图持有它; 允许多选时才登记.
+     */
+    private val mMultiSelectThemeColorListener = ThemeColorMutable {
+        if (isMultiSelecting) {
+            mSelectedBackgroundColor = selectedBackgroundColor()
+            mAdapter.notifyItemRangeChanged(0, mLogEntries.size)
+        }
+    }
+
+    private var mMultiSelectThemeColorListenerAdded = false
 
     /** Invoked on a touch-down inside the input field, before it can take focus. zh-CN: 输入框内触摸按下时 (取得焦点之前) 调用. */
     var onInputTouchDown: (() -> Unit)? = null
@@ -573,6 +593,10 @@ open class ConsoleView @JvmOverloads constructor(
      */
     fun setMultiSelectEnabled(enabled: Boolean) {
         mMultiSelectEnabled = enabled
+        if (enabled && !mMultiSelectThemeColorListenerAdded) {
+            mMultiSelectThemeColorListenerAdded = true
+            ThemeColorManager.add(mMultiSelectThemeColorListener)
+        }
         if (!enabled) finishMultiSelect()
     }
 
@@ -599,6 +623,7 @@ open class ConsoleView @JvmOverloads constructor(
             return false
         }
         mMultiSelectMode = mode
+        mSelectedBackgroundColor = selectedBackgroundColor()
         updateMultiSelectTitle()
         mAdapter.notifyItemRangeChanged(0, mLogEntries.size)
         return true
@@ -624,6 +649,21 @@ open class ConsoleView @JvmOverloads constructor(
     private fun updateMultiSelectTitle() {
         mMultiSelectMode?.title = context.getString(R.string.text_selected_items, mSelectedIds.size)
     }
+
+    /**
+     * The background of the selected entries: the theme color, like the multi-select bar above the list, translucent so the
+     * text of each level stays readable (docs/multi-column/ROADMAP.md P7.4, T14). A theme color too close to the window
+     * background (white in day mode, black in night mode) is first moved away from it, or the selection would not show.
+     * zh-CN: 选中条目的背景: 与列表上方的多选栏一样使用主题色, 半透明, 使各级别的文字仍然清晰 (docs/multi-column/ROADMAP.md P7.4, T14).
+     * 与窗口背景过于接近的主题色 (日间的白色, 夜间的黑色) 先调整到与背景拉开距离, 否则看不出选中.
+     */
+    @VisibleForTesting
+    @ColorInt
+    fun selectedBackgroundColor(): Int = ColorUtils.adjustThemeColorForContrast(
+        context.getColor(R.color.window_background),
+        SELECTED_BACKGROUND_MIN_CONTRAST,
+        SELECTED_BACKGROUND_ALPHA,
+    )
 
     private val mMultiSelectCallback = object : ActionMode.Callback {
 
@@ -1141,7 +1181,7 @@ open class ConsoleView @JvmOverloads constructor(
             }
             val color = mColors[if (isColorful) logEntry.level else Log.DEBUG]
             textView.text = createClickableContent(text)
-            textView.setBackgroundColor(if (isMultiSelecting && logEntry.id in mSelectedIds) SELECTED_BACKGROUND_COLOR else Color.TRANSPARENT)
+            textView.setBackgroundColor(if (isMultiSelecting && logEntry.id in mSelectedIds) mSelectedBackgroundColor else Color.TRANSPARENT)
             if (color != null) {
                 textView.setTextColor(color)
             }
@@ -1170,8 +1210,11 @@ open class ConsoleView @JvmOverloads constructor(
         /** Blue color for clickable links. zh-CN: 可点击链接的蓝色. */
         private const val LINK_COLOR = 0xFF2196F3.toInt()
 
-        /** Translucent [LINK_COLOR] behind selected entries, readable on light and dark backgrounds. zh-CN: 选中条目背后的半透明 [LINK_COLOR], 亮暗背景下都清晰. */
-        private const val SELECTED_BACKGROUND_COLOR = 0x402196F3
+        /** The opacity of [selectedBackgroundColor], 0x40. zh-CN: [selectedBackgroundColor] 的不透明度, 即 0x40. */
+        private const val SELECTED_BACKGROUND_ALPHA = 0.25
+
+        /** The least contrast of the opaque theme color with the window background. zh-CN: 不透明的主题色与窗口背景的最低对比度. */
+        private const val SELECTED_BACKGROUND_MIN_CONTRAST = 1.5
 
         private const val STATE_CONSOLE_TOKEN = "console_view_console_token"
         private const val STATE_TEXT_SIZE = "console_view_text_size"
