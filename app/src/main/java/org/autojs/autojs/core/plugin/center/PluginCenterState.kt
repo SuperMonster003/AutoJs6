@@ -12,13 +12,6 @@ enum class PluginMechanism(private val displayNameRes: Int) {
         get() = str(displayNameRes)
 }
 
-enum class PluginAuthorizedState {
-    OFFICIAL,
-    TRUSTED,
-    USER_GRANTED,
-    REQUIRED,
-}
-
 enum class PluginActivatedState {
     NOT_SUPPORTED,
     UNKNOWN,

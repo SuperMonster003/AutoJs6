@@ -2,11 +2,6 @@ package org.autojs.autojs.core.plugin.center
 
 import android.net.Uri
 
-enum class PluginIndexSource {
-    OFFICIAL,
-    THIRD_PARTY,
-}
-
 data class PluginIndexEntry(
     val packageName: String,
     val iconUrl: Uri? = null,
