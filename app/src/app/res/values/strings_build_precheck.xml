@@ -5,4 +5,6 @@
     <string name="text_build_precheck_title">Permission required before building</string>
     <string name="text_build_step_stalled">Current step: %1$s, %2$d s without progress</string>
     <string name="text_build_step_stalled_hint">Make sure AutoJs6 has \"%1$s\" and the system does not restrict the APK Builder plugin in the background (battery saver, auto start, background freezing), or abort and try again. The build is cancelled after 12 minutes without progress.</string>
+    <string name="text_build_step_heartbeat">%1$d s elapsed</string>
+    <string name="text_build_step_heartbeat_written">%1$d s elapsed, %2$s written</string>
 </resources>

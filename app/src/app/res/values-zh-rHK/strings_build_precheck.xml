@@ -5,4 +5,6 @@
     <string name="text_build_precheck_title">打包前需要授權</string>
     <string name="text_build_step_stalled">當前步驟: %1$s, 已 %2$d s 無進度</string>
     <string name="text_build_step_stalled_hint">請確認 AutoJs6 已獲得 \"%1$s\", 且系統沒有限制 APK Builder 插件在後台運行 (省電策略, 自啓動, 後台凍結), 或中止後重試. 連續 12 分鐘無進度時打包將被取消.</string>
+    <string name="text_build_step_heartbeat">已用時 %1$d s</string>
+    <string name="text_build_step_heartbeat_written">已用時 %1$d s, 已寫入 %2$s</string>
 </resources>

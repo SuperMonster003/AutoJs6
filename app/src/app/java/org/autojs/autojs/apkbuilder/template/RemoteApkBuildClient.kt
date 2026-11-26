@@ -15,16 +15,19 @@ import org.autojs.plugin.apkbuilder.template.ApkBuildResult
 import org.autojs.plugin.apkbuilder.template.ApkBuilderTemplateProtocol
 import org.autojs.plugin.apkbuilder.template.IApkBuildCallback
 import java.io.File
+import java.io.InterruptedIOException
+import java.net.SocketTimeoutException
+import java.nio.channels.ClosedByInterruptException
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.CancellationException
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.atomic.AtomicLong
 
 object RemoteApkBuildClient {
 
     private const val TAG = "RemoteApkBuildClient"
     private const val WAIT_SLICE_MILLIS = 250L
+    private const val MAX_CAUSE_DEPTH = 16
     private val SHA_256_HEX = Regex("^[0-9a-fA-F]{64}$")
     const val STATUS_NOT_AVAILABLE = 100
 
@@ -60,11 +63,29 @@ object RemoteApkBuildClient {
         error: Throwable,
         cancelRequested: Boolean,
     ): BuildOutcome? =
-        if (error is CancellationException || cancelRequested) {
+        if (cancelRequested || isCausedByCancellation(error)) {
             BuildOutcome(status = ApkBuildResult.STATUS_CANCELLED)
         } else {
             null
         }
+
+    /**
+     * Whether [error], or one of its causes, comes from cancelling the build: a [CancellationException], or an error
+     * that interrupting the build thread causes, such as the `ClosedByInterruptException` of the file channels that
+     * apksig reads the received APK through (docs/feedback-680/ROADMAP.md P25.3, T11). A socket timeout is an
+     * `InterruptedIOException` too, but no cancellation. zh-CN: [error] 或它的某个原因是否来自取消构建:
+     * [CancellationException], 或中断构建线程引起的错误, 例如 apksig 读取收到的 APK 所用文件通道抛出的
+     * `ClosedByInterruptException` (P25.3, T11). 套接字超时也是 `InterruptedIOException`, 但不是取消.
+     */
+    internal fun isCausedByCancellation(error: Throwable): Boolean =
+        generateSequence(error) { current -> current.cause?.takeIf { it !== current } }
+            .take(MAX_CAUSE_DEPTH)
+            .any { cause ->
+                cause is CancellationException
+                        || cause is InterruptedException
+                        || cause is ClosedByInterruptException
+                        || (cause is InterruptedIOException && cause !is SocketTimeoutException)
+            }
 
     @JvmStatic
     @Throws(Exception::class)
@@ -438,7 +459,7 @@ object RemoteApkBuildClient {
             runCatching(outputFd::close)
                 .onFailure { Log.w(TAG, "Failed to close remote build output fd.", it) }
         }
-        if (transferError is CancellationException) {
+        if (transferError != null && outcomeForCaughtFailure(transferError, cancelSignal?.get() == true) != null) {
             diagnosticTracker.mark(RemoteApkBuildErrorCategory.CANCELLED)
             return BuildOutcome(
                 status = ApkBuildResult.STATUS_CANCELLED,
@@ -576,19 +597,18 @@ object RemoteApkBuildClient {
 
         private val latch = CountDownLatch(1)
         private val completed = AtomicBoolean(false)
-        private val lastActivityElapsedMillis = AtomicLong(elapsedRealtime())
+        private val activity = RemoteBuildActivityTracker(elapsedRealtime)
 
         @Volatile
         var result: ApkBuildResult? = null
             private set
 
-        @Volatile
-        var lastProgressTitle: String? = null
-            private set
+        val lastProgressTitle: String?
+            get() = activity.lastStepTitle
 
         fun await(timeoutMillis: Long): Boolean = latch.await(timeoutMillis, TimeUnit.MILLISECONDS)
 
-        fun lastActivityElapsedMillis(): Long = lastActivityElapsedMillis.get()
+        fun lastActivityElapsedMillis(): Long = activity.lastActivityElapsedMillis()
 
         fun wakeWaiter() {
             latch.countDown()
@@ -624,15 +644,14 @@ object RemoteApkBuildClient {
 
         private fun notifyProgress(progress: ApkBuildProgress) {
             if (!completed.get()) {
-                lastActivityElapsedMillis.set(elapsedRealtime())
-                progress.title?.takeIf { it.isNotBlank() }?.let { lastProgressTitle = it }
+                activity.onProgress(progress.title)
                 progressListener?.onProgress(progress)
             }
         }
 
         private fun complete(result: ApkBuildResult) {
             if (completed.compareAndSet(false, true)) {
-                lastActivityElapsedMillis.set(elapsedRealtime())
+                activity.onCompleted()
                 this.result = result
                 latch.countDown()
             }

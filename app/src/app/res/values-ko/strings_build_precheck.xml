@@ -5,4 +5,6 @@
     <string name="text_build_precheck_title">빌드 전에 권한이 필요합니다</string>
     <string name="text_build_step_stalled">현재 단계: %1$s, %2$d s 동안 진행 없음</string>
     <string name="text_build_step_stalled_hint">AutoJs6에 \"%1$s\" 권한이 있는지, 시스템이 APK Builder 플러그인의 백그라운드 실행을 제한하지 않는지 (배터리 절약, 자동 시작, 백그라운드 동결) 확인하거나 중지한 후 다시 시도하세요. 12분 동안 진행이 없으면 빌드가 취소됩니다.</string>
+    <string name="text_build_step_heartbeat">%1$d s 경과</string>
+    <string name="text_build_step_heartbeat_written">%1$d s 경과, %2$s 기록됨</string>
 </resources>

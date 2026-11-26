@@ -5,4 +5,6 @@
     <string name="text_build_precheck_title">مطلوب إذن قبل البناء</string>
     <string name="text_build_step_stalled">الخطوة الحالية: %1$s, %2$d ث دون تقدم</string>
     <string name="text_build_step_stalled_hint">تأكد من أن AutoJs6 لديه \"%1$s\" وأن النظام لا يقيد المكون الإضافي APK Builder في الخلفية (توفير البطارية, التشغيل التلقائي, التجميد في الخلفية), أو أوقف البناء وأعد المحاولة. يلغى البناء بعد 12 دقيقة دون تقدم.</string>
+    <string name="text_build_step_heartbeat">مضى %1$d ث</string>
+    <string name="text_build_step_heartbeat_written">مضى %1$d ث, تمت كتابة %2$s</string>
 </resources>

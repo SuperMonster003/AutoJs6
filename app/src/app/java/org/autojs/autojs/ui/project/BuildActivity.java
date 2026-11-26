@@ -49,6 +49,7 @@ import org.autojs.autojs.apkbuilder.template.ApkBuildOptionCapabilities;
 import org.autojs.autojs.apkbuilder.template.RemoteApkBuildRequestPreparer;
 import org.autojs.autojs.apkbuilder.keystore.KeyStore;
 import org.autojs.autojs.apkbuilder.template.RemoteApkBuildClient;
+import org.autojs.autojs.apkbuilder.template.RemoteBuildHeartbeatInfo;
 import org.autojs.autojs.apkbuilder.template.RemoteProjectConfigUpdater;
 import org.autojs.autojs.apkbuilder.template.TemplateApkResolver;
 import org.autojs.autojs.core.plugin.center.PluginCenterActivity;
@@ -3097,13 +3098,37 @@ public class BuildActivity extends BaseActivity {
 
     @NonNull
     private String resolveRemoteBuildProgressContent(@NonNull ApkBuildProgress progress) {
+        String content = "";
         if (!TextUtils.isEmpty(progress.getDetail())) {
-            return localizeRemoteBuildProgressText(progress.getDetail());
+            content = localizeRemoteBuildProgressText(progress.getDetail());
+        } else if (!TextUtils.isEmpty(progress.getTitle())) {
+            content = localizeRemoteBuildProgressContentFallback(progress.getTitle());
         }
-        if (!TextUtils.isEmpty(progress.getTitle())) {
-            return localizeRemoteBuildProgressContentFallback(progress.getTitle());
+        String heartbeat = formatRemoteBuildHeartbeat(progress);
+        if (heartbeat == null) {
+            return content;
         }
-        return "";
+        return content.isEmpty() ? heartbeat : content + "\n" + heartbeat;
+    }
+
+    /**
+     * The time spent in the current step and the bytes written so far, from a heartbeat of the template, so that a long
+     * signing visibly moves on (docs/feedback-680/ROADMAP.md P25.2, T11); null for progress without a heartbeat.
+     * zh-CN: 由模板心跳得到的本步骤已用时间与已写入字节数, 让长时间的签名能看出在前进 (P25.2, T11); 不是心跳时为 null.
+     */
+    @Nullable
+    private String formatRemoteBuildHeartbeat(@NonNull ApkBuildProgress progress) {
+        RemoteBuildHeartbeatInfo heartbeat = RemoteBuildHeartbeatInfo.from(progress);
+        if (heartbeat == null) {
+            return null;
+        }
+        Long bytesWritten = heartbeat.getBytesWritten();
+        if (bytesWritten == null) {
+            return getString(R.string.text_build_step_heartbeat, heartbeat.getElapsedSeconds());
+        }
+        return getString(R.string.text_build_step_heartbeat_written,
+                heartbeat.getElapsedSeconds(),
+                android.text.format.Formatter.formatShortFileSize(this, bytesWritten));
     }
 
     @NonNull
@@ -3122,9 +3147,15 @@ public class BuildActivity extends BaseActivity {
     @NonNull
     private String localizeRemoteBuildProgressText(@NonNull String text) {
         return switch (text) {
+            // Released templates say "APK build", earlier ones said "remote build"; heartbeats repeat these titles
+            // while a step runs (P25.2). zh-CN: 已发布的模板说 "APK build", 更早的说 "remote build"; 步骤进行期间心跳会
+            // 重复这些标题 (P25.2).
             case "Preparing remote build workspace",
                  "Reading remote build request",
                  "Remote build request validated",
+                 "Preparing APK build workspace",
+                 "Reading APK build request",
+                 "APK build request validated",
                  "Extracting template APK" -> getString(R.string.text_preparing_workspace);
             case "Preparing remote build config" -> getString(R.string.text_preparing_build_config);
             case "Archiving project files" -> getString(R.string.text_archiving_project_files);
@@ -3151,8 +3182,11 @@ public class BuildActivity extends BaseActivity {
             case "Re-signing APK" -> getString(R.string.text_re_signing_apk);
             case "Writing signed APK" -> getString(R.string.text_writing_signed_apk);
             case "Sign completed" -> getString(R.string.text_sign_completed);
-            case "Cleaning remote build workspace" -> getString(R.string.text_cleaning_workspace);
-            case "Remote build session finished" -> getString(R.string.text_build_completed);
+            case "Adding the runtime DEX compiler" -> getString(R.string.text_processing);
+            case "Cleaning remote build workspace",
+                 "Cleaning APK build workspace" -> getString(R.string.text_cleaning_workspace);
+            case "Remote build session finished",
+                 "APK build session finished" -> getString(R.string.text_build_completed);
             default -> text;
         };
     }
