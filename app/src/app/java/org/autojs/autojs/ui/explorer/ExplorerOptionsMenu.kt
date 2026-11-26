@@ -2,6 +2,9 @@ package org.autojs.autojs.ui.explorer
 
 import android.content.Context
 import android.content.res.Resources
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
 import android.util.Log
 import android.view.Menu
 import android.view.View
@@ -10,6 +13,7 @@ import org.autojs.autojs.core.plugin.explorer.ExplorerHostEngineActionPolicy
 import org.autojs.autojs.core.plugin.explorer.ResolvedExplorerAction
 import org.autojs.autojs.core.pref.keys.ExplorerKeys
 import org.autojs.autojs.ui.autojs4.AutoJs4RuntimePluginUi
+import org.autojs.autojs.util.ColorUtils
 import org.autojs.autojs6.R
 
 /**
@@ -26,6 +30,9 @@ import org.autojs.autojs6.R
 internal object ExplorerOptionsMenu {
 
     private const val LOG_TAG = "ExplorerOptionsMenu"
+
+    /** The minimum contrast of the submenu header titles (text, WCAG AA). zh-CN: 子菜单标题的最低对比度 (文字, WCAG AA). */
+    const val HEADER_TITLE_CONTRAST = 4.5
 
     /**
      * The result of [arrange]: the plugin action of each generated menu id.
@@ -83,7 +90,7 @@ internal object ExplorerOptionsMenu {
                     is ExplorerMenuLayout.Submenu -> {
                         val title = entry.title ?: groupTitles[entry.id] ?: entry.id
                         val submenu = target.addSubMenu(Menu.NONE, View.generateViewId(), Menu.NONE, title)
-                        submenu.setHeaderTitle(title)
+                        submenu.setHeaderTitle(headerTitle(context, title))
                         add(submenu, entry.children)
                     }
                 }
@@ -108,6 +115,39 @@ internal object ExplorerOptionsMenu {
         actions.groupBy { it.packageName }.entries
             .sortedByDescending { (_, list) -> list.any { ExplorerHostEngineActionPolicy.isAutoJs4Command(it.descriptor) } }
             .map { (packageName, list) -> ExplorerMenuLayout.PluginGroup(packageName, list.map(::idOf).distinct()) }
+
+    /**
+     * The header title of a submenu (a plugin group, "AutoJs4", "More"): [title] in [headerTitleColor], as a span, since
+     * the platform header takes its color from the popup theme, not from the theme color (docs/multi-column/ROADMAP.md
+     * P7.3, T14). The menu is built each time it opens, so the color follows the current theme color and day or night.
+     * zh-CN: 子菜单的标题 (插件分组, "AutoJs4", "更多"): 以 span 形式把 [title] 设为 [headerTitleColor], 因为平台的标题颜色来自弹出菜单主题,
+     * 而不是主题色 (docs/multi-column/ROADMAP.md P7.3, T14). 菜单每次打开时重新构建, 因此颜色跟随当前主题色与日夜模式.
+     */
+    fun headerTitle(context: Context, title: CharSequence): CharSequence = SpannableString(title).apply {
+        setSpan(ForegroundColorSpan(headerTitleColor(context)), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+    }
+
+    /**
+     * The theme color adjusted for a contrast of at least [HEADER_TITLE_CONTRAST] with the background of the popup menus
+     * of [context] (`android:colorBackgroundFloating`, the window background when the theme lacks it) and with the
+     * window background. The popup background of AppCompat multiplies the floating color with a 9-patch, so it draws a
+     * little darker than that color: #FAFAFA over a white floating color in day mode, the window background of day mode,
+     * where an amber theme color adjusted for white only reached a contrast of 4.36.
+     * zh-CN: 主题色按 [context] 中弹出菜单的背景 (`android:colorBackgroundFloating`, 主题没有该属性时为窗口背景) 与窗口背景调整到至少
+     * [HEADER_TITLE_CONTRAST] 的对比度. AppCompat 的弹出菜单背景是浮层颜色与 9-patch 相乘, 画出来比该颜色略深: 日间浮层为白色时画出
+     * #FAFAFA, 即日间的窗口背景, 只按白色调整的琥珀色主题色在其上对比度只有 4.36.
+     */
+    fun headerTitleColor(context: Context): Int {
+        val window = context.getColor(R.color.window_background)
+        val attributes = context.obtainStyledAttributes(intArrayOf(android.R.attr.colorBackgroundFloating))
+        val floating = try {
+            attributes.getColor(0, window)
+        } finally {
+            attributes.recycle()
+        }
+        val color = ColorUtils.adjustThemeColorForContrast(floating, HEADER_TITLE_CONTRAST)
+        return ColorUtils.adjustColorForContrast(window, color, HEADER_TITLE_CONTRAST)
+    }
 
     /** The stable id of [action] (D20). zh-CN: [action] 的稳定 id (D20). */
     fun idOf(action: ResolvedExplorerAction) = ExplorerMenuIds.pluginItem(action.packageName, action.descriptor.id)
