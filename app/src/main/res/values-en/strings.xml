@@ -130,15 +130,6 @@
     <string name="error_activity_short_form_unavailable_in_packaged_app">Activity short form \"%s\" is not available in packaged applications (available: settings / preferences / pref / console / log)</string>
     <string name="error_an_error_occurred">An error occurred</string>
     <string name="error_an_operation_is_not_implemented">An operation is not implemented</string>
-    <string name="error_apk_builder_remote_build_not_supported_by_plugin">The installed APK Builder plugin does not declare a compatible APK build capability. Install a plugin build that matches this AutoJs6 version.</string>
-    <string name="error_apk_builder_template_host_version_outside_range">The installed APK Builder plugin supports AutoJs6 host versionCode %1$d-%2$d, but the current host is %3$d. Install the matching plugin version.</string>
-    <string name="error_apk_builder_template_untrusted_signing_certificate">The installed APK Builder plugin is not signed with a trusted official certificate, so building was blocked. Package: %1$s. SHA-256: %2$s</string>
-    <string name="error_apk_native_cxx_runtime_too_old">%1$s from %2$s needs a newer C++ runtime than libc++_shared.so from %3$s. %4$d symbols are missing, such as %5$s. Update the plugin that provides the older runtime.</string>
-    <string name="error_apk_native_library_conflict">Native library %1$s differs between %2$s and %3$s. A packaged APK can contain only one copy. Update one of the plugins or deselect one of the libraries.</string>
-    <string name="error_apk_native_opencv_runtime_conflict">%2$s ships its own %1$s, which differs from the copy of the OpenCV plugin. Update %2$s to a version that links OpenCV privately, or deselect one of the libraries.</string>
-    <string name="error_apk_paddle_ocr_onnx_runtime_requires_opencv_plugin">Packaging Paddle OCR (ONNX Runtime) also needs the OpenCV plugin, which provides its native runtime. Install and enable the OpenCV plugin and try again. (%1$s)</string>
-    <string name="error_apk_paddle_ocr_requires_pp_ocrv3_plugin">Packaged applications support only the Paddle OCR (PP-OCRv3) plugin. PP-OCRv4 / PP-OCRv5 / PP-OCRv6 plugins can only be used in AutoJs6 itself. Install and enable the PP-OCRv3 plugin and try again.</string>
-    <string name="error_apk_project_jar_dex_conversion_failed">Cannot convert %1$s in the project to DEX: %2$s</string>
     <string name="error_app_not_installed">App is not installed</string>
     <string name="error_app_not_installed_with_name">App is not installed: \"%s\"</string>
     <string name="error_argument_name_for_class_name_and_member_func_name_cannot_be_nullish">Argument %1$s for %2$s#%3$s cannot be nullish</string>
@@ -271,7 +262,6 @@
     <string name="error_no_available_url_provided_for_current_plugin">No available URL provided for current plugin</string>
     <string name="error_no_display_over_other_apps_permission">No \"display over other apps\" permission</string>
     <string name="error_no_embedded_paddle_ocr_assets_found">No embedded Paddle OCR assets found. Please re-package with Paddle OCR enabled.</string>
-    <string name="error_no_enabled_plugin_for_module_label">No enabled plugin for \"%1$s\". Please enable a plugin and try again.</string>
     <string name="error_no_matching_ocr_plugin_for_selection">No available OCR plugin matches the request: %1$s. Install, enable or authorize a matching plugin in Plugin Center.</string>
     <string name="error_no_permission_to_access_shizuku">No permission to access Shizuku</string>
     <string name="error_no_post_notifications_permission">No \"post notifications\" permission</string>
@@ -292,8 +282,6 @@
     <string name="error_pick_argument_value">%1$s: argument \"%2$s\" cannot be %3$s (%4$s)</string>
     <string name="error_pick_unknown_condition">%1$s: argument \"%2$s\": %3$s is not a condition of UiSelector, candidates: %4$s</string>
     <string name="error_pick_unknown_result_type">%1$s: argument \"%2$s\": %3$s is neither a result type nor a method of UiObject, candidates: %4$s</string>
-    <string name="error_plugin_apk_does_not_contain_required_assets_for_variant">Plugin APK does not contain required assets for variant=\"%1$s\": %2$s.</string>
-    <string name="error_plugin_apk_does_not_contain_required_native_libraries">Plugin APK does not contain required native libraries: %1$s.</string>
     <string name="error_plugin_index_fetch_failed_with_reason">Failed to fetch plugin index: %1$s</string>
     <string name="error_plugin_index_source_fetch_failed_with_reason">Failed to fetch %1$s plugin index: %2$s</string>
     <string name="error_plugin_is_not_authorized_in_plugin_center">Plugin \"%1$s\" is not authorized in Plugin Center</string>
@@ -389,7 +377,6 @@
     <string name="format_editor_info" formatted="false">Chars: %d\nLines: %d\nSize: %s</string>
     <string name="format_file_downloaded" formatted="true">File downloaded to %s</string>
     <string name="go_to_accessibility_settings"><![CDATA[[Go to] Settings -> Accessibility Services -> AutoJs6 [Enable]]]></string>
-    <string name="hint_apk_builder_template_patch_compatible_host">This APK Builder Runtime Kit was built for AutoJs6 host versionCode %1$d and declares the current host %2$d compatible within %3$d-%4$d. Packaging may continue, but verify the generated APK.</string>
     <string name="hint_ocr_default_engine_and_switching">Automatic OCR selection checks enabled plugins in this order: ML Kit OCR, Paddle OCR, Rapid OCR. Use ocr.mode or ocr.tap() to select an engine, or assign auto to ocr.mode to restore automatic selection.</string>
     <string name="hint_plugin_process_failed_to_start">The plugin process could not start reliably. Update or reinstall the plugin; if the problem persists, contact the plugin developer.</string>
     <string name="hint_plugin_requires_higher_host_version_with_required_and_current">Current plugin requires a higher version of the AutoJs6 host environment (required versionCode: %1$d, current versionCode: %2$d), AutoJs6 upgrade needed.</string>
@@ -568,7 +555,6 @@
     <string name="summary_run_on_boot_missing_permission">Unavailable: the app does not declare RECEIVE_BOOT_COMPLETED, so it cannot run on boot. Rebuild the APK to include it</string>
     <string name="text_about_plugin_and_developer">About plugin and developer</string>
     <string name="text_add_to_favorites">Add to favorites</string>
-    <string name="text_apk_locales">Languages to keep</string>
     <string name="text_app_launch_failed_name_not_found">Cannot launch \"%1$s\": no app has this name</string>
     <string name="text_app_launch_failed_no_launch_entry">Cannot launch %1$s: it has no launch entry (no launcher icon, or it is disabled). Use app.startActivity to open a specific page</string>
     <string name="text_app_launch_failed_not_installed">Cannot launch %1$s: not installed</string>
@@ -1422,7 +1408,6 @@
     <string name="text_run_repeatedly">Run repeatedly</string>
     <string name="text_run_script">Run script</string>
     <string name="text_run_with_autojs4">Run with AutoJs4</string>
-    <string name="text_runtime_dex_compilation">Runtime DEX compilation</string>
     <string name="text_runtime_web_media_capturing">A web page is capturing media</string>
     <string name="text_runtime_web_media_channel">Web media capture</string>
     <string name="text_sample_name">Running service</string>
@@ -1622,13 +1607,9 @@
     <string name="text_write_secure_settings">Write secure settings</string>
     <string name="text_writing_manifest">Writing manifest</string>
     <string name="text_writing_project_config">Writing project config</string>
-    <string name="text_writing_signed_apk">Writing signed APK</string>
     <string name="ui_android_attribute_unknown">%1$s is not an attribute of %2$s and was ignored</string>
     <string name="ui_android_attribute_unsupported">%1$s of %2$s cannot be set on this device and was ignored</string>
     <string name="warn_async_functions_pending_at_script_end">The script ended with %1$d async function(s) still waiting for a Promise, the first at %2$s:%3$d. A pending Promise does not keep a script running</string>
-    <string name="warning_apk_build_locales_not_in_template">Languages ignored in \"%1$s\": %2$s. The template has no resources for these languages.</string>
-    <string name="warning_apk_build_runtime_dex_addon_missing">\"%1$s\" was not packaged: the Runtime Kit of the template has no DEX compiler add-on, so the app was packaged as if it was not selected. Update the template plugin in AutoJs6 > Plugin center, then build again.</string>
-    <string name="warning_apk_native_page_alignment_unsupported">Native library %1$s has %2$d byte alignment. The generated APK may not run on devices with 16 KB pages. Update the library or plugin.</string>
     <string name="ui_preview_window_function_ignored">ui.%1$s has no effect in the 3-Block Compose preview, which has no Activity window</string>
     <string name="ui_preview_default_label">3-Block Compose preview</string>
 </resources>

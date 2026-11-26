@@ -75,6 +75,11 @@ class PackagedAppHostOnlyPackagesTest {
             "com.wdullaer.materialdatetimepicker.date.DatePickerDialog",
             "org.autojs.plugin.packagearchive.AndroidPackageArchive",
             "org.autojs.autojs.core.companion.CompanionPackReader",
+            "com.android.apksig.ApkVerifier",
+            "com.mcal.apksigner.utils.KeyStoreHelper",
+            "org.autojs.plugin.apkbuilder.template.ApkBuildRequest",
+            "org.autojs.autojs.apkbuilder.template.RemoteApkBuildClient",
+            "org.autojs.autojs.apkbuilder.keystore.KeyStoreRepository",
         ).forEach { name ->
             assertThrows(name, ClassNotFoundException::class.java) { Class.forName(name, false, javaClass.classLoader) }
         }

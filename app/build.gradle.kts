@@ -807,10 +807,9 @@ dependencies /* Unclassified */ {
     // Restricted Unsafe atomics used by dynamically loaded JVM libraries on Android 9+.
     implementation(libs.hiddenapibypass)
 
-    // APK Signature Verification (apksig + keystore reading; the signer, CertCreator and SpongyCastle stay in
-    // modules/apk-signer for the APK builder plugin)
-    // zh-CN: APK 签名校验 (apksig + 密钥库读取; 签名器, CertCreator 与 SpongyCastle 留在 modules/apk-signer 供 APK 构建插件使用)
-    implementation(project(":modules:apk-verifier"))
+    // APK Signature Verification: packaged with the host only, see the "Flavored" dependencies after the android block
+    // (docs/inrt-slim/ROADMAP.md P6.11).
+    // zh-CN: APK 签名校验: 只随宿主打包, 见 android 块之后的 "Flavored" 依赖 (docs/inrt-slim/ROADMAP.md P6.11).
 
     // Plugin API: host capability broker (shared)
     implementation(project(":plugin-api:host-capability-api"))
@@ -867,8 +866,11 @@ dependencies /* Unclassified */ {
     // Plugin API: TypeScript Compiler API
     implementation(project(":plugin-api:typescript-api"))
 
-    // Plugin API: APK Builder Template API
-    implementation(project(":plugin-api:apk-builder-template"))
+    // Plugin API: APK Builder Template API. The main source set uses only its constants; the plugin client is in the app flavor,
+    // see the "Flavored" dependencies after the android block (docs/inrt-slim/ROADMAP.md P6.11).
+    // zh-CN: 插件 API: APK Builder Template API. main 源集只用到其中的常量; 插件客户端在 app 风味中, 见 android 块之后的 "Flavored" 依赖
+    // (docs/inrt-slim/ROADMAP.md P6.11).
+    compileOnly(project(":plugin-api:apk-builder-template"))
 
     // Plugin API: OpenCC API
     implementation(project(":plugin-api:opencc-api"))
@@ -1493,6 +1495,16 @@ dependencies /* Flavored (after the android block, which creates the flavor conf
     // Explorer Action API (the file manager, inrt-slim P6.14, D36); compileOnly in the main source set (constants only).
     // zh-CN: Explorer Action API (文件管理, inrt-slim P6.14, D36); main 源集中为 compileOnly (只用到常量).
     "appImplementation"(project(":plugin-api:explorer-action-api"))
+
+    // The APK Builder plugin client and the build page (D38, P6.11): the protocol stub of the APK Builder Template plugin
+    // and the APK signature verification (apksig + keystore reading; the signer, CertCreator and SpongyCastle stay in
+    // modules/apk-signer for the plugin). The ApkBuilder script facade in the main source set throws in packaged apps
+    // (PackagedAppFeature.APK_BUILDER).
+    // zh-CN: APK Builder 插件客户端与打包页面 (D38, P6.11): APK Builder Template 插件的协议存根, 以及 APK 签名校验 (apksig + 密钥库读取;
+    // 签名器, CertCreator 与 SpongyCastle 留在 modules/apk-signer 供插件使用). main 源集中的 ApkBuilder 脚本门面在打包应用中抛出异常
+    // (PackagedAppFeature.APK_BUILDER).
+    "appImplementation"(project(":plugin-api:apk-builder-template"))
+    "appImplementation"(project(":modules:apk-verifier"))
 
 }
 

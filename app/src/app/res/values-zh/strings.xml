@@ -216,6 +216,15 @@
     <string name="entry_root_record_out_file_type_js">JavaScript 文件 (可编辑)</string>
     <string name="error_ace_editor_unavailable">Ace 编辑器不可用; JsDroidEditor 仍在运行</string>
     <string name="error_android_package_archive_invalid">Android 安装包无效: %1$s</string>
+    <string name="error_apk_builder_remote_build_not_supported_by_plugin">已安装的 APK Builder 插件未声明兼容的 APK 构建能力. 请安装与当前 AutoJs6 版本匹配的插件构建.</string>
+    <string name="error_apk_builder_template_host_version_outside_range">已安装的 APK 构建器插件支持 AutoJs6 宿主 versionCode %1$d-%2$d, 当前宿主为 %3$d. 请安装配套插件版本.</string>
+    <string name="error_apk_builder_template_untrusted_signing_certificate">已安装的 APK 构建器插件未使用受信任的官方证书签名, 已阻止打包. 软件包: %1$s. SHA-256: %2$s</string>
+    <string name="error_apk_native_cxx_runtime_too_old">%1$s (来自 %2$s) 需要比 %3$s 提供的 libc++_shared.so 更新的 C++ 运行时. 缺少 %4$d 个符号, 例如 %5$s. 请升级提供旧版运行时的插件.</string>
+    <string name="error_apk_native_library_conflict">原生库 %1$s 在 %2$s 与 %3$s 中的内容不同. 打包 APK 只能包含其中一份. 请升级其中一个插件, 或取消勾选其中一个库.</string>
+    <string name="error_apk_native_opencv_runtime_conflict">%2$s 自带的 %1$s 与 OpenCV 插件提供的不同. 请将 %2$s 升级到私有链接 OpenCV 的版本, 或取消勾选其中一个库.</string>
+    <string name="error_apk_paddle_ocr_onnx_runtime_requires_opencv_plugin">打包 Paddle OCR (ONNX Runtime) 还需要 OpenCV 插件提供原生运行库. 请安装并启用 OpenCV 插件后重试. (%1$s)</string>
+    <string name="error_apk_paddle_ocr_requires_pp_ocrv3_plugin">打包应用仅支持 Paddle OCR (PP-OCRv3) 插件. PP-OCRv4 / PP-OCRv5 / PP-OCRv6 插件只能在 AutoJs6 中使用. 请安装并启用 PP-OCRv3 插件后重试.</string>
+    <string name="error_apk_project_jar_dex_conversion_failed">无法把项目中的 %1$s 转换为 DEX: %2$s</string>
     <string name="error_archive_extraction_requires_interaction">该选择需要密码或确认, 请从档案文件菜单使用解压到操作</string>
     <string name="error_archive_input_selection_empty">请至少选择一个文件或文件夹</string>
     <string name="error_archive_password_incorrect">档案密码不正确. 请重试.</string>
@@ -280,10 +289,13 @@
     <string name="error_invalid_qr_code_content">无效的二维码内容: %1$s</string>
     <string name="error_ip_address_should_not_be_empty">IP 地址不可为空</string>
     <string name="error_ipv6_port_requires_brackets">IPv6 端口必须使用 \"[ipv6]:port\" 格式.</string>
+    <string name="error_no_enabled_plugin_for_module_label">\"%1$s\" 没有已启用的插件. 请先启用插件, 然后重试.</string>
     <string name="error_no_saved_server_address">尚未保存服务端地址</string>
     <string name="error_not_a_color_library_file">文件不是 AutoJs6 颜色库文件</string>
     <string name="error_only_one_child_for_scroll_view">ScrollView 只能拥有至多一个直接子控件</string>
     <string name="error_pattern_syntax">正则表达式句法错误</string>
+    <string name="error_plugin_apk_does_not_contain_required_assets_for_variant">插件 APK 不包含变体 \"%1$s\" 所需的资源文件: %2$s.</string>
+    <string name="error_plugin_apk_does_not_contain_required_native_libraries">插件 APK 不包含所需的 native 库文件: %1$s.</string>
     <string name="error_regex_find_prev">正则表达式不支持向前查找</string>
     <string name="error_save_failed">保存失败</string>
     <string name="error_script_shortcut_descriptor_mismatch">脚本快捷方式保存的引擎信息与当前文件不一致. 请重新创建该快捷方式.</string>
@@ -307,6 +319,7 @@
     <string name="error_unknown_exception">未知异常</string>
     <string name="error_unknown_operation">未知操作指令</string>
     <string name="file_not_exist_or_readable">文件不存在或不可读</string>
+    <string name="hint_apk_builder_template_patch_compatible_host">此 APK 构建器 Runtime Kit 为 AutoJs6 宿主 versionCode %1$d 构建, 并声明当前宿主 %2$d 位于兼容区间 %3$d-%4$d. 可继续打包, 但应验证生成的 APK.</string>
     <string name="hint_archive_password">档案密码</string>
     <string name="hint_find_with_regex">支持正则表达式搜索, 可使用 \"$1\" - \"$9\" 表示分组捕获</string>
     <string name="hint_github_token">粘贴 GitHub Personal Access Token</string>
@@ -709,6 +722,7 @@
     <string name="text_and_n_more">... 及其他 %d 项</string>
     <string name="text_apk_accessibility_service">无障碍服务</string>
     <string name="text_apk_contents">打包内容</string>
+    <string name="text_apk_locales">保留语言</string>
     <string name="text_apk_locales_all">全部语言</string>
     <string name="text_apk_locales_dialog_content">英文始终保留, 未选的语言从应用资源中删除.</string>
     <string name="text_apk_notification_listener_service">通知监听服务</string>
@@ -1942,6 +1956,7 @@
     <string name="text_run_on_user_defined_broadcast">自定义广播</string>
     <string name="text_run_simplified">运行</string>
     <string name="text_running_task">运行中任务</string>
+    <string name="text_runtime_dex_compilation">运行时 DEX 编译</string>
     <string name="text_runtime_dex_compilation_hint">%1$s 调用了 %2$s(). 项目内的 jar 与 aar 不需要此选项; 只有脚本加载运行时才得到的 class jar 时才需要勾选.</string>
     <string name="text_runtime_dex_compilation_precheck">%1$s 调用了 %2$s(), 但未勾选 \"运行时 DEX 编译\".\n\n项目内的 jar 与 aar 在打包时已转换为 DEX, 不勾选也能加载. 只有应用在运行时才得到的 class jar (下载的或脚本写出的) 需要勾选, 否则打包应用加载它们时会报错.</string>
     <string name="text_runtime_dex_compilation_summary">带上 DEX 编译器 (约 6 MiB), 使脚本能加载应用在运行时才得到的 class jar (下载的或脚本写出的). 项目内的 jar 与 aar 在打包时已转换为 DEX, 不需要勾选.</string>
@@ -2159,9 +2174,13 @@
     <string name="text_write_system_settings">修改系统设置</string>
     <string name="text_writing_app_icon">正在写入应用图标</string>
     <string name="text_writing_resources_arsc">正在写入 resources.arsc</string>
+    <string name="text_writing_signed_apk">正在写入已签名 APK</string>
     <string name="text_xiaomi_background_popup_permission">后台弹出界面</string>
     <string name="text_yearly_task">每年任务</string>
     <string name="text_zero_means_unlimited">0 表示不限制</string>
     <string name="warn_continue_operation_without_saving_settings">设置尚未保存, 确定要继续操作吗</string>
     <string name="warn_exit_without_saving_settings">设置尚未保存, 确定要退出吗</string>
+    <string name="warning_apk_build_locales_not_in_template">\"%1$s\" 中忽略的语言: %2$s. 模板没有这些语言的资源.</string>
+    <string name="warning_apk_build_runtime_dex_addon_missing">未打包 \"%1$s\": 模板的 Runtime Kit 没有 DEX 编译附加件, 应用按未勾选打包. 请在 AutoJs6 > 插件中心 更新模板插件后重新打包.</string>
+    <string name="warning_apk_native_page_alignment_unsupported">原生库 %1$s 的对齐值为 %2$d 字节. 生成的 APK 可能无法在页大小为 16 KB 的设备上运行. 请升级原生库或插件.</string>
 </resources>

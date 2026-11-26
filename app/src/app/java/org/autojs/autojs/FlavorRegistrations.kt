@@ -3,6 +3,8 @@ package org.autojs.autojs
 import android.app.Application
 import android.content.Context
 import android.util.Log
+import org.autojs.autojs.apkbuilder.ApkBuilder
+import org.autojs.autojs.apkbuilder.template.RemoteApkBuildBackend
 import org.autojs.autojs.core.plugin.AidlPluginHost
 import org.autojs.autojs.core.plugin.center.PluginCenterServiceHosts
 import org.autojs.autojs.core.plugin.explorer.ExplorerActionPluginHost
@@ -30,6 +32,7 @@ object FlavorRegistrations {
     fun install(@Suppress("UNUSED_PARAMETER") application: Application) {
         HostUi.register(AppHostUi)
         ActivityShortForms.register(HostActivityShortForms)
+        ApkBuilder.registerRemoteBuildBackend(RemoteApkBuildBackend)
         SettingsDataCapture.registerShortcutReader { context ->
             val repository = ShortcutBackupRepository.get(context)
             // The page reconciles with the pinned shortcuts first, which needs the device unlocked.

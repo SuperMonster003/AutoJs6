@@ -2,9 +2,10 @@ package org.autojs.autojs.apkbuilder
 
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import android.content.Context
+import org.autojs.autojs.apkbuilder.template.RemoteProjectConfigUpdater
 import org.autojs.autojs.project.BuildInfo
 import org.autojs.autojs.project.ProjectConfig
-import org.autojs.plugin.apkbuilder.template.ApkBuildProgress
 import org.autojs.plugin.apkbuilder.template.ApkBuildResult
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
@@ -45,31 +46,34 @@ class ApkBuilderCompatibilityFacadeTest {
                 buildInfo = BuildInfo.generate(4L)
             }
             val receivedConfig = arrayOfNulls<ProjectConfig>(1)
-            val executor = ApkBuilder.RemoteBuildExecutor {
-                    receivedContext,
-                    projectConfig,
-                    receivedOutput,
-                    cancelSignal,
-                    progressListener,
-                ->
-                assertSame(context.applicationContext, receivedContext)
-                assertSame(config, projectConfig)
-                assertSame(outputApk, receivedOutput)
-                assertTrue(cancelSignal?.get() == false)
-                receivedConfig[0] = projectConfig
-                progressListener.onProgress(
-                    ApkBuildProgress(
-                        step = ApkBuildProgress.STEP_BUILD,
-                        title = "Remote build",
-                        detail = projectConfig.packageName,
+            val appContext = context.applicationContext
+            val executor = object : ApkBuilder.RemoteBuildBackend {
+                override fun build(
+                    context: Context,
+                    projectConfig: ProjectConfig,
+                    outApkFile: File,
+                    cancelSignal: AtomicBoolean?,
+                    progressListener: ApkBuilder.RemoteBuildProgressListener,
+                ): ApkBuilder.RemoteBuildOutcome {
+                    assertSame(appContext, context)
+                    assertSame(config, projectConfig)
+                    assertSame(outputApk, outApkFile)
+                    assertTrue(cancelSignal?.get() == false)
+                    receivedConfig[0] = projectConfig
+                    progressListener.onProgress("Remote build", projectConfig.packageName)
+                    outApkFile.parentFile?.mkdirs()
+                    outApkFile.writeBytes(byteArrayOf(0x50, 0x4B))
+                    return ApkBuilder.RemoteBuildOutcome(
+                        status = ApkBuildResult.STATUS_OK,
+                        isSuccess = true,
+                        isCancelled = false,
+                        updatedProjectConfigJson = updatedConfig.toJson(false),
                     )
-                )
-                receivedOutput.parentFile?.mkdirs()
-                receivedOutput.writeBytes(byteArrayOf(0x50, 0x4B))
-                org.autojs.autojs.apkbuilder.template.RemoteApkBuildClient.BuildOutcome(
-                    status = ApkBuildResult.STATUS_OK,
-                    updatedProjectConfigJson = updatedConfig.toJson(false),
-                )
+                }
+
+                override fun mergeBuildInfoJson(projectConfig: ProjectConfig, updatedProjectConfigJson: String): String {
+                    return RemoteProjectConfigUpdater.mergeBuildInfoJson(projectConfig, updatedProjectConfigJson)
+                }
             }
 
             val lifecycleEvents = Collections.synchronizedList(mutableListOf<String>())

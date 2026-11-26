@@ -135,15 +135,6 @@
     <string name="error_activity_short_form_unavailable_in_packaged_app">패키징된 앱에서는 페이지 약칭 \"%s\"을(를) 사용할 수 없습니다 (사용 가능: settings / preferences / pref / console / log)</string>
     <string name="error_an_error_occurred">오류가 발생했습니다</string>
     <string name="error_an_operation_is_not_implemented">작업이 구현되지 않았습니다</string>
-    <string name="error_apk_builder_remote_build_not_supported_by_plugin">설치된 APK Builder 플러그인이 호환되는 APK 빌드 기능을 선언하지 않습니다. 이 AutoJs6 버전에 맞는 플러그인 빌드를 설치하세요.</string>
-    <string name="error_apk_builder_template_host_version_outside_range">설치된 APK Builder 플러그인은 AutoJs6 호스트 versionCode %1$d-%2$d를 지원하지만 현재 호스트는 %3$d입니다. 일치하는 플러그인 버전을 설치하세요.</string>
-    <string name="error_apk_builder_template_untrusted_signing_certificate">설치된 APK Builder 플러그인이 신뢰할 수 있는 공식 인증서로 서명되지 않아 빌드를 차단했습니다. 패키지: %1$s. SHA-256: %2$s</string>
-    <string name="error_apk_native_cxx_runtime_too_old">%2$s의 %1$s에는 %3$s의 libc++_shared.so보다 최신 C++ 런타임이 필요합니다. %4$d개의 심볼이 없습니다 (예: %5$s). 오래된 런타임을 제공하는 플러그인을 업데이트하세요.</string>
-    <string name="error_apk_native_library_conflict">네이티브 라이브러리 %1$s의 내용이 %2$s와 %3$s에서 다릅니다. 패키징된 APK에는 하나만 포함할 수 있습니다. 플러그인 중 하나를 업데이트하거나 라이브러리 중 하나의 선택을 해제하세요.</string>
-    <string name="error_apk_native_opencv_runtime_conflict">%2$s에 포함된 %1$s이(가) OpenCV 플러그인의 것과 다릅니다. %2$s을(를) OpenCV를 비공개로 링크하는 버전으로 업데이트하거나 라이브러리 중 하나의 선택을 해제하세요.</string>
-    <string name="error_apk_paddle_ocr_onnx_runtime_requires_opencv_plugin">Paddle OCR (ONNX Runtime)을 패키징하려면 네이티브 런타임을 제공하는 OpenCV 플러그인도 필요합니다. OpenCV 플러그인을 설치하고 활성화한 후 다시 시도하세요. (%1$s)</string>
-    <string name="error_apk_paddle_ocr_requires_pp_ocrv3_plugin">패키징된 앱은 Paddle OCR (PP-OCRv3) 플러그인만 지원합니다. PP-OCRv4 / PP-OCRv5 / PP-OCRv6 플러그인은 AutoJs6 자체에서만 사용할 수 있습니다. PP-OCRv3 플러그인을 설치하고 활성화한 후 다시 시도하세요.</string>
-    <string name="error_apk_project_jar_dex_conversion_failed">프로젝트의 %1$s을(를) DEX로 변환할 수 없습니다: %2$s</string>
     <string name="error_app_not_installed">앱이 설치되지 않았습니다</string>
     <string name="error_app_not_installed_with_name">앱이 설치되지 않았습니다: \"%s\"</string>
     <string name="error_argument_name_for_class_name_and_member_func_name_cannot_be_nullish">%2$s#%3$s 에 대한 인수 %1$s 는 null 값을 가질 수 없습니다</string>
@@ -276,7 +267,6 @@
     <string name="error_no_available_url_provided_for_current_plugin">현재 플러그인에 사용 가능한 URL 이 제공되지 않았습니다</string>
     <string name="error_no_display_over_other_apps_permission">\"다른 앱 위에 표시\"권한이 없습니다</string>
     <string name="error_no_embedded_paddle_ocr_assets_found">내장된 Paddle OCR assets를 찾을 수 없습니다. Paddle OCR을 활성화하여 다시 패키징해 주세요.</string>
-    <string name="error_no_enabled_plugin_for_module_label">\"%1$s\"에 활성화된 플러그인이 없습니다. 플러그인을 활성화한 후 다시 시도해 주세요.</string>
     <string name="error_no_matching_ocr_plugin_for_selection">요청과 일치하는 사용 가능한 OCR 플러그인이 없습니다: %1$s. 플러그인 센터에서 일치하는 플러그인을 설치, 활성화 또는 승인하세요.</string>
     <string name="error_no_permission_to_access_shizuku">Shizuku 에 액세스할 수 있는 권한이 없습니다</string>
     <string name="error_no_post_notifications_permission">\"게시물 알림\" 권한 없음</string>
@@ -297,8 +287,6 @@
     <string name="error_pick_argument_value">%1$s: 인수 \"%2$s\" 는 %3$s 일 수 없습니다 (%4$s)</string>
     <string name="error_pick_unknown_condition">%1$s: 인수 \"%2$s\": %3$s 는 UiSelector 의 조건이 아닙니다, 후보: %4$s</string>
     <string name="error_pick_unknown_result_type">%1$s: 인수 \"%2$s\": %3$s 는 결과 유형도 UiObject 의 메서드도 아닙니다, 후보: %4$s</string>
-    <string name="error_plugin_apk_does_not_contain_required_assets_for_variant">플러그인 APK에 variant=\"%1$s\"에 필요한 assets가 포함되어 있지 않습니다: %2$s.</string>
-    <string name="error_plugin_apk_does_not_contain_required_native_libraries">플러그인 APK에 필요한 native 라이브러리가 포함되어 있지 않습니다: %1$s.</string>
     <string name="error_plugin_index_fetch_failed_with_reason">플러그인 인덱스를 가져오지 못했습니다: %1$s</string>
     <string name="error_plugin_index_source_fetch_failed_with_reason">%1$s 플러그인 인덱스를 가져오지 못했습니다: %2$s</string>
     <string name="error_plugin_is_not_authorized_in_plugin_center">플러그인 \"%1$s\" 이 (가) 플러그인 센터에서 권한이 부여되지 않았습니다</string>
@@ -394,7 +382,6 @@
     <string name="format_editor_info" formatted="false">숯: %d\n라인: %d\n크기: %s</string>
     <string name="format_file_downloaded" formatted="true">파일은 %s 로 다운로드했습니다</string>
     <string name="go_to_accessibility_settings"><![CDATA[설정 -> 접근성 서비스 -> AutoJs6 [할 수 있게 하다]]></string>
-    <string name="hint_apk_builder_template_patch_compatible_host">이 APK Builder Runtime Kit는 AutoJs6 호스트 versionCode %1$d용으로 빌드되었으며 현재 호스트 %2$d가 호환 범위 %3$d-%4$d 안에 있다고 선언합니다. 패키징을 계속할 수 있지만 생성된 APK를 검증하세요.</string>
     <string name="hint_ocr_default_engine_and_switching">OCR 자동 선택은 ML Kit OCR, Paddle OCR, Rapid OCR 순서로 활성화된 플러그인을 확인합니다. ocr.mode 또는 ocr.tap()으로 엔진을 지정하거나, ocr.mode를 auto로 설정하여 자동 선택을 복원하세요.</string>
     <string name="hint_plugin_process_failed_to_start">플러그인 프로세스를 안정적으로 시작할 수 없습니다. 플러그인을 업데이트하거나 다시 설치하십시오. 문제가 계속되면 플러그인 개발자에게 문의하십시오.</string>
     <string name="hint_plugin_requires_higher_host_version_with_required_and_current">현재 플러그인은 더 높은 버전의 AutoJs6 호스트 환경이 필요합니다 (필요한 versionCode: %1$d, 현재 versionCode: %2$d). AutoJs6를 업그레이드해야 합니다.</string>
@@ -573,7 +560,6 @@
     <string name="summary_run_on_boot_missing_permission">사용할 수 없음: 앱이 RECEIVE_BOOT_COMPLETED 권한을 선언하지 않아 부팅 시 실행할 수 없습니다. 이 권한을 포함하여 APK를 다시 빌드하세요</string>
     <string name="text_about_plugin_and_developer">플러그인과 개발자에 대해</string>
     <string name="text_add_to_favorites">즐겨찾기에 추가</string>
-    <string name="text_apk_locales">유지할 언어</string>
     <string name="text_app_launch_failed_name_not_found">\"%1$s\"을(를) 실행할 수 없습니다: 이 이름의 앱을 찾을 수 없습니다</string>
     <string name="text_app_launch_failed_no_launch_entry">%1$s을(를) 실행할 수 없습니다: 실행 진입점이 없습니다 (런처 아이콘이 없거나 사용 중지됨). 특정 화면을 열려면 app.startActivity를 사용하세요</string>
     <string name="text_app_launch_failed_not_installed">%1$s을(를) 실행할 수 없습니다: 설치되어 있지 않습니다</string>
@@ -1427,7 +1413,6 @@
     <string name="text_run_repeatedly">반복적으로 실행하십시오</string>
     <string name="text_run_script">스크립트를 실행하십시오</string>
     <string name="text_run_with_autojs4">AutoJs4로 실행</string>
-    <string name="text_runtime_dex_compilation">런타임 DEX 컴파일</string>
     <string name="text_runtime_web_media_capturing">웹 페이지에서 미디어를 캡처하고 있습니다</string>
     <string name="text_runtime_web_media_channel">웹 미디어 캡처</string>
     <string name="text_sample_name">실행 중인 서비스</string>
@@ -1627,13 +1612,9 @@
     <string name="text_write_secure_settings">보안 설정 쓰기</string>
     <string name="text_writing_manifest">manifest 기록 중</string>
     <string name="text_writing_project_config">프로젝트 설정 기록 중</string>
-    <string name="text_writing_signed_apk">서명된 APK 기록 중</string>
     <string name="ui_android_attribute_unknown">%1$s은(는) %2$s의 속성이 아니므로 무시했습니다</string>
     <string name="ui_android_attribute_unsupported">%2$s의 %1$s은(는) 이 기기에서 설정할 수 없어 무시했습니다</string>
     <string name="warn_async_functions_pending_at_script_end">스크립트가 종료되었지만 async 함수 %1$d개가 아직 Promise 를 기다리고 있습니다. 첫 번째 위치는 %2$s:%3$d 입니다. 대기 중인 Promise 는 스크립트를 계속 실행하지 않습니다</string>
-    <string name="warning_apk_build_locales_not_in_template">\"%1$s\" 에서 무시된 언어: %2$s. 템플릿에 이 언어들의 리소스가 없습니다.</string>
-    <string name="warning_apk_build_runtime_dex_addon_missing">\"%1$s\" 이(가) 패키징되지 않았습니다: 템플릿의 Runtime Kit 에 DEX 컴파일러 애드온이 없어 선택하지 않은 것처럼 패키징했습니다. AutoJs6 > 플러그인 센터 에서 템플릿 플러그인을 업데이트한 후 다시 빌드하세요.</string>
-    <string name="warning_apk_native_page_alignment_unsupported">네이티브 라이브러리 %1$s의 정렬은 %2$d바이트입니다. 생성된 APK는 페이지 크기가 16 KB인 기기에서 실행되지 않을 수 있습니다. 라이브러리 또는 플러그인을 업데이트하세요.</string>
     <string name="ui_preview_window_function_ignored">ui.%1$s 은(는) 3-Block Compose 미리보기에서 효과가 없습니다 (미리보기에는 Activity 창이 없습니다)</string>
     <string name="ui_preview_default_label">3-Block Compose 미리보기</string>
 </resources>

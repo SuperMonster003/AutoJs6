@@ -222,6 +222,15 @@
     <string name="entry_root_record_out_file_type_js">자바 스크립트 유형 (편집 가능)</string>
     <string name="error_ace_editor_unavailable">Ace 편집기를 사용할 수 없어 JsDroidEditor가 계속 활성화됩니다</string>
     <string name="error_android_package_archive_invalid">잘못된 Android 패키지: %1$s</string>
+    <string name="error_apk_builder_remote_build_not_supported_by_plugin">설치된 APK Builder 플러그인이 호환되는 APK 빌드 기능을 선언하지 않습니다. 이 AutoJs6 버전에 맞는 플러그인 빌드를 설치하세요.</string>
+    <string name="error_apk_builder_template_host_version_outside_range">설치된 APK Builder 플러그인은 AutoJs6 호스트 versionCode %1$d-%2$d를 지원하지만 현재 호스트는 %3$d입니다. 일치하는 플러그인 버전을 설치하세요.</string>
+    <string name="error_apk_builder_template_untrusted_signing_certificate">설치된 APK Builder 플러그인이 신뢰할 수 있는 공식 인증서로 서명되지 않아 빌드를 차단했습니다. 패키지: %1$s. SHA-256: %2$s</string>
+    <string name="error_apk_native_cxx_runtime_too_old">%2$s의 %1$s에는 %3$s의 libc++_shared.so보다 최신 C++ 런타임이 필요합니다. %4$d개의 심볼이 없습니다 (예: %5$s). 오래된 런타임을 제공하는 플러그인을 업데이트하세요.</string>
+    <string name="error_apk_native_library_conflict">네이티브 라이브러리 %1$s의 내용이 %2$s와 %3$s에서 다릅니다. 패키징된 APK에는 하나만 포함할 수 있습니다. 플러그인 중 하나를 업데이트하거나 라이브러리 중 하나의 선택을 해제하세요.</string>
+    <string name="error_apk_native_opencv_runtime_conflict">%2$s에 포함된 %1$s이(가) OpenCV 플러그인의 것과 다릅니다. %2$s을(를) OpenCV를 비공개로 링크하는 버전으로 업데이트하거나 라이브러리 중 하나의 선택을 해제하세요.</string>
+    <string name="error_apk_paddle_ocr_onnx_runtime_requires_opencv_plugin">Paddle OCR (ONNX Runtime)을 패키징하려면 네이티브 런타임을 제공하는 OpenCV 플러그인도 필요합니다. OpenCV 플러그인을 설치하고 활성화한 후 다시 시도하세요. (%1$s)</string>
+    <string name="error_apk_paddle_ocr_requires_pp_ocrv3_plugin">패키징된 앱은 Paddle OCR (PP-OCRv3) 플러그인만 지원합니다. PP-OCRv4 / PP-OCRv5 / PP-OCRv6 플러그인은 AutoJs6 자체에서만 사용할 수 있습니다. PP-OCRv3 플러그인을 설치하고 활성화한 후 다시 시도하세요.</string>
+    <string name="error_apk_project_jar_dex_conversion_failed">프로젝트의 %1$s을(를) DEX로 변환할 수 없습니다: %2$s</string>
     <string name="error_archive_extraction_requires_interaction">이 선택에는 비밀번호 또는 확인이 필요합니다. 압축 파일 메뉴의 다음 위치에 풀기 작업을 사용하세요.</string>
     <string name="error_archive_input_selection_empty">파일 또는 폴더를 하나 이상 선택하세요</string>
     <string name="error_archive_password_incorrect">압축 파일 비밀번호가 올바르지 않습니다. 다시 시도하세요.</string>
@@ -286,10 +295,13 @@
     <string name="error_invalid_qr_code_content">잘못된 QR 코드 내용: %1$s</string>
     <string name="error_ip_address_should_not_be_empty">IP 주소는 비워둘 수 없습니다</string>
     <string name="error_ipv6_port_requires_brackets">IPv6 포트는 \"[ipv6]:port\" 형식으로 지정해야 합니다.</string>
+    <string name="error_no_enabled_plugin_for_module_label">\"%1$s\"에 활성화된 플러그인이 없습니다. 플러그인을 활성화한 후 다시 시도해 주세요.</string>
     <string name="error_no_saved_server_address">저장된 서버 주소가 없습니다</string>
     <string name="error_not_a_color_library_file">파일이 AutoJs6 색상 라이브러리 파일이 아닙니다</string>
     <string name="error_only_one_child_for_scroll_view">ScrollView 는 직접 자녀 한 명만 호스팅 할 수 있습니다</string>
     <string name="error_pattern_syntax">잘못된 패턴 구문</string>
+    <string name="error_plugin_apk_does_not_contain_required_assets_for_variant">플러그인 APK에 variant=\"%1$s\"에 필요한 assets가 포함되어 있지 않습니다: %2$s.</string>
+    <string name="error_plugin_apk_does_not_contain_required_native_libraries">플러그인 APK에 필요한 native 라이브러리가 포함되어 있지 않습니다: %1$s.</string>
     <string name="error_regex_find_prev">Regex 와 함께 이전을 찾을 수 없습니다</string>
     <string name="error_save_failed">저장에 실패했습니다</string>
     <string name="error_script_shortcut_descriptor_mismatch">스크립트 바로 가기가 저장된 엔진과 더 이상 일치하지 않습니다. 바로 가기를 다시 만드세요.</string>
@@ -313,6 +325,7 @@
     <string name="error_unknown_exception">알 수 없는 예외</string>
     <string name="error_unknown_operation">알 수없는 작업</string>
     <string name="file_not_exist_or_readable">파일이 없거나 읽을 수 없습니다</string>
+    <string name="hint_apk_builder_template_patch_compatible_host">이 APK Builder Runtime Kit는 AutoJs6 호스트 versionCode %1$d용으로 빌드되었으며 현재 호스트 %2$d가 호환 범위 %3$d-%4$d 안에 있다고 선언합니다. 패키징을 계속할 수 있지만 생성된 APK를 검증하세요.</string>
     <string name="hint_archive_password">압축 파일 비밀번호</string>
     <string name="hint_find_with_regex">Regex 가 지원됩니다. 캡처 된 그룹에는 \"$1\" - \"$9\" 를 사용하십시오.</string>
     <string name="hint_github_token">GitHub 개인용 액세스 토큰을 붙여넣으세요</string>
@@ -715,6 +728,7 @@
     <string name="text_and_n_more">... 외 %d개</string>
     <string name="text_apk_accessibility_service">접근성 서비스</string>
     <string name="text_apk_contents">APK 내용</string>
+    <string name="text_apk_locales">유지할 언어</string>
     <string name="text_apk_locales_all">모든 언어</string>
     <string name="text_apk_locales_dialog_content">영어는 항상 유지되며, 선택하지 않은 언어는 앱 리소스에서 삭제됩니다.</string>
     <string name="text_apk_notification_listener_service">알림 리스너 서비스</string>
@@ -1948,6 +1962,7 @@
     <string name="text_run_on_user_defined_broadcast">커스텀 브로드 캐스트</string>
     <string name="text_run_simplified">실행</string>
     <string name="text_running_task">실행 중인 작업</string>
+    <string name="text_runtime_dex_compilation">런타임 DEX 컴파일</string>
     <string name="text_runtime_dex_compilation_hint">%1$s 에서 %2$s() 를 호출합니다. 프로젝트 안의 jar와 aar에는 이 옵션이 필요하지 않습니다. 스크립트가 런타임에 얻는 class jar를 로드할 때만 선택하세요.</string>
     <string name="text_runtime_dex_compilation_precheck">%1$s 에서 %2$s() 를 호출하지만 \"런타임 DEX 컴파일\"이 선택되지 않았습니다.\n\n프로젝트 안의 jar와 aar는 패키징할 때 DEX로 변환되므로 선택하지 않아도 로드됩니다. 앱이 런타임에야 얻는 class jar (다운로드했거나 스크립트가 작성한 것) 만 선택이 필요하며, 선택하지 않으면 패키징된 앱이 이를 로드할 때 오류를 보고합니다.</string>
     <string name="text_runtime_dex_compilation_summary">DEX 컴파일러를 포함합니다 (약 6 MiB). 앱이 런타임에야 얻는 class jar (다운로드했거나 스크립트가 작성한 것) 를 스크립트가 로드할 수 있습니다. 프로젝트 안의 jar와 aar는 패키징할 때 DEX로 변환되므로 선택할 필요가 없습니다.</string>
@@ -2165,9 +2180,13 @@
     <string name="text_write_system_settings">시스템 설정 쓰기</string>
     <string name="text_writing_app_icon">앱 아이콘 기록 중</string>
     <string name="text_writing_resources_arsc">resources.arsc 기록 중</string>
+    <string name="text_writing_signed_apk">서명된 APK 기록 중</string>
     <string name="text_xiaomi_background_popup_permission">백그라운드 팝업</string>
     <string name="text_yearly_task">연간 작업</string>
     <string name="text_zero_means_unlimited">0은 제한 없음을 의미합니다</string>
     <string name="warn_continue_operation_without_saving_settings">설정이 저장되지 않았습니다. 계속할까요?</string>
     <string name="warn_exit_without_saving_settings">설정이 저장되지 않았습니다. 종료할까요?</string>
+    <string name="warning_apk_build_locales_not_in_template">\"%1$s\" 에서 무시된 언어: %2$s. 템플릿에 이 언어들의 리소스가 없습니다.</string>
+    <string name="warning_apk_build_runtime_dex_addon_missing">\"%1$s\" 이(가) 패키징되지 않았습니다: 템플릿의 Runtime Kit 에 DEX 컴파일러 애드온이 없어 선택하지 않은 것처럼 패키징했습니다. AutoJs6 > 플러그인 센터 에서 템플릿 플러그인을 업데이트한 후 다시 빌드하세요.</string>
+    <string name="warning_apk_native_page_alignment_unsupported">네이티브 라이브러리 %1$s의 정렬은 %2$d바이트입니다. 생성된 APK는 페이지 크기가 16 KB인 기기에서 실행되지 않을 수 있습니다. 라이브러리 또는 플러그인을 업데이트하세요.</string>
 </resources>

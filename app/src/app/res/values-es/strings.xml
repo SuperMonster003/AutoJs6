@@ -220,6 +220,15 @@
     <string name="entry_root_record_out_file_type_js">Tipo JavaScript (editable)</string>
     <string name="error_ace_editor_unavailable">El editor Ace no está disponible; JsDroidEditor sigue activo</string>
     <string name="error_android_package_archive_invalid">Paquete Android no válido: %1$s</string>
+    <string name="error_apk_builder_remote_build_not_supported_by_plugin">El complemento APK Builder instalado no declara una capacidad de compilación de APK compatible. Instala una compilación del complemento que coincida con esta versión de AutoJs6.</string>
+    <string name="error_apk_builder_template_host_version_outside_range">El complemento APK Builder instalado admite los versionCode de host de AutoJs6 %1$d-%2$d, pero el host actual es %3$d. Instala la versión de complemento correspondiente.</string>
+    <string name="error_apk_builder_template_untrusted_signing_certificate">El complemento APK Builder instalado no está firmado con un certificado oficial de confianza, por lo que se bloqueó la compilación. Paquete: %1$s. SHA-256: %2$s</string>
+    <string name="error_apk_native_cxx_runtime_too_old">%1$s de %2$s necesita un entorno de ejecución de C++ más reciente que libc++_shared.so de %3$s. Faltan %4$d símbolos, como %5$s. Actualice el plugin que proporciona el entorno de ejecución más antiguo.</string>
+    <string name="error_apk_native_library_conflict">La biblioteca nativa %1$s difiere entre %2$s y %3$s. Un APK empaquetado solo puede contener una copia. Actualice uno de los plugins o desmarque una de las bibliotecas.</string>
+    <string name="error_apk_native_opencv_runtime_conflict">%2$s incluye su propio %1$s, que difiere de la copia del plugin OpenCV. Actualice %2$s a una versión que enlace OpenCV de forma privada, o desmarque una de las bibliotecas.</string>
+    <string name="error_apk_paddle_ocr_onnx_runtime_requires_opencv_plugin">Empaquetar Paddle OCR (ONNX Runtime) también requiere el plugin OpenCV, que proporciona su entorno de ejecución nativo. Instale y active el plugin OpenCV y vuelva a intentarlo. (%1$s)</string>
+    <string name="error_apk_paddle_ocr_requires_pp_ocrv3_plugin">Las aplicaciones empaquetadas solo admiten el plugin Paddle OCR (PP-OCRv3). Los plugins PP-OCRv4 / PP-OCRv5 / PP-OCRv6 solo se pueden usar en AutoJs6. Instale y habilite el plugin PP-OCRv3 e inténtelo de nuevo.</string>
+    <string name="error_apk_project_jar_dex_conversion_failed">No se puede convertir %1$s del proyecto a DEX: %2$s</string>
     <string name="error_archive_extraction_requires_interaction">Esta selección necesita una contraseña o confirmación. Usa la acción Extraer en del menú del archivo.</string>
     <string name="error_archive_input_selection_empty">Seleccione al menos un archivo o una carpeta</string>
     <string name="error_archive_password_incorrect">La contraseña del archivo es incorrecta. Inténtalo de nuevo.</string>
@@ -284,10 +293,13 @@
     <string name="error_invalid_qr_code_content">Contenido del código QR no válido: %1$s</string>
     <string name="error_ip_address_should_not_be_empty">La dirección IP no puede estar vacía</string>
     <string name="error_ipv6_port_requires_brackets">El puerto IPv6 debe especificarse con el formato \"[ipv6]:port\".</string>
+    <string name="error_no_enabled_plugin_for_module_label">No hay ningún plugin habilitado para \"%1$s\". Habilita un plugin e inténtalo de nuevo.</string>
     <string name="error_no_saved_server_address">No se ha guardado ninguna dirección de servidor</string>
     <string name="error_not_a_color_library_file">El archivo no es un archivo de biblioteca de colores de AutoJs6</string>
     <string name="error_only_one_child_for_scroll_view">ScrollView sólo puede albergar un hijo directo</string>
     <string name="error_pattern_syntax">Sintaxis de patrón no válida</string>
+    <string name="error_plugin_apk_does_not_contain_required_assets_for_variant">El APK del plugin no contiene los recursos necesarios para variant=\"%1$s\": %2$s.</string>
+    <string name="error_plugin_apk_does_not_contain_required_native_libraries">El APK del plugin no contiene las bibliotecas nativas requeridas: %1$s.</string>
     <string name="error_regex_find_prev">No se puede encontrar lo anterior con regex</string>
     <string name="error_save_failed">Error al guardar</string>
     <string name="error_script_shortcut_descriptor_mismatch">El acceso directo del script ya no coincide con el motor guardado. Vuelve a crear el acceso directo.</string>
@@ -311,6 +323,7 @@
     <string name="error_unknown_exception">Excepción desconocida</string>
     <string name="error_unknown_operation">Operación desconocida</string>
     <string name="file_not_exist_or_readable">El archivo no existe o no se puede leer</string>
+    <string name="hint_apk_builder_template_patch_compatible_host">Este Runtime Kit de APK Builder se creó para el versionCode de host de AutoJs6 %1$d y declara que el host actual %2$d es compatible dentro del intervalo %3$d-%4$d. El empaquetado puede continuar, pero verifica el APK generado.</string>
     <string name="hint_archive_password">Contraseña del archivo</string>
     <string name="hint_find_with_regex">Se admite Regex. Utilice \"$1\" - \"$9\" para los grupos capturados.</string>
     <string name="hint_github_token">Pega un token de acceso personal de GitHub</string>
@@ -713,6 +726,7 @@
     <string name="text_and_n_more">... y %d más</string>
     <string name="text_apk_accessibility_service">Servicio de accesibilidad</string>
     <string name="text_apk_contents">Contenido del APK</string>
+    <string name="text_apk_locales">Idiomas que se conservan</string>
     <string name="text_apk_locales_all">Todos los idiomas</string>
     <string name="text_apk_locales_dialog_content">El inglés siempre se conserva, y los idiomas no seleccionados se eliminan de los recursos de la aplicación.</string>
     <string name="text_apk_notification_listener_service">Servicio de escucha de notificaciones</string>
@@ -1946,6 +1960,7 @@
     <string name="text_run_on_user_defined_broadcast">En la transmisión personalizada</string>
     <string name="text_run_simplified">Ejec</string>
     <string name="text_running_task">Tarea en ejecución</string>
+    <string name="text_runtime_dex_compilation">Compilación DEX en tiempo de ejecución</string>
     <string name="text_runtime_dex_compilation_hint">%1$s llama a %2$s(). Los jar y aar del proyecto no necesitan esta opción; selecciónela solo si los scripts cargan jar de clases que la aplicación obtiene en tiempo de ejecución.</string>
     <string name="text_runtime_dex_compilation_precheck">%1$s llama a %2$s(), pero \"Compilación DEX en tiempo de ejecución\" no está seleccionada.\n\nLos jar y aar del proyecto se convierten a DEX al empaquetar la aplicación y se cargan sin esta opción. Solo la necesitan los jar de clases que la aplicación obtiene en tiempo de ejecución (descargados o escritos por un script); sin ella, la aplicación empaquetada informa de un error al cargarlos.</string>
     <string name="text_runtime_dex_compilation_summary">Añade el compilador DEX (unos 6 MiB), para que los scripts puedan cargar jar de clases que la aplicación solo obtiene en tiempo de ejecución (descargados o escritos por un script). Los jar y aar del proyecto se convierten a DEX al empaquetar la aplicación y no lo necesitan.</string>
@@ -2163,9 +2178,13 @@
     <string name="text_write_system_settings">Escribir la configuración del sistema</string>
     <string name="text_writing_app_icon">Escribiendo icono de la app</string>
     <string name="text_writing_resources_arsc">Escribiendo resources.arsc</string>
+    <string name="text_writing_signed_apk">Escribiendo APK firmado</string>
     <string name="text_xiaomi_background_popup_permission">Ventanas emergentes en segundo plano</string>
     <string name="text_yearly_task">Tarea anual</string>
     <string name="text_zero_means_unlimited">0 significa sin límite</string>
     <string name="warn_continue_operation_without_saving_settings">La configuración no se ha guardado. ¿Seguro que quieres continuar?</string>
     <string name="warn_exit_without_saving_settings">La configuración no se ha guardado. ¿Seguro que quieres salir?</string>
+    <string name="warning_apk_build_locales_not_in_template">Idiomas ignorados en \"%1$s\": %2$s. La plantilla no tiene recursos para estos idiomas.</string>
+    <string name="warning_apk_build_runtime_dex_addon_missing">\"%1$s\" no se empaquetó: el Runtime Kit de la plantilla no tiene el complemento del compilador DEX, así que la aplicación se empaquetó como si no estuviera seleccionada. Actualice el plugin de plantilla en AutoJs6 > Centro de plugins y vuelva a compilar.</string>
+    <string name="warning_apk_native_page_alignment_unsupported">La biblioteca nativa %1$s tiene una alineación de %2$d bytes. El APK generado puede ser incompatible con páginas de 16 KB. Actualice la biblioteca o el plugin.</string>
 </resources>

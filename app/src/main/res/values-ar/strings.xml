@@ -135,15 +135,6 @@
     <string name="error_activity_short_form_unavailable_in_packaged_app">الاسم المختصر للصفحة \"%s\" غير متاح في التطبيقات المحزّمة (المتاح: settings / preferences / pref / console / log)</string>
     <string name="error_an_error_occurred">حدث خطأ</string>
     <string name="error_an_operation_is_not_implemented">لم يتم تنفيذ العملية</string>
-    <string name="error_apk_builder_remote_build_not_supported_by_plugin">لا يعلن مكوّن APK Builder الإضافي المثبت عن قدرة متوافقة على إنشاء APK. ثبّت إصدارًا من المكوّن الإضافي يطابق إصدار AutoJs6 هذا.</string>
-    <string name="error_apk_builder_template_host_version_outside_range">يدعم ملحق APK Builder المثبت رموز versionCode لمضيف AutoJs6 من %1$d إلى %2$d, لكن المضيف الحالي هو %3$d. ثبّت إصدار الملحق المطابق.</string>
-    <string name="error_apk_builder_template_untrusted_signing_certificate">ملحق APK Builder المثبت غير موقع بشهادة رسمية موثوقة, لذلك تم حظر البناء. الحزمة: %1$s. SHA-256: %2$s</string>
-    <string name="error_apk_native_cxx_runtime_too_old">تحتاج %1$s من %2$s إلى بيئة تشغيل C++ أحدث من libc++_shared.so المقدمة من %3$s. عدد الرموز المفقودة %4$d, مثل %5$s. يرجى تحديث الإضافة التي توفر بيئة التشغيل الأقدم.</string>
-    <string name="error_apk_native_library_conflict">تختلف المكتبة الأصلية %1$s بين %2$s و%3$s. يمكن أن يحتوي ملف APK المحزّم على نسخة واحدة فقط. يرجى تحديث إحدى الإضافات أو إلغاء تحديد إحدى المكتبات.</string>
-    <string name="error_apk_native_opencv_runtime_conflict">يأتي %2$s بنسخته الخاصة من %1$s, وهي تختلف عن نسخة إضافة OpenCV. يرجى تحديث %2$s إلى إصدار يربط OpenCV بشكل خاص, أو إلغاء تحديد إحدى المكتبات.</string>
-    <string name="error_apk_paddle_ocr_onnx_runtime_requires_opencv_plugin">يتطلب تضمين Paddle OCR (ONNX Runtime) في الحزمة أيضا إضافة OpenCV التي توفر بيئة التشغيل الأصلية. ثبت إضافة OpenCV وفعلها ثم حاول مجددا. (%1$s)</string>
-    <string name="error_apk_paddle_ocr_requires_pp_ocrv3_plugin">تدعم التطبيقات المحزّمة إضافة Paddle OCR (PP-OCRv3) فقط. لا يمكن استخدام إضافات PP-OCRv4 / PP-OCRv5 / PP-OCRv6 إلا داخل AutoJs6 نفسه. يرجى تثبيت إضافة PP-OCRv3 وتفعيلها ثم المحاولة مرة أخرى.</string>
-    <string name="error_apk_project_jar_dex_conversion_failed">تعذّر تحويل %1$s في المشروع إلى DEX: %2$s</string>
     <string name="error_app_not_installed">التطبيق غير مثبت</string>
     <string name="error_app_not_installed_with_name">التطبيق غير مثبت: \"%s\"</string>
     <string name="error_argument_name_for_class_name_and_member_func_name_cannot_be_nullish">لا يمكن أن تكون الوسائط %1$s بالنسبة لـ %2$s#%3$s فارغة</string>
@@ -276,7 +267,6 @@
     <string name="error_no_available_url_provided_for_current_plugin">لم يتم توفير عنوان URL متاح للملحق الحالي</string>
     <string name="error_no_display_over_other_apps_permission">لا يوجد إذن \"عرض عبر التطبيقات الأخرى\"</string>
     <string name="error_no_embedded_paddle_ocr_assets_found">لم يتم العثور على موارد Paddle OCR المضمّنة. يُرجى إعادة الحزم مع تفعيل Paddle OCR.</string>
-    <string name="error_no_enabled_plugin_for_module_label">لا يوجد مكوّن إضافي مفعّل لـ \"%1$s\". يُرجى تفعيل مكوّن إضافي ثم إعادة المحاولة.</string>
     <string name="error_no_matching_ocr_plugin_for_selection">لا توجد إضافة OCR متاحة تطابق الطلب: %1$s. ثبت إضافة مطابقة أو فعلها أو امنحها الإذن في مركز الإضافات.</string>
     <string name="error_no_permission_to_access_shizuku">لا يوجد إذن للوصول إلى Shizuku</string>
     <string name="error_no_post_notifications_permission">لا يوجد إذن \"نشر الإخطارات\"</string>
@@ -297,8 +287,6 @@
     <string name="error_pick_argument_value">%1$s: الوسيطة \"%2$s\" لا يمكن أن تكون %3$s (%4$s)</string>
     <string name="error_pick_unknown_condition">%1$s: الوسيطة \"%2$s\": %3$s ليس شرطا من شروط UiSelector, المرشحات: %4$s</string>
     <string name="error_pick_unknown_result_type">%1$s: الوسيطة \"%2$s\": %3$s ليس نوع نتيجة ولا طريقة من طرق UiObject, المرشحات: %4$s</string>
-    <string name="error_plugin_apk_does_not_contain_required_assets_for_variant">ملف APK للمكوّن الإضافي لا يحتوي على الموارد المطلوبة لـ variant=\"%1$s\": %2$s.</string>
-    <string name="error_plugin_apk_does_not_contain_required_native_libraries">ملف APK للمكوّن الإضافي لا يحتوي على مكتبات native المطلوبة: %1$s.</string>
     <string name="error_plugin_index_fetch_failed_with_reason">تعذر جلب فهرس الإضافات: %1$s</string>
     <string name="error_plugin_index_source_fetch_failed_with_reason">تعذر جلب فهرس إضافات %1$s: %2$s</string>
     <string name="error_plugin_is_not_authorized_in_plugin_center">الإضافة \"%1$s\" غير مُفوّضة في مركز الإضافات</string>
@@ -394,7 +382,6 @@
     <string name="format_editor_info" formatted="false">الأحرف: %d\nالأسطر: %d\nالحجم: %s</string>
     <string name="format_file_downloaded" formatted="true">تم تنزيل الملف إلى %s</string>
     <string name="go_to_accessibility_settings"><![CDATA[[إعدادات -> خدمات إمكانية الوصول -> AutoJs6 (يُمكَِن)]]></string>
-    <string name="hint_apk_builder_template_patch_compatible_host">تم إنشاء Runtime Kit الخاص بـ APK Builder لرمز versionCode %1$d لمضيف AutoJs6, ويعلن أن المضيف الحالي %2$d متوافق ضمن النطاق %3$d-%4$d. يمكن متابعة إنشاء الحزمة, لكن تحقّق من APK الناتج.</string>
     <string name="hint_ocr_default_engine_and_switching">يفحص اختيار OCR التلقائي الإضافات المفعلة بالترتيب ML Kit OCR, Paddle OCR, Rapid OCR. استخدم ocr.mode أو ocr.tap() لاختيار محرك, أو عين auto إلى ocr.mode لاستعادة الاختيار التلقائي.</string>
     <string name="hint_plugin_process_failed_to_start">تعذر بدء عملية المكون الإضافي بشكل موثوق. حدّث المكون الإضافي أو أعد تثبيته; وإذا استمرت المشكلة, فاتصل بمطور المكون الإضافي.</string>
     <string name="hint_plugin_requires_higher_host_version_with_required_and_current">يتطلب المكون الإضافي الحالي إصدارا أعلى من بيئة المضيف AutoJs6 (versionCode المطلوب: %1$d, versionCode الحالي: %2$d). يجب ترقية AutoJs6.</string>
@@ -573,7 +560,6 @@
     <string name="summary_run_on_boot_missing_permission">غير متاح: التطبيق لا يعلن عن RECEIVE_BOOT_COMPLETED, لذا لا يمكنه التشغيل عند الإقلاع. أعد بناء APK مع تضمين هذا الإذن</string>
     <string name="text_about_plugin_and_developer">حول الإضافة والمطور</string>
     <string name="text_add_to_favorites">إضافة إلى المفضلة</string>
-    <string name="text_apk_locales">اللغات المحتفظ بها</string>
     <string name="text_app_launch_failed_name_not_found">تعذر تشغيل \"%1$s\": لا يوجد تطبيق بهذا الاسم</string>
     <string name="text_app_launch_failed_no_launch_entry">تعذر تشغيل %1$s: لا توجد نقطة دخول للتشغيل (لا توجد أيقونة في المشغل أو التطبيق معطل). استخدم app.startActivity لفتح صفحة محددة</string>
     <string name="text_app_launch_failed_not_installed">تعذر تشغيل %1$s: التطبيق غير مثبت</string>
@@ -1427,7 +1413,6 @@
     <string name="text_run_repeatedly">تشغيل متكرر</string>
     <string name="text_run_script">تشغيل السكربت</string>
     <string name="text_run_with_autojs4">تشغيل باستخدام AutoJs4</string>
-    <string name="text_runtime_dex_compilation">ترجمة DEX وقت التشغيل</string>
     <string name="text_runtime_web_media_capturing">صفحة ويب تلتقط الوسائط</string>
     <string name="text_runtime_web_media_channel">التقاط وسائط الويب</string>
     <string name="text_sample_name">خدمة قيد التشغيل</string>
@@ -1627,13 +1612,9 @@
     <string name="text_write_secure_settings">تعديل إعدادات الأمان</string>
     <string name="text_writing_manifest">جارٍ كتابة manifest</string>
     <string name="text_writing_project_config">جارٍ كتابة إعدادات المشروع</string>
-    <string name="text_writing_signed_apk">جارٍ كتابة APK الموقّع</string>
     <string name="ui_android_attribute_unknown">%1$s ليست سمة في %2$s وتم تجاهلها</string>
     <string name="ui_android_attribute_unsupported">لا يمكن تعيين %1$s في %2$s على هذا الجهاز وتم تجاهلها</string>
     <string name="warn_async_functions_pending_at_script_end">انتهى البرنامج النصي وما زالت %1$d من دوال async تنتظر Promise, أولها في %2$s:%3$d. لا تبقي Promise المعلقة البرنامج النصي قيد التشغيل</string>
-    <string name="warning_apk_build_locales_not_in_template">لغات تم تجاهلها في \"%1$s\": %2$s. لا يحتوي القالب على موارد لهذه اللغات.</string>
-    <string name="warning_apk_build_runtime_dex_addon_missing">لم تحزم \"%1$s\": لا يحتوي Runtime Kit في القالب على ملحق مترجم DEX, لذلك حزم التطبيق كما لو أنها غير محددة. حدّث إضافة القالب من AutoJs6 > مركز الإضافات ثم أعد البناء.</string>
-    <string name="warning_apk_native_page_alignment_unsupported">محاذاة المكتبة الأصلية %1$s هي %2$d بايت. قد لا يعمل ملف APK الناتج على أجهزة بصفحات 16 KB. يرجى تحديث المكتبة أو الإضافة.</string>
     <string name="ui_preview_window_function_ignored">ui.%1$s ليس له تأثير في معاينة ⁨3-Block Compose⁩, التي لا تملك نافذة Activity</string>
     <string name="ui_preview_default_label">معاينة ⁨3-Block Compose⁩</string>
 </resources>

@@ -221,3 +221,8 @@ core.pref.archive.SettingsResetPlanner  # D46 (P6.17). zh-CN: D46 (P6.17)
 core.pref.data.SettingsDataEntries  # D46 (P6.17). zh-CN: D46 (P6.17)
 core.pref.plugin.PluginSettingsEnvelope  # D46 (P6.17). zh-CN: D46 (P6.17)
 core.pref.plugin.PluginSettingsImports  # D46 (P6.17). zh-CN: D46 (P6.17)
+apkbuilder.template  # D38 (P6.11): the client of the APK Builder plugin; the ApkBuilder script facade stays in main and gets it through ApkBuilder.registerRemoteBuildBackend. zh-CN: D38 (P6.11): APK 构建插件的客户端; 脚本门面 ApkBuilder 留在 main, 经 ApkBuilder.registerRemoteBuildBackend 取得它
+apkbuilder.keystore.KeyStoreDao  # D38 (P6.11): the key store database of the build page; KeyStore and AESUtils stay in main (ProjectConfig). zh-CN: D38 (P6.11): 打包页的密钥库数据库; KeyStore 与 AESUtils 留在 main (ProjectConfig)
+apkbuilder.keystore.KeyStoreDatabase  # D38 (P6.11)
+apkbuilder.keystore.KeyStoreRepository  # D38 (P6.11)
+ui.viewmodel.KeyStoreViewModel  # D38 (P6.11): only the build page and the key store page use it. zh-CN: D38 (P6.11): 只有打包页与密钥库页使用

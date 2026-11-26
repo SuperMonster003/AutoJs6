@@ -222,6 +222,15 @@
     <string name="entry_root_record_out_file_type_js">نوع JavaScript (قابل للتحرير)</string>
     <string name="error_ace_editor_unavailable">محرر Ace غير متاح; لا يزال JsDroidEditor نشطا</string>
     <string name="error_android_package_archive_invalid">حزمة Android غير صالحة: %1$s</string>
+    <string name="error_apk_builder_remote_build_not_supported_by_plugin">لا يعلن مكوّن APK Builder الإضافي المثبت عن قدرة متوافقة على إنشاء APK. ثبّت إصدارًا من المكوّن الإضافي يطابق إصدار AutoJs6 هذا.</string>
+    <string name="error_apk_builder_template_host_version_outside_range">يدعم ملحق APK Builder المثبت رموز versionCode لمضيف AutoJs6 من %1$d إلى %2$d, لكن المضيف الحالي هو %3$d. ثبّت إصدار الملحق المطابق.</string>
+    <string name="error_apk_builder_template_untrusted_signing_certificate">ملحق APK Builder المثبت غير موقع بشهادة رسمية موثوقة, لذلك تم حظر البناء. الحزمة: %1$s. SHA-256: %2$s</string>
+    <string name="error_apk_native_cxx_runtime_too_old">تحتاج %1$s من %2$s إلى بيئة تشغيل C++ أحدث من libc++_shared.so المقدمة من %3$s. عدد الرموز المفقودة %4$d, مثل %5$s. يرجى تحديث الإضافة التي توفر بيئة التشغيل الأقدم.</string>
+    <string name="error_apk_native_library_conflict">تختلف المكتبة الأصلية %1$s بين %2$s و%3$s. يمكن أن يحتوي ملف APK المحزّم على نسخة واحدة فقط. يرجى تحديث إحدى الإضافات أو إلغاء تحديد إحدى المكتبات.</string>
+    <string name="error_apk_native_opencv_runtime_conflict">يأتي %2$s بنسخته الخاصة من %1$s, وهي تختلف عن نسخة إضافة OpenCV. يرجى تحديث %2$s إلى إصدار يربط OpenCV بشكل خاص, أو إلغاء تحديد إحدى المكتبات.</string>
+    <string name="error_apk_paddle_ocr_onnx_runtime_requires_opencv_plugin">يتطلب تضمين Paddle OCR (ONNX Runtime) في الحزمة أيضا إضافة OpenCV التي توفر بيئة التشغيل الأصلية. ثبت إضافة OpenCV وفعلها ثم حاول مجددا. (%1$s)</string>
+    <string name="error_apk_paddle_ocr_requires_pp_ocrv3_plugin">تدعم التطبيقات المحزّمة إضافة Paddle OCR (PP-OCRv3) فقط. لا يمكن استخدام إضافات PP-OCRv4 / PP-OCRv5 / PP-OCRv6 إلا داخل AutoJs6 نفسه. يرجى تثبيت إضافة PP-OCRv3 وتفعيلها ثم المحاولة مرة أخرى.</string>
+    <string name="error_apk_project_jar_dex_conversion_failed">تعذّر تحويل %1$s في المشروع إلى DEX: %2$s</string>
     <string name="error_archive_extraction_requires_interaction">يتطلب هذا التحديد كلمة مرور أو تأكيدا. استخدم إجراء الاستخراج إلى من قائمة ملف الأرشيف.</string>
     <string name="error_archive_input_selection_empty">حدد ملفا أو مجلدا واحدا على الأقل</string>
     <string name="error_archive_password_incorrect">كلمة مرور الأرشيف غير صحيحة. حاول مرة أخرى.</string>
@@ -286,10 +295,13 @@
     <string name="error_invalid_qr_code_content">محتوى رمز QR غير صالح: %1$s</string>
     <string name="error_ip_address_should_not_be_empty">لا يمكن أن يكون عنوان IP فارغًا</string>
     <string name="error_ipv6_port_requires_brackets">يجب تحديد منفذ IPv6 بصيغة \"[ipv6]:port\".</string>
+    <string name="error_no_enabled_plugin_for_module_label">لا يوجد مكوّن إضافي مفعّل لـ \"%1$s\". يُرجى تفعيل مكوّن إضافي ثم إعادة المحاولة.</string>
     <string name="error_no_saved_server_address">لم يتم حفظ عنوان الخادم</string>
     <string name="error_not_a_color_library_file">الملف ليس ملف مكتبة ألوان AutoJs6</string>
     <string name="error_only_one_child_for_scroll_view">يمكن أن تستضيف Scrollview طفلًا مباشرًا واحد فقط</string>
     <string name="error_pattern_syntax">بناء جملة نمط غير صالح</string>
+    <string name="error_plugin_apk_does_not_contain_required_assets_for_variant">ملف APK للمكوّن الإضافي لا يحتوي على الموارد المطلوبة لـ variant=\"%1$s\": %2$s.</string>
+    <string name="error_plugin_apk_does_not_contain_required_native_libraries">ملف APK للمكوّن الإضافي لا يحتوي على مكتبات native المطلوبة: %1$s.</string>
     <string name="error_regex_find_prev">لا يمكن العثور على السابق مع Regex</string>
     <string name="error_save_failed">فشل الحفظ</string>
     <string name="error_script_shortcut_descriptor_mismatch">لم يعد اختصار البرنامج النصي يطابق المحرك المحفوظ. أعد إنشاء الاختصار.</string>
@@ -313,6 +325,7 @@
     <string name="error_unknown_exception">استثناء غير معروف</string>
     <string name="error_unknown_operation">عملية غير معروفة</string>
     <string name="file_not_exist_or_readable">الملف غير موجود أو غير قابل للقراءة</string>
+    <string name="hint_apk_builder_template_patch_compatible_host">تم إنشاء Runtime Kit الخاص بـ APK Builder لرمز versionCode %1$d لمضيف AutoJs6, ويعلن أن المضيف الحالي %2$d متوافق ضمن النطاق %3$d-%4$d. يمكن متابعة إنشاء الحزمة, لكن تحقّق من APK الناتج.</string>
     <string name="hint_archive_password">كلمة مرور الأرشيف</string>
     <string name="hint_find_with_regex">Regex مدعوم. استخدم \"$1\" - \"$9\" للمجموعات التي تم التقاطها.</string>
     <string name="hint_github_token">ألصق رمز وصول شخصي إلى GitHub</string>
@@ -715,6 +728,7 @@
     <string name="text_and_n_more">... و %d أخرى</string>
     <string name="text_apk_accessibility_service">خدمة إمكانية الوصول</string>
     <string name="text_apk_contents">محتويات APK</string>
+    <string name="text_apk_locales">اللغات المحتفظ بها</string>
     <string name="text_apk_locales_all">كل اللغات</string>
     <string name="text_apk_locales_dialog_content">تُحتفظ الإنجليزية دائماً, وتُحذف اللغات غير المحددة من موارد التطبيق.</string>
     <string name="text_apk_notification_listener_service">خدمة الاستماع إلى الإخطارات</string>
@@ -1948,6 +1962,7 @@
     <string name="text_run_on_user_defined_broadcast">على البث المخصص</string>
     <string name="text_run_simplified">تشغيل</string>
     <string name="text_running_task">مهمة قيد التشغيل</string>
+    <string name="text_runtime_dex_compilation">ترجمة DEX وقت التشغيل</string>
     <string name="text_runtime_dex_compilation_hint">يستدعي %1$s الدالة %2$s(). لا تحتاج ملفات jar و aar الموجودة في المشروع إلى هذا الخيار; حدّده فقط إذا كانت البرامج النصية تحمّل ملفات jar ذات ملفات class يحصل عليها التطبيق وقت التشغيل.</string>
     <string name="text_runtime_dex_compilation_precheck">يستدعي %1$s الدالة %2$s(), لكن \"ترجمة DEX وقت التشغيل\" غير محدد.\n\nتُحوَّل ملفات jar و aar الموجودة في المشروع إلى DEX عند التحزيم وتُحمَّل دونه. لا يحتاج إليه إلا ملفات jar ذات ملفات class التي يحصل عليها التطبيق وقت التشغيل (المنزّلة أو التي يكتبها برنامج نصي); ودونه يُبلغ التطبيق المحزَّم عن خطأ عند تحميلها.</string>
     <string name="text_runtime_dex_compilation_summary">يضيف مترجم DEX (نحو 6 MiB), لكي تتمكن البرامج النصية من تحميل ملفات jar ذات ملفات class التي لا يحصل عليها التطبيق إلا وقت التشغيل (المنزّلة أو التي يكتبها برنامج نصي). تُحوَّل ملفات jar و aar الموجودة في المشروع إلى DEX عند التحزيم ولا تحتاج إليه.</string>
@@ -2165,9 +2180,13 @@
     <string name="text_write_system_settings">كتابة إعدادات النظام</string>
     <string name="text_writing_app_icon">جارٍ كتابة أيقونة التطبيق</string>
     <string name="text_writing_resources_arsc">جارٍ كتابة resources.arsc</string>
+    <string name="text_writing_signed_apk">جارٍ كتابة APK الموقّع</string>
     <string name="text_xiaomi_background_popup_permission">النوافذ المنبثقة في الخلفية</string>
     <string name="text_yearly_task">مهمة سنوية</string>
     <string name="text_zero_means_unlimited">0 يعني بلا حدود</string>
     <string name="warn_continue_operation_without_saving_settings">لم يتم حفظ الإعدادات. هل تريد المتابعة?</string>
     <string name="warn_exit_without_saving_settings">لم يتم حفظ الإعدادات. هل تريد الخروج?</string>
+    <string name="warning_apk_build_locales_not_in_template">لغات تم تجاهلها في \"%1$s\": %2$s. لا يحتوي القالب على موارد لهذه اللغات.</string>
+    <string name="warning_apk_build_runtime_dex_addon_missing">لم تحزم \"%1$s\": لا يحتوي Runtime Kit في القالب على ملحق مترجم DEX, لذلك حزم التطبيق كما لو أنها غير محددة. حدّث إضافة القالب من AutoJs6 > مركز الإضافات ثم أعد البناء.</string>
+    <string name="warning_apk_native_page_alignment_unsupported">محاذاة المكتبة الأصلية %1$s هي %2$d بايت. قد لا يعمل ملف APK الناتج على أجهزة بصفحات 16 KB. يرجى تحديث المكتبة أو الإضافة.</string>
 </resources>

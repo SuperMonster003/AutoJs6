@@ -6,12 +6,11 @@ import android.content.Context
 import android.os.IBinder
 import androidx.annotation.VisibleForTesting
 import org.autojs.autojs.AbstractAutoJs.Companion.isInrt
-import org.autojs.autojs.apkbuilder.template.RemoteApkBuildClient
-import org.autojs.autojs.apkbuilder.template.RemoteProjectConfigUpdater
 import org.autojs.autojs.app.GlobalAppContext
 import org.autojs.autojs.project.ProjectConfig
+import org.autojs.autojs.runtime.exception.PackagedAppFeature
+import org.autojs.autojs.runtime.exception.PackagedAppUnavailable
 import org.autojs.autojs6.R
-import org.autojs.plugin.apkbuilder.template.ApkBuildResult
 import org.autojs.plugin.apkbuilder.template.ApkBuilderTemplatePluginIds
 import org.autojs.plugin.common.api.PluginInfo
 import java.io.File
@@ -29,6 +28,11 @@ import java.util.concurrent.atomic.AtomicBoolean
  * The standard prepare/configure/build/sign/commit/clean/finish chain is forwarded to the
  * official APK Builder plugin. Low-level template mutation APIs remain only as migration guards
  * because their incremental workspace semantics cannot be represented by the remote protocol.
+ *
+ * The plugin client lives in the app flavor and is registered through [registerRemoteBuildBackend]
+ * (FlavorRegistrations). Packaged apps do not include it: there the build steps throw
+ * [org.autojs.autojs.runtime.exception.PackagedAppUnavailableException] for
+ * [PackagedAppFeature.APK_BUILDER] (docs/inrt-slim/ROADMAP.md P6.11).
  */
 open class ApkBuilder
 @Deprecated(
@@ -40,21 +44,42 @@ constructor(
     @Suppress("UNUSED_PARAMETER") buildPath: String,
 ) {
 
-    internal fun interface RemoteBuildExecutor {
+    /**
+     * The remote build behind the facade: the APK Builder plugin client of the app flavor
+     * (RemoteApkBuildBackend), or a test double.
+     */
+    internal interface RemoteBuildBackend {
         fun build(
             context: Context,
             projectConfig: ProjectConfig,
             outApkFile: File,
             cancelSignal: AtomicBoolean?,
-            progressListener: RemoteApkBuildClient.ProgressListener,
-        ): RemoteApkBuildClient.BuildOutcome
+            progressListener: RemoteBuildProgressListener,
+        ): RemoteBuildOutcome
+
+        /** Merges the build metadata of [updatedProjectConfigJson] into [projectConfig] and returns its JSON. */
+        @Throws(IOException::class)
+        fun mergeBuildInfoJson(projectConfig: ProjectConfig, updatedProjectConfigJson: String): String
     }
 
-    private var remoteBuildExecutor = DEFAULT_REMOTE_BUILD_EXECUTOR
+    internal fun interface RemoteBuildProgressListener {
+        fun onProgress(title: String?, detail: String?)
+    }
+
+    internal class RemoteBuildOutcome(
+        val status: Int,
+        val isSuccess: Boolean,
+        val isCancelled: Boolean,
+        val warnings: List<String> = emptyList(),
+        val errors: List<String> = emptyList(),
+        val updatedProjectConfigJson: String? = null,
+    )
+
+    private var remoteBuildBackend: RemoteBuildBackend? = null
     private var progressCallback: ProgressCallback? = null
     private var cancelSignal: AtomicBoolean? = null
     private var projectConfig: ProjectConfig? = null
-    private var buildOutcome: RemoteApkBuildClient.BuildOutcome? = null
+    private var buildOutcome: RemoteBuildOutcome? = null
     private var prepared = false
     private var committed = false
     private var legacyTemplateInput: InputStream? = apkInputStream
@@ -68,9 +93,9 @@ constructor(
         apkInputStream: InputStream?,
         outApkFile: File,
         buildPath: String,
-        remoteBuildExecutor: RemoteBuildExecutor,
+        remoteBuildBackend: RemoteBuildBackend,
     ) : this(apkInputStream, outApkFile, buildPath) {
-        this.remoteBuildExecutor = remoteBuildExecutor
+        this.remoteBuildBackend = remoteBuildBackend
     }
 
     fun setProgressCallback(callback: ProgressCallback?): ApkBuilder = also {
@@ -84,6 +109,7 @@ constructor(
     @Throws(IOException::class)
     fun prepare(context: Context): ApkBuilder = also {
         try {
+            PackagedAppUnavailable.check(PackagedAppFeature.APK_BUILDER)
             ensureNotCancelled()
             prepared = true
             notifyStepChanged(ProgressStep.PREPARE)
@@ -98,6 +124,7 @@ constructor(
 
     @Throws(IOException::class)
     fun withConfig(context: Context, config: ProjectConfig): ApkBuilder = also {
+        PackagedAppUnavailable.check(PackagedAppFeature.APK_BUILDER)
         ensureNotCancelled()
         check(prepared) {
             "ApkBuilder.prepare(context) must be called before withConfig(context, config)."
@@ -114,27 +141,28 @@ constructor(
 
     @Throws(Exception::class)
     fun build(context: Context): ApkBuilder = also {
+        PackagedAppUnavailable.check(PackagedAppFeature.APK_BUILDER)
         ensureNotCancelled()
         val config = checkNotNull(projectConfig) {
             "ApkBuilder.withConfig(context, config) must be called before build(context)."
         }
         buildOutcome = null
         committed = false
-        val outcome = remoteBuildExecutor.build(
+        val outcome = backend().build(
             context = context.applicationContext,
             projectConfig = config,
             outApkFile = outApkFile,
             cancelSignal = cancelSignal,
-            progressListener = { progress ->
+            progressListener = { title, detail ->
                 notifyStepProgress(
-                    progress.title?.takeIf(String::isNotBlank)
+                    title?.takeIf(String::isNotBlank)
                         ?: context.getString(R.string.text_processing),
-                    progress.detail,
+                    detail,
                 )
             },
         )
         when {
-            outcome.status == ApkBuildResult.STATUS_CANCELLED -> {
+            outcome.isCancelled -> {
                 cancelSignal?.set(true)
                 throw CancellationException("Remote APK build was cancelled.")
             }
@@ -154,6 +182,7 @@ constructor(
      */
     @Throws(Exception::class)
     fun sign(context: Context): ApkBuilder = also {
+        PackagedAppUnavailable.check(PackagedAppFeature.APK_BUILDER)
         ensureNotCancelled()
         requireSuccessfulBuild("sign")
         notifyStepChanged(ProgressStep.SIGN)
@@ -164,6 +193,7 @@ constructor(
     }
 
     fun commitProjectConfigIfNeeded(context: Context): ApkBuilder = also {
+        PackagedAppUnavailable.check(PackagedAppFeature.APK_BUILDER)
         ensureNotCancelled()
         if (committed) {
             return@also
@@ -179,7 +209,7 @@ constructor(
                 configFile.path,
             )
             configFile.writeText(
-                RemoteProjectConfigUpdater.mergeBuildInfoJson(config, updatedJson),
+                backend().mergeBuildInfoJson(config, updatedJson),
                 StandardCharsets.UTF_8,
             )
         }
@@ -191,6 +221,7 @@ constructor(
      * deliberately not deleted because this adapter never creates or owns it.
      */
     fun cleanWorkspace(context: Context): ApkBuilder = also {
+        PackagedAppUnavailable.check(PackagedAppFeature.APK_BUILDER)
         ensureNotCancelled()
         notifyStepChanged(ProgressStep.CLEAN)
         notifyStepProgress(
@@ -257,7 +288,13 @@ constructor(
         runCatching { input.close() }
     }
 
-    private fun requireSuccessfulBuild(operation: String): RemoteApkBuildClient.BuildOutcome {
+    private fun backend(): RemoteBuildBackend {
+        return remoteBuildBackend
+            ?: registeredRemoteBuildBackend
+            ?: throw IllegalStateException("No APK Builder plugin client is registered (FlavorRegistrations).")
+    }
+
+    private fun requireSuccessfulBuild(operation: String): RemoteBuildOutcome {
         val outcome = buildOutcome
             ?: throw IllegalStateException("ApkBuilder.build(context) must succeed before $operation().")
         check(outcome.isSuccess) {
@@ -291,7 +328,7 @@ constructor(
         }
     }
 
-    private fun formatRemoteBuildFailure(outcome: RemoteApkBuildClient.BuildOutcome): String {
+    private fun formatRemoteBuildFailure(outcome: RemoteBuildOutcome): String {
         val details = (outcome.errors + outcome.warnings)
             .filter(String::isNotBlank)
             .distinct()
@@ -421,21 +458,12 @@ constructor(
         const val TEMPLATE_APK_NAME = "template.apk"
         const val INRT_APP_ID = "org.autojs.autojs6.inrt"
 
-        private val DEFAULT_REMOTE_BUILD_EXECUTOR = RemoteBuildExecutor {
-                context,
-                projectConfig,
-                outApkFile,
-                cancelSignal,
-                progressListener,
-            ->
-            RemoteApkBuildClient.buildBlocking(
-                context = context,
-                projectConfig = projectConfig,
-                outApk = outApkFile,
-                cancelSignal = cancelSignal,
-                progressListener = progressListener,
-                preferredPluginPackageName = ApkBuilderTemplatePluginIds.PACKAGE_NAME,
-            )
+        @Volatile
+        private var registeredRemoteBuildBackend: RemoteBuildBackend? = null
+
+        /** Called by FlavorRegistrations of the app flavor; packaged apps register none (docs/inrt-slim/ROADMAP.md P6.11). */
+        internal fun registerRemoteBuildBackend(backend: RemoteBuildBackend) {
+            registeredRemoteBuildBackend = backend
         }
 
         @JvmStatic

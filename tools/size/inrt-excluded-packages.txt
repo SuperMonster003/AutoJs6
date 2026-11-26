@@ -36,3 +36,11 @@ com.wdullaer.materialdatetimepicker
 # and ExplorerActionPluginIds only).
 # zh-CN: P6.14 (D36): 文件管理的 Explorer Action API 存根; main 中为 compileOnly (只用 ExplorerActionPluginActions 与 ExplorerActionPluginIds 的常量).
 org.autojs.plugin.explorer.api
+
+# P6.11 (D38): the protocol stub of the APK Builder Template plugin (compileOnly in main for the constants of
+# ApkBuilderTemplatePluginIds / ApkBuilderTemplatePluginActions) and the APK signature verification (modules/apk-verifier).
+# zh-CN: P6.11 (D38): APK Builder Template 插件的协议存根 (main 为 ApkBuilderTemplatePluginIds / ApkBuilderTemplatePluginActions 的常量
+# 以 compileOnly 编译) 与 APK 签名校验 (modules/apk-verifier).
+org.autojs.plugin.apkbuilder
+com.android.apksig
+com.mcal.apksigner

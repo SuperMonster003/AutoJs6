@@ -18,7 +18,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import org.autojs.autojs.apkbuilder.template.ApkBuilderTemplatePluginHost
 import org.autojs.autojs.core.plugin.barcode.BarcodePluginHost
 import org.autojs.autojs.core.plugin.center.download.PluginPackageStores
 import org.autojs.autojs.core.plugin.batchrename.BatchRenamePluginHost
@@ -53,6 +52,7 @@ import org.autojs.autojs.util.ViewUtils
 import org.autojs.autojs6.BuildConfig
 import org.autojs.autojs6.R
 import org.autojs.plugin.ai.provider.api.AiProviderProtocol
+import org.autojs.plugin.apkbuilder.template.ApkBuilderTemplatePluginActions
 import org.autojs.plugin.apkbuilder.template.ApkBuilderTemplatePluginIds
 import org.autojs.plugin.quickjs.runtime.api.QuickJsPluginActions
 import org.autojs.plugin.quickjs.runtime.api.QuickJsPluginIds
@@ -1323,7 +1323,7 @@ class PluginCenterViewModel : ViewModel() {
             PdfIds.ENGINE to PdfPluginHost.ACTION_PDF,
             MediaStudioPluginIds.ENGINE to MediaStudioPluginHost.ACTION_MEDIA_STUDIO,
             YoloContract.ENGINE_ID to YoloContract.SERVICE_ACTION,
-            ApkBuilderTemplatePluginIds.ENGINE to ApkBuilderTemplatePluginHost.ACTION_APK_BUILDER,
+            ApkBuilderTemplatePluginIds.ENGINE to ApkBuilderTemplatePluginActions.APK_BUILDER,
             QuickJsPluginIds.ENGINE to QuickJsPluginActions.RUNTIME,
         )
 
