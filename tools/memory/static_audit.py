@@ -382,7 +382,7 @@ GUARD_HEADER = """\
 # Static reference guard whitelist (docs/memory/ROADMAP.md T7 / T8, P4.3; docs/memory-phase2/ROADMAP.md T7, P4.1)
 #
 # Read by app/src/test/java/org/autojs/autojs/memory/StaticReferenceGuardTest.kt (part of :app:testAppDebugUnitTest).
-# Every process-level reference the guard finds in app/src/main/java needs a line here with a reason:
+# Every process-level reference the guard finds in app/src/main/java and app/src/app/java needs a line here with a reason:
 #   field   a Java static field or a Kotlin object / companion object / top-level property whose type mentions
 #           ScriptRuntime, ScriptEngine, a Rhino Scriptable or Context, Activity, View, Fragment, Dialog, an Android
 #           Context, a ServiceConnection / Binder or an AIDL interface and is not a WeakReference / SoftReference; or a
