@@ -96,6 +96,9 @@ class ExplorerFragment : ViewPagerFragment(0), OnFloatingActionButtonClickListen
             // Only the main file page follows the column settings for portrait and landscape (ROADMAP D13 / T17).
             // zh-CN: 仅主界面文件页读取竖屏 / 横屏列数设置 (ROADMAP D13 / T17).
             explorerView.followsColumnSettings = true
+            // The floating bar of the multi-column settings stays above the floating button (docs/multi-column/ROADMAP.md T9).
+            // zh-CN: 多栏显示浮动条位于悬浮按钮之上 (docs/multi-column/ROADMAP.md T9).
+            explorerView.multiColumnObstacles = { listOf(fab) }
             explorerView.setOnItemClickListener(object : ExplorerView.OnItemClickListener {
                 override fun onItemClick(view: View?, item: ExplorerItem) {
                     when {

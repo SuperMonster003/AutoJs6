@@ -68,6 +68,8 @@ import org.autojs.autojs.ui.common.ScriptOperations
 import org.autojs.autojs.ui.explorer.ExplorerProjectToolbar.OnOperateListener
 import org.autojs.autojs.ui.viewmodel.ExplorerItemManager
 import org.autojs.autojs.ui.widget.BindableViewHolder
+import org.autojs.autojs.ui.widget.MultiColumnGroup
+import org.autojs.autojs.ui.widget.MultiColumnPinch
 import org.autojs.autojs.ui.widget.MultiColumnPolicy
 import org.autojs.autojs.util.ClipboardUtils
 import org.autojs.autojs.util.EnvironmentUtils.externalStoragePath
@@ -181,7 +183,26 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
         set(value) {
             field = value
             updateColumns()
+            updateMultiColumnPinch()
         }
+
+    /**
+     * Views of the host that the floating bar of the multi-column settings keeps above while they show: the main file
+     * page gives the floating button of the home page (docs/multi-column/ROADMAP.md T9).
+     *
+     * zh-CN: 宿主中多栏显示浮动条在其显示期间要避让到其上方的视图: 主界面文件页给出主页的悬浮按钮 (docs/multi-column/ROADMAP.md T9).
+     */
+    var multiColumnObstacles: () -> List<View?> = { emptyList() }
+
+    // The pinch of the list and its floating bar, on the main file page only (docs/multi-column/ROADMAP.md P3.2), and the
+    // column setting a pinch or the bar lays the list out with before it is stored.
+    // zh-CN: 列表的双指缩放及其浮动条, 仅主界面文件页 (docs/multi-column/ROADMAP.md P3.2); 以及缩放或浮动条在写入之前用来排列列表的列数设置.
+    private var mMultiColumnPinch: MultiColumnPinch? = null
+    private var mPreviewColumnSetting: Int? = null
+    private var mSelectionToolbarShown = false
+
+    /** The pinch of the list and its floating bar; tests read it. zh-CN: 列表的双指缩放及其浮动条; 供测试读取. */
+    internal val multiColumnPinchForTest: MultiColumnPinch? get() = mMultiColumnPinch
 
     // "Go to file location" (D17 / T21): the entry to scroll to and highlight once its parent directory is listed.
     // zh-CN: "跳转到文件位置" (D17 / T21): 父目录列出后要滚动到并高亮的条目.
@@ -671,7 +692,9 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
                 setRefreshEnabled = { enabled -> isEnabled = enabled },
                 onClose = { clearSelection() },
                 onShownChanged = { shown ->
+                    mSelectionToolbarShown = shown
                     mOnSelectionToolbarStateChangeListener?.onSelectionToolbarStateChanged(shown)
+                    mMultiColumnPinch?.updatePosition()
                 },
             )
         }
@@ -769,6 +792,8 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
         mExplorer?.unregisterChangeListener(this)
         mNavigationHistory.clear()
         if (::mSelectionToolbar.isInitialized) mSelectionToolbar.detach()
+        mMultiColumnPinch?.detach()
+        mMultiColumnPinch = null
         binding = null
 
         // Cancel pending refresh to avoid late UI updates and concurrent iterations.
@@ -800,7 +825,10 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
     // 网格在随后的布局中采用新的总格数.
     private fun updateColumns(width: Int = this.width, height: Int = this.height) {
         val list = explorerItemListView ?: return
-        val setting = if (followsColumnSettings) ExplorerKeys.columnsSetting(isLandscapeArea(width, height)) else ExplorerColumnPolicy.AUTO
+        val setting = when {
+            !followsColumnSettings -> ExplorerColumnPolicy.AUTO
+            else -> mPreviewColumnSetting ?: ExplorerKeys.columnsSetting(isLandscapeArea(width, height))
+        }
         val columns = ExplorerColumnPolicy.columns(
             widthPx = width - paddingLeft - paddingRight,
             paddingLeftPx = list.paddingLeft,
@@ -837,7 +865,60 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
      *
      * zh-CN: 重新读取列数设置 (在设置页 "文件管理器" 或路径菜单修改之后) 并按所得列数重新排列. 不读取设置的宿主不受影响.
      */
-    fun reloadColumnSettings() = updateColumns()
+    fun reloadColumnSettings() {
+        updateColumns()
+        mMultiColumnPinch?.refresh()
+    }
+
+    // A pinch on the list changes the number of columns and shows the floating bar (docs/multi-column/ROADMAP.md T8 /
+    // T9); only the main file page follows the settings and gets them.
+    // zh-CN: 在列表上双指缩放改变列数并显示浮动条 (docs/multi-column/ROADMAP.md T8 / T9); 只有读取设置的主界面文件页才有.
+    private fun updateMultiColumnPinch() {
+        val binding = binding ?: return
+        if (!followsColumnSettings) {
+            mMultiColumnPinch?.detach()
+            mMultiColumnPinch = null
+            mPreviewColumnSetting = null
+            return
+        }
+        if (mMultiColumnPinch != null) return
+        mMultiColumnPinch = MultiColumnPinch(
+            recyclerView = binding.explorerItemList,
+            container = binding.root,
+            store = ExplorerKeys.MULTI_COLUMN,
+            supportsSplit = ExplorerColumnsDialog.SUPPORTS_SPLIT,
+            page = object : MultiColumnPinch.Page {
+                override fun canPinch() = !isRefreshing && (explorerItemListView?.adapter?.itemCount ?: 0) > 0
+                override fun landscape() = isLandscapeArea(width, height)
+                override fun current(group: MultiColumnGroup) = mColumns
+                override fun limit(group: MultiColumnGroup): Int {
+                    val list = explorerItemListView ?: return 1
+                    return ExplorerColumnPolicy.columns(
+                        widthPx = width - paddingLeft - paddingRight,
+                        paddingLeftPx = list.paddingLeft,
+                        paddingRightPx = list.paddingRight,
+                        density = resources.displayMetrics.density,
+                        setting = ExplorerColumnPolicy.STORED_MAX,
+                    )
+                }
+
+                override fun preview(group: MultiColumnGroup, setting: Int?) {
+                    mPreviewColumnSetting = setting
+                    updateColumns()
+                }
+
+                override fun onChanged() = reloadColumnSettings()
+                override fun openDialog() {
+                    ExplorerColumnsDialog.show(this@ExplorerView)
+                }
+
+                override fun obstacles(): List<View?> {
+                    val toolbar = this@ExplorerView.binding?.selectionToolbar?.takeIf { mSelectionToolbarShown }
+                    return listOf(toolbar) + multiColumnObstacles()
+                }
+            },
+        )
+    }
 
     /**
      * The multi-column settings as stored (D13, docs/multi-column/ROADMAP.md T3).

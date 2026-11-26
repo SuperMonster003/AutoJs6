@@ -46,6 +46,7 @@
     </org.autojs.autojs.theme.widget.ThemeColorHorizontalScrollView>
 
     <FrameLayout
+        android:id="@+id/plugin_center_list_area"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1">

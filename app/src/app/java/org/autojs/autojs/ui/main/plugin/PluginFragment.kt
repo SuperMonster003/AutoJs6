@@ -84,6 +84,9 @@ class PluginFragment : ViewPagerFragment(0), OnFloatingActionButtonClickListener
         childFragmentManager.registerFragmentLifecycleCallbacks(object : FragmentManager.FragmentLifecycleCallbacks() {
             override fun onFragmentViewCreated(fm: FragmentManager, f: Fragment, v: View, savedInstanceState: Bundle?) {
                 (f as? PluginCenterFragment)?.onSelectionActiveChanged = ::onPluginSelectionActiveChanged
+                // The floating bar of the multi-column settings stays above the floating button (docs/multi-column/ROADMAP.md T9).
+                // zh-CN: 多栏显示浮动条位于悬浮按钮之上 (docs/multi-column/ROADMAP.md T9).
+                (f as? PluginCenterFragment)?.multiColumnObstacles = { listOf(fab) }
             }
         }, false)
     }

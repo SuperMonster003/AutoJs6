@@ -72,6 +72,8 @@ import org.autojs.autojs.core.pref.keys.PluginCenterKeys
 import org.autojs.autojs.ui.common.NotAskAgainDialog
 import org.autojs.autojs.ui.widget.ColumnGridDividers
 import org.autojs.autojs.ui.widget.ColumnGridLayoutManager
+import org.autojs.autojs.ui.widget.MultiColumnGroup
+import org.autojs.autojs.ui.widget.MultiColumnPinch
 import org.autojs.autojs.util.AndroidUtils
 import org.autojs.autojs.util.ClipboardUtils
 import org.autojs.autojs.util.IntentUtils
@@ -198,6 +200,21 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
      */
     var onSelectionActiveChanged: ((Boolean) -> Unit)? = null
     private var notifiedSelectionActive = false
+
+    // The pinch of the list and its floating bar (docs/multi-column/ROADMAP.md P3.2); not on the "Deferred plugins" page (T27).
+    // zh-CN: 列表的双指缩放及其浮动条 (docs/multi-column/ROADMAP.md P3.2); "暂缓的插件" 页面没有 (T27).
+    private var multiColumnPinch: MultiColumnPinch? = null
+
+    /**
+     * Views of the host that the floating bar of the multi-column settings keeps above while they show: the Plugins tab
+     * gives its floating button (T9).
+     *
+     * zh-CN: 宿主中多栏显示浮动条在其显示期间要避让到其上方的视图: "插件" 标签给出其悬浮按钮 (T9).
+     */
+    var multiColumnObstacles: () -> List<View?> = { emptyList() }
+
+    /** The pinch of the list and its floating bar; tests read it. zh-CN: 列表的双指缩放及其浮动条; 供测试读取. */
+    internal val multiColumnPinchForTest: MultiColumnPinch? get() = multiColumnPinch
 
     /** Whether plugins are selected; tests read it. zh-CN: 是否有插件被选中; 供测试读取. */
     internal val isSelecting: Boolean get() = selection.isActive
@@ -434,6 +451,34 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
             onClose = { selection.clear() },
         ).also { it.configureListBottomPadding(0f, clipToPadding = false) }
         selection.onChanged = ::onSelectionChanged
+
+        // A pinch on the list changes the number of columns and shows the floating bar (docs/multi-column/ROADMAP.md T8 / T9).
+        // zh-CN: 在列表上双指缩放改变列数并显示浮动条 (docs/multi-column/ROADMAP.md T8 / T9).
+        if (!isDeferredPage) {
+            val grid = binding.pluginCenterRecyclerView.layoutManager as ColumnGridLayoutManager
+            multiColumnPinch = MultiColumnPinch(
+                recyclerView = binding.pluginCenterRecyclerView,
+                container = binding.pluginCenterListArea,
+                store = PluginCenterKeys.MULTI_COLUMN,
+                supportsSplit = PluginCenterColumns.SUPPORTS_SPLIT,
+                page = object : MultiColumnPinch.Page {
+                    override fun canPinch() = _binding?.pluginCenterSwipeRefresh?.isRefreshing == false && adapter.itemCount > 0
+                    override fun landscape() = grid.isLandscape
+                    override fun current(group: MultiColumnGroup) = grid.columns
+                    override fun limit(group: MultiColumnGroup) = grid.maxColumns()
+                    override fun preview(group: MultiColumnGroup, setting: Int?) = grid.preview(setting)
+                    override fun onChanged() = reloadColumnSettings()
+                    override fun openDialog() {
+                        showColumnsDialog()
+                    }
+
+                    override fun obstacles(): List<View?> {
+                        val toolbar = _binding?.pluginCenterSelection?.root?.takeIf { selectionToolbar?.isShown == true }
+                        return listOf(toolbar) + multiColumnObstacles()
+                    }
+                },
+            )
+        }
 
         // RecyclerView keeps the first visible row anchored, so a row inserted or moved above it (a pinned plugin) would
         // land above the viewport: follow it while the list is at the top.
@@ -853,6 +898,7 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
      */
     fun reloadColumnSettings() {
         (_binding?.pluginCenterRecyclerView?.layoutManager as? ColumnGridLayoutManager)?.reload()
+        multiColumnPinch?.refresh()
     }
 
     /**
@@ -868,6 +914,7 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
         binding.pluginCenterSwipeRefresh.isEnabled = !selection.isActive
         renderSelectionToolbar()
         notifySelectionActive(selection.isActive)
+        multiColumnPinch?.updatePosition()
     }
 
     private fun notifySelectionActive(active: Boolean) {
@@ -1986,6 +2033,8 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
         selectableItems = emptyList()
         selectionToolbar?.detach()
         selectionToolbar = null
+        multiColumnPinch?.detach()
+        multiColumnPinch = null
         notifySelectionActive(false)
         actionPositionPolicy.clear()
         renderedSortSelection = null
