@@ -39,6 +39,7 @@ import org.autojs.autojs.pio.PFiles
 import org.autojs.autojs.ui.explorer.ExplorerActionFailureText.ArchiveOperation
 import org.autojs.autojs.ui.filechooser.FileChooserDialogBuilder
 import org.autojs.autojs.util.DialogUtils
+import org.autojs.autojs.util.DialogUtils.choiceWidgetThemeColor
 import org.autojs.autojs.util.ViewUtils
 import org.autojs.autojs6.R
 import org.autojs.plugin.explorer.api.ExplorerActionProtocol
@@ -247,12 +248,7 @@ internal class ExplorerArchiveCoordinator(
                     ?.plus(1)
             }
             ?: 0
-        MaterialDialog.Builder(host.archiveContext)
-            .title(R.string.text_file_encoding)
-            .items(choices)
-            .itemsCallbackSingleChoice(selectedIndex) { _, _, _, _ -> true }
-            .negativeText(R.string.dialog_button_cancel)
-            .positiveText(R.string.dialog_button_confirm)
+        filenameEncodingDialog(host.archiveContext, choices, selectedIndex)
             .onPositive { dialog, _ ->
                 val requested = dialog.selectedIndex
                     .takeIf { it > 0 }
@@ -1333,3 +1329,17 @@ internal class ExplorerArchiveCoordinator(
         private const val MAX_ARCHIVE_MEDIA_PREVIEW_BYTES = 512L * 1024L * 1024L
     }
 }
+
+/**
+ * The dialog that chooses the encoding of the file names in an archive, without its confirm action; the choices in the
+ * theme color (docs/multi-column/ROADMAP.md P7.2).
+ * zh-CN: 选择压缩包内文件名编码的对话框, 不含确认操作; 选项使用主题色 (docs/multi-column/ROADMAP.md P7.2).
+ */
+internal fun filenameEncodingDialog(context: Context, choices: List<String>, selectedIndex: Int): MaterialDialog.Builder =
+    MaterialDialog.Builder(context)
+        .title(R.string.text_file_encoding)
+        .items(choices)
+        .itemsCallbackSingleChoice(selectedIndex) { _, _, _, _ -> true }
+        .choiceWidgetThemeColor()
+        .negativeText(R.string.dialog_button_cancel)
+        .positiveText(R.string.dialog_button_confirm)

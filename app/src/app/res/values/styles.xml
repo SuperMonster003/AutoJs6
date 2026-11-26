@@ -18,4 +18,20 @@
         }
     </string>
 
+    <!-- multi-column P7.2: theme overlay of the popup menus of the file manager with a checkable item, so that its check box
+         follows the theme color (ExplorerThemeColorCheckBoxDrawable) instead of the fixed accent color. -->
+    <!-- zh-CN: multi-column P7.2: 带可勾选项的文件管理器弹出菜单的主题叠加样式, 使其复选框跟随主题色 (ExplorerThemeColorCheckBoxDrawable),
+         而不是固定的强调色. -->
+    <style name="ExplorerPopupMenu.ThemeColorCheckBox" parent="">
+        <item name="android:checkboxStyle">@style/ExplorerPopupMenu.ThemeColorCheckBox.CheckBox</item>
+    </style>
+
+    <style name="ExplorerPopupMenu.ThemeColorCheckBox.CheckBox" parent="Widget.AppCompat.CompoundButton.CheckBox">
+        <item name="android:button">@drawable/explorer_popup_theme_color_checkbox</item>
+        <item name="android:buttonTint">@null</item>
+        <!-- AppCompatCheckBox prefers buttonCompat (the animated indicator in the accent color) to android:button. -->
+        <!-- zh-CN: AppCompatCheckBox 优先使用 buttonCompat (强调色的动画指示器), 而不是 android:button. -->
+        <item name="buttonCompat">@null</item>
+    </style>
+
 </resources>

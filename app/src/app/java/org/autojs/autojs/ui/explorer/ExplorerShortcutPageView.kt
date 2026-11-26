@@ -9,6 +9,7 @@ import android.graphics.Paint
 import android.graphics.Rect
 import android.text.TextUtils
 import android.util.TypedValue
+import android.view.ContextThemeWrapper
 import android.view.Gravity
 import android.view.Menu
 import android.view.View
@@ -37,6 +38,7 @@ import org.autojs.autojs.ui.explorer.ExplorerShortcutClickPolicy.Outcome
 import org.autojs.autojs.ui.widget.BindableViewHolder
 import org.autojs.autojs.util.DialogUtils.choiceWidgetThemeColor
 import org.autojs.autojs.util.DialogUtils.showAdaptive
+import org.autojs.autojs.util.DialogUtils.widgetThemeColor
 import org.autojs.autojs.util.EnvironmentUtils
 import org.autojs.autojs.util.ViewUtils
 import org.autojs.autojs.util.WorkingDirectoryUtils
@@ -198,7 +200,9 @@ internal class ExplorerShortcutPageView(
     private fun showOverflowMenu(anchor: View) {
         val pageOfExplorer = explorer.currentPageState.page
         val favoriteAction = ExplorerFavoriteToggle.actionFor(pageOfExplorer)
-        PopupMenu(context, anchor).apply {
+        // multi-column P7.2: the check box of "Record folders" in the theme color, not the fixed accent color.
+        // zh-CN: multi-column P7.2: "记录文件夹" 的复选框使用主题色, 而不是固定的强调色.
+        PopupMenu(ContextThemeWrapper(context, R.style.ExplorerPopupMenu_ThemeColorCheckBox), anchor).apply {
             menu.add(Menu.NONE, MENU_USAGE, 0, R.string.text_usage_instructions)
             menu.add(Menu.NONE, MENU_CLICK_ACTION, 1, R.string.text_explorer_click_action)
             if (isFavorites) {
@@ -294,6 +298,8 @@ internal class ExplorerShortcutPageView(
             .content(R.string.text_explorer_click_action_ask_hint)
             .items(labels)
             .checkBoxPromptRes(R.string.text_explorer_click_action_dont_ask_again, false, null)
+            // multi-column P7.2 (Q6 (a)): "Don't ask again" in the theme color. zh-CN: multi-column P7.2 (Q6 (a)): "不再询问" 使用主题色.
+            .widgetThemeColor()
             .itemsCallback { dialog, _, which, _ ->
                 val choice = choices.getOrNull(which) ?: return@itemsCallback
                 ExplorerShortcutClickPolicy.remembered(choice, dialog.isPromptCheckBoxChecked)?.let(ExplorerKeys::setShortcutClickAction)
