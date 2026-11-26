@@ -21,6 +21,7 @@ import org.autojs.autojs.runtime.ScriptRuntime
 import org.autojs.autojs.runtime.api.ScreenMetrics
 import org.autojs.autojs.runtime.api.modules.automator.Auto
 import org.autojs.autojs.runtime.api.modules.console.Console
+import org.autojs.autojs.runtime.api.modules.global.GlobalValues.ComponentFetchMode
 import org.autojs.autojs.runtime.api.modules.s13n.S13n
 import org.autojs.autojs.runtime.api.modules.selector.Selector
 import org.autojs.autojs.runtime.api.modules.shell.Shell
@@ -284,48 +285,39 @@ class Global(private val scriptRuntime: ScriptRuntime) : ArgumentGuards() {
         @RhinoRuntimeFunctionInterface
         fun currentPackage(scriptRuntime: ScriptRuntime, args: Array<out Any?>): String = ensureArgumentsAtMost(args, 1) { argList ->
             val (o) = argList
-            when (parseComponentFetchMode(o)) {
-                ComponentFetchMode.ACCESSIBILITY -> Auto.currentPackage(scriptRuntime, emptyArray())
-                ComponentFetchMode.SHIZUKU -> Shizuku.currentPackage(scriptRuntime, emptyArray())
-                ComponentFetchMode.ROOT -> Shell.currentPackage(scriptRuntime, emptyArray())
-                ComponentFetchMode.AUTOMATISM -> listOf(
-                    { Shizuku.currentPackage(scriptRuntime, emptyArray()) },
-                    { Shell.currentPackage(scriptRuntime, emptyArray()) },
-                    { Auto.currentPackage(scriptRuntime, emptyArray()) }
-                ).firstNotNullOfOrNull { f -> f().takeUnless { it.isEmpty() } }.orEmpty()
-            }
+            ComponentFetchFallback.fetch(
+                "currentPackage",
+                parseComponentFetchMode(o),
+                shizuku = { Shizuku.currentPackage(scriptRuntime, emptyArray()) },
+                root = { Shell.currentPackage(scriptRuntime, emptyArray()) },
+                accessibility = { Auto.currentPackage(scriptRuntime, emptyArray()) },
+            )
         }
 
         @JvmStatic
         @RhinoRuntimeFunctionInterface
         fun currentActivity(scriptRuntime: ScriptRuntime, args: Array<out Any?>): String = ensureArgumentsAtMost(args, 1) { argList ->
             val (o) = argList
-            when (parseComponentFetchMode(o)) {
-                ComponentFetchMode.ACCESSIBILITY -> Auto.currentActivity(scriptRuntime, emptyArray())
-                ComponentFetchMode.SHIZUKU -> Shizuku.currentActivity(scriptRuntime, emptyArray())
-                ComponentFetchMode.ROOT -> Shell.currentActivity(scriptRuntime, emptyArray())
-                ComponentFetchMode.AUTOMATISM -> listOf(
-                    { Shizuku.currentActivity(scriptRuntime, emptyArray()) },
-                    { Shell.currentActivity(scriptRuntime, emptyArray()) },
-                    { Auto.currentActivity(scriptRuntime, emptyArray()) }
-                ).firstNotNullOfOrNull { f -> f().takeUnless { it.isEmpty() } }.orEmpty()
-            }
+            ComponentFetchFallback.fetch(
+                "currentActivity",
+                parseComponentFetchMode(o),
+                shizuku = { Shizuku.currentActivity(scriptRuntime, emptyArray()) },
+                root = { Shell.currentActivity(scriptRuntime, emptyArray()) },
+                accessibility = { Auto.currentActivity(scriptRuntime, emptyArray()) },
+            )
         }
 
         @JvmStatic
         @RhinoRuntimeFunctionInterface
         fun currentComponent(scriptRuntime: ScriptRuntime, args: Array<out Any?>): String = ensureArgumentsAtMost(args, 1) { argList ->
             val (o) = argList
-            when (parseComponentFetchMode(o)) {
-                ComponentFetchMode.ACCESSIBILITY -> Auto.currentComponent(scriptRuntime, emptyArray())
-                ComponentFetchMode.SHIZUKU -> Shizuku.currentComponent(scriptRuntime, emptyArray())
-                ComponentFetchMode.ROOT -> Shell.currentComponent(scriptRuntime, emptyArray())
-                ComponentFetchMode.AUTOMATISM -> listOf(
-                    { Shizuku.currentComponent(scriptRuntime, emptyArray()) },
-                    { Shell.currentComponent(scriptRuntime, emptyArray()) },
-                    { Auto.currentComponent(scriptRuntime, emptyArray()) }
-                ).firstNotNullOfOrNull { f -> f().takeUnless { it.isEmpty() } }.orEmpty()
-            }
+            ComponentFetchFallback.fetch(
+                "currentComponent",
+                parseComponentFetchMode(o),
+                shizuku = { Shizuku.currentComponent(scriptRuntime, emptyArray()) },
+                root = { Shell.currentComponent(scriptRuntime, emptyArray()) },
+                accessibility = { Auto.currentComponent(scriptRuntime, emptyArray()) },
+            )
         }
 
         @JvmStatic
@@ -634,7 +626,6 @@ class Global(private val scriptRuntime: ScriptRuntime) : ArgumentGuards() {
             }
         }
 
-        private enum class ComponentFetchMode { AUTOMATISM, ACCESSIBILITY, SHIZUKU, ROOT }
 
     }
 

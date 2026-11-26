@@ -16,7 +16,6 @@ import org.autojs.autojs.runtime.api.modules.ScriptToString
 import org.autojs.autojs.runtime.api.modules.automator.Auto
 import org.autojs.autojs.runtime.api.modules.console.Console
 import org.autojs.autojs.runtime.api.modules.global.GlobalValues.Axis
-import org.autojs.autojs.runtime.api.modules.global.GlobalValues.ComponentFetchMode
 import org.autojs.autojs.runtime.api.modules.global.GlobalValues.isNullish
 import org.autojs.autojs.runtime.api.modules.s13n.S13nModule
 import org.autojs.autojs.runtime.api.modules.selector.Selector
@@ -173,42 +172,31 @@ class GlobalModule(private val runtime: ScriptRuntime) {
     }
 
     @ScriptFunction
-    fun currentPackage(mode: Any? = null): String = when (GlobalValues.componentFetchMode("currentPackage", mode)) {
-        ComponentFetchMode.ACCESSIBILITY -> Auto.currentPackage(runtime, emptyArray())
-        ComponentFetchMode.SHIZUKU -> Shizuku.currentPackage(runtime, emptyArray())
-        ComponentFetchMode.ROOT -> Shell.currentPackage(runtime, emptyArray())
-        ComponentFetchMode.AUTOMATISM -> firstNotEmpty(
-            { Shizuku.currentPackage(runtime, emptyArray()) },
-            { Shell.currentPackage(runtime, emptyArray()) },
-            { Auto.currentPackage(runtime, emptyArray()) },
-        )
-    }
+    fun currentPackage(mode: Any? = null): String = ComponentFetchFallback.fetch(
+        "currentPackage",
+        GlobalValues.componentFetchMode("currentPackage", mode),
+        shizuku = { Shizuku.currentPackage(runtime, emptyArray()) },
+        root = { Shell.currentPackage(runtime, emptyArray()) },
+        accessibility = { Auto.currentPackage(runtime, emptyArray()) },
+    )
 
     @ScriptFunction
-    fun currentActivity(mode: Any? = null): String = when (GlobalValues.componentFetchMode("currentActivity", mode)) {
-        ComponentFetchMode.ACCESSIBILITY -> Auto.currentActivity(runtime, emptyArray())
-        ComponentFetchMode.SHIZUKU -> Shizuku.currentActivity(runtime, emptyArray())
-        ComponentFetchMode.ROOT -> Shell.currentActivity(runtime, emptyArray())
-        ComponentFetchMode.AUTOMATISM -> firstNotEmpty(
-            { Shizuku.currentActivity(runtime, emptyArray()) },
-            { Shell.currentActivity(runtime, emptyArray()) },
-            { Auto.currentActivity(runtime, emptyArray()) },
-        )
-    }
+    fun currentActivity(mode: Any? = null): String = ComponentFetchFallback.fetch(
+        "currentActivity",
+        GlobalValues.componentFetchMode("currentActivity", mode),
+        shizuku = { Shizuku.currentActivity(runtime, emptyArray()) },
+        root = { Shell.currentActivity(runtime, emptyArray()) },
+        accessibility = { Auto.currentActivity(runtime, emptyArray()) },
+    )
 
     @ScriptFunction
-    fun currentComponent(mode: Any? = null): String = when (GlobalValues.componentFetchMode("currentComponent", mode)) {
-        ComponentFetchMode.ACCESSIBILITY -> Auto.currentComponent(runtime, emptyArray())
-        ComponentFetchMode.SHIZUKU -> Shizuku.currentComponent(runtime, emptyArray())
-        ComponentFetchMode.ROOT -> Shell.currentComponent(runtime, emptyArray())
-        ComponentFetchMode.AUTOMATISM -> firstNotEmpty(
-            { Shizuku.currentComponent(runtime, emptyArray()) },
-            { Shell.currentComponent(runtime, emptyArray()) },
-            { Auto.currentComponent(runtime, emptyArray()) },
-        )
-    }
-
-    private fun firstNotEmpty(vararg sources: () -> String): String = sources.firstNotNullOfOrNull { f -> f().takeUnless { it.isEmpty() } }.orEmpty()
+    fun currentComponent(mode: Any? = null): String = ComponentFetchFallback.fetch(
+        "currentComponent",
+        GlobalValues.componentFetchMode("currentComponent", mode),
+        shizuku = { Shizuku.currentComponent(runtime, emptyArray()) },
+        root = { Shell.currentComponent(runtime, emptyArray()) },
+        accessibility = { Auto.currentComponent(runtime, emptyArray()) },
+    )
 
     /**
      * Blocks until [condition] (a function or a pickup selector) is satisfied or the limit is reached; see
