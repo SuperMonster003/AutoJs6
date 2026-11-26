@@ -1003,6 +1003,12 @@ class AndroidNodeBridgeCapabilityProvider(
     private val executionConsole: org.autojs.autojs.core.console.ConsoleImpl? = null,
     private val agentExecutionState: org.autojs.autojs.execution.AgentScriptExecutionState? = null,
     resources: RuntimeResourceScope? = null,
+    /**
+     * The name of this execution in the screen capture notification (docs/issues/ROADMAP.md P23, D23); `null` names the script
+     * file (the source name), or the engine and execution id without one. Plugin brokers name the plugin or its client.
+     * zh-CN: 本执行在屏幕捕获通知中的名称 (docs/issues/ROADMAP.md P23, D23); 为 `null` 时写脚本文件名 (来源名), 没有时写引擎与执行 id. 插件 broker 写插件名或其客户端名.
+     */
+    screenCaptureDisplayName: (() -> String)? = null,
 ) : NodeBridgeCapabilityProvider {
 
     private val appContext = context.applicationContext
@@ -1037,7 +1043,15 @@ class AndroidNodeBridgeCapabilityProvider(
     }
     // This execution's lease of the process screen capture session (docs/screen-capture/ROADMAP.md P3.1); Node and Bun share it.
     // zh-CN: 本执行在进程屏幕捕获会话中的租约 (docs/screen-capture/ROADMAP.md P3.1); Node 与 Bun 共用.
-    private val screenCapture = NodeScreenCaptureSession(appContext, "${engineInfo.engineName}:${engineInfo.id}", onNotice = ::onScreenCaptureNotice, onStopped = ::onScreenCaptureStopped)
+    private val screenCapture = NodeScreenCaptureSession(
+        appContext,
+        "${engineInfo.engineName}:${engineInfo.id}",
+        displayName = screenCaptureDisplayName ?: {
+            engineInfo.sourceName.substringAfterLast('/').ifBlank { "${engineInfo.engineName}:${engineInfo.id}" }
+        },
+        onNotice = ::onScreenCaptureNotice,
+        onStopped = ::onScreenCaptureStopped,
+    )
     private val agentHelpersLock = Any()
     private var agentHelpersClosed = false
     private val screenText = lazy { NodeBridgeScreenText(appContext, { screenCapture.captureForFallback() }) }

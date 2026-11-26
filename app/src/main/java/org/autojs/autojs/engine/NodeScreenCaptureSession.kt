@@ -48,6 +48,12 @@ internal class NodeScreenCaptureSession(
     /** Who holds the lease, for the logs and the busy message of recordings (for example `nodejs:<execution id>`). zh-CN: 租约持有者, 用于日志与录制占用提示 (例如 `nodejs:<执行 id>`). */
     private val ownerName: String,
     /**
+     * The name of the holder in the screen capture notification (docs/issues/ROADMAP.md P23, D23): a script name, an MCP client or a
+     * plugin name; read when a lease is requested or joined.
+     * zh-CN: 屏幕捕获通知中持有者的名称 (docs/issues/ROADMAP.md P23, D23): 脚本名, MCP 客户端名或插件名; 在申请或加入租约时读取.
+     */
+    private val displayName: () -> String = { ownerName },
+    /**
      * Receives the localized notices of the session table for the console of the execution (docs/screen-capture/ROADMAP.md appendix B Q9
      * (a)): why a request of this execution gets a session of its own (D2 / T6) and that its session was replaced by a newer request.
      * Web pages leave them in logcat (the table writes them there in English).
@@ -97,7 +103,7 @@ internal class NodeScreenCaptureSession(
                     // execution in progress keeps its own answer.
                     // zh-CN: 不弹框: 加入进程内兼容的活动会话, 没有时照旧拒绝 (T10); 本执行进行中的申请保留它自己的应答.
                     val joining = Answer()
-                    val joined = (if (pending == null) ScreenCaptureSessions.join(spec, ownerName, joining) else null)
+                    val joined = (if (pending == null) ScreenCaptureSessions.join(spec, ownerName, joining, displayName()) else null)
                         ?: return@synchronized callback(Result.failure(SecurityException("Screen capture permission has not been granted for this execution.")))
                     install(joined, joining)
                     return@synchronized callback(Result.success(info(joined)))
@@ -117,7 +123,7 @@ internal class NodeScreenCaptureSession(
                 timeout = deadline
                 main.postDelayed(deadline, timeoutMs.coerceAtLeast(1))
                 val issued = try {
-                    ScreenCaptureSessions.acquire(spec, ownerName, context, asking)
+                    ScreenCaptureSessions.acquire(spec, ownerName, context, asking, displayName())
                 } catch (error: Exception) {
                     if (answer === asking && pending != null) {
                         finish(Result.failure(error))
@@ -219,7 +225,9 @@ internal class NodeScreenCaptureSession(
             override fun onDenied() = Unit
             override fun onFailed(error: Throwable) = Unit
         }
-        val temporary = ScreenCaptureSessions.join(ScreenCaptureSessions.spec(ScreenCapturer.ORIENTATION_AUTO, 0, 0, false), "$ownerName (fallback)", unanswered)
+        // An empty display name: a lease for one capture is not named in the notification (D23), which would change twice per capture.
+        // zh-CN: 显示名称为空: 只用于一次截图的租约不在通知中列出 (D23), 否则每次截图通知都要变化两次.
+        val temporary = ScreenCaptureSessions.join(ScreenCaptureSessions.spec(ScreenCapturer.ORIENTATION_AUTO, 0, 0, false), "$ownerName (fallback)", unanswered, "")
             ?: throw SecurityException("Request screen capture permission before capturing an image.")
         try {
             return synchronized(lock) {

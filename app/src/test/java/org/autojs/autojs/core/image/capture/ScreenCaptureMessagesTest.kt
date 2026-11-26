@@ -67,6 +67,28 @@ class ScreenCaptureMessagesTest {
     }
 
     @Test
+    fun theRefusedAutomaticRequestAndTheCapturersHaveEnglishFallbacks() = withoutApplicationContext {
+        // docs/issues/ROADMAP.md P23, D22: the message says denied or timed out and how to request again.
+        // zh-CN: docs/issues/ROADMAP.md P23, D22: 消息说明是被拒绝还是超时, 以及如何重新申请.
+        assertEquals(
+            "Screen capture was denied, so this execution does not request it automatically again: call requestScreenCapture() to request it again",
+            ScreenCaptureMessages.autoRequestRefused(ScreenCaptureAutoRequestGate.Refusal.DENIED),
+        )
+        assertEquals(
+            "The screen capture request timed out, so this execution does not request it automatically again: call requestScreenCapture() to request it again",
+            ScreenCaptureMessages.autoRequestRefused(ScreenCaptureAutoRequestGate.Refusal.TIMED_OUT),
+        )
+        // D23: one capturer, the first one of several and how many in all, none.
+        // zh-CN: D23: 单个捕获者, 多个时的第一个与总数, 没有捕获者.
+        assertEquals("Capturing for: main.js", ScreenCaptureMessages.capturers(listOf("main.js")))
+        assertEquals("Capturing for: Claude Desktop (MCP Server)", ScreenCaptureMessages.capturers(listOf("Claude Desktop (MCP Server)")))
+        assertEquals("Capturing for: 3-Stove Agent", ScreenCaptureMessages.capturers(listOf("3-Stove Agent")))
+        assertEquals("Capturing for: main.js and others (2 in total)", ScreenCaptureMessages.capturers(listOf("main.js", "tool.mjs")))
+        assertEquals("Capturing for: main.js and others (3 in total)", ScreenCaptureMessages.capturers(listOf("main.js", "main.js", "MCP Server")))
+        assertEquals(null, ScreenCaptureMessages.capturers(emptyList()))
+    }
+
+    @Test
     fun everyReasonHasAText() = withoutApplicationContext {
         val texts = Reason.entries.map { ScreenCaptureMessages.reason(Notice(it, spec(ScreenCapturer.ORIENTATION_NONE, 1, 2), spec())) }
         assertEquals(texts.toString(), Reason.entries.size, texts.toSet().size)
@@ -175,8 +197,10 @@ class ScreenCaptureMessagesTest {
         const val SOURCE = "src/main/java/org/autojs/autojs/core/image/capture/ScreenCaptureMessages.kt"
 
         /**
-         * The 14 resources of appendix F (P4.1 / P4.2), the no-frames notice of P5.0 and the notice of the notification's stop (P5.5).
-         * zh-CN: 附录 F 的 14 条资源 (P4.1 / P4.2), P5.0 的停帧提示与通知 "停止" 的提示 (P5.5).
+         * The 14 resources of appendix F (P4.1 / P4.2), the no-frames notice of P5.0, the notice of the notification's stop (P5.5),
+         * and the refused automatic request and the capturers of the notification (docs/issues/ROADMAP.md P23, D22 / D23).
+         * zh-CN: 附录 F 的 14 条资源 (P4.1 / P4.2), P5.0 的停帧提示, 通知 "停止" 的提示 (P5.5), 以及自动申请被拒的提示与通知中的捕获者
+         * (docs/issues/ROADMAP.md P23, D22 / D23).
          */
         val NEW = listOf(
             "description_screen_capture_sharing", "summary_screen_capture_sharing", "text_screen_capture_sharing",
@@ -186,6 +210,8 @@ class ScreenCaptureMessagesTest {
             "text_screen_capture_session_reason_private_session", "text_screen_capture_session_reason_orientation",
             "text_screen_capture_session_reason_size", "text_screen_capture_session_reason_size_display",
             "text_screen_capture_session_reason_scope", "text_screen_capture_session_reason_sharing_disabled",
+            "text_screen_capture_session_auto_request_denied", "text_screen_capture_session_auto_request_timed_out",
+            "text_screen_capture_session_capturer", "text_screen_capture_session_capturers",
         )
 
         val LANGUAGES = listOf("values", "values-en", "values-ar", "values-es", "values-fr", "values-ja", "values-ko", "values-ru", "values-zh", "values-zh-rHK", "values-zh-rTW")

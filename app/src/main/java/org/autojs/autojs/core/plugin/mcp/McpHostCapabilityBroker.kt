@@ -17,7 +17,7 @@ class McpHostCapabilityBroker(
 ) : IMcpHostCapabilityBroker.Stub() {
 
     internal val core = HostCapabilityBrokerCore(
-        context, id, grant, sourceName, engineName = ENGINE_NAME, label = "MCP", grantSource = "mcp-grant",
+        context, id, grant, sourceName, engineName = ENGINE_NAME, label = "MCP", grantSource = "mcp-grant", screenCaptureName = "MCP Server",
     )
 
     internal val sharedBroker by lazy { HostCapabilityBrokerStub(core) }

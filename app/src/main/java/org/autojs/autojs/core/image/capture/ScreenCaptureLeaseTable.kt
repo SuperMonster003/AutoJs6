@@ -51,6 +51,14 @@ class ScreenCaptureLeaseTable(private val backend: Backend) {
 
         /** One line for logcat. zh-CN: 一行 logcat 日志. */
         fun log(message: String)
+
+        /**
+         * The names of who captures now changed ([capturers], docs/issues/ROADMAP.md P23, D23): the screen capture notification names
+         * them. Called outside the lock of the table, one call at a time and only when the list differs from the last one.
+         * zh-CN: 当前捕获者的名称有变化 ([capturers], docs/issues/ROADMAP.md P23, D23): 屏幕捕获通知写明它们. 在表的锁之外调用, 每次只有一个调用,
+         * 且只在列表与上次不同时调用.
+         */
+        fun onCapturersChanged(capturers: List<String>) {}
     }
 
     /**
@@ -64,10 +72,16 @@ class ScreenCaptureLeaseTable(private val backend: Backend) {
     }
 
     /**
-     * One request: what it asks for, who asks (for the logs) and the context that shows the consent dialog.
-     * zh-CN: 一次申请: 要求的参数, 申请者 (用于日志) 与显示授权框的 context.
+     * One request: what it asks for, who asks (for the logs), the context that shows the consent dialog, and the name of the
+     * requester that the screen capture notification shows ([capturers], D23: a script name, an MCP client or a plugin name).
+     * zh-CN: 一次申请: 要求的参数, 申请者 (用于日志), 显示授权框的 context, 以及屏幕捕获通知显示的申请者名称 ([capturers], D23: 脚本名, MCP 客户端名或插件名).
      */
-    class Request(val spec: ScreenCaptureCompatibility.Spec, val ownerName: String, val context: Any?)
+    class Request @JvmOverloads constructor(
+        val spec: ScreenCaptureCompatibility.Spec,
+        val ownerName: String,
+        val context: Any?,
+        val displayName: String = ownerName,
+    )
 
     /**
      * Answers to a request; held weakly, so the requester keeps it while it waits or holds the lease.
@@ -145,6 +159,12 @@ class ScreenCaptureLeaseTable(private val backend: Backend) {
     private val replaced = HashSet<ScreenCaptureSession>()
     private var lastId = 0
 
+    // Publishing of [capturers]: one at a time, in the order of the changes. zh-CN: [capturers] 的发布: 每次一个, 按变化的顺序.
+    private val publishLock = Any()
+
+    // Guarded by publishLock. zh-CN: 由 publishLock 保护.
+    private var publishedCapturers: List<String> = emptyList()
+
     /**
      * Gives [callback] a lease for [request], at once or after consent (see the class description).
      * zh-CN: 为 [request] 给 [callback] 一个租约, 立即或在授权之后 (见类说明).
@@ -159,7 +179,7 @@ class ScreenCaptureLeaseTable(private val backend: Backend) {
         synchronized(lock) {
             val session = if (sharing) sessions.keys.lastOrNull { !it.isEnded && joinable(request.spec, it.spec, it.isShareable) } else null
             if (session != null) {
-                granted = ScreenCaptureLease(this, session, request.ownerName, callback).also { sessions.getValue(session) += it }
+                granted = ScreenCaptureLease(this, session, request.ownerName, callback, request.displayName).also { sessions.getValue(session) += it }
                 return@synchronized
             }
             joined = if (sharing) pendings.lastOrNull { joinable(request.spec, it.spec, it.shareable) } else null
@@ -179,6 +199,7 @@ class ScreenCaptureLeaseTable(private val backend: Backend) {
         }
         granted?.let { lease ->
             backend.log("${request.ownerName} joined ${lease.session} (${lease.participants} participants)")
+            publishCapturers()
             callback.onGranted(lease)
             return Ticket(null, null)
         }
@@ -211,9 +232,10 @@ class ScreenCaptureLeaseTable(private val backend: Backend) {
         if (!backend.isSharingEnabled) return null
         val lease = synchronized(lock) {
             val session = sessions.keys.lastOrNull { !it.isEnded && joinable(request.spec, it.spec, it.isShareable) } ?: return null
-            ScreenCaptureLease(this, session, request.ownerName, callback).also { sessions.getValue(session) += it }
+            ScreenCaptureLease(this, session, request.ownerName, callback, request.displayName).also { sessions.getValue(session) += it }
         }
         backend.log("${request.ownerName} joined ${lease.session} without a request (${lease.participants} participants)")
+        publishCapturers()
         return lease
     }
 
@@ -233,7 +255,7 @@ class ScreenCaptureLeaseTable(private val backend: Backend) {
             if (opening is Opening.Opened && live.isNotEmpty()) {
                 val opened = ScreenCaptureSession(pending.id, pending.spec, pending.shareable, opening.engine)
                 val leases = ArrayList<ScreenCaptureLease>()
-                live.forEach { (waiter, callback) -> ScreenCaptureLease(this, opened, waiter.request.ownerName, callback).also { leases += it; grants += callback to it } }
+                live.forEach { (waiter, callback) -> ScreenCaptureLease(this, opened, waiter.request.ownerName, callback, waiter.request.displayName).also { leases += it; grants += callback to it } }
                 sessions[opened] = leases
                 superseded = pending.replaces.filter { it in sessions }
                 replaced += superseded
@@ -251,6 +273,7 @@ class ScreenCaptureLeaseTable(private val backend: Backend) {
         session?.let { opened ->
             backend.log("opened $opened for ${grants.joinToString { it.second.ownerName }}")
             opened.setOnStoppedListener { onStopped(opened) }
+            publishCapturers()
             grants.forEach { (callback, lease) -> callback.onGranted(lease) }
             // D2: the sessions this one replaces end now. AOSP has stopped their projections already (their stop is handled once);
             // HyperOS keeps them running, and their participants would wait for frames that may never come (P5.2, appendix B Q14).
@@ -299,6 +322,7 @@ class ScreenCaptureLeaseTable(private val backend: Backend) {
             noFrames -> backend.log("$session got no frame any more and was stopped${if (byNewRequest) " (a new request replaces it)" else ""}, $left")
             else -> backend.log("$session was stopped by the system${if (byNewRequest) " for a new request" else ""}, $left")
         }
+        publishCapturers()
         leases.forEach { it.notifyStopped(byNewRequest) }
         return true
     }
@@ -344,6 +368,31 @@ class ScreenCaptureLeaseTable(private val backend: Backend) {
             backend.log("${lease.ownerName} left $session, the last participant: released")
         } else {
             backend.log("${lease.ownerName} left $session ($left participants)")
+        }
+        publishCapturers()
+    }
+
+    /**
+     * Who captures now (D23): the display names of the open leases, sessions oldest first and leases in the order they joined; the
+     * screen capture notification shows the first one and how many there are. A lease with an empty display name (one held for a
+     * single capture) is left out.
+     * zh-CN: 当前的捕获者 (D23): 未关闭租约的显示名称, 会话按建立先后, 租约按加入先后; 屏幕捕获通知显示第一个以及总数. 显示名称为空的租约 (只为一次截图持有) 不列出.
+     */
+    fun capturers(): List<String> = synchronized(lock) {
+        sessions.values.flatMap { leases -> leases.mapNotNull { lease -> lease.displayName.takeIf { it.isNotEmpty() } } }
+    }
+
+    /**
+     * Tells the backend the capturers when they differ from the ones told last; the list is read under [publishLock], so two
+     * changes racing each other are told in order and the last call tells the final list.
+     * zh-CN: 捕获者与上次告知的不同时告知后端; 列表在 [publishLock] 内读取, 因此相互竞争的两次变化按顺序告知, 最后一次调用告知最终列表.
+     */
+    private fun publishCapturers() {
+        synchronized(publishLock) {
+            val current = capturers()
+            if (current == publishedCapturers) return
+            publishedCapturers = current
+            backend.onCapturersChanged(current)
         }
     }
 

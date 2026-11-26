@@ -75,7 +75,10 @@ internal class RuntimeWebDisplayCapture(private val web: RuntimeWebView) : Close
         requestId = request
         // The page joins the screen capture session of the process (docs/screen-capture/ROADMAP.md P3.2); stop() and close() close its lease.
         // zh-CN: 页面加入进程的屏幕捕获会话 (docs/screen-capture/ROADMAP.md P3.2); stop() 与 close() 关闭其租约.
-        val session = NodeScreenCaptureSession(web.context, "web:$id") { main.post { if (requestId == request) { reject(request, "Android screen sharing stopped", "AbortError"); stop() } } }
+        // The page title names the page in the screen capture notification (docs/issues/ROADMAP.md P23, D23).
+        // zh-CN: 页面标题是屏幕捕获通知中页面的名称 (docs/issues/ROADMAP.md P23, D23).
+        val title = web.title?.takeIf { it.isNotBlank() } ?: "web:$id"
+        val session = NodeScreenCaptureSession(web.context, "web:$id", { title }) { main.post { if (requestId == request) { reject(request, "Android screen sharing stopped", "AbortError"); stop() } } }
         capture = session
         session.request(JSONObject(), consentTimeout) { result ->
             if (closed || capture !== session) return@request

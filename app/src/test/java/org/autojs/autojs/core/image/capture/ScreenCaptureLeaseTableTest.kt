@@ -78,6 +78,13 @@ class ScreenCaptureLeaseTableTest {
             logs += message
         }
 
+        /** The capturer lists told to the notification (D23). zh-CN: 告知通知的捕获者列表 (D23). */
+        val capturerChanges = ArrayList<List<String>>()
+
+        override fun onCapturersChanged(capturers: List<String>) {
+            capturerChanges += capturers
+        }
+
         /** Consent given for the oldest request: like the platform, no engine when nobody waits any more. zh-CN: 最早的请求获得授权: 与平台一致, 无人等待时不建引擎. */
         fun grant(): FakeEngine? {
             val open = opens.removeAt(0)
@@ -631,5 +638,94 @@ class ScreenCaptureLeaseTableTest {
             e
         }
         assertTrue("an ended session refuses", refused != null && refused !is ScreenCaptureRecordingBusyException)
+    }
+
+    private fun acquireNamed(recorder: Recorder, owner: String, displayName: String, spec: Spec = spec()) =
+        table.acquire(ScreenCaptureLeaseTable.Request(spec, owner, null, displayName), recorder)
+
+    private fun joinNamed(owner: String, displayName: String, callback: Recorder = Recorder()) =
+        table.join(ScreenCaptureLeaseTable.Request(spec(), owner, null, displayName), callback)
+
+    @Test
+    fun capturersNameTheLeasesInTheOrderTheyJoinedAndEveryChangeIsToldOnce() {
+        // docs/issues/ROADMAP.md P23, D23: the notification names who captures; a change is told once, an unchanged list not at all.
+        // zh-CN: docs/issues/ROADMAP.md P23, D23: 通知写明当前的捕获者; 每次变化只告知一次, 列表不变时不告知.
+        val a = Recorder()
+        acquireNamed(a, "runtime@a", "main.js")
+        assertEquals("a pending consent captures nothing", emptyList<String>(), table.capturers())
+        assertEquals(emptyList<List<String>>(), backend.capturerChanges)
+        backend.grant()
+        assertEquals(listOf("main.js"), table.capturers())
+
+        val b = Recorder()
+        acquireNamed(b, "mcp:1", "Claude Desktop (MCP Server)")
+        val c = joinNamed("nodejs:c", "tool.mjs")!!
+        assertEquals(listOf("main.js", "Claude Desktop (MCP Server)", "tool.mjs"), table.capturers())
+
+        b.lease.close()
+        b.lease.close()
+        assertEquals(listOf("main.js", "tool.mjs"), table.capturers())
+        a.lease.close()
+        c.close()
+        assertEquals(emptyList<String>(), table.capturers())
+        assertEquals(
+            listOf(
+                listOf("main.js"),
+                listOf("main.js", "Claude Desktop (MCP Server)"),
+                listOf("main.js", "Claude Desktop (MCP Server)", "tool.mjs"),
+                listOf("main.js", "tool.mjs"),
+                listOf("tool.mjs"),
+                emptyList(),
+            ),
+            backend.capturerChanges,
+        )
+    }
+
+    @Test
+    fun capturersDefaultToTheOwnerAndLeaveOutLeasesForOneCapture() {
+        val a = Recorder()
+        acquire(a, owner = "runtime@a")
+        backend.grant()
+        assertEquals("the owner name without a display name", listOf("runtime@a"), table.capturers())
+
+        // The accessibility fallback of the Node bridge joins for one capture with an empty display name.
+        // zh-CN: Node 桥接的无障碍回退以空显示名称加入, 只用于一次截图.
+        val once = joinNamed("nodejs:x (fallback)", "")!!
+        assertEquals(2, once.participants)
+        assertEquals(listOf("runtime@a"), table.capturers())
+        once.close()
+        assertEquals("joining and leaving for one capture tells nothing", listOf(listOf("runtime@a")), backend.capturerChanges)
+    }
+
+    @Test
+    fun capturersAreToldEmptyWhenTheSystemOrTheNotificationStopsTheSessions() {
+        val a = Recorder()
+        acquireNamed(a, "runtime@a", "a.js")
+        val engineA = backend.grant()!!
+        joinNamed("nodejs:b", "b.mjs")!!
+        assertEquals(listOf("a.js", "b.mjs"), table.capturers())
+        engineA.stopBySystem()
+        assertEquals(emptyList<String>(), table.capturers())
+
+        val c = Recorder()
+        acquireNamed(c, "runtime@c", "c.js")
+        backend.grant()
+        assertEquals(listOf("c.js"), table.capturers())
+        table.stopAll()
+        assertEquals(emptyList<String>(), table.capturers())
+        assertEquals(listOf(listOf("a.js"), listOf("a.js", "b.mjs"), emptyList(), listOf("c.js"), emptyList()), backend.capturerChanges)
+    }
+
+    @Test
+    fun capturersOfAReplacedSessionLeaveWhenTheNewSessionOpens() {
+        val a = Recorder()
+        acquireNamed(a, "runtime@a", "a.js")
+        backend.grant()
+        val b = Recorder()
+        acquireNamed(b, "runtime@b", "b.js", spec(isAsync = true))
+        assertEquals("the current session stays until the new one opens", listOf("a.js"), table.capturers())
+        backend.grant()
+        assertEquals(listOf("b.js"), table.capturers())
+        assertEquals("sessions oldest first, then the replaced one leaves", listOf(listOf("a.js"), listOf("a.js", "b.js"), listOf("b.js")), backend.capturerChanges)
     }
 }

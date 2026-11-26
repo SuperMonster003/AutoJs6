@@ -51,6 +51,16 @@ public class ForegroundServiceUtils {
      * zh-CN: 带有 {@code actions} 按钮的前台服务通知 (例如截图服务的 "停止").
      */
     public static Notification getNotification(Context context, Intent intent, Class<?> className, String title, String content, @NonNull List<NotificationCompat.Action> actions) {
+        return getNotification(context, intent, className, title, content, actions, System.currentTimeMillis());
+    }
+
+    /**
+     * Like {@link #getNotification(Context, Intent, Class, String, String, List)} with {@code when} as its time: an updated notification
+     * keeps the time it was first shown and, being only-alert-once, does not alert again (docs/issues/ROADMAP.md P23, D23).
+     * zh-CN: 同 {@link #getNotification(Context, Intent, Class, String, String, List)}, 以 {@code when} 作为通知时间: 更新后的通知保留首次显示的时间,
+     * 并且只提醒一次, 不会再次提醒 (docs/issues/ROADMAP.md P23, D23).
+     */
+    public static Notification getNotification(Context context, Intent intent, Class<?> className, String title, String content, @NonNull List<NotificationCompat.Action> actions, long when) {
         PendingIntent contentIntent = PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE);
 
         String channelId = getChannelId(className);
@@ -68,7 +78,8 @@ public class ForegroundServiceUtils {
                 .setAutoCancel(true)
                 .setOngoing(true)
                 .setSilent(true)
-                .setWhen(System.currentTimeMillis())
+                .setOnlyAlertOnce(true)
+                .setWhen(when)
                 .setChannelId(channelId)
                 .build();
 

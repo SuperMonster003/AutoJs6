@@ -21,6 +21,7 @@ class ThreeStoveAgentLinkBrokers(
     private val destroyed = AtomicBoolean(false)
     private val capabilityCore = HostCapabilityBrokerCore(
         context, linkId, grant, sourceName = "three-stove-agent", engineName = "three-stove-agent", label = "Agent", grantSource = "agent-grant",
+        screenCaptureName = "3-Stove Agent",
     )
     val capabilityBroker = HostCapabilityBrokerStub(capabilityCore, expectedCallerUid = pluginUid)
     private val modelCore = ThreeStoveAgentModelBroker(context, expectedCallerUid = pluginUid, grant = grant)

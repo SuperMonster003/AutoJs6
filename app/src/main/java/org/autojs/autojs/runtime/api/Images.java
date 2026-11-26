@@ -24,6 +24,7 @@ import org.autojs.autojs.core.image.ImageWrapper;
 import org.autojs.autojs.core.image.RhinoColorFinder;
 import org.autojs.autojs.core.image.Shootable;
 import org.autojs.autojs.core.image.TemplateMatching;
+import org.autojs.autojs.core.image.capture.ScreenCaptureAutoRequestGate;
 import org.autojs.autojs.core.image.capture.ScreenCaptureCompatibility;
 import org.autojs.autojs.core.image.capture.ScreenCaptureFrames;
 import org.autojs.autojs.core.image.capture.ScreenCaptureLease;
@@ -48,6 +49,7 @@ import org.autojs.autojs.runtime.exception.ScriptInterruptedException;
 import org.autojs.autojs.runtime.exception.WrappedRuntimeException;
 import org.autojs.autojs.runtime.resource.RuntimeResourceScope;
 import org.autojs.autojs.runtime.resource.RuntimeResourceScope.Stage;
+import org.autojs.autojs.script.ScriptSource;
 import org.autojs.autojs.util.BitmapUtils;
 import org.autojs.autojs6.R;
 import org.jetbrains.annotations.Contract;
@@ -152,6 +154,9 @@ public class Images {
     private final List<ScriptPromiseAdapter> mScreenCaptureRequestWaiters = new ArrayList<>();
     private boolean mScreenCaptureRequestInFlight;
     private long mScreenCaptureRequestEpoch;
+    // Automatic requests of captureScreen() and the like stop after one was denied or timed out (docs/issues/ROADMAP.md P23, D22).
+    // zh-CN: captureScreen() 一类调用的自动申请被拒绝或超时一次后不再进行 (docs/issues/ROADMAP.md P23, D22).
+    private final ScreenCaptureAutoRequestGate mScreenCaptureAutoRequestGate = new ScreenCaptureAutoRequestGate();
 
     public Images(Context context, ScriptRuntime scriptRuntime) {
         mContext = context;
@@ -346,9 +351,10 @@ public class Images {
         final ScreenCaptureLeaseTable.Ticket ticket;
         try {
             ticket = ScreenCaptureSessions.acquire(
-                    ScreenCaptureSessions.spec(orientation, width, height, isAsync), mScriptRuntime.getOwnerId(), contextForRequest, callback);
+                    ScreenCaptureSessions.spec(orientation, width, height, isAsync), mScriptRuntime.getOwnerId(), contextForRequest, callback,
+                    screenCaptureDisplayName());
         } catch (Throwable t) {
-            completeScreenCaptureRequest(requestEpoch, false, t);
+            completeScreenCaptureRequest(requestEpoch, false, t, ScreenCaptureAutoRequestGate.outcomeOf(t));
             return waiter;
         }
 
@@ -387,12 +393,12 @@ public class Images {
 
         @Override
         public void onDenied() {
-            completeScreenCaptureRequest(mRequestEpoch, false, null);
+            completeScreenCaptureRequest(mRequestEpoch, false, null, ScreenCaptureAutoRequestGate.Outcome.DENIED);
         }
 
         @Override
         public void onFailed(@NonNull Throwable error) {
-            completeScreenCaptureRequest(mRequestEpoch, false, error);
+            completeScreenCaptureRequest(mRequestEpoch, false, error, ScreenCaptureAutoRequestGate.outcomeOf(error));
         }
 
         @Override
@@ -440,7 +446,7 @@ public class Images {
         if (!installed) {
             lease.close();
         }
-        completeScreenCaptureRequest(requestEpoch, installed, null);
+        completeScreenCaptureRequest(requestEpoch, installed, null, installed ? ScreenCaptureAutoRequestGate.Outcome.GRANTED : ScreenCaptureAutoRequestGate.Outcome.WITHDRAWN);
     }
 
     private void warnScreenCapture(@NonNull String message) {
@@ -451,6 +457,35 @@ public class Images {
         } catch (Throwable t) {
             Log.w(TAG, "Failed to print a screen capture notice", t);
         }
+    }
+
+    /**
+     * The name of this script in the screen capture notification (docs/issues/ROADMAP.md P23, D23): the file name of its source, or
+     * the owner id of the runtime without a source.
+     * zh-CN: 本脚本在屏幕捕获通知中的名称 (docs/issues/ROADMAP.md P23, D23): 其来源的文件名, 没有来源时为运行时的所有者 id.
+     */
+    @NonNull
+    private String screenCaptureDisplayName() {
+        try {
+            ScriptSource source = mScriptRuntime.engines.myEngine().getSource();
+            if (source != null) {
+                String name = source.getFullName();
+                if (!name.trim().isEmpty()) return name;
+            }
+        } catch (RuntimeException ignored) {
+            // No engine yet or no more (the script is starting or exiting). zh-CN: 尚无引擎或已没有引擎 (脚本正在启动或退出).
+        }
+        return mScriptRuntime.getOwnerId();
+    }
+
+    /**
+     * The automatic screen capture requests of this execution (docs/issues/ROADMAP.md P23, D22): captureScreen() and the like request
+     * screen capture through it, explicit requestScreenCapture() calls do not.
+     * zh-CN: 本次执行的屏幕捕获自动申请 (docs/issues/ROADMAP.md P23, D22): captureScreen() 一类调用经它申请, 显式的 requestScreenCapture() 不经过它.
+     */
+    @NonNull
+    public ScreenCaptureAutoRequestGate getScreenCaptureAutoRequestGate() {
+        return mScreenCaptureAutoRequestGate;
     }
 
     public synchronized boolean hasActiveScreenCapturer() {
@@ -1154,7 +1189,7 @@ public class Images {
         }
     }
 
-    private void completeScreenCaptureRequest(long requestEpoch, boolean granted, @Nullable Throwable error) {
+    private void completeScreenCaptureRequest(long requestEpoch, boolean granted, @Nullable Throwable error, @NonNull ScreenCaptureAutoRequestGate.Outcome outcome) {
         final List<ScriptPromiseAdapter> waiters;
 
         synchronized (this) {
@@ -1170,6 +1205,9 @@ public class Images {
             if (!granted && mScreenCaptureLease == null) {
                 mScreenCaptureCallback = null;
             }
+            // Before the waiters get the answer, so that an automatic request can tell why it got false (D22).
+            // zh-CN: 在等待者得到应答之前记录, 以便自动申请判断得到 false 的原因 (D22).
+            mScreenCaptureAutoRequestGate.onRequestEnded(outcome);
         }
 
         for (ScriptPromiseAdapter waiter : waiters) {
@@ -1207,6 +1245,10 @@ public class Images {
 
             ticket = mScreenCaptureTicket;
             mScreenCaptureTicket = null;
+
+            if (!cancelledWaiters.isEmpty()) {
+                mScreenCaptureAutoRequestGate.onRequestEnded(ScreenCaptureAutoRequestGate.Outcome.WITHDRAWN);
+            }
 
             dropScreenCaptureLeaseLocked();
         }

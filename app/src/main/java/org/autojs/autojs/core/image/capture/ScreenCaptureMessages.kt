@@ -93,6 +93,35 @@ object ScreenCaptureMessages {
         ownerName,
     )
 
+    /**
+     * An automatic request of `captureScreen()` and the like was denied or timed out: this execution does not request screen capture
+     * automatically again, an explicit `requestScreenCapture()` requests it again (docs/issues/ROADMAP.md P23, D22).
+     * zh-CN: `captureScreen()` 一类调用的自动申请被拒绝或超时: 本次执行不再自动申请屏幕捕获, 显式调用 `requestScreenCapture()` 可以重新申请 (docs/issues/ROADMAP.md P23, D22).
+     */
+    @JvmStatic
+    fun autoRequestRefused(refusal: ScreenCaptureAutoRequestGate.Refusal): String = when (refusal) {
+        ScreenCaptureAutoRequestGate.Refusal.DENIED -> resource(
+            R.string.text_screen_capture_session_auto_request_denied,
+            "Screen capture was denied, so this execution does not request it automatically again: call requestScreenCapture() to request it again",
+        )
+        ScreenCaptureAutoRequestGate.Refusal.TIMED_OUT -> resource(
+            R.string.text_screen_capture_session_auto_request_timed_out,
+            "The screen capture request timed out, so this execution does not request it automatically again: call requestScreenCapture() to request it again",
+        )
+    }
+
+    /**
+     * The text of the screen capture notification naming who captures (docs/issues/ROADMAP.md P23, D23): the only capturer, or the first
+     * one and how many there are in all; `null` without capturers (the notification keeps its general text).
+     * zh-CN: 屏幕捕获通知中写明捕获者的正文 (docs/issues/ROADMAP.md P23, D23): 唯一的捕获者, 或第一个捕获者与捕获者总数; 没有捕获者时为 `null` (通知保留通用正文).
+     */
+    @JvmStatic
+    fun capturers(names: List<String>): String? = when (names.size) {
+        0 -> null
+        1 -> resource(R.string.text_screen_capture_session_capturer, "Capturing for: %s", names[0])
+        else -> resource(R.string.text_screen_capture_session_capturers, "Capturing for: %1\$s and others (%2\$d in total)", names[0], names.size)
+    }
+
     private fun size(spec: ScreenCaptureCompatibility.Spec) = "${spec.width}x${spec.height}"
 
     /** The entry of the setting "screen capture scope" for a scope of [ScreenCaptureSessions.spec]. zh-CN: [ScreenCaptureSessions.spec] 的捕获范围对应的设置项名称. */

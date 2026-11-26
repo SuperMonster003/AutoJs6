@@ -1419,6 +1419,10 @@
     <string name="text_save_layout_to_file">儲存佈局為檔案</string>
     <string name="text_save_to_download">保存到 Download</string>
     <string name="text_saved_to_download">已保存到 Download: %1$s</string>
+    <string name="text_screen_capture_session_auto_request_denied">屏幕捕獲授權已被拒絕, 本次執行不再自動申請: 如需重新申請, 請顯式調用 requestScreenCapture()</string>
+    <string name="text_screen_capture_session_auto_request_timed_out">屏幕捕獲申請已超時, 本次執行不再自動申請: 如需重新申請, 請顯式調用 requestScreenCapture()</string>
+    <string name="text_screen_capture_session_capturer">當前捕獲者: %s</string>
+    <string name="text_screen_capture_session_capturers">當前捕獲者: %1$s 等 %2$d 個</string>
     <string name="text_screen_capture_session_no_frames">屏幕捕獲會話已收不到畫面 (可能有 scrcpy 等屏幕投影或錄屏在其後啟動, 退出或重啟), 下次截圖時將重新申請</string>
     <string name="text_screen_capture_session_reason_async_request">異步幀流申請 (isAsync) 不共用會話</string>
     <string name="text_screen_capture_session_reason_async_session">當前會話為異步幀流會話 (isAsync), 不與其他申請者共用</string>

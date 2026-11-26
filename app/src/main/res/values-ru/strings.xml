@@ -1422,6 +1422,10 @@
     <string name="text_save_layout_to_file">Сохранить компоновку в файл</string>
     <string name="text_save_to_download">Сохранить в Download</string>
     <string name="text_saved_to_download">Сохранено в Download: %1$s</string>
+    <string name="text_screen_capture_session_auto_request_denied">Захват экрана был отклонён, поэтому это выполнение больше не запрашивает его автоматически: вызовите requestScreenCapture(), чтобы запросить его снова</string>
+    <string name="text_screen_capture_session_auto_request_timed_out">Время ожидания запроса захвата экрана истекло, поэтому это выполнение больше не запрашивает его автоматически: вызовите requestScreenCapture(), чтобы запросить его снова</string>
+    <string name="text_screen_capture_session_capturer">Захват для: %s</string>
+    <string name="text_screen_capture_session_capturers">Захват для: %1$s и других (всего %2$d)</string>
     <string name="text_screen_capture_session_no_frames">Сеанс захвата экрана больше не получает кадры (возможно, после него запустилось, остановилось или перезапустилось зеркалирование или запись экрана, например scrcpy), при следующем снимке захват экрана будет запрошен снова</string>
     <string name="text_screen_capture_session_reason_async_request">асинхронный запрос (isAsync) не использует общий сеанс</string>
     <string name="text_screen_capture_session_reason_async_session">текущий сеанс асинхронный (isAsync) и не является общим</string>

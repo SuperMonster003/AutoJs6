@@ -1423,6 +1423,10 @@
     <string name="text_save_layout_to_file">レイアウトをファイルに保存</string>
     <string name="text_save_to_download">Download に保存</string>
     <string name="text_saved_to_download">Download に保存しました: %1$s</string>
+    <string name="text_screen_capture_session_auto_request_denied">画面キャプチャが拒否されたため, この実行では自動で再要求しません: 再要求するには requestScreenCapture() を呼び出してください</string>
+    <string name="text_screen_capture_session_auto_request_timed_out">画面キャプチャの要求がタイムアウトしたため, この実行では自動で再要求しません: 再要求するには requestScreenCapture() を呼び出してください</string>
+    <string name="text_screen_capture_session_capturer">キャプチャ中: %s</string>
+    <string name="text_screen_capture_session_capturers">キャプチャ中: %1$s ほか (計 %2$d 件)</string>
     <string name="text_screen_capture_session_no_frames">画面キャプチャセッションにフレームが届かなくなりました (scrcpy などの画面ミラーリングや画面録画がその後に開始, 終了または再起動した可能性があります). 次回のキャプチャ時に画面キャプチャを再要求します</string>
     <string name="text_screen_capture_session_reason_async_request">非同期フレームストリームの要求 (isAsync) はセッションを共有しません</string>
     <string name="text_screen_capture_session_reason_async_session">現在のセッションは非同期フレームストリームのセッション (isAsync) で, 共有されません</string>

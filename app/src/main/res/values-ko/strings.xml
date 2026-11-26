@@ -1424,6 +1424,10 @@
     <string name="text_save_layout_to_file">레이아웃을 파일로 저장</string>
     <string name="text_save_to_download">Download에 저장</string>
     <string name="text_saved_to_download">Download에 저장했습니다: %1$s</string>
+    <string name="text_screen_capture_session_auto_request_denied">화면 캡처가 거부되어 이번 실행에서는 더 이상 자동으로 요청하지 않습니다: 다시 요청하려면 requestScreenCapture()를 호출하세요</string>
+    <string name="text_screen_capture_session_auto_request_timed_out">화면 캡처 요청 시간이 초과되어 이번 실행에서는 더 이상 자동으로 요청하지 않습니다: 다시 요청하려면 requestScreenCapture()를 호출하세요</string>
+    <string name="text_screen_capture_session_capturer">캡처 중: %s</string>
+    <string name="text_screen_capture_session_capturers">캡처 중: %1$s 외 (총 %2$d개)</string>
     <string name="text_screen_capture_session_no_frames">화면 캡처 세션에 더 이상 프레임이 들어오지 않습니다 (scrcpy 같은 화면 미러링이나 화면 녹화가 그 뒤에 시작, 종료 또는 재시작되었을 수 있습니다). 다음 캡처 때 화면 캡처를 다시 요청합니다</string>
     <string name="text_screen_capture_session_reason_async_request">비동기 프레임 스트림 요청 (isAsync)은 세션을 공유하지 않습니다</string>
     <string name="text_screen_capture_session_reason_async_session">현재 세션은 비동기 프레임 스트림 세션 (isAsync)이므로 공유되지 않습니다</string>

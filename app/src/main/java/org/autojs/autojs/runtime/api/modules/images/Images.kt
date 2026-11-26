@@ -225,16 +225,19 @@ class Images(scriptRuntime: ScriptRuntime) : ArgumentGuards() {
         fun captureScreen(scriptRuntime: ScriptRuntime, args: Array<out Any?>): Any = ensureArgumentsAtMost(args, 1) {
             val (path) = it
             val rtImages = scriptRuntime.images
-            // Also when the system stopped the projection (e.g. its token was rejected), so consent is asked again.
+            // Also when the system stopped the projection (e.g. its token was rejected), so consent is asked again. Once such an automatic
+            // request was denied or timed out, this execution does not ask again and fails at once (docs/issues/ROADMAP.md P23, D22).
+            // zh-CN: 系统停止了投影 (例如令牌被拒绝) 时也会重新申请授权. 这样的自动申请被拒绝或超时后, 本次执行不再申请, 直接失败 (docs/issues/ROADMAP.md P23, D22).
+            val autoRequests = rtImages.screenCaptureAutoRequestGate
             if (isBackgroundThread() && !rtImages.hasActiveScreenCapturer()) {
-                requestScreenCapture(scriptRuntime, arrayOf())
+                autoRequests.requestAutomatically { requestScreenCapture(scriptRuntime, arrayOf()) }
             }
             var image = rtImages.captureScreen()
             // The session ended during this capture (the system stopped it, or it got no frame any more, docs/screen-capture/ROADMAP.md
             // P5.0): ask consent again once and capture from the new session instead of answering a stale frame.
             // zh-CN: 会话在本次截图期间结束 (被系统停止, 或不再获得画面, docs/screen-capture/ROADMAP.md P5.0): 重新申请一次授权并从新会话截图, 而不是返回旧画面.
             if (image == null && isBackgroundThread() && !rtImages.hasActiveScreenCapturer()) {
-                requestScreenCapture(scriptRuntime, arrayOf())
+                autoRequests.requestAutomatically { requestScreenCapture(scriptRuntime, arrayOf()) }
                 image = rtImages.captureScreen()
             }
             when {

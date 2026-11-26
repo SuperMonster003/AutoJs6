@@ -6,7 +6,9 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Binder
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import org.autojs.autojs.tool.ForegroundServiceCreator
@@ -22,6 +24,9 @@ class ScreenCapturerForegroundService : Service() {
 
     private var mForegroundServiceCreator: ForegroundServiceCreator? = null
     private var mForegroundStarted = false
+
+    private val mMainHandler = Handler(Looper.getMainLooper())
+    private val mRefreshNotificationContent = Runnable { refreshNotificationContent() }
 
     private val mForegroundServiceType = when {
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q -> {
@@ -55,7 +60,7 @@ class ScreenCapturerForegroundService : Service() {
                 .setServiceName(R.string.screen_capturer_foreground_notification_channel_name)
                 .setServiceDescription(R.string.screen_capturer_foreground_notification_channel_name)
                 .setNotificationTitle(R.string.screen_capturer_foreground_notification_title)
-                .setNotificationContent(R.string.screen_capturer_foreground_notification_text)
+                .setNotificationContent(notificationContent())
                 .addNotificationAction(stopAction())
                 .create()
                 .apply { startForeground(mForegroundServiceType) }
@@ -67,6 +72,23 @@ class ScreenCapturerForegroundService : Service() {
             stopSelfResult(startId)
         }
         return START_NOT_STICKY
+    }
+
+    // Who captures now (docs/issues/ROADMAP.md P23, D23), or the general text without capturers.
+    // zh-CN: 当前的捕获者 (docs/issues/ROADMAP.md P23, D23), 没有捕获者时为通用正文.
+    private fun notificationContent(): String =
+        ScreenCaptureMessages.capturers(sCapturers) ?: getString(R.string.screen_capturer_foreground_notification_text)
+
+    // Several changes close together make one update (the system drops the updates of a notification posted too often, the last one
+    // included). zh-CN: 相隔很近的多次变化合为一次更新 (通知更新过于频繁时系统会丢弃更新, 包括最后一次).
+    private fun scheduleNotificationContentRefresh() {
+        mMainHandler.removeCallbacks(mRefreshNotificationContent)
+        mMainHandler.postDelayed(mRefreshNotificationContent, NOTIFICATION_REFRESH_DELAY_MS)
+    }
+
+    // Runs on the main thread like onStartCommand, so the text shown is the latest list. zh-CN: 与 onStartCommand 一样在主线程运行, 因此显示的是最新的列表.
+    private fun refreshNotificationContent() {
+        if (mForegroundStarted) mForegroundServiceCreator?.updateNotificationContent(notificationContent())
     }
 
     // The "stop" button (P5.5, appendix B Q15): HyperOS shows no system entry that stops a screen capture projection, and ColorOS
@@ -93,6 +115,7 @@ class ScreenCapturerForegroundService : Service() {
     }
 
     override fun onDestroy() {
+        mMainHandler.removeCallbacks(mRefreshNotificationContent)
         if (mForegroundStarted) {
             mForegroundServiceCreator?.stopForeground(STOP_FOREGROUND_REMOVE)
         }
@@ -112,11 +135,28 @@ class ScreenCapturerForegroundService : Service() {
 
         private const val REQUEST_CODE_STOP = 1
 
+        private const val NOTIFICATION_REFRESH_DELAY_MS = 300L
+
         @Volatile
         var instance: ScreenCapturerForegroundService? = null
 
         @Volatile
         private var sForegroundStartFailure: RuntimeException? = null
+
+        // The display names of who captures now, see ScreenCaptureLeaseTable.capturers (D23). zh-CN: 当前捕获者的显示名称, 见 ScreenCaptureLeaseTable.capturers (D23).
+        @Volatile
+        private var sCapturers: List<String> = emptyList()
+
+        /**
+         * Names who captures now in the notification (docs/issues/ROADMAP.md P23, D23): a notification already shown gets the new text
+         * without alerting again, a notification shown later starts with it. Any thread.
+         * zh-CN: 在通知中写明当前的捕获者 (docs/issues/ROADMAP.md P23, D23): 已显示的通知换成新正文且不再次提醒, 之后显示的通知以它开始. 可在任何线程调用.
+         */
+        @JvmStatic
+        fun updateCapturers(capturers: List<String>) {
+            sCapturers = capturers
+            instance?.scheduleNotificationContentRefresh()
+        }
 
         @JvmStatic
         fun clearForegroundStartFailure() {

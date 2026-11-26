@@ -22,6 +22,11 @@ class ScreenCaptureLease internal constructor(
     /** Who holds the lease, for the logs (for example `runtime@1234`). zh-CN: 租约持有者, 用于日志 (例如 `runtime@1234`). */
     val ownerName: String,
     callback: ScreenCaptureLeaseTable.Callback?,
+    /**
+     * Who holds the lease, for the screen capture notification (a script name, an MCP client or a plugin name, D23).
+     * zh-CN: 租约持有者, 用于屏幕捕获通知 (脚本名, MCP 客户端名或插件名, D23).
+     */
+    val displayName: String = ownerName,
 ) : Closeable {
 
     private val callbackRef = WeakReference(callback)

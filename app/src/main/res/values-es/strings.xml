@@ -1422,6 +1422,10 @@
     <string name="text_save_layout_to_file">Guardar diseño en archivo</string>
     <string name="text_save_to_download">Guardar en Download</string>
     <string name="text_saved_to_download">Guardado en Download: %1$s</string>
+    <string name="text_screen_capture_session_auto_request_denied">La captura de pantalla fue denegada, por lo que esta ejecución no volverá a solicitarla automáticamente: llame a requestScreenCapture() para solicitarla de nuevo</string>
+    <string name="text_screen_capture_session_auto_request_timed_out">La solicitud de captura de pantalla agotó el tiempo de espera, por lo que esta ejecución no volverá a solicitarla automáticamente: llame a requestScreenCapture() para solicitarla de nuevo</string>
+    <string name="text_screen_capture_session_capturer">Capturando para: %s</string>
+    <string name="text_screen_capture_session_capturers">Capturando para: %1$s y otros (%2$d en total)</string>
     <string name="text_screen_capture_session_no_frames">La sesión de captura de pantalla ya no recibe fotogramas (una duplicación o grabación de pantalla como scrcpy pudo iniciarse, detenerse o reiniciarse después de ella), la siguiente captura volverá a solicitar la captura de pantalla</string>
     <string name="text_screen_capture_session_reason_async_request">una solicitud asíncrona (isAsync) no comparte sesión</string>
     <string name="text_screen_capture_session_reason_async_session">la sesión actual es asíncrona (isAsync) y no se comparte</string>

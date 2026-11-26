@@ -44,10 +44,22 @@ class HostCapabilityBrokerCore(
     grantSource: String = "host-grant",
     providerFactory: ((Context, NodeBridgeEngineInfo) -> NodeBridgeCapabilityProvider)? = null,
     private val ocrAvailable: (Context) -> Boolean = { OcrPluginHost.availableEngines(it).isNotEmpty() },
+    /**
+     * The plugin in the screen capture notification (docs/issues/ROADMAP.md P23, D23), after the client name of the latest request
+     * when the plugin sends one (an MCP client): "Claude Desktop (MCP Server)", or "MCP Server" without one.
+     * zh-CN: 屏幕捕获通知中的插件名 (docs/issues/ROADMAP.md P23, D23); 插件随请求附带客户端名时 (MCP 客户端) 写在最近一次请求的客户端名之后:
+     * "Claude Desktop (MCP Server)", 没有客户端名时为 "MCP Server".
+     */
+    private val screenCaptureName: String = label,
 ) {
 
     private val appContext = context.applicationContext
     private val destroyed = AtomicBoolean(false)
+
+    // The client name of the latest request (KEY_BRIDGE_CLIENT_NAME), for the screen capture notification (D23).
+    // zh-CN: 最近一次请求的客户端名 (KEY_BRIDGE_CLIENT_NAME), 用于屏幕捕获通知 (D23).
+    @Volatile
+    private var clientName: String? = null
 
     private val engineInfo = NodeBridgeEngineInfo
         .fromContext(
@@ -78,6 +90,7 @@ class HostCapabilityBrokerCore(
             enforced = true,
             source = grantSource,
         ),
+        screenCaptureDisplayName = { clientName?.let { "$it ($screenCaptureName)" } ?: screenCaptureName },
     )
 
     private val dispatchQueue = HostCapabilityDispatchQueue(provider, grant.maxConcurrentCalls) { response ->
@@ -157,6 +170,9 @@ class HostCapabilityBrokerCore(
                 NodeBridgeError.invalidRequest("Capability requests do not accept payload descriptors.")))
             return
         }
+        runCatching { request?.getString(HostCapabilityContract.KEY_BRIDGE_CLIENT_NAME) }.getOrNull()
+            ?.trim()?.takeIf { it.isNotEmpty() }
+            ?.let { clientName = it.take(MAX_SCREEN_CAPTURE_CLIENT_NAME_CHARS) }
         val requestBytes = requestJson.toByteArray(StandardCharsets.UTF_8).size
         if (destroyed.get()) {
             sendResponse(
@@ -374,6 +390,8 @@ class HostCapabilityBrokerCore(
         }
 
         const val DEFAULT_SOURCE_NAME = "host-capability"
+        // A client name longer than this is cut in the screen capture notification. zh-CN: 超过此长度的客户端名在屏幕捕获通知中被截断.
+        private const val MAX_SCREEN_CAPTURE_CLIENT_NAME_CHARS = 64
         private const val TAG = "HostCapabilityBroker"
         private const val KEY_PAYLOAD = "payload"
         private const val KEY_PAYLOAD_KIND = "kind"

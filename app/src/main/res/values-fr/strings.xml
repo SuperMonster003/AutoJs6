@@ -1422,6 +1422,10 @@
     <string name="text_save_layout_to_file">Enregistrer la mise en page dans un fichier</string>
     <string name="text_save_to_download">Enregistrer dans Download</string>
     <string name="text_saved_to_download">Enregistré dans Download : %1$s</string>
+    <string name="text_screen_capture_session_auto_request_denied">La capture d\'écran a été refusée, cette exécution ne la redemandera donc plus automatiquement: appelez requestScreenCapture() pour la redemander</string>
+    <string name="text_screen_capture_session_auto_request_timed_out">La demande de capture d\'écran a expiré, cette exécution ne la redemandera donc plus automatiquement: appelez requestScreenCapture() pour la redemander</string>
+    <string name="text_screen_capture_session_capturer">Capture pour: %s</string>
+    <string name="text_screen_capture_session_capturers">Capture pour: %1$s et d\'autres (%2$d au total)</string>
     <string name="text_screen_capture_session_no_frames">La session de capture d\'écran ne reçoit plus d\'images (une recopie ou un enregistrement d\'écran comme scrcpy a peut-être démarré, s\'est arrêté ou a redémarré après elle), la prochaine capture redemandera la capture d\'écran</string>
     <string name="text_screen_capture_session_reason_async_request">une demande asynchrone (isAsync) ne partage pas de session</string>
     <string name="text_screen_capture_session_reason_async_session">la session en cours est asynchrone (isAsync) et n\'est pas partagée</string>

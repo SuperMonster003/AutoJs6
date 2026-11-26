@@ -1424,6 +1424,10 @@
     <string name="text_save_layout_to_file">حفظ التخطيط في ملف</string>
     <string name="text_save_to_download">حفظ في Download</string>
     <string name="text_saved_to_download">تم الحفظ في Download: %1$s</string>
+    <string name="text_screen_capture_session_auto_request_denied">تم رفض التقاط الشاشة, لذا لن يطلبه هذا التنفيذ تلقائيًا مرة أخرى: استدعِ requestScreenCapture() لطلبه من جديد</string>
+    <string name="text_screen_capture_session_auto_request_timed_out">انتهت مهلة طلب التقاط الشاشة, لذا لن يطلبه هذا التنفيذ تلقائيًا مرة أخرى: استدعِ requestScreenCapture() لطلبه من جديد</string>
+    <string name="text_screen_capture_session_capturer">يجري الالتقاط لصالح: ⁨%s⁩</string>
+    <string name="text_screen_capture_session_capturers">يجري الالتقاط لصالح: ⁨%1$s⁩ وغيره (%2$d في المجموع)</string>
     <string name="text_screen_capture_session_no_frames">لم تعد جلسة التقاط الشاشة تتلقى إطارات (ربما بدأ أو توقف أو أُعيد تشغيل نسخ للشاشة أو تسجيل لها مثل scrcpy بعدها), وسيُطلب التقاط الشاشة من جديد عند الالتقاط التالي</string>
     <string name="text_screen_capture_session_reason_async_request">الطلب غير المتزامن (isAsync) لا يشارك جلسة</string>
     <string name="text_screen_capture_session_reason_async_session">الجلسة الحالية غير متزامنة (isAsync) وليست مشتركة</string>

@@ -47,20 +47,37 @@ object ScreenCaptureSessions {
     )
 
     /**
-     * See [ScreenCaptureLeaseTable.acquire]. [context] shows the consent dialog (an Activity in front, or the application context).
-     * zh-CN: 见 [ScreenCaptureLeaseTable.acquire]. [context] 用于显示授权框 (前台 Activity 或 application context).
+     * See [ScreenCaptureLeaseTable.acquire]. [context] shows the consent dialog (an Activity in front, or the application context);
+     * [displayName] names the requester in the screen capture notification ([capturers], docs/issues/ROADMAP.md P23, D23).
+     * zh-CN: 见 [ScreenCaptureLeaseTable.acquire]. [context] 用于显示授权框 (前台 Activity 或 application context); [displayName] 是屏幕捕获通知中申请者的名称
+     * ([capturers], docs/issues/ROADMAP.md P23, D23).
      */
     @JvmStatic
-    fun acquire(spec: ScreenCaptureCompatibility.Spec, ownerName: String, context: Context, callback: ScreenCaptureLeaseTable.Callback): ScreenCaptureLeaseTable.Ticket =
-        table.acquire(ScreenCaptureLeaseTable.Request(spec, ownerName, context), callback)
+    @JvmOverloads
+    fun acquire(
+        spec: ScreenCaptureCompatibility.Spec,
+        ownerName: String,
+        context: Context,
+        callback: ScreenCaptureLeaseTable.Callback,
+        displayName: String = ownerName,
+    ): ScreenCaptureLeaseTable.Ticket = table.acquire(ScreenCaptureLeaseTable.Request(spec, ownerName, context, displayName), callback)
 
     /**
      * See [ScreenCaptureLeaseTable.join]: a lease of a compatible active session, or null; never shows the consent dialog.
      * zh-CN: 见 [ScreenCaptureLeaseTable.join]: 兼容的活动会话的租约, 没有时为 null; 从不显示授权框.
      */
     @JvmStatic
-    fun join(spec: ScreenCaptureCompatibility.Spec, ownerName: String, callback: ScreenCaptureLeaseTable.Callback): ScreenCaptureLease? =
-        table.join(ScreenCaptureLeaseTable.Request(spec, ownerName, null), callback)
+    @JvmOverloads
+    fun join(
+        spec: ScreenCaptureCompatibility.Spec,
+        ownerName: String,
+        callback: ScreenCaptureLeaseTable.Callback,
+        displayName: String = ownerName,
+    ): ScreenCaptureLease? = table.join(ScreenCaptureLeaseTable.Request(spec, ownerName, null, displayName), callback)
+
+    /** See [ScreenCaptureLeaseTable.capturers] (D23). zh-CN: 见 [ScreenCaptureLeaseTable.capturers] (D23). */
+    @JvmStatic
+    fun capturers(): List<String> = table.capturers()
 
     /**
      * See [ScreenCaptureLeaseTable.stopAll]: the "stop" of the screen capture notification (P5.5, appendix B Q15); not on the main thread.
@@ -132,6 +149,10 @@ object ScreenCaptureSessions {
 
         override fun log(message: String) {
             Log.i(TAG, message)
+        }
+
+        override fun onCapturersChanged(capturers: List<String>) {
+            ScreenCapturerForegroundService.updateCapturers(capturers)
         }
     }
 }

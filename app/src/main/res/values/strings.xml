@@ -1418,6 +1418,10 @@
     <string name="text_save_layout_to_file">Save layout to file</string>
     <string name="text_save_to_download">Save to Download</string>
     <string name="text_saved_to_download">Saved to Download: %1$s</string>
+    <string name="text_screen_capture_session_auto_request_denied">Screen capture was denied, so this execution does not request it automatically again: call requestScreenCapture() to request it again</string>
+    <string name="text_screen_capture_session_auto_request_timed_out">The screen capture request timed out, so this execution does not request it automatically again: call requestScreenCapture() to request it again</string>
+    <string name="text_screen_capture_session_capturer">Capturing for: %s</string>
+    <string name="text_screen_capture_session_capturers">Capturing for: %1$s and others (%2$d in total)</string>
     <string name="text_screen_capture_session_no_frames">The screen capture session gets no frames any more (a screen mirroring or recording such as scrcpy may have started, stopped or restarted after it), the next capture requests screen capture again</string>
     <string name="text_screen_capture_session_reason_async_request">an asynchronous request (isAsync) does not share a session</string>
     <string name="text_screen_capture_session_reason_async_session">the current session is asynchronous (isAsync) and is not shared</string>
