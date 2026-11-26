@@ -11,7 +11,7 @@ import androidx.core.net.toUri
 import com.afollestad.materialdialogs.MaterialDialog
 import org.autojs.autojs.runtime.api.Mime
 import org.autojs.autojs.util.IntentUtils.startSafely
-import org.autojs.autojs.util.TextUtils.markdownToHtml
+import org.autojs.autojs.util.MarkdownHtml.markdownToHtml
 
 /**
  * Created by Stardust on Mar 5, 2017.

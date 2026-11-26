@@ -5,7 +5,7 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.os.Build
 import com.afollestad.materialdialogs.MaterialDialog
-import org.autojs.autojs.core.plugin.center.PluginCenterActivity
+import org.autojs.autojs.HostUi
 import org.autojs.autojs.core.plugin.center.PluginEnableStore
 import org.autojs.autojs.core.plugin.center.PluginIndexSource
 import org.autojs.autojs.core.plugin.center.PluginTrustManager
@@ -71,7 +71,7 @@ internal object InstallerPluginUi {
                 .positiveColorRes(R.color.dialog_button_attraction)
                 .widgetThemeColor()
                 .onPositive { _, _ ->
-                    PluginCenterActivity.launch(
+                    HostUi.delegate.openPluginCenter(
                         context = context,
                         sourceScope = PluginIndexSource.OFFICIAL,
                         initialQuery = ThreeSetupInstallerOfficialPlugin.PACKAGE_NAME,

@@ -10,9 +10,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.autojs.autojs.core.plugin.center.PluginCenterActivity
+import org.autojs.autojs.HostUi
 import org.autojs.autojs.core.plugin.center.PluginIndexSource
-import org.autojs.autojs.core.plugin.center.PluginSettingsActivity
 import org.autojs.autojs.util.IntentUtils
 import org.autojs.autojs.util.IntentUtils.startSafely
 import org.autojs.autojs.util.ViewUtils
@@ -86,11 +85,11 @@ object TerminalLauncher {
     }
 
     fun openPluginCenter(context: Context) {
-        PluginCenterActivity.launch(context, sourceScope = PluginIndexSource.OFFICIAL, initialQuery = ThreeShellTerminalOfficialPlugin.PACKAGE_NAME)
+        HostUi.delegate.openPluginCenter(context, sourceScope = PluginIndexSource.OFFICIAL, initialQuery = ThreeShellTerminalOfficialPlugin.PACKAGE_NAME)
     }
 
     fun openPluginSettings(context: Context) {
-        PluginSettingsActivity.launch(
+        HostUi.delegate.openPluginSettings(
             context = context,
             packageName = ThreeShellTerminalOfficialPlugin.PACKAGE_NAME,
             title = ThreeShellTerminalOfficialPlugin.DISPLAY_NAME,

@@ -28,12 +28,28 @@
         <item quantity="other">%d 個無效值將被略過</item>
     </plurals>
 
+    <plurals name="text_n_lines">
+        <item quantity="other">%d 行</item>
+    </plurals>
+
     <plurals name="text_n_similar_colors_merged">
         <item quantity="other">+%d 相似</item>
     </plurals>
 
     <plurals name="text_n_unknown_libraries_skipped">
         <item quantity="other">%d 個未知類型的顏色庫將被略過</item>
+    </plurals>
+
+    <plurals name="text_plugin_center_category_chip_description">
+        <item quantity="other">%1$s, %2$d 個外掛</item>
+    </plurals>
+
+    <plurals name="text_plugin_update_all_banner">
+        <item quantity="other">%1$d 個外掛可更新, 共 %2$s</item>
+    </plurals>
+
+    <plurals name="text_plugin_update_all_banner_without_size">
+        <item quantity="other">%1$d 個外掛可更新</item>
     </plurals>
 
     <plurals name="text_rename_history_batches">

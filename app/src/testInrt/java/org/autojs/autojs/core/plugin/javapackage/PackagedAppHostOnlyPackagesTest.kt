@@ -80,6 +80,13 @@ class PackagedAppHostOnlyPackagesTest {
             "org.autojs.plugin.apkbuilder.template.ApkBuildRequest",
             "org.autojs.autojs.apkbuilder.template.RemoteApkBuildClient",
             "org.autojs.autojs.apkbuilder.keystore.KeyStoreRepository",
+            "io.noties.markwon.Markwon",
+            "io.noties.prism4j.Prism4j",
+            "org.commonmark.parser.Parser",
+            "retrofit2.Retrofit",
+            "org.autojs.plugin.downloadkit.DownloadKey",
+            "org.autojs.autojs.core.plugin.center.PluginCenterActivity",
+            "org.autojs.autojs.network.UpdateChecker",
         ).forEach { name ->
             assertThrows(name, ClassNotFoundException::class.java) { Class.forName(name, false, javaClass.classLoader) }
         }

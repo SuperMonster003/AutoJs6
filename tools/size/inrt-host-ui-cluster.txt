@@ -45,27 +45,11 @@ ui.main
 ui.explorer
 !ui.explorer.ExplorerMenuCustomization  # menu data of ExplorerKeys, dialog width of the plugin center. zh-CN: ExplorerKeys 的菜单数据, 插件中心的对话框宽度
 !ui.explorer.ExplorerMenuIds
-!ui.explorer.ExplorerDialogWidth
 ui.settings
 !ui.settings.memory.MemoryDiagnosticsEntry  # used by ConsoleView and MemoryDiagnostics; opens the page through HostUi. zh-CN: ConsoleView 与 MemoryDiagnostics 使用, 经 HostUi 打开页面
-!ui.settings.PluginReleaseHistorySources  # release history data of the plugin center (P6). zh-CN: 插件中心使用的发行历史数据 (P6)
-!ui.settings.ReleaseHistoryRepository
-!ui.settings.ReleaseHistoryItem
-!ui.settings.McpServerSettingsLauncher  # plugin settings launchers of the plugin center (P6). zh-CN: 插件中心的插件设置启动器 (P6)
-!ui.settings.TerminalPluginSettingsLauncher
-!ui.settings.ThreeStoveAgentLauncher
-!ui.settings.ThreeStoveAgentGuide
-!ui.settings.OfficialPluginSettingsLauncher
-!ui.settings.OfficialPluginSettingsTarget
-!ui.settings.PluginSettingsAvailability
-!ui.settings.PluginSettingsFacts
-!ui.settings.PluginSettingsPolicy
-!ui.settings.AceEditorPluginUi
 ui.project
 ui.storage
 ui.wizard
-!ui.wizard.WizardUi  # wizard models of the plugin center installers (P6). zh-CN: 插件中心安装流程使用的向导模型 (P6)
-!ui.wizard.WizardSelectionPolicy
 !ui.wizard.WizardProfile
 !ui.wizard.WizardProfileKind
 !ui.wizard.WizardProfileCodec  # P4.2: pure codec in WizardProfile.kt, which stays whole. zh-CN: P4.2: WizardProfile.kt 中的纯编解码, 该文件整体留下
@@ -113,9 +97,6 @@ ui.filechooser
 [drawer-tools]  # P4.1: the tool items of the drawer. zh-CN: P4.1: 抽屉工具项
 app.tool
 !app.tool.PointerLocationTool  # device.setPointerLocation of scripts. zh-CN: 脚本的 device.setPointerLocation 使用
-!app.tool.McpServerTool  # MCP server and debug adapter state of the plugin center, App and DevDebugConnections (P6). zh-CN: 插件中心, App 与 DevDebugConnections 使用的 MCP Server 与调试适配器状态 (P6)
-!app.tool.McpServerOwner
-!app.tool.McpServerToolState
 !app.tool.DebugAdapterTool
 !app.tool.DebugAdapterOwner
 !app.tool.DebugAdapterInspector
@@ -286,3 +267,38 @@ core.plugin.jvm  # P6.27 (D58): the JVM source engine and the clients of the Jav
 ui.jvm
 engine.RemoteJvmScriptEngine
 engine.JvmExecutionArgumentMapper
+core.plugin.center  # P6.15 (D35): the plugin center, the plugin settings pages, their installers and launchers; the stores, policies and trust checks that scripts, engines and bridges read stay in main. zh-CN: P6.15 (D35): 插件中心, 插件设置页及其安装流程与启动器; 脚本, 引擎与桥接读取的存储, 策略与信任检查留在 main
+!core.plugin.center.InstalledPluginMetadataStore  # P6.15
+!core.plugin.center.PluginAbiUtils  # P6.15
+!core.plugin.center.PluginAuthorizationStore  # P6.15
+!core.plugin.center.PluginAuthorizedState  # P6.15
+!core.plugin.center.PluginAutoMountManager  # P6.15
+!core.plugin.center.PluginBindBlockedHint  # P6.15: the logic, read by PluginSuspensionReason (issues P25.7, D29); its hintText is in the app flavor (PluginBindBlockedHintText.kt). zh-CN: 判断逻辑, 由 PluginSuspensionReason 读取 (issues P25.7, D29); hintText 在 app 风味 (PluginBindBlockedHintText.kt)
+!core.plugin.center.PluginCapabilityResolver  # P6.15
+!core.plugin.center.PluginDefaultEnabledPolicy  # P6.15
+!core.plugin.center.PluginEnableStore  # P6.15
+!core.plugin.center.PluginEnableSuspension  # P6.15
+!core.plugin.center.PluginError  # P6.15: with PluginErrorCode, read by PluginSuspensionReason that PluginEnableStore stores (issues P25). zh-CN: 与 PluginErrorCode 一起由 PluginEnableStore 存储的 PluginSuspensionReason 读取 (issues P25)
+!core.plugin.center.PluginErrorCode  # P6.15
+!core.plugin.center.PluginIndexRelease  # P6.15
+!core.plugin.center.PluginIndexSource  # P6.15
+!core.plugin.center.PluginInfoServiceHost  # P6.15
+!core.plugin.center.PluginLocalNetworkPermission  # P6.15
+!core.plugin.center.PluginMountStore  # P6.15
+!core.plugin.center.PluginNativeAlignmentPolicy  # P6.15
+!core.plugin.center.PluginServicePreflight  # P6.15
+!core.plugin.center.PluginSignatureUtils  # P6.15
+!core.plugin.center.PluginStateChangeRegistry  # P6.15
+!core.plugin.center.PluginStorageAccess  # P6.15
+!core.plugin.center.PluginStorageAccessActivity  # P6.15
+!core.plugin.center.PluginSuspensionReason  # P6.15: stored by PluginEnableStore (issues P25). zh-CN: 由 PluginEnableStore 存储 (issues P25)
+!core.plugin.center.PluginTrustManager  # P6.15
+!core.plugin.center.PluginVariantPriorityStore  # P6.15
+!core.plugin.center.PluginWakeManager  # P6.15
+!core.plugin.center.wizard.PluginInstallWizardCatalog  # P6.15
+!core.plugin.center.wizard.PluginInstallWizardCatalogEntry  # P6.15
+!core.plugin.center.wizard.PluginInstallWizardCategory  # P6.15
+network  # P6.16 (D35): GitHub releases, the host update check and download. zh-CN: P6.16 (D35): GitHub 发行版, 宿主更新检查与下载
+util.UpdateUtils  # P6.16
+util.MarkdownHtml  # P6.16: Markdown to HTML of the update dialog (CommonMark). zh-CN: 更新对话框的 Markdown 转 HTML (CommonMark)
+ui.widget.CommonMarkdownView  # P6.15: release notes of the plugin center and the update dialog. zh-CN: 插件中心与更新对话框的发行说明

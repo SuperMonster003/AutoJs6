@@ -36,6 +36,11 @@
         <item quantity="other">%d valeurs invalides seront ignorées</item>
     </plurals>
 
+    <plurals name="text_n_lines">
+        <item quantity="one">%d ligne</item>
+        <item quantity="other">%d lignes</item>
+    </plurals>
+
     <plurals name="text_n_similar_colors_merged">
         <item quantity="one">+%d similaire</item>
         <item quantity="other">+%d similaires</item>
@@ -44,6 +49,24 @@
     <plurals name="text_n_unknown_libraries_skipped">
         <item quantity="one">%d bibliothèque de couleurs de type inconnu sera ignorée</item>
         <item quantity="other">%d bibliothèques de couleurs de type inconnu seront ignorées</item>
+    </plurals>
+
+    <plurals name="text_plugin_center_category_chip_description">
+        <item quantity="one">%1$s, %2$d plugin</item>
+        <item quantity="many">%1$s, %2$d plugins</item>
+        <item quantity="other">%1$s, %2$d plugins</item>
+    </plurals>
+
+    <plurals name="text_plugin_update_all_banner">
+        <item quantity="one">%1$d plugin peut être mis à jour, %2$s au total</item>
+        <item quantity="many">%1$d plugins peuvent être mis à jour, %2$s au total</item>
+        <item quantity="other">%1$d plugins peuvent être mis à jour, %2$s au total</item>
+    </plurals>
+
+    <plurals name="text_plugin_update_all_banner_without_size">
+        <item quantity="one">%1$d plugin peut être mis à jour</item>
+        <item quantity="many">%1$d plugins peuvent être mis à jour</item>
+        <item quantity="other">%1$d plugins peuvent être mis à jour</item>
     </plurals>
 
     <plurals name="text_rename_history_batches">

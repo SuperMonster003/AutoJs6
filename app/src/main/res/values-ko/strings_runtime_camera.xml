@@ -15,7 +15,5 @@
     <string name="error_camera_ui_requires_foreground">카메라 플러그인의 뷰파인더 화면 또는 권한 화면을 열려면 AutoJs6 이(가) 포그라운드에 있어야 합니다.</string>
     <string name="error_camera_unavailable">카메라를 사용할 수 없습니다 (일치하는 카메라가 없거나 카메라 연결이 끊어졌습니다).</string>
     <string name="error_camera_unsupported">카메라 플러그인 또는 이 카메라는 이 기능을 지원하지 않습니다.</string>
-    <string name="summary_bun_camera_control_grant">카메라 플러그인을 통해 카메라 세션, 프레임, 촬영 및 뷰파인더 화면을 사용할 수 있도록 허용합니다.</string>
-    <string name="text_bun_camera_control_grant">Bun 카메라</string>
     <string name="text_camera_holder_plugin_ui">카메라 플러그인의 뷰파인더 화면</string>
 </resources>

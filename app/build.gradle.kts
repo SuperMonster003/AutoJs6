@@ -695,17 +695,6 @@ dependencies /* Unclassified */ {
     // FlexboxLayout
     implementation(libs.flexbox)
 
-    // Common Markdown (only the core parser and the heading-anchor extension are used;
-    // the JitPack aggregate coordinate also pulled commonmark-test-util and therefore JUnit into the APK)
-    // zh-CN: Common Markdown (只使用核心解析器与 heading-anchor 扩展;
-    // JitPack 聚合坐标还会把 commonmark-test-util 及 JUnit 带入 APK)
-    implementation(libs.commonmark)
-    implementation(libs.commonmark.ext.heading.anchor)
-
-    // Retrofit
-    implementation(libs.retrofit)
-    implementation(libs.retrofit.adapter.rxjava2)
-
     // Glide
     implementation(libs.glide)
 
@@ -758,12 +747,6 @@ dependencies /* Unclassified */ {
 
     // AndroidX Work Runtime
     implementation(libs.work.runtime)
-
-    // Prism4j
-    implementation(files("$rootDir/libs/prism4j-2_0_0.jar"))
-    implementation(files("$rootDir/libs/prism4j-bundler-2_0_0.jar"))
-    implementation(project(":libs:markwon-core-4_6_2"))
-    implementation(project(":libs:markwon-syntax-highlight-4_6_2"))
 
     // Rhino
     // Compile against the full jar (IDE resolution, test compilation) but package and run the derived jar
@@ -916,10 +899,6 @@ dependencies /* Unclassified */ {
     // Plugin API: Mail API
     implementation(project(":plugin-api:mail-api"))
 
-    // Shared download kit (host app + Ace Editor, 3-Macaw Speech and 3-Stone AI; plugin-center D22, docs/plugin-center/download-kit.md).
-    // zh-CN: 共用下载库 (宿主与 Ace Editor, 3-Macaw Speech, 3-Stone AI 共用; plugin-center D22).
-    implementation(project(":plugin-api:download-kit"))
-
     // Plugin API: Installer API (3-Setup Installer)
     implementation(project(":plugin-api:installer-api"))
 
@@ -1044,7 +1023,6 @@ dependencies /* Material Dialogs */ {
     //  # }
     // Material Dialogs
     implementation(project(":modules:material-dialogs"))
-    implementation(libs.materialprogressbar)
 }
 
 dependencies /* Layout */ {
@@ -1492,6 +1470,28 @@ dependencies /* Flavored (after the android block, which creates the flavor conf
     // Explorer Action API (the file manager, inrt-slim P6.14, D36); compileOnly in the main source set (constants only).
     // zh-CN: Explorer Action API (文件管理, inrt-slim P6.14, D36); main 源集中为 compileOnly (只用到常量).
     "appImplementation"(project(":plugin-api:explorer-action-api"))
+
+    // The plugin center, the plugin settings pages and the host update check (inrt-slim P6.15, P6.16, D35), with the host
+    // pages that showed content with them before: Markwon with Prism4j (plugin details, release history, file info pages),
+    // Material ProgressBar (the progress rings of the plugin center, the drawer and the host dialogs; Material Dialogs keeps
+    // its own copy), Retrofit (GitHub releases), CommonMark (the update dialog; only the core parser and the
+    // heading-anchor extension are used, the JitPack aggregate coordinate also pulled commonmark-test-util and therefore JUnit
+    // into the APK) and the shared download kit (host app + Ace Editor, 3-Macaw Speech and 3-Stone AI; plugin-center D22,
+    // docs/plugin-center/download-kit.md).
+    // zh-CN: 插件中心, 插件设置页与宿主更新检查 (inrt-slim P6.15, P6.16, D35), 以及此前就用这些库展示内容的宿主页面: Markwon 与 Prism4j
+    // (插件详情, 版本历史, 文件信息页), Material ProgressBar (插件中心, 侧边栏与宿主对话框的进度环; Material Dialogs 自带一份),
+    // Retrofit (GitHub 发行版), CommonMark (更新对话框; 只使用核心解析器与 heading-anchor 扩展, JitPack 聚合坐标还会把
+    // commonmark-test-util 及 JUnit 带入 APK), 以及共用下载库 (宿主与 Ace Editor, 3-Macaw Speech, 3-Stone AI 共用; plugin-center D22).
+    "appImplementation"(files("$rootDir/libs/prism4j-2_0_0.jar"))
+    "appImplementation"(files("$rootDir/libs/prism4j-bundler-2_0_0.jar"))
+    "appImplementation"(project(":libs:markwon-core-4_6_2"))
+    "appImplementation"(project(":libs:markwon-syntax-highlight-4_6_2"))
+    "appImplementation"(libs.materialprogressbar)
+    "appImplementation"(libs.retrofit)
+    "appImplementation"(libs.retrofit.adapter.rxjava2)
+    "appImplementation"(libs.commonmark)
+    "appImplementation"(libs.commonmark.ext.heading.anchor)
+    "appImplementation"(project(":plugin-api:download-kit"))
 
     // The APK Builder plugin client and the build page (D38, P6.11): the protocol stub of the APK Builder Template plugin
     // and the APK signature verification (apksig + keystore reading; the signer, CertCreator and SpongyCastle stay in

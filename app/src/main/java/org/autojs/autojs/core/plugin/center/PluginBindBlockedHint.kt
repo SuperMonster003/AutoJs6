@@ -1,8 +1,5 @@
 package org.autojs.autojs.core.plugin.center
 
-import android.content.Context
-import org.autojs.autojs6.R
-
 /**
  * The hint for an official plugin that Android would not let AutoJs6 bind (docs/issues/ROADMAP.md P25, D24 / D29).
  *
@@ -24,6 +21,11 @@ import org.autojs.autojs6.R
  * 官方插件与宿主同证书, 签名级权限总是已授予. 因此对官方插件, 两种情况都算被系统拦截 (D29, 与抽屉的 MCP Server 提示一致): 错误显示系统自己的消息
  * (被拒绝时为宿主的 `bindService failed` 一行) 与说明需要允许什么的本地化提示, 对话框打开插件的后台设置 (D30). 其他签名者的插件保留通用文案, 被拒绝仍按普通的绑定失败处理,
  * 因为它们确实可能缺少权限或插件本身有问题. "官方" 沿用 [PluginDefaultEnabledPolicy] 的签名判断 ([PluginAuthorizedState.OFFICIAL]).
+ *
+ * The localized text (`hintText`) is in the app flavor (PluginBindBlockedHintText.kt), since only Plugin Center shows it;
+ * this object stays shared for [PluginSuspensionReason], which PluginEnableStore stores (docs/inrt-slim/ROADMAP.md P6.15).
+ * zh-CN: 本地化文本 (`hintText`) 在 app 风味 (PluginBindBlockedHintText.kt), 因为只有插件中心显示它; 本对象留在共用代码,
+ * 供 PluginEnableStore 存储的 [PluginSuspensionReason] 使用 (docs/inrt-slim/ROADMAP.md P6.15).
  */
 object PluginBindBlockedHint {
 
@@ -80,17 +82,5 @@ object PluginBindBlockedHint {
         val refused = error.code != PluginErrorCode.BIND_SECURITY_EXCEPTION
         val message = if (refused) error.message else raw?.let(::systemMessage) ?: error.message
         return error.copy(message = message, recoverHint = hint(refused))
-    }
-
-    /**
-     * The localized hint for the plugin [title]: what to allow in the system settings, with the Flyme path (D30); with
-     * [activateFirst], led by the suggestion to activate the plugin first (D29: a refused binding of a plugin that can be
-     * activated, before an activation was tried).
-     * zh-CN: 插件 [title] 的本地化提示: 需要在系统设置中允许什么, 含 Flyme 的路径 (D30); [activateFirst] 时前面加上先激活插件的建议
-     * (D29: 可激活的插件绑定被拒绝, 且尚未尝试激活).
-     */
-    fun hintText(context: Context, title: String, activateFirst: Boolean = false): String {
-        val hint = context.getString(R.string.hint_plugin_bind_blocked_by_system, title)
-        return if (activateFirst) context.getString(R.string.hint_plugin_bind_refused_activate_first, hint) else hint
     }
 }

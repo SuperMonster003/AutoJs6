@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="plugin_three_tally_sheet_name">3-Tally Sheet</string>
+    <string name="summary_bun_xlsx_control_grant">Allow spreadsheet reading, writing, conversion, batch processing and viewer controls through the spreadsheet plugin.</string>
+    <string name="text_bun_xlsx_control_grant">Bun spreadsheets and viewer</string>
 </resources>

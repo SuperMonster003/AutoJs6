@@ -43,8 +43,6 @@
     <string name="default_key_screen_capture_scope" translatable="false">@string/key_screen_capture_scope_entire_screen</string>
     <string name="default_key_settings_auto_backup_period" translatable="false">@string/key_settings_auto_backup_period_weekly</string>
     <string name="default_key_timed_task_backend" translatable="false">@string/key_timed_task_backend_alarm</string>
-    <string name="developer_full_name" translatable="false">SuperMonster003</string>
-    <string name="developer_nickname" translatable="false">SuperMonster003</string>
     <string name="ellipsis_six" translatable="false" tools:ignore="TypographyEllipsis">... ...</string>
     <string name="ellipsis_three" translatable="false" tools:ignore="TypographyEllipsis">...</string>
     <string name="email" translatable="false">hybbbb1996@gmail.com</string>
@@ -404,10 +402,7 @@
     <string name="key_working_directory_initialized" translatable="false">key_$_working_directory_initialized</string>
     <!-- Forcibly use LeakCanary to detect memory leaks. -->
     <string name="leak_canary_test_class_name" translatable="false">assertk.Assert</string>
-    <string name="property_key_app_version_code" translatable="false">VERSION_BUILD</string>
-    <string name="property_key_app_version_name" translatable="false">VERSION_NAME</string>
     <string name="symbol_colon" translatable="false">:</string>
-    <string name="symbol_pipe" translatable="false">|</string>
     <string name="symbol_question_mark" translatable="false">\?</string>
     <string name="text_abis" translatable="false">ABIs</string>
     <string name="text_app_name_accuweather" translatable="false">AccuWeather</string>
@@ -448,9 +443,6 @@
     <string name="text_copyright_dynamic" translatable="false">Copyright © 2017-%d All Rights Reserved</string>
     <string name="text_copyright_sample" translatable="false">Copyright © 2017-2022 All Rights Reserved</string>
     <string name="text_device_imei" translatable="false">IMEI</string>
-    <string name="text_half_ellipsis" translatable="false" formatted="true" tools:ignore="TypographyEllipsis">...</string>
-    <string name="text_plugin_mechanism_aidl" translatable="false">AIDL / IPC</string>
-    <string name="text_plugin_mechanism_sdk" translatable="false">SDK / In-Process</string>
     <string name="text_powered_by_autojs" translatable="false">Powered by AutoJs6</string>
     <string name="text_root" translatable="false">Root</string>
     <string name="text_sample_button" translatable="false">Hello</string>
@@ -459,7 +451,6 @@
     <string name="text_sample_file_size" translatable="false">18 KB</string>
     <string name="text_share_app" translatable="false">AutoJs6:\n&url_github_autojs6;</string>
     <string name="text_should_never_happen" translatable="false">Should never happen</string>
-    <string name="text_three_stove_agent" translatable="false">3-Stove Agent</string>
     <string name="url_github_autojs6" translatable="false">&url_github_autojs6;</string>
     <string name="url_github_autojs6_jetbrains_plugin_repo" translatable="false">https://github.com/SuperMonster003/AutoJs6-JetBrains-Plugin</string>
     <string name="url_github_autojs6_vscode_extension_repo" translatable="false">&url_github_autojs6_vscode_extension;</string>

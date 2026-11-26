@@ -3,7 +3,7 @@ package org.autojs.autojs.core.plugin.guide
 import android.content.Context
 import android.os.Build
 import androidx.core.content.ContextCompat
-import org.autojs.autojs.core.plugin.center.PluginCenterActivity
+import org.autojs.autojs.HostUi
 import org.autojs.autojs.core.plugin.center.wizard.PluginInstallWizardCatalog
 import org.autojs.autojs.core.plugin.guide.MissingPluginGuideLedger.Plugin
 import org.autojs.autojs6.R
@@ -83,7 +83,7 @@ object MissingPluginConsoleLink {
     }
 
     /** Opens the plugin install wizard with [packageNames] selected. zh-CN: 打开预选 [packageNames] 的插件安装向导. */
-    fun open(context: Context, packageNames: List<String>) = PluginCenterActivity.launchInstallWizard(context, packageNames)
+    fun open(context: Context, packageNames: List<String>) = HostUi.delegate.openPluginInstallWizard(context, packageNames)
 
     /**
      * Package names of the plugins listed in [titles]; titles that name no known plugin are left out.

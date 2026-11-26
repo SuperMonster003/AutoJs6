@@ -57,7 +57,7 @@ class AppUpdateArchiveTest {
 
     @Test
     fun theUpdateHasNoArchiveReaderOfItsOwn() {
-        val dir = File(src, "main/java/org/autojs/autojs/network/update")
+        val dir = File(src, "app/java/org/autojs/autojs/network/update")
         val sources = dir.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
         assertTrue(sources.isNotEmpty())
         for (file in sources) {

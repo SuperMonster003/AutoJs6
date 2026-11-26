@@ -26,6 +26,30 @@
             <action android:name="org.autojs.plugin.autojs4.RUNTIME" />
             <category android:name="autojs4-runtime" />
         </intent>
+        <!-- TypeScript compiler, APK builder, DEX compiler and JVM source plugins (inrt-slim D59, P6.11, P6.13), the file manager's -->
+        <!-- Explorer Action plugins (P6.14) and the plugin center that lists them all (P6.15): host-only clients (the JVM source -->
+        <!-- engine moves to the app flavor in P6.27, packaged apps then get the P6.10 message for JVM source scripts). -->
+        <!-- zh-CN: TypeScript 编译器, APK 构建器, DEX 编译器与 JVM 源码插件 (inrt-slim D59, P6.11, P6.13), 文件管理的 Explorer Action 插件 -->
+        <!-- zh-CN: (P6.14), 以及列出它们的插件中心 (P6.15): 宿主专用的客户端 (JVM 源码引擎随 P6.27 移到 app 风味, 此后打包应用运行 JVM 源码 -->
+        <!-- zh-CN: 脚本得到 P6.10 的报错). -->
+        <intent>
+            <action android:name="org.autojs.plugin.typescript.COMPILER" />
+        </intent>
+        <intent>
+            <action android:name="org.autojs.plugin.EXPLORER_ACTION" />
+        </intent>
+        <intent>
+            <action android:name="org.autojs.plugin.EXPLORER_ACTION_EXECUTE" />
+        </intent>
+        <intent>
+            <action android:name="org.autojs.plugin.APK_BUILDER" />
+        </intent>
+        <intent>
+            <action android:name="org.autojs.plugin.DEX_COMPILER" />
+        </intent>
+        <intent>
+            <action android:name="org.autojs.plugin.JVM_SOURCE" />
+        </intent>
     </queries>
     <application>
         <provider android:name="org.autojs.autojs.engine.RuntimeAgentProvider"

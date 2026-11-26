@@ -2,6 +2,4 @@
 <resources>
     <string name="error_pdf_plugin_unavailable">3-Paper PDF 플러그인을 사용할 수 없습니다. 플러그인 센터에서 설치, 활성화 또는 업데이트한 후 다시 시도하세요.</string>
     <string name="error_pdf_plugin_version_required">3-Paper PDF %1$s 이상이 필요합니다. 플러그인 센터에서 업데이트한 후 다시 시도하세요.</string>
-    <string name="summary_bun_pdf_control_grant">PDF 플러그인을 통한 문서 읽기, 페이지 렌더링 및 편집, 형식 변환과 뷰어 제어를 허용합니다.</string>
-    <string name="text_bun_pdf_control_grant">Bun PDF 문서 및 뷰어</string>
 </resources>

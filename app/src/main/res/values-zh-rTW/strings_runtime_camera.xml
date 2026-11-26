@@ -15,7 +15,5 @@
     <string name="error_camera_ui_requires_foreground">開啟相機外掛的取景頁或授權頁時, AutoJs6 需要位於前景.</string>
     <string name="error_camera_unavailable">相機無法使用 (沒有相符的鏡頭, 或相機已中斷連線).</string>
     <string name="error_camera_unsupported">相機外掛或目前的相機不支援此功能.</string>
-    <string name="summary_bun_camera_control_grant">允許透過相機外掛使用相機工作階段, 影格, 拍照與取景頁.</string>
-    <string name="text_bun_camera_control_grant">Bun 相機</string>
     <string name="text_camera_holder_plugin_ui">相機外掛的取景頁</string>
 </resources>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="summary_bun_camera_control_grant">Allow camera sessions, frames, pictures and the viewfinder through the camera plugin.</string>
+    <string name="text_bun_camera_control_grant">Bun camera</string>
+</resources>

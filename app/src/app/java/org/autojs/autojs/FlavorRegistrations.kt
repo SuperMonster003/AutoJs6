@@ -7,6 +7,7 @@ import org.autojs.autojs.apkbuilder.ApkBuilder
 import org.autojs.autojs.apkbuilder.template.RemoteApkBuildBackend
 import org.autojs.autojs.core.plugin.AidlPluginHost
 import org.autojs.autojs.core.plugin.center.PluginCenterServiceHosts
+import org.autojs.autojs.core.plugin.center.PluginLauncherIconController
 import org.autojs.autojs.core.plugin.compile.HostCompileSupport
 import org.autojs.autojs.core.plugin.explorer.ExplorerActionPluginHost
 import org.autojs.autojs.core.plugin.explorer.output.ExplorerActionOutputCoordinator
@@ -53,6 +54,16 @@ object FlavorRegistrations {
         // The Node / Bun bridge modules of the AutoJs6-only plugins (inrt-slim P6.24, D56).
         // zh-CN: AutoJs6 专用插件的 Node / Bun 桥模块 (inrt-slim P6.24, D56).
         NodeBridgePluginModules.register(HostNodeBridgePluginModules)
+    }
+
+    /**
+     * The main process start-up of the host pages, run by [App] before any activity draws: the launcher icons of the
+     * plugins (inrt-slim P6.15, D35).
+     * zh-CN: 宿主页面在主进程中的启动工作, 由 [App] 在任何 Activity 绘制之前运行: 插件的启动器图标 (inrt-slim P6.15, D35).
+     */
+    @JvmStatic
+    fun initializeMainProcess(application: Application) {
+        PluginLauncherIconController.initialize(application)
     }
 
     /**

@@ -13,7 +13,8 @@ import javax.xml.parsers.DocumentBuilderFactory
 /** The sections of the plugin settings page (plugin-center P15, T50 - T53), read from the two preference XMLs. */
 class PluginSettingsLayoutTest {
 
-    private val xml = File("src/main/res/xml")
+    // The plugin settings pages moved to the app flavor (inrt-slim P6.15).
+    private val xml = listOf("src/app/res/xml", "app/src/app/res/xml").map(::File).first { it.isDirectory }
     private val app = "http://schemas.android.com/apk/res-auto"
 
     private fun categories(name: String): List<Element> {

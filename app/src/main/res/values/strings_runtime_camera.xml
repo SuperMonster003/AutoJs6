@@ -15,7 +15,5 @@
     <string name="error_camera_ui_requires_foreground">AutoJs6 must be in the foreground to open the viewfinder or the permission page of the camera plugin.</string>
     <string name="error_camera_unavailable">The camera is not available (no matching camera, or the camera was disconnected).</string>
     <string name="error_camera_unsupported">The camera plugin or this camera does not support this feature.</string>
-    <string name="summary_bun_camera_control_grant">Allow camera sessions, frames, pictures and the viewfinder through the camera plugin.</string>
-    <string name="text_bun_camera_control_grant">Bun camera</string>
     <string name="text_camera_holder_plugin_ui">the viewfinder of the camera plugin</string>
 </resources>

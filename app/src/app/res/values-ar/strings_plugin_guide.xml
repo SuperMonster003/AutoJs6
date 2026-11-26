@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="text_plugin_install_wizard_preselection_unavailable">الإضافات المطلوبة مثبتة بالفعل (وقد تكون معطلة) أو غير مدرجة في فهرس الإضافات, لذا تم الاختيار وفقا لملف الإعداد الحالي</string>
+    <string name="text_upgrade_guide_6_7_to_6_8">الترقية من 6.7 إلى 6.8</string>
 </resources>

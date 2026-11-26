@@ -6,7 +6,9 @@ import android.content.Intent
 import android.content.res.Configuration
 import com.afollestad.materialdialogs.MaterialDialog
 import kotlinx.coroutines.CoroutineScope
+import org.autojs.autojs.core.plugin.center.PluginCenterActivity
 import org.autojs.autojs.core.plugin.center.PluginIndexSource
+import org.autojs.autojs.core.plugin.center.PluginSettingsActivity
 import org.autojs.autojs.core.plugin.center.wizard.PluginInstallWizardDialog
 import org.autojs.autojs.ui.doc.DocumentationActivity
 import org.autojs.autojs.ui.edit.EditActivity
@@ -70,6 +72,18 @@ object AppHostUi : HostUi.Delegate {
 
     override fun showPluginInstallWizard(context: Context, scope: CoroutineScope, preselect: Set<String>) =
         PluginInstallWizardDialog.show(context, scope, preselect = preselect)
+
+    override fun openPluginCenter(context: Context, sourceScope: PluginIndexSource?, initialQuery: String?) =
+        PluginCenterActivity.launch(context, sourceScope, initialQuery)
+
+    override fun openPluginInstallWizard(context: Context, packageNames: Collection<String>) =
+        PluginCenterActivity.launchInstallWizard(context, packageNames)
+
+    override fun pluginInstallWizardIntent(context: Context, packageNames: Collection<String>): Intent =
+        PluginCenterActivity.installWizardIntent(context, packageNames)
+
+    override fun openPluginSettings(context: Context, packageName: String, title: String, source: PluginIndexSource) =
+        PluginSettingsActivity.launch(context, packageName, title, source)
 
     override fun showApkInfoDialog(context: Context, apkFile: File, builderApplier: (MaterialDialog.Builder.() -> Unit)?) {
         ApkInfoDialogManager.showApkInfoDialog(context, apkFile, builderApplier)

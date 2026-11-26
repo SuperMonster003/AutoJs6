@@ -15,7 +15,5 @@
     <string name="error_camera_ui_requires_foreground">打开相机插件的取景页或授权页时, AutoJs6 需要位于前台.</string>
     <string name="error_camera_unavailable">相机不可用 (没有匹配的镜头, 或相机已断开连接).</string>
     <string name="error_camera_unsupported">相机插件或当前相机不支持此功能.</string>
-    <string name="summary_bun_camera_control_grant">允许通过相机插件使用相机会话, 帧, 拍照与取景页.</string>
-    <string name="text_bun_camera_control_grant">Bun 相机</string>
     <string name="text_camera_holder_plugin_ui">相机插件的取景页</string>
 </resources>

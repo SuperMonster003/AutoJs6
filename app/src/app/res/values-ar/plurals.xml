@@ -64,6 +64,15 @@
         <item quantity="other">سيتم تخطي %d قيمة غير صالحة</item>
     </plurals>
 
+    <plurals name="text_n_lines">
+        <item quantity="zero">%d سطر</item>
+        <item quantity="one">سطر واحد</item>
+        <item quantity="two">سطران</item>
+        <item quantity="few">%d أسطر</item>
+        <item quantity="many">%d سطراً</item>
+        <item quantity="other">%d سطر</item>
+    </plurals>
+
     <plurals name="text_n_similar_colors_merged">
         <item quantity="zero">+%d مشابه</item>
         <item quantity="one">+%d مشابه</item>
@@ -80,6 +89,33 @@
         <item quantity="few">سيتم تخطي %d مكتبات ألوان من نوع غير معروف</item>
         <item quantity="many">سيتم تخطي %d مكتبة ألوان من نوع غير معروف</item>
         <item quantity="other">سيتم تخطي %d مكتبة ألوان من نوع غير معروف</item>
+    </plurals>
+
+    <plurals name="text_plugin_center_category_chip_description">
+        <item quantity="zero">%1$s, لا إضافات</item>
+        <item quantity="one">%1$s, إضافة واحدة</item>
+        <item quantity="two">%1$s, إضافتان</item>
+        <item quantity="few">%1$s, %2$d إضافات</item>
+        <item quantity="many">%1$s, %2$d إضافة</item>
+        <item quantity="other">%1$s, %2$d إضافة</item>
+    </plurals>
+
+    <plurals name="text_plugin_update_all_banner">
+        <item quantity="zero">لا توجد إضافات قابلة للتحديث</item>
+        <item quantity="one">إضافة واحدة قابلة للتحديث, الإجمالي %2$s</item>
+        <item quantity="two">إضافتان قابلتان للتحديث, الإجمالي %2$s</item>
+        <item quantity="few">%1$d إضافات قابلة للتحديث, الإجمالي %2$s</item>
+        <item quantity="many">%1$d إضافة قابلة للتحديث, الإجمالي %2$s</item>
+        <item quantity="other">%1$d إضافة قابلة للتحديث, الإجمالي %2$s</item>
+    </plurals>
+
+    <plurals name="text_plugin_update_all_banner_without_size">
+        <item quantity="zero">لا توجد إضافات قابلة للتحديث</item>
+        <item quantity="one">إضافة واحدة قابلة للتحديث</item>
+        <item quantity="two">إضافتان قابلتان للتحديث</item>
+        <item quantity="few">%1$d إضافات قابلة للتحديث</item>
+        <item quantity="many">%1$d إضافة قابلة للتحديث</item>
+        <item quantity="other">%1$d إضافة قابلة للتحديث</item>
     </plurals>
 
     <plurals name="text_rename_history_batches">

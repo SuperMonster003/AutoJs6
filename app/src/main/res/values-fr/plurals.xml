@@ -55,11 +55,6 @@
         <item quantity="other">%d groupes</item>
     </plurals>
 
-    <plurals name="text_n_lines">
-        <item quantity="one">%d ligne</item>
-        <item quantity="other">%d lignes</item>
-    </plurals>
-
     <plurals name="text_n_overrides">
         <item quantity="one">%d remplacement</item>
         <item quantity="other">%d remplacements</item>
@@ -73,24 +68,6 @@
     <plurals name="text_n_times_a_day">
         <item quantity="one">%d fois par jour</item>
         <item quantity="other">%d fois par jour</item>
-    </plurals>
-
-    <plurals name="text_plugin_center_category_chip_description">
-        <item quantity="one">%1$s, %2$d plugin</item>
-        <item quantity="many">%1$s, %2$d plugins</item>
-        <item quantity="other">%1$s, %2$d plugins</item>
-    </plurals>
-
-    <plurals name="text_plugin_update_all_banner">
-        <item quantity="one">%1$d plugin peut être mis à jour, %2$s au total</item>
-        <item quantity="many">%1$d plugins peuvent être mis à jour, %2$s au total</item>
-        <item quantity="other">%1$d plugins peuvent être mis à jour, %2$s au total</item>
-    </plurals>
-
-    <plurals name="text_plugin_update_all_banner_without_size">
-        <item quantity="one">%1$d plugin peut être mis à jour</item>
-        <item quantity="many">%1$d plugins peuvent être mis à jour</item>
-        <item quantity="other">%1$d plugins peuvent être mis à jour</item>
     </plurals>
 
 </resources>

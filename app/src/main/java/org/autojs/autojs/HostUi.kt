@@ -66,6 +66,28 @@ object HostUi {
         /** The plugin install wizard. zh-CN: 插件安装向导. */
         fun showPluginInstallWizard(context: Context, scope: CoroutineScope, preselect: Set<String>) = Unit
 
+        /**
+         * The plugin center, limited to the plugins of [sourceScope] and searching [initialQuery] when they are given
+         * (docs/inrt-slim/ROADMAP.md P6.15, D35).
+         * zh-CN: 插件中心, 给出 [sourceScope] 与 [initialQuery] 时只列出该来源的插件并搜索 [initialQuery] (docs/inrt-slim/ROADMAP.md P6.15, D35).
+         */
+        fun openPluginCenter(context: Context, sourceScope: PluginIndexSource? = null, initialQuery: String? = null) = Unit
+
+        /**
+         * The plugin center with the plugin install wizard on top, [packageNames] selected.
+         * zh-CN: 打开插件中心并在其上打开插件安装向导, 预选 [packageNames].
+         */
+        fun openPluginInstallWizard(context: Context, packageNames: Collection<String>) = Unit
+
+        /**
+         * The intent of [openPluginInstallWizard] for a notification, or null when there is no plugin center.
+         * zh-CN: 供通知使用的 [openPluginInstallWizard] 的 intent, 没有插件中心时为 null.
+         */
+        fun pluginInstallWizardIntent(context: Context, packageNames: Collection<String>): Intent? = null
+
+        /** The settings page of the installed plugin [packageName]. zh-CN: 已安装插件 [packageName] 的设置页. */
+        fun openPluginSettings(context: Context, packageName: String, title: String, source: PluginIndexSource) = Unit
+
         /** The APK information dialog of [apkFile]. zh-CN: [apkFile] 的 APK 信息对话框. */
         fun showApkInfoDialog(context: Context, apkFile: File, builderApplier: (MaterialDialog.Builder.() -> Unit)?) = Unit
 

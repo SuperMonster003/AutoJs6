@@ -36,7 +36,7 @@ class PluginCenterCameraRegistrationTest {
 
     @Test
     fun bothDiscoveryTablesListTheCameraService() {
-        val source = compact(locate("src/main/java/org/autojs/autojs/core/plugin/center/InstalledPluginRepository.kt").readText())
+        val source = compact(locate("src/app/java/org/autojs/autojs/core/plugin/center/InstalledPluginRepository.kt").readText())
         // The probe table: a package whose preferred endpoint is the CAMERA service is probed through CameraPluginHost.
         // zh-CN: 探测表: 首选端点为 CAMERA 服务的包经 CameraPluginHost 探测.
         assertTrue(source.contains("CameraPluginHost.ACTION_CAMERA->CameraPluginHost.discover(context,packageName)"))

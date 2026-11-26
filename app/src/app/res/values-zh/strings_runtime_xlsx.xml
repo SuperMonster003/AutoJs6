@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="plugin_three_tally_sheet_name">3-Tally Sheet</string>
+    <string name="summary_bun_xlsx_control_grant">允许通过表格插件读写表格, 转换格式, 批量处理及控制查看器.</string>
+    <string name="text_bun_xlsx_control_grant">Bun 表格与查看器</string>
 </resources>

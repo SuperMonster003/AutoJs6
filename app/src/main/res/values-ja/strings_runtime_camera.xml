@@ -15,7 +15,5 @@
     <string name="error_camera_ui_requires_foreground">カメラプラグインのファインダー画面または権限画面を開くには, AutoJs6 がフォアグラウンドにある必要があります.</string>
     <string name="error_camera_unavailable">カメラを使用できません (該当するカメラがないか, カメラの接続が切れました).</string>
     <string name="error_camera_unsupported">カメラプラグインまたはこのカメラはこの機能に対応していません.</string>
-    <string name="summary_bun_camera_control_grant">カメラプラグインを通じて, カメラセッション, フレーム, 撮影とファインダー画面の使用を許可します.</string>
-    <string name="text_bun_camera_control_grant">Bun カメラ</string>
     <string name="text_camera_holder_plugin_ui">カメラプラグインのファインダー画面</string>
 </resources>

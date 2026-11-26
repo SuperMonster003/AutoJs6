@@ -2,10 +2,6 @@
 <resources>
     <string name="error_plugin_is_suspended_in_plugin_center">No se puede conectar con el plugin \"%1$s\" en este momento, por lo que el Centro de plugins lo ha desactivado temporalmente. Abre el Centro de plugins para volver a conectarlo. En vivo, ColorOS, Flyme y sistemas similares, permite también que la aplicación del plugin se ejecute en segundo plano y que otras aplicaciones la inicien.</string>
     <string name="error_plugin_is_switched_off_in_plugin_center">El plugin \"%1$s\" está desactivado en el Centro de plugins</string>
-    <string name="hint_plugin_bind_blocked_by_system">El sistema no permitió que AutoJs6 se conectara al plugin \"%1$s\". Sistemas como vivo, ColorOS y Flyme impiden que una app inicie otra: en los ajustes del sistema, permite que otras apps inicien \"%1$s\" (inicio asociado) y que se ejecute en segundo plano, y vuelve a intentarlo. En Flyme, abre \"Administrador del teléfono > Gestión de permisos > Gestión en segundo plano\" y establece \"%1$s\" en \"Permitir ejecución en segundo plano\".</string>
-    <string name="hint_plugin_bind_refused_activate_first">Prueba primero a pulsar el botón \"Activar\" para activar el plugin una vez. Si la activación se realiza correctamente, el botón se activará automáticamente en un periodo de tiempo.\nSi sigue fallando: %1$s</string>
     <string name="text_plugin_suspended_connection_blocked">Desactivado temporalmente: conexión bloqueada por el sistema</string>
-    <string name="text_plugin_suspended_explanation">El Centro de plugins no pudo conectarse con el plugin \"%1$s\" y lo ha desactivado temporalmente para que los scripts y otras funciones no lo elijan. Se vuelve a activar solo cuando una conexión posterior tiene éxito; también puedes volver a activarlo tú mismo.</string>
-    <string name="text_plugin_suspended_title">Desactivado temporalmente por el Centro de plugins</string>
     <string name="text_plugin_suspended_unreachable">Desactivado temporalmente: no se puede conectar</string>
 </resources>

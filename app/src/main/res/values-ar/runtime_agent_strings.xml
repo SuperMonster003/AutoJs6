@@ -8,6 +8,4 @@
     <string name="agent_runtime_request_app">يطلب %1$s (%2$s) الوصول إلى مهام Agent.</string>
     <string name="agent_runtime_revoke">إلغاء الوصول</string>
     <string name="agent_runtime_revoke_message">إلغاء وصول %1$s (%2$s)? ستتوقف مهام Agent الجارية لهذا التطبيق.</string>
-    <string name="bun_agent_grant_summary">السماح بالتحكم في مهام host.ai.agent والأحداث ونتائج النصوص المسجلة</string>
-    <string name="bun_agent_grant_title">مهام Agent</string>
 </resources>

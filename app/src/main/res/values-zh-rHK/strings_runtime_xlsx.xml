@@ -1,6 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="error_xlsx_plugin_unavailable">3-Tally Sheet 插件不可用. 請在插件中心安裝, 啓用或更新後重試.</string>
-    <string name="summary_bun_xlsx_control_grant">允許透過表格插件讀寫表格, 轉換格式, 批量處理及控制檢視器.</string>
-    <string name="text_bun_xlsx_control_grant">Bun 表格與檢視器</string>
 </resources>

@@ -8,5 +8,4 @@
     <string name="text_missing_plugin_guide_content">腳本需要以下插件, 但沒有找到可用的版本 (未安裝, 或在插件中心關閉了):\n\n%1$s\n\n自 AutoJs6 6.8.0 起, OpenCV, OCR, Node.js 等功能改由插件提供. 按 \"安裝\" 開啟插件安裝精靈, 這些插件已預先選取.</string>
     <string name="text_missing_plugin_guide_notification_content">%1$s 不可用, 按一下開啟插件安裝精靈</string>
     <string name="text_missing_plugin_guide_title">需要插件</string>
-    <string name="text_upgrade_guide_6_7_to_6_8">從 6.7 升級至 6.8</string>
 </resources>

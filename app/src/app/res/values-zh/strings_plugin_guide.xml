@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="text_plugin_install_wizard_preselection_unavailable">所需插件已安装 (可能被关闭) 或未收录于插件索引, 已按当前配置选择</string>
+    <string name="text_upgrade_guide_6_7_to_6_8">从 6.7 升级到 6.8</string>
 </resources>

@@ -114,6 +114,10 @@ internal object PluginJavaPackageCatalog {
         HostOnly("com.wdullaer.materialdatetimepicker", "Material Date Time Picker"),
         HostOnly("com.android.apksig", "apksig"),
         HostOnly("com.mcal.apksigner", "ApkSigner keystore reader"),
+        HostOnly("io.noties.markwon", "Markwon"),
+        HostOnly("io.noties.prism4j", "Prism4j"),
+        HostOnly("org.commonmark", "CommonMark"),
+        HostOnly("retrofit2", "Retrofit"),
     )
 
     val PACKAGE_NAMES: Set<String> = ENTRIES.mapTo(LinkedHashSet()) { it.packageName }

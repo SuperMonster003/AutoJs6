@@ -8,6 +8,4 @@
     <string name="agent_runtime_request_app">%1$s (%2$s) requests access to Agent tasks.</string>
     <string name="agent_runtime_revoke">Revoke access</string>
     <string name="agent_runtime_revoke_message">Revoke access for %1$s (%2$s)? Its running Agent tasks will be stopped.</string>
-    <string name="bun_agent_grant_summary">Allow host.ai.agent task controls, events and registered-script results</string>
-    <string name="bun_agent_grant_title">Agent tasks</string>
 </resources>

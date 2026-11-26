@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bun_agent_grant_summary">Autoriser les contrôles, événements et résultats des scripts enregistrés de host.ai.agent</string>
+    <string name="bun_agent_grant_title">Tâches Agent</string>
+</resources>

@@ -49,6 +49,13 @@
         <item quantity="other">%d недопустимого значения будут пропущены</item>
     </plurals>
 
+    <plurals name="text_n_lines">
+        <item quantity="one">%d строка</item>
+        <item quantity="few">%d строки</item>
+        <item quantity="many">%d строк</item>
+        <item quantity="other">%d строки</item>
+    </plurals>
+
     <plurals name="text_n_similar_colors_merged">
         <item quantity="one">+%d похожий</item>
         <item quantity="few">+%d похожих</item>
@@ -61,6 +68,27 @@
         <item quantity="few">%d цветовые библиотеки неизвестного типа будут пропущены</item>
         <item quantity="many">%d цветовых библиотек неизвестного типа будут пропущены</item>
         <item quantity="other">%d цветовой библиотеки неизвестного типа будут пропущены</item>
+    </plurals>
+
+    <plurals name="text_plugin_center_category_chip_description">
+        <item quantity="one">%1$s, %2$d плагин</item>
+        <item quantity="few">%1$s, %2$d плагина</item>
+        <item quantity="many">%1$s, %2$d плагинов</item>
+        <item quantity="other">%1$s, %2$d плагина</item>
+    </plurals>
+
+    <plurals name="text_plugin_update_all_banner">
+        <item quantity="one">%1$d плагин можно обновить, всего %2$s</item>
+        <item quantity="few">%1$d плагина можно обновить, всего %2$s</item>
+        <item quantity="many">%1$d плагинов можно обновить, всего %2$s</item>
+        <item quantity="other">%1$d плагина можно обновить, всего %2$s</item>
+    </plurals>
+
+    <plurals name="text_plugin_update_all_banner_without_size">
+        <item quantity="one">%1$d плагин можно обновить</item>
+        <item quantity="few">%1$d плагина можно обновить</item>
+        <item quantity="many">%1$d плагинов можно обновить</item>
+        <item quantity="other">%1$d плагина можно обновить</item>
     </plurals>
 
     <plurals name="text_rename_history_batches">

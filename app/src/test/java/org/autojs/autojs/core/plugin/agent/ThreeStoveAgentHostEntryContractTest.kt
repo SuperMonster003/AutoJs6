@@ -38,11 +38,17 @@ class ThreeStoveAgentHostEntryContractTest {
     @Test fun allLocalesCoverAgentPromptsAndPreservePlaceholders() {
         val locales = listOf("values", "values-en", "values-ar", "values-es", "values-fr", "values-ja", "values-ko",
             "values-ru", "values-zh", "values-zh-rHK", "values-zh-rTW")
+        // The strings of the plugin settings page live in the app flavor with the plugin center (docs/inrt-slim/ROADMAP.md P6.15).
+        // zh-CN: 插件设置页的字符串随插件中心在 app 风味中 (docs/inrt-slim/ROADMAP.md P6.15).
         val translated = locales.associateWith { locale ->
-            val nodes = parse(File(main, "res/$locale/strings.xml")).getElementsByTagName("string")
-            (0 until nodes.length).map { nodes.item(it) as Element }
-                .filter { it.getAttribute("name").contains("three_stove_agent") }
-                .associate { it.getAttribute("name") to it.textContent }
+            listOf(main, File(main.parentFile, "app")).flatMap { root ->
+                val file = File(root, "res/$locale/strings.xml")
+                if (!file.isFile) return@flatMap emptyList()
+                val nodes = parse(file).getElementsByTagName("string")
+                (0 until nodes.length).map { nodes.item(it) as Element }
+                    .filter { it.getAttribute("name").contains("three_stove_agent") }
+                    .map { it.getAttribute("name") to it.textContent }
+            }.toMap()
         }
         val english = translated.getValue("values")
         // The task page and signer prompts, plus the global log line of a plugin request that ended

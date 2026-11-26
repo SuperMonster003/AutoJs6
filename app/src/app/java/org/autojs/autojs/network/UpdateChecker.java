@@ -42,8 +42,8 @@ import org.autojs.autojs.tool.SimpleObserver;
 import org.autojs.autojs.util.AndroidUtils;
 import org.autojs.autojs.util.IntentUtils;
 import org.autojs.autojs.util.IntentUtils.SnackExceptionHolder;
+import org.autojs.autojs.util.MarkdownHtml;
 import org.autojs.autojs.util.SnackbarUtils;
-import org.autojs.autojs.util.TextUtils;
 import org.autojs.autojs.util.UpdateUtils;
 import org.autojs.autojs.util.ViewUtils;
 import org.autojs.autojs6.R;
@@ -147,7 +147,7 @@ public class UpdateChecker {
             return null;
         }
         try {
-            String html = TextUtils.markdownToHtml(markdownBody.replace("\r\n", "\n"));
+            String html = MarkdownHtml.markdownToHtml(markdownBody.replace("\r\n", "\n"));
             return Html.fromHtml(html, Html.FROM_HTML_MODE_COMPACT);
         } catch (Exception e) {
             e.printStackTrace();
@@ -472,7 +472,7 @@ public class UpdateChecker {
                         String markdown = parseLatestChangelogFromMarkdown(content, releaseTag);
                         if (markdown != null && !markdown.isBlank()) {
                             String assembledMarkdown = assembleRawDependenciesForSingleVersion(markdown, versionInfo.getVersionName(), urlRaw);
-                            String assembledHtml = TextUtils.markdownToHtml(assembledMarkdown);
+                            String assembledHtml = MarkdownHtml.markdownToHtml(assembledMarkdown);
                             return Observable.just(Html.fromHtml(assembledHtml, Html.FROM_HTML_MODE_COMPACT));
                         }
                     } catch (Exception e) {

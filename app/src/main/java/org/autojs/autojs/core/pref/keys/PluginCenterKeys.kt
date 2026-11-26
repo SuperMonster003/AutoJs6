@@ -1,7 +1,5 @@
 package org.autojs.autojs.core.pref.keys
 
-import org.autojs.autojs.core.plugin.center.PluginCenterFragment.Sort
-import org.autojs.autojs.core.plugin.center.PluginFilterStore
 import org.autojs.autojs.core.pref.KeyFamily
 import org.autojs.autojs.core.pref.PrefKey
 import org.autojs.autojs.core.pref.SettingCategory.Companion.PLUGIN_CENTER
@@ -40,6 +38,16 @@ import org.autojs.autojs6.R
  * 排序列命名的键为键族, 原先自带回退值的读取方保留其回退值 (R2); 原先以 org.json 文本写入的值仍由原代码读写文本.
  */
 object PluginCenterKeys : SettingsDomain {
+
+    // Ordinals of the plugin center's own enums, which live in the app flavor (inrt-slim P6.15, D35): `ALL` of every
+    // `PluginFilterStore` filter, `PluginCenterFragment.Sort.defaultPrimarySort()` (STATUS) and the secondary sort of the
+    // mechanism and source columns (LAST_UPDATE_DESC). PluginCenterKeysOrdinalsTest (testApp) keeps them equal.
+    // zh-CN: 插件中心自身枚举的序号, 这些枚举在 app 风味中 (inrt-slim P6.15, D35): `PluginFilterStore` 各筛选的 `ALL`,
+    // `PluginCenterFragment.Sort.defaultPrimarySort()` (STATUS) 以及机制列与来源列的次排序 (LAST_UPDATE_DESC).
+    // PluginCenterKeysOrdinalsTest (testApp) 保证二者一致.
+    internal const val FILTER_ALL_ORDINAL = 0
+    internal const val SORT_DEFAULT_PRIMARY_ORDINAL = 10
+    internal const val SORT_DEFAULT_SECONDARY_ORDINAL = 1
 
     // The choices of the column settings by index: 0 = auto, then 1 to 16 columns (the values of the file list; up to 16
     // since docs/multi-column/ROADMAP.md P1.2).
@@ -205,25 +213,25 @@ object PluginCenterKeys : SettingsDomain {
     @JvmField
     val FILTER_INSTALL_STATE = filterInt(
         "key_\$_plugin_center_filter_install_state",
-        SettingDefault.computed("InstallState.ALL.ordinal") { PluginFilterStore.InstallState.ALL.ordinal },
+        SettingDefault.computed("InstallState.ALL.ordinal") { FILTER_ALL_ORDINAL },
     )
 
     @JvmField
     val FILTER_ENABLED_STATE = filterInt(
         "key_\$_plugin_center_filter_enabled_state",
-        SettingDefault.computed("EnabledState.ALL.ordinal") { PluginFilterStore.EnabledState.ALL.ordinal },
+        SettingDefault.computed("EnabledState.ALL.ordinal") { FILTER_ALL_ORDINAL },
     )
 
     @JvmField
     val FILTER_MECHANISM_STATE = filterInt(
         "key_\$_plugin_center_filter_mechanism_state",
-        SettingDefault.computed("MechanismState.ALL.ordinal") { PluginFilterStore.MechanismState.ALL.ordinal },
+        SettingDefault.computed("MechanismState.ALL.ordinal") { FILTER_ALL_ORDINAL },
     )
 
     @JvmField
     val FILTER_SOURCE_STATE = filterInt(
         "key_\$_plugin_center_filter_source_state",
-        SettingDefault.computed("SourceState.ALL.ordinal") { PluginFilterStore.SourceState.ALL.ordinal },
+        SettingDefault.computed("SourceState.ALL.ordinal") { FILTER_ALL_ORDINAL },
     )
 
     @JvmField
@@ -249,11 +257,11 @@ object PluginCenterKeys : SettingsDomain {
         sourceSecondaryName: String,
     ) {
 
-        /** Ordinal of the primary [Sort]; an unknown ordinal falls back to the default sort. */
+        /** Ordinal of the primary `PluginCenterFragment.Sort`; an unknown ordinal falls back to the default sort. */
         @JvmField
         val sort = SettingKey.Int(
             name = sortName, category = PLUGIN_CENTER, store = NamedStores.PLUGIN_CENTER_SORT_STATE,
-            default = SettingDefault.computed("Sort.defaultPrimarySort().ordinal") { Sort.defaultPrimarySort().ordinal },
+            default = SettingDefault.computed("Sort.defaultPrimarySort().ordinal") { SORT_DEFAULT_PRIMARY_ORDINAL },
         )
 
         /** Ascending per sort column (`Sort.name`); a missing one is `Sort.defaultAscending` of its column. */
@@ -271,13 +279,13 @@ object PluginCenterKeys : SettingsDomain {
         @JvmField
         val mechanismSecondary = SettingKey.Int(
             name = mechanismSecondaryName, category = PLUGIN_CENTER, store = NamedStores.PLUGIN_CENTER_SORT_STATE,
-            default = SettingDefault.computed("Sort.MECHANISM.defaultSecondarySort().ordinal") { Sort.MECHANISM.defaultSecondarySort().ordinal },
+            default = SettingDefault.computed("Sort.MECHANISM.defaultSecondarySort().ordinal") { SORT_DEFAULT_SECONDARY_ORDINAL },
         )
 
         @JvmField
         val sourceSecondary = SettingKey.Int(
             name = sourceSecondaryName, category = PLUGIN_CENTER, store = NamedStores.PLUGIN_CENTER_SORT_STATE,
-            default = SettingDefault.computed("Sort.SOURCE.defaultSecondarySort().ordinal") { Sort.SOURCE.defaultSecondarySort().ordinal },
+            default = SettingDefault.computed("Sort.SOURCE.defaultSecondarySort().ordinal") { SORT_DEFAULT_SECONDARY_ORDINAL },
         )
 
         val keys: List<PrefKey<*>>

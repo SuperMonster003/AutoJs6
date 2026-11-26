@@ -36,7 +36,7 @@ class PluginCenterPdfRegistrationTest {
 
     @Test
     fun bothDiscoveryTablesListThePdfService() {
-        val source = compact(locate("src/main/java/org/autojs/autojs/core/plugin/center/InstalledPluginRepository.kt").readText())
+        val source = compact(locate("src/app/java/org/autojs/autojs/core/plugin/center/InstalledPluginRepository.kt").readText())
         // The probe table: a package whose preferred endpoint is the PDF service is probed through PdfPluginHost.
         // zh-CN: 探测表: 首选端点为 PDF 服务的包经 PdfPluginHost 探测.
         assertTrue(source.contains("PdfPluginHost.ACTION_PDF->PdfPluginHost.discover(context,packageName)"))
@@ -48,7 +48,7 @@ class PluginCenterPdfRegistrationTest {
 
     @Test
     fun thePluginCenterProbesThePdfService() {
-        val source = compact(locate("src/main/java/org/autojs/autojs/core/plugin/center/PluginCenterFragment.kt").readText())
+        val source = compact(locate("src/app/java/org/autojs/autojs/core/plugin/center/PluginCenterFragment.kt").readText())
         assertTrue(source.contains("PdfPluginHost.ACTION_PDF->PdfPluginHost.probe(contextRef,item.packageName)"))
     }
 

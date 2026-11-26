@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="plugin_three_tally_sheet_name">⁨3-Tally Sheet⁩</string>
+    <string name="summary_bun_xlsx_control_grant">السماح بقراءة جداول البيانات وكتابتها وتحويلها ومعالجتها دفعة واحدة والتحكم في العارض عبر الملحق.</string>
+    <string name="text_bun_xlsx_control_grant">جداول البيانات والعارض في Bun</string>
 </resources>

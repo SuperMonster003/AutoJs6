@@ -40,10 +40,6 @@
         <item quantity="other">%d グループ</item>
     </plurals>
 
-    <plurals name="text_n_lines">
-        <item quantity="other">%d 行</item>
-    </plurals>
-
     <plurals name="text_n_overrides">
         <item quantity="other">上書き %d</item>
     </plurals>
@@ -54,18 +50,6 @@
 
     <plurals name="text_n_times_a_day">
         <item quantity="other">1 日 %d 回</item>
-    </plurals>
-
-    <plurals name="text_plugin_center_category_chip_description">
-        <item quantity="other">%1$s, %2$d 個のプラグイン</item>
-    </plurals>
-
-    <plurals name="text_plugin_update_all_banner">
-        <item quantity="other">%1$d 個のプラグインを更新できます, 合計 %2$s</item>
-    </plurals>
-
-    <plurals name="text_plugin_update_all_banner_without_size">
-        <item quantity="other">%1$d 個のプラグインを更新できます</item>
     </plurals>
 
 </resources>

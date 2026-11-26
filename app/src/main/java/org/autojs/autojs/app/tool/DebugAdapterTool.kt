@@ -13,12 +13,11 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import org.autojs.autojs.HostUi
 import org.autojs.autojs.core.plugin.PluginActivationWake
-import org.autojs.autojs.core.plugin.center.PluginCenterActivity
 import org.autojs.autojs.core.plugin.center.PluginEnableStore
 import org.autojs.autojs.core.plugin.center.PluginIndexSource
 import org.autojs.autojs.core.plugin.center.PluginLocalNetworkPermission
-import org.autojs.autojs.core.plugin.center.PluginSettingsActivity
 import org.autojs.autojs.core.plugin.center.PluginWakeManager
 import org.autojs.autojs.ui.main.drawer.SocketItemHelper
 import org.autojs.autojs.util.IntentUtils
@@ -120,7 +119,7 @@ class DebugAdapterTool(override val context: Context) : SocketItemHelper {
             }
             .onPositive { _, _ ->
                 when (inspection.state) {
-                    DebugAdapterUiState.NOT_INSTALLED -> PluginCenterActivity.launchInstallWizard(context, listOf(DebugAdapterIds.DEFAULT_PACKAGE_NAME))
+                    DebugAdapterUiState.NOT_INSTALLED -> HostUi.delegate.openPluginInstallWizard(context, listOf(DebugAdapterIds.DEFAULT_PACKAGE_NAME))
                     DebugAdapterUiState.APPLICATION_DISABLED -> IntentUtils.launchAppDetailsSettings(context, DebugAdapterIds.DEFAULT_PACKAGE_NAME)
                     DebugAdapterUiState.ACTIVATION_REQUIRED -> {
                         if (PluginWakeManager.buildWakeIntent(context, DebugAdapterIds.DEFAULT_PACKAGE_NAME)?.startSafely(context, true) == true) {
@@ -201,7 +200,7 @@ class DebugAdapterTool(override val context: Context) : SocketItemHelper {
             DebugAdapterUiState.FAILED, DebugAdapterUiState.STOPPED,
         )
 
-        fun openPluginCenter(context: Context) = PluginCenterActivity.launch(context, sourceScope = PluginIndexSource.OFFICIAL, initialQuery = PLUGIN_TITLE)
+        fun openPluginCenter(context: Context) = HostUi.delegate.openPluginCenter(context, sourceScope = PluginIndexSource.OFFICIAL, initialQuery = PLUGIN_TITLE)
 
         /**
          * The "Settings" button of the drawer item: the install wizard while the plugin is missing, the plugin's own
@@ -211,7 +210,7 @@ class DebugAdapterTool(override val context: Context) : SocketItemHelper {
         @Suppress("DEPRECATION")
         fun openSettings(context: Context) {
             if (runCatching { context.packageManager.getPackageInfo(DebugAdapterIds.DEFAULT_PACKAGE_NAME, 0) }.isFailure) {
-                PluginCenterActivity.launchInstallWizard(context, listOf(DebugAdapterIds.DEFAULT_PACKAGE_NAME))
+                HostUi.delegate.openPluginInstallWizard(context, listOf(DebugAdapterIds.DEFAULT_PACKAGE_NAME))
                 return
             }
             val query = Intent(DebugAdapterActions.OPEN_SETTINGS).addCategory(Intent.CATEGORY_DEFAULT).setPackage(DebugAdapterIds.DEFAULT_PACKAGE_NAME)
@@ -221,7 +220,7 @@ class DebugAdapterTool(override val context: Context) : SocketItemHelper {
                     it.applicationInfo.enabled && it.permission == DebugAdapterActions.PLUGIN_PERMISSION }
                 .map { ComponentName(it.packageName, it.name) }.distinct().singleOrNull()
             if (entry?.let { query.setComponent(it).startSafely(context, true) } == true) return
-            PluginSettingsActivity.launch(context, DebugAdapterIds.DEFAULT_PACKAGE_NAME, PLUGIN_TITLE, source = PluginIndexSource.OFFICIAL)
+            HostUi.delegate.openPluginSettings(context, DebugAdapterIds.DEFAULT_PACKAGE_NAME, PLUGIN_TITLE, source = PluginIndexSource.OFFICIAL)
         }
 
         /**

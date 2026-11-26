@@ -8,5 +8,4 @@
     <string name="text_missing_plugin_guide_content">Скрипту нужны следующие плагины, но пригодная для использования версия не найдена (они не установлены или отключены в Центре плагинов):\n\n%1$s\n\nНачиная с AutoJs6 6.8.0, OpenCV, OCR, Node.js и другие возможности предоставляются плагинами. Нажмите \"Установить\", чтобы открыть мастер установки плагинов, в котором эти плагины уже выбраны.</string>
     <string name="text_missing_plugin_guide_notification_content">%1$s недоступен. Нажмите, чтобы открыть мастер установки плагинов</string>
     <string name="text_missing_plugin_guide_title">Требуется плагин</string>
-    <string name="text_upgrade_guide_6_7_to_6_8">Обновление с 6.7 до 6.8</string>
 </resources>

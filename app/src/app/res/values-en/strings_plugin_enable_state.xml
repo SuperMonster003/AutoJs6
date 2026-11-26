@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hint_plugin_bind_blocked_by_system">Android did not allow AutoJs6 to connect to the plugin \"%1$s\". Systems such as vivo, ColorOS and Flyme block one app from starting another: in the system settings, allow \"%1$s\" to be started by other apps (association start) and to run in the background, then try again. On Flyme, open \"Phone Manager > Permission management > Background management\" and set \"%1$s\" to \"Allow background running\".</string>
+    <string name="hint_plugin_bind_refused_activate_first">Try clicking the \"Activate\" button to activate the plugin once first. If activation is successful, the button will automatically turn on within a certain period of time.\nIf it still fails: %1$s</string>
+    <string name="text_plugin_suspended_explanation">Plugin Center could not connect to the plugin \"%1$s\" and has switched it off for the time being, so that scripts and other features do not pick it. It is switched on again by itself once a later connection succeeds; you can also switch it on again yourself.</string>
+    <string name="text_plugin_suspended_title">Switched off by Plugin Center</string>
+</resources>

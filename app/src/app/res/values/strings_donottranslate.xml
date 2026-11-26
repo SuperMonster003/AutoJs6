@@ -15,6 +15,8 @@
     <string name="default_build_apk_version_name" translatable="false">1.0.0</string>
     <string name="default_key_editor_pinch_to_zoom_strategy" translatable="false">@string/key_editor_pinch_to_zoom_change_text_size</string>
     <string name="default_main_file_name" translatable="false">main.js</string>
+    <string name="developer_full_name" translatable="false">SuperMonster003</string>
+    <string name="developer_nickname" translatable="false">SuperMonster003</string>
     <string name="entry_ace_smart_hint_completion_delay_100" translatable="false">100 ms</string>
     <string name="entry_ace_smart_hint_completion_delay_250" translatable="false">250 ms</string>
     <string name="entry_timed_task_backend_alarm" translatable="false">AlarmManager</string>
@@ -39,7 +41,10 @@
     <string name="plugin_three_amber_player_name" translatable="false">3-Amber</string>
     <string name="plugin_three_folio_epub_name" translatable="false">3-Folio EPUB</string>
     <string name="plugin_three_terra_player_name" translatable="false">3-Terra</string>
+    <string name="property_key_app_version_code" translatable="false">VERSION_BUILD</string>
+    <string name="property_key_app_version_name" translatable="false">VERSION_NAME</string>
     <string name="symbol_middle_dot" translatable="false">·</string>
+    <string name="symbol_pipe" translatable="false">|</string>
     <string name="text_ace_editor_font_unknown_size" translatable="false">-- KiB</string>
     <string name="text_autojs4" translatable="false">AutoJs4</string>
     <string name="text_bks" translatable="false">BKS</string>
@@ -51,11 +56,15 @@
     <string name="text_en_import" translatable="false">import</string>
     <string name="text_explorer_storage_percent" translatable="false">%1$d%%</string>
     <string name="text_full_version_info" translatable="false">%1$s (%2$d)</string>
+    <string name="text_half_ellipsis" translatable="false" formatted="true" tools:ignore="TypographyEllipsis">...</string>
     <string name="text_jks" translatable="false">JKS</string>
     <string name="text_leakcanary" translatable="false">LeakCanary</string>
     <string name="text_manifest" translatable="false">Manifest</string>
+    <string name="text_plugin_mechanism_aidl" translatable="false">AIDL / IPC</string>
+    <string name="text_plugin_mechanism_sdk" translatable="false">SDK / In-Process</string>
     <string name="text_sample_string" translatable="false">Sample string</string>
     <string name="text_str_colon_space_str_formatter" translatable="false">%s: %s</string>
+    <string name="text_three_stove_agent" translatable="false">3-Stove Agent</string>
     <string name="uri_autojs6_download_link" translatable="false">http://download.autojs6.com</string>
     <string name="url_github_autojs6_issues" translatable="false">&url_github_autojs6;/issues</string>
 

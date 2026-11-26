@@ -62,3 +62,13 @@ com.mcal.apksigner
 org.autojs.plugin.typescript
 org.autojs.plugin.dexcompiler
 org.autojs.plugin.r8compiler
+
+# P6.15, P6.16 (D35): the libraries of the plugin center, the plugin settings pages and the host update check: Markwon with
+# Prism4j, CommonMark (also the commonmark of Markwon), Retrofit, and the shared download kit stub.
+# zh-CN: P6.15, P6.16 (D35): 插件中心, 插件设置页与宿主更新检查使用的库: Markwon 与 Prism4j, CommonMark (也是 Markwon 用的
+# commonmark), Retrofit, 以及共用下载库存根.
+io.noties.markwon
+io.noties.prism4j
+org.commonmark
+retrofit2
+org.autojs.plugin.downloadkit

@@ -1,6 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="error_xlsx_plugin_unavailable">Le plugin 3-Tally Sheet n\'est pas disponible. Installez-le, activez-le ou mettez-le à jour dans le Centre des plugins, puis réessayez.</string>
-    <string name="summary_bun_xlsx_control_grant">Autoriser la lecture et la modification des feuilles de calcul, la conversion, le traitement par lots et les commandes de la visionneuse via le module tableur.</string>
-    <string name="text_bun_xlsx_control_grant">Feuilles de calcul et visionneuse Bun</string>
 </resources>

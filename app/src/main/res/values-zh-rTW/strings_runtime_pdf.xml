@@ -2,6 +2,4 @@
 <resources>
     <string name="error_pdf_plugin_unavailable">3-Paper PDF 外掛不可用. 請在外掛中心安裝, 啟用或更新後再試一次.</string>
     <string name="error_pdf_plugin_version_required">需要 3-Paper PDF %1$s 或更新版本. 請在外掛中心更新後再試一次.</string>
-    <string name="summary_bun_pdf_control_grant">允許透過 PDF 外掛讀取文件, 算繪頁面, 編輯頁面, 轉換格式及控制檢視器.</string>
-    <string name="text_bun_pdf_control_grant">Bun PDF 文件與檢視器</string>
 </resources>

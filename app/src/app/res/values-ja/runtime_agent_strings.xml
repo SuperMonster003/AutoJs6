@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bun_agent_grant_summary">host.ai.agent のタスク制御, イベントと登録済みスクリプトの結果を許可</string>
+    <string name="bun_agent_grant_title">Agent タスク</string>
+</resources>

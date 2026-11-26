@@ -3,24 +3,8 @@ package org.autojs.autojs.util
 import android.text.SpannableString
 import android.text.SpannableStringBuilder
 import android.text.Spanned
-import org.commonmark.ext.heading.anchor.HeadingAnchorExtension
-import org.commonmark.parser.Parser
-import org.commonmark.renderer.html.HtmlRenderer
 
 object TextUtils {
-
-    private val mMarkdownParser by lazy {
-        Parser.builder().build()
-    }
-
-    private val mHtmlRender by lazy {
-        HtmlRenderer.builder()
-            .extensions(setOf(HeadingAnchorExtension.Builder().build()))
-            .build()
-    }
-
-    @JvmStatic
-    fun markdownToHtml(markdown: String): String = mMarkdownParser.parse(markdown).let { mHtmlRender.render(it) }
 
     // The six helpers of Auto.js 4's com.stardust.util.TextUtils, kept because that class name resolves to this object
     // through StardustClassAliases (roadmap P7.3). Unlike the Auto.js 4 copies, the String fast paths honour fromIndex.

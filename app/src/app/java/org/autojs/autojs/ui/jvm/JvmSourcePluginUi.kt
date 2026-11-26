@@ -2,9 +2,9 @@ package org.autojs.autojs.ui.jvm
 
 import android.content.Context
 import com.afollestad.materialdialogs.MaterialDialog
+import org.autojs.autojs.HostUi
 import org.autojs.autojs.core.plugin.jvm.AndroidJvmSourceTransport
 import org.autojs.autojs.core.plugin.jvm.JvmSourceProviderLanguagePolicy
-import org.autojs.autojs.core.plugin.center.PluginCenterActivity
 import org.autojs.autojs.script.JvmSourceKind
 import org.autojs.autojs.util.DialogUtils.widgetThemeColor
 import org.autojs.autojs6.R
@@ -118,7 +118,7 @@ object JvmSourcePluginUi {
                 .positiveColorRes(R.color.dialog_button_attraction)
                 .widgetThemeColor()
                 .onPositive { _, _ ->
-                    PluginCenterActivity.launch(
+                    HostUi.delegate.openPluginCenter(
                         context = context,
                         initialQuery = profile.officialPackage,
                     )

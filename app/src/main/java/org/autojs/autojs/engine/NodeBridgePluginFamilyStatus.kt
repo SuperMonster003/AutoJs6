@@ -10,7 +10,6 @@ import androidx.core.content.pm.PackageInfoCompat
 import org.autojs.autojs.core.plugin.barcode.BarcodePluginHost
 import org.autojs.autojs.core.plugin.center.InstalledPluginMetadataStore
 import org.autojs.autojs.core.plugin.center.PluginCapabilityResolver
-import org.autojs.autojs.core.plugin.center.PluginCenterActivity
 import org.autojs.autojs.core.plugin.center.PluginEnableStore
 import org.autojs.autojs.core.plugin.center.PluginTrustManager
 import org.autojs.autojs.core.plugin.docs.OfflineDocsPluginHost
@@ -38,6 +37,12 @@ internal object NodeBridgePluginFamilyStatus {
     const val STATUS_NOT_INSTALLED = "not_installed"
     const val STATUS_DISABLED = "disabled"
     const val STATUS_INCOMPATIBLE = "incompatible"
+
+    // The plugin center page lives in the app flavor (docs/inrt-slim/ROADMAP.md P6.15, D35); the report names it by
+    // class name, as before. PluginCenterComponentNameTest (testApp) keeps the name equal to the class.
+    // zh-CN: 插件中心页面在 app 风味中 (docs/inrt-slim/ROADMAP.md P6.15, D35); 报告仍以类名指明它.
+    // PluginCenterComponentNameTest (testApp) 保证名称与类一致.
+    const val PLUGIN_CENTER_ACTIVITY = "org.autojs.autojs.core.plugin.center.PluginCenterActivity"
 
     class PluginReport(
         val packageName: String,
@@ -96,7 +101,7 @@ internal object NodeBridgePluginFamilyStatus {
         return JSONObject()
             .put("schema", SCHEMA)
             .put("hostVersionCode", BuildConfig.VERSION_CODE.toLong())
-            .put("pluginCenter", JSONObject().put("component", ComponentName(appContext, PluginCenterActivity::class.java).flattenToString()))
+            .put("pluginCenter", JSONObject().put("component", ComponentName(appContext.packageName, PLUGIN_CENTER_ACTIVITY).flattenToString()))
             .put("families", families)
     }
 

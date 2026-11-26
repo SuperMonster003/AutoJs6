@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="summary_bun_camera_control_grant">카메라 플러그인을 통해 카메라 세션, 프레임, 촬영 및 뷰파인더 화면을 사용할 수 있도록 허용합니다.</string>
+    <string name="text_bun_camera_control_grant">Bun 카메라</string>
+</resources>

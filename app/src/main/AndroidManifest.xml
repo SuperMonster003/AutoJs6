@@ -179,24 +179,6 @@
             <category android:name="android.intent.category.DEFAULT" />
         </intent>
         <intent>
-            <action android:name="org.autojs.plugin.typescript.COMPILER" />
-        </intent>
-        <intent>
-            <action android:name="org.autojs.plugin.EXPLORER_ACTION" />
-        </intent>
-        <intent>
-            <action android:name="org.autojs.plugin.EXPLORER_ACTION_EXECUTE" />
-        </intent>
-        <intent>
-            <action android:name="org.autojs.plugin.APK_BUILDER" />
-        </intent>
-        <intent>
-            <action android:name="org.autojs.plugin.DEX_COMPILER" />
-        </intent>
-        <intent>
-            <action android:name="org.autojs.plugin.JVM_SOURCE" />
-        </intent>
-        <intent>
             <action android:name="org.autojs.plugin.AI_PROVIDER" />
         </intent>
         <intent>

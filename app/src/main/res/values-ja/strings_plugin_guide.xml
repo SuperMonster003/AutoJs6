@@ -8,5 +8,4 @@
     <string name="text_missing_plugin_guide_content">スクリプトには次のプラグインが必要ですが, 利用可能なバージョンが見つかりませんでした (未インストール, またはプラグインセンターで無効になっています):\n\n%1$s\n\nAutoJs6 6.8.0 以降, OpenCV, OCR, Node.js などの機能はプラグインで提供されます. \"インストール\" をタップすると, これらのプラグインが選択済みの状態でプラグインインストールウィザードが開きます.</string>
     <string name="text_missing_plugin_guide_notification_content">%1$s は利用できません. タップしてプラグインインストールウィザードを開いてください</string>
     <string name="text_missing_plugin_guide_title">プラグインが必要です</string>
-    <string name="text_upgrade_guide_6_7_to_6_8">6.7 から 6.8 へのアップグレード</string>
 </resources>

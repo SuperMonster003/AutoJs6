@@ -17,8 +17,8 @@ import com.afollestad.materialdialogs.MaterialDialog
 import kotlinx.coroutines.asContextElement
 import kotlinx.coroutines.withContext
 import org.autojs.autojs.AutoJs
+import org.autojs.autojs.HostUi
 import org.autojs.autojs.app.GlobalAppContext
-import org.autojs.autojs.core.plugin.center.PluginCenterActivity
 import org.autojs.autojs.core.plugin.center.wizard.PluginInstallWizardCatalog
 import org.autojs.autojs.core.plugin.guide.MissingPluginGuideLedger.Offer
 import org.autojs.autojs.core.plugin.guide.MissingPluginGuideLedger.Plugin
@@ -234,7 +234,7 @@ object MissingPluginGuide {
             .negativeColorRes(R.color.dialog_button_default)
             .positiveText(R.string.dialog_button_missing_plugin_guide_install)
             .positiveColorRes(R.color.dialog_button_attraction)
-            .onPositive { _, _ -> PluginCenterActivity.launchInstallWizard(activity, ledger.pluginsOf(run).map { it.packageName }) }
+            .onPositive { _, _ -> HostUi.delegate.openPluginInstallWizard(activity, ledger.pluginsOf(run).map { it.packageName }) }
             .dismissListener {
                 dialogs.remove(run)
                 ledger.finish(run)
@@ -264,8 +264,9 @@ object MissingPluginGuide {
                 NotificationManager.IMPORTANCE_DEFAULT,
                 null, null, null, null, null,
             )
-            val intent = PluginCenterActivity.installWizardIntent(context, plugins.map { it.packageName })
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            val intent = HostUi.delegate.pluginInstallWizardIntent(context, plugins.map { it.packageName })
+                ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                ?: return@runCatching
             val pendingIntent = PendingIntent.getActivity(
                 context, NOTIFICATION_ID, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="summary_bun_camera_control_grant">カメラプラグインを通じて, カメラセッション, フレーム, 撮影とファインダー画面の使用を許可します.</string>
+    <string name="text_bun_camera_control_grant">Bun カメラ</string>
+</resources>

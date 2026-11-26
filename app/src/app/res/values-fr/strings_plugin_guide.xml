@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="text_plugin_install_wizard_preselection_unavailable">Les plugins requis sont déjà installés (peut-être désactivés) ou absents de l\'index des plugins. La sélection suit donc le profil actuel</string>
+    <string name="text_upgrade_guide_6_7_to_6_8">Passer de 6.7 à 6.8</string>
 </resources>

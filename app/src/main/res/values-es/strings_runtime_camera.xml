@@ -15,7 +15,5 @@
     <string name="error_camera_ui_requires_foreground">AutoJs6 debe estar en primer plano para abrir el visor o la página de permisos del plugin de cámara.</string>
     <string name="error_camera_unavailable">La cámara no está disponible (no hay una cámara que coincida, o la cámara se desconectó).</string>
     <string name="error_camera_unsupported">El plugin de cámara o esta cámara no admite esta función.</string>
-    <string name="summary_bun_camera_control_grant">Permitir sesiones de cámara, fotogramas, fotos y el visor a través del plugin de cámara.</string>
-    <string name="text_bun_camera_control_grant">Cámara de Bun</string>
     <string name="text_camera_holder_plugin_ui">el visor del plugin de cámara</string>
 </resources>

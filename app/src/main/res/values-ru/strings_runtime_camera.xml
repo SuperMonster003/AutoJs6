@@ -15,7 +15,5 @@
     <string name="error_camera_ui_requires_foreground">Чтобы открыть видоискатель или страницу разрешений плагина камеры, AutoJs6 должен быть на переднем плане.</string>
     <string name="error_camera_unavailable">Камера недоступна (нет подходящей камеры или камера отключена).</string>
     <string name="error_camera_unsupported">Плагин камеры или эта камера не поддерживает эту функцию.</string>
-    <string name="summary_bun_camera_control_grant">Разрешить сеансы камеры, кадры, съемку и видоискатель через плагин камеры.</string>
-    <string name="text_bun_camera_control_grant">Камера Bun</string>
     <string name="text_camera_holder_plugin_ui">видоискатель плагина камеры</string>
 </resources>

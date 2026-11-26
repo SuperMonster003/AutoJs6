@@ -50,11 +50,6 @@
         <item quantity="other">%d groups</item>
     </plurals>
 
-    <plurals name="text_n_lines">
-        <item quantity="one">%d line</item>
-        <item quantity="other">%d lines</item>
-    </plurals>
-
     <plurals name="text_n_overrides">
         <item quantity="one">%d override</item>
         <item quantity="other">%d overrides</item>
@@ -68,21 +63,6 @@
     <plurals name="text_n_times_a_day">
         <item quantity="one">%d time a day</item>
         <item quantity="other">%d times a day</item>
-    </plurals>
-
-    <plurals name="text_plugin_center_category_chip_description">
-        <item quantity="one">%1$s, %2$d plugin</item>
-        <item quantity="other">%1$s, %2$d plugins</item>
-    </plurals>
-
-    <plurals name="text_plugin_update_all_banner">
-        <item quantity="one">%1$d plugin can be updated, %2$s in total</item>
-        <item quantity="other">%1$d plugins can be updated, %2$s in total</item>
-    </plurals>
-
-    <plurals name="text_plugin_update_all_banner_without_size">
-        <item quantity="one">%1$d plugin can be updated</item>
-        <item quantity="other">%1$d plugins can be updated</item>
     </plurals>
 
 </resources>

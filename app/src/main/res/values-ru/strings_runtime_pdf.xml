@@ -2,6 +2,4 @@
 <resources>
     <string name="error_pdf_plugin_unavailable">Плагин 3-Paper PDF недоступен. Установите, включите или обновите его в Центре плагинов и повторите попытку.</string>
     <string name="error_pdf_plugin_version_required">Требуется 3-Paper PDF %1$s или новее. Обновите его в Центре плагинов и повторите попытку.</string>
-    <string name="summary_bun_pdf_control_grant">Разрешить чтение PDF, отрисовку и правку страниц, преобразование и управление просмотром через плагин PDF.</string>
-    <string name="text_bun_pdf_control_grant">Документы и просмотр PDF в Bun</string>
 </resources>

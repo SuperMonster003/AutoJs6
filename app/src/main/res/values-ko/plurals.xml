@@ -40,10 +40,6 @@
         <item quantity="other">%d개 그룹</item>
     </plurals>
 
-    <plurals name="text_n_lines">
-        <item quantity="other">%d줄</item>
-    </plurals>
-
     <plurals name="text_n_overrides">
         <item quantity="other">재정의 %d</item>
     </plurals>
@@ -54,18 +50,6 @@
 
     <plurals name="text_n_times_a_day">
         <item quantity="other">하루 %d회</item>
-    </plurals>
-
-    <plurals name="text_plugin_center_category_chip_description">
-        <item quantity="other">%1$s, 플러그인 %2$d개</item>
-    </plurals>
-
-    <plurals name="text_plugin_update_all_banner">
-        <item quantity="other">업데이트할 수 있는 플러그인 %1$d개, 총 %2$s</item>
-    </plurals>
-
-    <plurals name="text_plugin_update_all_banner_without_size">
-        <item quantity="other">업데이트할 수 있는 플러그인 %1$d개</item>
     </plurals>
 
 </resources>

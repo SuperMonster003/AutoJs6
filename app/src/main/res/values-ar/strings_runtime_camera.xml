@@ -15,7 +15,5 @@
     <string name="error_camera_ui_requires_foreground">يجب أن يكون AutoJs6 في المقدمة لفتح معاين اضافة الكاميرا أو صفحة الاذن الخاصة بها.</string>
     <string name="error_camera_unavailable">الكاميرا غير متاحة (لا توجد كاميرا مطابقة, أو انقطع اتصال الكاميرا).</string>
     <string name="error_camera_unsupported">اضافة الكاميرا أو هذه الكاميرا لا تدعم هذه الميزة.</string>
-    <string name="summary_bun_camera_control_grant">السماح بجلسات الكاميرا والاطارات والتصوير والمعاين عبر اضافة الكاميرا.</string>
-    <string name="text_bun_camera_control_grant">كاميرا Bun</string>
     <string name="text_camera_holder_plugin_ui">معاين اضافة الكاميرا</string>
 </resources>
