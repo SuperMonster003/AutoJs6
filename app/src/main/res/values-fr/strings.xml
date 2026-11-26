@@ -1090,6 +1090,7 @@
     <string name="text_move">Déplacer</string>
     <string name="text_move_to">Déplacer vers</string>
     <string name="text_multi_column">Affichage multicolonne</string>
+    <string name="text_multi_column_bar_auto">Auto (%1$d)</string>
     <string name="text_multi_column_mode">Mode d\'affichage</string>
     <string name="text_multi_column_pane_columns_landscape">Colonnes par panneau en paysage</string>
     <string name="text_multi_column_pane_columns_portrait">Colonnes par panneau en portrait</string>

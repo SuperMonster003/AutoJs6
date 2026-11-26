@@ -1087,6 +1087,7 @@
     <string name="text_move">Move</string>
     <string name="text_move_to">Move to</string>
     <string name="text_multi_column">Multi-column</string>
+    <string name="text_multi_column_bar_auto">Auto (%1$d)</string>
     <string name="text_multi_column_mode">Display mode</string>
     <string name="text_multi_column_pane_columns_landscape">Columns per pane in landscape</string>
     <string name="text_multi_column_pane_columns_portrait">Columns per pane in portrait</string>

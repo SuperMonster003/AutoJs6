@@ -1091,6 +1091,7 @@
     <string name="text_move">移動</string>
     <string name="text_move_to">移動先</string>
     <string name="text_multi_column">マルチカラム表示</string>
+    <string name="text_multi_column_bar_auto">自動 (%1$d)</string>
     <string name="text_multi_column_mode">表示モード</string>
     <string name="text_multi_column_pane_columns_landscape">横向きのペインごとの列数</string>
     <string name="text_multi_column_pane_columns_portrait">縦向きのペインごとの列数</string>

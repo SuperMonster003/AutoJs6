@@ -44,6 +44,19 @@ internal class ColumnGridLayoutManager(
 
     var onColumnsChanged: ((columns: Int) -> Unit)? = null
 
+    // The setting a pinch or the floating bar shows before it is stored (null: the stored one).
+    // zh-CN: 缩放或浮动条在写入之前预览的设置 (null 表示使用已存储的设置).
+    private var previewSetting: Int? = null
+
+    /**
+     * Whether the list was last laid out as landscape (wider than high, see [ColumnPolicy.isLandscape]); before the first
+     * layout the shape of the list decides.
+     *
+     * zh-CN: 列表最近一次是否按横屏排列 (宽大于高, 见 [ColumnPolicy.isLandscape]); 首次布局前按列表的形状判断.
+     */
+    val isLandscape: Boolean
+        get() = landscape ?: ColumnPolicy.isLandscape(width - paddingLeft - paddingRight, height - paddingTop - paddingBottom)
+
     init {
         require(spansPerColumn > 0) { "spansPerColumn must be positive" }
     }
@@ -97,6 +110,26 @@ internal class ColumnGridLayoutManager(
         updateColumns()
     }
 
+    /**
+     * Lays the list out with [setting] in place of the stored setting of the current orientation, or with the stored one
+     * again when [setting] is null (docs/multi-column/ROADMAP.md T8, T9: a pinch and the floating bar show each step at
+     * once and store it when the finger lifts).
+     *
+     * zh-CN: 用 [setting] 代替当前方向已存储的设置排列列表; [setting] 为 null 时恢复使用已存储的设置 (docs/multi-column/ROADMAP.md T8,
+     * T9: 缩放与浮动条每变一档都立即显示, 手指抬起时才写入).
+     */
+    fun preview(setting: Int?) {
+        previewSetting = setting
+        updateColumns()
+    }
+
+    /**
+     * The most columns the list fits at its current width (the upper bound of a pinch and of the floating bar).
+     *
+     * zh-CN: 列表在当前宽度下最多可排的列数 (缩放与浮动条的上限).
+     */
+    fun maxColumns(): Int = policy.columns(width, paddingLeft, paddingRight, density, ColumnPolicy.STORED_MAX)
+
     private fun updateColumns() {
         val widthPx = width
         val heightPx = height
@@ -109,7 +142,7 @@ internal class ColumnGridLayoutManager(
             previous = landscape,
         )
         if (heightPx > 0) landscape = landscapeNow
-        val count = policy.columns(widthPx, paddingLeft, paddingRight, density, setting(landscapeNow))
+        val count = policy.columns(widthPx, paddingLeft, paddingRight, density, previewSetting ?: setting(landscapeNow))
         if (count == columns && spanCount == count * spansPerColumn) return
         columns = count
         spanCount = count * spansPerColumn

@@ -1092,6 +1092,7 @@
     <string name="text_move">نقل</string>
     <string name="text_move_to">نقل إلى</string>
     <string name="text_multi_column">عرض متعدد الأعمدة</string>
+    <string name="text_multi_column_bar_auto">تلقائي (%1$d)</string>
     <string name="text_multi_column_mode">وضع العرض</string>
     <string name="text_multi_column_pane_columns_landscape">الأعمدة لكل جزء في الوضع الأفقي</string>
     <string name="text_multi_column_pane_columns_portrait">الأعمدة لكل جزء في الوضع العمودي</string>

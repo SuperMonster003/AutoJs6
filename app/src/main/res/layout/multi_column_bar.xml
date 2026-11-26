@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The floating bar of a list that follows the multi-column settings (docs/multi-column/ROADMAP.md T9, MultiColumnBar): the
+  display mode (only where the page can split), the number of the current mode for the current orientation with a stepped
+  slider, and a button that opens the "Multi-column" dialog. Placed and themed in code.
+  zh-CN: 跟随多栏显示设置的列表的浮动条 (docs/multi-column/ROADMAP.md T9, MultiColumnBar): 显示模式 (仅在页面可以分栏时显示), 当前模式在
+  当前方向的数字与分档滑块, 以及打开 "多栏显示" 对话框的按钮. 位置与配色在代码中设置.
+-->
+<org.autojs.autojs.ui.widget.MultiColumnBarLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/multi_column_bar"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:clickable="true"
+    android:elevation="8dp"
+    android:focusable="false"
+    android:orientation="vertical"
+    android:paddingHorizontal="12dp"
+    android:paddingTop="8dp"
+    android:paddingBottom="4dp"
+    android:visibility="gone"
+    tools:visibility="visible">
+
+    <RadioGroup
+        android:id="@+id/multi_column_bar_modes"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="4dp"
+        android:orientation="horizontal">
+
+        <RadioButton
+            android:id="@+id/multi_column_bar_mode_tiled"
+            android:layout_width="0dp"
+            android:layout_height="36dp"
+            android:layout_weight="1"
+            android:button="@null"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:maxLines="1"
+            android:paddingHorizontal="4dp"
+            android:textSize="13sp"
+            android:text="@string/entry_multi_column_mode_tiled" />
+
+        <RadioButton
+            android:id="@+id/multi_column_bar_mode_split"
+            android:layout_width="0dp"
+            android:layout_height="36dp"
+            android:layout_weight="1"
+            android:button="@null"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:maxLines="1"
+            android:paddingHorizontal="4dp"
+            android:textSize="13sp"
+            android:layout_marginHorizontal="4dp"
+            android:text="@string/entry_multi_column_mode_split" />
+
+        <RadioButton
+            android:id="@+id/multi_column_bar_mode_split_tiled"
+            android:layout_width="0dp"
+            android:layout_height="36dp"
+            android:layout_weight="1"
+            android:button="@null"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:maxLines="1"
+            android:paddingHorizontal="4dp"
+            android:textSize="13sp"
+            android:text="@string/entry_multi_column_mode_split_tiled" />
+
+    </RadioGroup>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/multi_column_bar_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:paddingHorizontal="4dp"
+            android:textAppearance="?android:attr/textAppearanceSmall"
+            tools:text="Columns in portrait" />
+
+        <TextView
+            android:id="@+id/multi_column_bar_value"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:accessibilityLiveRegion="polite"
+            android:importantForAccessibility="no"
+            android:maxLines="1"
+            android:paddingHorizontal="4dp"
+            android:textAppearance="?android:attr/textAppearanceSmall"
+            android:textStyle="bold"
+            tools:text="Auto (3)" />
+
+        <ImageButton
+            android:id="@+id/multi_column_bar_settings"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/text_multi_column"
+            android:src="@drawable/ic_multi_column_tune_24dp" />
+
+    </LinearLayout>
+
+    <SeekBar
+        android:id="@+id/multi_column_bar_slider"
+        style="@style/Widget.AppCompat.SeekBar.Discrete"
+        android:layout_width="match_parent"
+        android:layout_height="40dp"
+        android:mirrorForRtl="true" />
+
+</org.autojs.autojs.ui.widget.MultiColumnBarLayout>

@@ -1087,6 +1087,7 @@
     <string name="text_move">移动</string>
     <string name="text_move_to">移动到</string>
     <string name="text_multi_column">多栏显示</string>
+    <string name="text_multi_column_bar_auto">自动 (%1$d)</string>
     <string name="text_multi_column_mode">显示模式</string>
     <string name="text_multi_column_pane_columns_landscape">横屏每栏列数</string>
     <string name="text_multi_column_pane_columns_portrait">竖屏每栏列数</string>

@@ -1090,6 +1090,7 @@
     <string name="text_move">Переместить</string>
     <string name="text_move_to">Переместить в</string>
     <string name="text_multi_column">Многоколоночный вид</string>
+    <string name="text_multi_column_bar_auto">Авто (%1$d)</string>
     <string name="text_multi_column_mode">Режим отображения</string>
     <string name="text_multi_column_pane_columns_landscape">Столбцы на панель в альбомной ориентации</string>
     <string name="text_multi_column_pane_columns_portrait">Столбцы на панель в книжной ориентации</string>

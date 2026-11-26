@@ -1090,6 +1090,7 @@
     <string name="text_move">Mover</string>
     <string name="text_move_to">Mover a</string>
     <string name="text_multi_column">Vista multicolumna</string>
+    <string name="text_multi_column_bar_auto">Automático (%1$d)</string>
     <string name="text_multi_column_mode">Modo de visualización</string>
     <string name="text_multi_column_pane_columns_landscape">Columnas por panel en horizontal</string>
     <string name="text_multi_column_pane_columns_portrait">Columnas por panel en vertical</string>

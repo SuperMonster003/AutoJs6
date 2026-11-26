@@ -1092,6 +1092,7 @@
     <string name="text_move">이동</string>
     <string name="text_move_to">이동 위치</string>
     <string name="text_multi_column">다중 열 표시</string>
+    <string name="text_multi_column_bar_auto">자동 (%1$d)</string>
     <string name="text_multi_column_mode">표시 모드</string>
     <string name="text_multi_column_pane_columns_landscape">가로 모드 창당 열 수</string>
     <string name="text_multi_column_pane_columns_portrait">세로 모드 창당 열 수</string>
