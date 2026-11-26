@@ -1756,7 +1756,7 @@
     <string name="text_permission_desc_set_wallpaper">アプリが壁紙を設定することを許可します</string>
     <string name="text_permission_desc_set_wallpaper_hints">アプリが壁紙のサイズヒントを設定することを許可します</string>
     <string name="text_permission_desc_shizuku">アプリが Shizuku サービスを介してシステムとより高い権限で対話することを許可します</string>
-    <string name="text_permission_desc_system_alert_window">アプリが他のアプリの上に表示されることを許可します</string>
+    <string name="text_permission_desc_system_alert_window">アプリが他のアプリの上に表示されることを許可します. スクリプトがバックグラウンドから他のアプリを起動する場合はこの権限が必要です</string>
     <string name="text_permission_desc_termux_run_command">コマンドの実行を許可します (Termux アプリ固有)</string>
     <string name="text_permission_desc_uninstall_shortcut">アプリがショートカットをアンインストールすることを許可します</string>
     <string name="text_permission_desc_unlimited_toasts">アプリが無制限にトースト通知を表示することを許可します</string>

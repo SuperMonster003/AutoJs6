@@ -1755,7 +1755,7 @@
     <string name="text_permission_desc_set_wallpaper">Разрешить приложению устанавливать обои</string>
     <string name="text_permission_desc_set_wallpaper_hints">Разрешить приложению устанавливать подсказки размера обоев</string>
     <string name="text_permission_desc_shizuku">Разрешить приложению взаимодействовать с системой через службу Shizuku с более высокими привилегиями</string>
-    <string name="text_permission_desc_system_alert_window">Разрешить приложению отображаться поверх других приложений</string>
+    <string name="text_permission_desc_system_alert_window">Разрешить приложению отображаться поверх других приложений. Нужно, если скриптам требуется запускать другие приложения из фона</string>
     <string name="text_permission_desc_termux_run_command">Разрешить запускать команды (специфично для приложения Termux)</string>
     <string name="text_permission_desc_uninstall_shortcut">Разрешить приложению удалять ярлыки</string>
     <string name="text_permission_desc_unlimited_toasts">Разрешить приложению показывать неограниченное количество уведомлений Toast</string>

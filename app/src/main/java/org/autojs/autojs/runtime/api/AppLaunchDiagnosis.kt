@@ -1,5 +1,7 @@
 package org.autojs.autojs.runtime.api
 
+import org.autojs.autojs6.R
+
 /**
  * Why an `app.launch` family call did not, or may not, bring the target app up (feedback-680 P16.2).
  * The return values of those calls stay as they were; the reason only goes to the log.
@@ -38,6 +40,24 @@ object AppLaunchDiagnosis {
         NAME_NOT_VISIBLE,
     }
 
+    /**
+     * A permission whose absence lets the system drop a start from the background; the log names it and where to grant it
+     * (feedback-680 P25.5). zh-CN: 缺少时系统可能丢弃后台启动的权限; 日志写明缺哪一项与在哪里授予 (feedback-680 P25.5).
+     */
+    enum class LaunchPermission {
+        /** "Display over other apps" (SYSTEM_ALERT_WINDOW) is declared but not granted. zh-CN: 已声明但未授予 "显示在其他应用上层". */
+        DISPLAY_OVER_OTHER_APPS,
+
+        /**
+         * The app does not declare SYSTEM_ALERT_WINDOW (an app packed without it), so the system settings cannot grant it.
+         * zh-CN: 应用没有声明 SYSTEM_ALERT_WINDOW (打包时没有勾选), 系统设置里无法授予.
+         */
+        DISPLAY_OVER_OTHER_APPS_NOT_DECLARED,
+
+        /** MIUI / HyperOS "Display pop-up windows while running in the background" is denied. zh-CN: MIUI / HyperOS 未允许 "后台弹出界面". */
+        MIUI_BACKGROUND_POPUP,
+    }
+
     data class Facts(
         val sdkInt: Int,
         val targetSdkVersion: Int,
@@ -49,6 +69,8 @@ object AppLaunchDiagnosis {
         val callerImportance: Int = IMPORTANCE_FOREGROUND,
         val canDrawOverlays: Boolean = false,
         val accessibilityServiceBound: Boolean = false,
+        val overlayPermissionDeclared: Boolean = true,
+        val miuiBackgroundPopupDenied: Boolean = false,
     )
 
     /**
@@ -81,10 +103,49 @@ object AppLaunchDiagnosis {
             }
             !launchIntentFound -> Reason.NO_LAUNCH_ENTRY
             startError != null -> Reason.START_REJECTED
-            started && mayBeBlockedInBackground(sdkInt, callerImportance, canDrawOverlays, accessibilityServiceBound) -> {
-                Reason.MAYBE_BLOCKED_IN_BACKGROUND
-            }
+            started && missingLaunchPermissions(facts).isNotEmpty() -> Reason.MAYBE_BLOCKED_IN_BACKGROUND
             else -> null
+        }
+    }
+
+    /**
+     * The permissions a start from the background lacks, in the order the log lists them. "Display over other apps" only
+     * matters from Android 10 and is moot with a bound accessibility service; MIUI / HyperOS checks "background pop-up"
+     * on its own, whatever the Android version and the other exemptions.
+     * zh-CN: 后台启动缺少的权限, 顺序即日志里的顺序. "显示在其他应用上层" 只在 Android 10 起需要, 无障碍服务已绑定时不需要;
+     * MIUI / HyperOS 另外单独检查 "后台弹出界面", 与 Android 版本和其他豁免无关.
+     */
+    @JvmStatic
+    fun missingLaunchPermissions(facts: Facts): List<LaunchPermission> = with(facts) {
+        if (!started || !isInBackground(callerImportance)) return emptyList()
+        buildList {
+            if (mayBeBlockedInBackground(sdkInt, callerImportance, canDrawOverlays, accessibilityServiceBound)) {
+                add(if (overlayPermissionDeclared) LaunchPermission.DISPLAY_OVER_OTHER_APPS else LaunchPermission.DISPLAY_OVER_OTHER_APPS_NOT_DECLARED)
+            }
+            if (miuiBackgroundPopupDenied) {
+                add(LaunchPermission.MIUI_BACKGROUND_POPUP)
+            }
+        }
+    }
+
+    /** The string naming [permission] and where to grant it. zh-CN: 写明缺少 [permission] 与授予位置的字符串. */
+    @JvmStatic
+    fun missingPermissionHint(permission: LaunchPermission): Int = when (permission) {
+        LaunchPermission.DISPLAY_OVER_OTHER_APPS -> R.string.text_app_launch_missing_display_over_other_apps
+        LaunchPermission.DISPLAY_OVER_OTHER_APPS_NOT_DECLARED -> R.string.text_app_launch_display_over_other_apps_not_declared
+        LaunchPermission.MIUI_BACKGROUND_POPUP -> R.string.text_app_launch_missing_miui_background_popup
+    }
+
+    /**
+     * The log line of [Reason.MAYBE_BLOCKED_IN_BACKGROUND]: the request, then each missing permission with where to grant it.
+     * zh-CN: [Reason.MAYBE_BLOCKED_IN_BACKGROUND] 的日志: 先说明请求, 再逐项写出缺少的权限与授予位置.
+     */
+    @JvmStatic
+    fun backgroundLaunchMessage(target: String, missing: List<LaunchPermission>, getString: (resId: Int, args: Array<out Any>) -> String): String {
+        val request = getString(R.string.text_app_launch_may_be_blocked_in_background, arrayOf(target))
+        return when {
+            missing.isEmpty() -> request
+            else -> missing.joinToString(separator = "; ", prefix = "$request. ") { getString(missingPermissionHint(it), emptyArray()) }
         }
     }
 

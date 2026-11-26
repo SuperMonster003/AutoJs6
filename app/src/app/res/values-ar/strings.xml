@@ -1757,7 +1757,7 @@
     <string name="text_permission_desc_set_wallpaper">يسمح للتطبيق بتعيين خلفية الشاشة</string>
     <string name="text_permission_desc_set_wallpaper_hints">يسمح للتطبيق بتعيين تلميحات حول حجم خلفية الشاشة</string>
     <string name="text_permission_desc_shizuku">يسمح للتطبيق بالتفاعل مع النظام بامتيازات أعلى عبر خدمة Shizuku</string>
-    <string name="text_permission_desc_system_alert_window">يسمح للتطبيق بالعرض فوق التطبيقات الأخرى</string>
+    <string name="text_permission_desc_system_alert_window">يسمح للتطبيق بالعرض فوق التطبيقات الأخرى. تحتاج النصوص البرمجية إلى هذا الإذن لتشغيل تطبيقات أخرى من الخلفية</string>
     <string name="text_permission_desc_termux_run_command">يسمح بتشغيل الأوامر (خاص بتطبيق Termux)</string>
     <string name="text_permission_desc_uninstall_shortcut">يسمح للتطبيق بإلغاء تثبيت الاختصارات</string>
     <string name="text_permission_desc_unlimited_toasts">يسمح للتطبيق بعرض عدد غير محدود من إشعارات Toast</string>

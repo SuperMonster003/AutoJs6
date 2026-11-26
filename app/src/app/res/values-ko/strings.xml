@@ -1757,7 +1757,7 @@
     <string name="text_permission_desc_set_wallpaper">앱이 배경 화면을 설정하도록 허용합니다</string>
     <string name="text_permission_desc_set_wallpaper_hints">앱이 배경 화면 크기 힌트를 설정하도록 허용합니다</string>
     <string name="text_permission_desc_shizuku">앱이 Shizuku 서비스를 통해 시스템과 높은 권한으로 상호 작용하도록 허용합니다</string>
-    <string name="text_permission_desc_system_alert_window">앱이 다른 앱 위에 표시되도록 허용합니다</string>
+    <string name="text_permission_desc_system_alert_window">앱이 다른 앱 위에 표시되도록 허용합니다. 스크립트가 백그라운드에서 다른 앱을 실행하려면 이 권한이 필요합니다</string>
     <string name="text_permission_desc_termux_run_command">명령어 실행을 허용합니다 (Termux 앱 전용)</string>
     <string name="text_permission_desc_uninstall_shortcut">앱이 바로가기를 제거하도록 허용합니다</string>
     <string name="text_permission_desc_unlimited_toasts">앱이 무제한으로 토스트 알림을 표시하도록 허용합니다</string>

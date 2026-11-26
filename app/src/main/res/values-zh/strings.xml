@@ -544,7 +544,10 @@
     <string name="text_app_launch_failed_not_installed">无法启动 %1$s: 未安装</string>
     <string name="text_app_launch_failed_start_rejected">无法启动 %1$s: 系统拒绝了启动请求 (%2$s)</string>
     <string name="text_app_launch_hint_package_visibility">如果已经安装, 可能是当前应用看不到它 (Android 11 起的包可见性限制, 没有桌面图标的应用默认不可见). 在打包页勾选 QUERY_ALL_PACKAGES 后重新打包</string>
-    <string name="text_app_launch_may_be_blocked_in_background">已请求启动 %1$s, 但当前应用在后台, 请求可能被系统拦截 (Android 10 起限制从后台打开界面). 授予 \"显示在其他应用上层\" 权限或开启无障碍服务后可从后台启动; MIUI / HyperOS 还需允许 \"后台弹出界面\"</string>
+    <string name="text_app_launch_may_be_blocked_in_background">已请求启动 %1$s, 但当前应用在后台, 请求可能被系统拦截 (Android 10 起以及 MIUI / HyperOS 限制从后台打开界面)</string>
+    <string name="text_app_launch_missing_display_over_other_apps">缺少 \"显示在其他应用上层\" 权限: 在系统设置的 应用信息 > 显示在其他应用上层 授予 (MIUI / HyperOS 为 应用信息 > 其他权限 > 显示悬浮窗), 也可以改为开启无障碍服务</string>
+    <string name="text_app_launch_display_over_other_apps_not_declared">缺少 \"显示在其他应用上层\" 权限, 而且本应用没有声明这项权限, 系统设置中无法授予: 在打包页勾选 SYSTEM_ALERT_WINDOW 后重新打包, 也可以改为开启无障碍服务</string>
+    <string name="text_app_launch_missing_miui_background_popup">缺少 MIUI / HyperOS 的 \"后台弹出界面\" 权限: 在系统设置的 应用信息 > 其他权限 > 后台弹出界面 允许</string>
     <string name="text_app_update_problem_not_newer">安装包的版本 (%1$d) 不高于已安装的版本 (%2$d).</string>
     <string name="text_app_update_problem_package_mismatch">安装包的包名不是 %1$s (实际为 %2$s), 文件可能已被替换.</string>
     <string name="text_app_update_problem_signer_mismatch">安装包的签名证书与已安装的 %1$s 不同, 文件可能已被替换.</string>

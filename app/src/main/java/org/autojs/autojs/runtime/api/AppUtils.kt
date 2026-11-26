@@ -1,5 +1,6 @@
 package org.autojs.autojs.runtime.api
 
+import android.Manifest
 import android.app.Activity
 import android.app.ActivityManager
 import android.app.ActivityManager.RunningAppProcessInfo
@@ -21,6 +22,7 @@ import org.autojs.autojs.annotation.ScriptInterface
 import org.autojs.autojs.app.GlobalAppContext
 import org.autojs.autojs.core.accessibility.AccessibilityService as A11yService
 import org.autojs.autojs.external.fileprovider.AppFileProvider
+import org.autojs.autojs.permission.XiaomiBackgroundPopupPermission
 import org.autojs.autojs.ui.enhancedfloaty.FloatyWindow
 import org.autojs.autojs.ui.floating.layoutinspector.LayoutBoundsFloatyWindow
 import org.autojs.autojs.ui.floating.layoutinspector.LayoutHierarchyFloatyWindow
@@ -82,9 +84,9 @@ class AppUtils(context: Context, @get:ScriptInterface val fileProviderAuthority:
         runCatching {
             val sdkInt = Build.VERSION.SDK_INT
             if (started) {
-                // A success is only worth a look when Android may drop it silently.
-                // zh-CN: 启动成功时只在 Android 可能静默丢弃的情况下检查.
-                if (sdkInt < Build.VERSION_CODES.Q) return
+                // A success is only worth a look when the system may drop it silently: from the background on Android 10+,
+                // and on MIUI / HyperOS without "background pop-up" (feedback-680 P25.5).
+                // zh-CN: 启动成功时只在系统可能静默丢弃的情况下检查: Android 10 起从后台启动, 以及 MIUI / HyperOS 未允许 "后台弹出界面" 时.
                 val importance = RunningAppProcessInfo().also { ActivityManager.getMyMemoryState(it) }.importance
                 if (!AppLaunchDiagnosis.isInBackground(importance)) return
                 val facts = AppLaunchDiagnosis.Facts(
@@ -97,8 +99,12 @@ class AppUtils(context: Context, @get:ScriptInterface val fileProviderAuthority:
                     callerImportance = importance,
                     canDrawOverlays = Settings.canDrawOverlays(mContext),
                     accessibilityServiceBound = A11yService.hasInstance(),
+                    overlayPermissionDeclared = declaresPermission(Manifest.permission.SYSTEM_ALERT_WINDOW),
+                    miuiBackgroundPopupDenied = !XiaomiBackgroundPopupPermission(mContext).has(),
                 )
-                AppLaunchDiagnosis.classify(facts)?.let { reportLaunchDiagnosis(it, packageName, null) }
+                AppLaunchDiagnosis.classify(facts)?.let {
+                    reportLaunchDiagnosis(it, packageName, null, AppLaunchDiagnosis.missingLaunchPermissions(facts))
+                }
                 return
             }
             val facts = AppLaunchDiagnosis.Facts(
@@ -122,7 +128,26 @@ class AppUtils(context: Context, @get:ScriptInterface val fileProviderAuthority:
 
     private fun hasQueryAllPackages() = mContext.checkSelfPermission(PERMISSION_QUERY_ALL_PACKAGES) == PackageManager.PERMISSION_GRANTED
 
-    private fun reportLaunchDiagnosis(reason: AppLaunchDiagnosis.Reason, target: String, startError: Throwable?) {
+    /**
+     * Whether this app's manifest asks for [permission]; a packed app only has the permissions ticked on the build page.
+     * zh-CN: 当前应用的清单是否声明了 [permission]; 打包出的应用只有打包页勾选的权限.
+     */
+    private fun declaresPermission(permission: String): Boolean = runCatching {
+        val packageInfo = when {
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU -> {
+                mPackageManager.getPackageInfo(mContext.packageName, PackageInfoFlags.of(PackageManager.GET_PERMISSIONS.toLong()))
+            }
+            else -> @Suppress("DEPRECATION") mPackageManager.getPackageInfo(mContext.packageName, PackageManager.GET_PERMISSIONS)
+        }
+        packageInfo.requestedPermissions?.contains(permission) == true
+    }.getOrDefault(true)
+
+    private fun reportLaunchDiagnosis(
+        reason: AppLaunchDiagnosis.Reason,
+        target: String,
+        startError: Throwable?,
+        missingPermissions: List<AppLaunchDiagnosis.LaunchPermission> = emptyList(),
+    ) {
         val visibilityHint = mContext.getString(R.string.text_app_launch_hint_package_visibility)
         val message = when (reason) {
             AppLaunchDiagnosis.Reason.NOT_INSTALLED -> mContext.getString(R.string.text_app_launch_failed_not_installed, target)
@@ -131,7 +156,9 @@ class AppUtils(context: Context, @get:ScriptInterface val fileProviderAuthority:
             AppLaunchDiagnosis.Reason.START_REJECTED -> mContext.getString(
                 R.string.text_app_launch_failed_start_rejected, target, startError?.let { "${it.javaClass.simpleName}: ${it.message}" } ?: "-",
             )
-            AppLaunchDiagnosis.Reason.MAYBE_BLOCKED_IN_BACKGROUND -> mContext.getString(R.string.text_app_launch_may_be_blocked_in_background, target)
+            AppLaunchDiagnosis.Reason.MAYBE_BLOCKED_IN_BACKGROUND -> {
+                AppLaunchDiagnosis.backgroundLaunchMessage(target, missingPermissions) { resId, args -> mContext.getString(resId, *args) }
+            }
             AppLaunchDiagnosis.Reason.NAME_NOT_FOUND -> mContext.getString(R.string.text_app_launch_failed_name_not_found, target)
             AppLaunchDiagnosis.Reason.NAME_NOT_VISIBLE -> "${mContext.getString(R.string.text_app_launch_failed_name_not_found, target)}. $visibilityHint"
         }

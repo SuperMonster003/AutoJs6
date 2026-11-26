@@ -549,7 +549,10 @@
     <string name="text_app_launch_failed_not_installed">%1$s を起動できません: インストールされていません</string>
     <string name="text_app_launch_failed_start_rejected">%1$s を起動できません: システムが起動要求を拒否しました (%2$s)</string>
     <string name="text_app_launch_hint_package_visibility">インストール済みの場合, このアプリから見えていない可能性があります (Android 11 以降のパッケージの公開設定により, ランチャーアイコンのないアプリは既定で見えません). APK のビルド画面で QUERY_ALL_PACKAGES にチェックを入れて再ビルドしてください</string>
-    <string name="text_app_launch_may_be_blocked_in_background">%1$s の起動を要求しましたが, このアプリはバックグラウンドにあるため, システムに要求をブロックされる可能性があります (Android 10 以降はバックグラウンドから画面を開くことが制限されています). \"他のアプリの上に表示\" 権限を付与するかアクセシビリティサービスをオンにすると, バックグラウンドから起動できます. MIUI / HyperOS では \"バックグラウンドで実行中にポップアップウィンドウを表示\" も許可してください</string>
+    <string name="text_app_launch_may_be_blocked_in_background">%1$s の起動を要求しましたが, このアプリはバックグラウンドにあるため, システムに要求をブロックされる可能性があります (Android 10 以降と MIUI / HyperOS ではバックグラウンドから画面を開くことが制限されています)</string>
+    <string name="text_app_launch_missing_display_over_other_apps">\"他のアプリの上に表示\" 権限がありません: システム設定の アプリ情報 > 他のアプリの上に表示 で付与してください (MIUI / HyperOS では アプリ情報 > その他の権限 > ポップアップウィンドウを表示). 代わりにアクセシビリティサービスをオンにしても構いません</string>
+    <string name="text_app_launch_display_over_other_apps_not_declared">\"他のアプリの上に表示\" 権限がなく, このアプリはこの権限を宣言していないため, システム設定では付与できません: APK のビルド画面で SYSTEM_ALERT_WINDOW にチェックを入れて再ビルドしてください. 代わりにアクセシビリティサービスをオンにしても構いません</string>
+    <string name="text_app_launch_missing_miui_background_popup">MIUI / HyperOS の \"バックグラウンドで実行中にポップアップウィンドウを表示\" 権限がありません: システム設定の アプリ情報 > その他の権限 > バックグラウンドで実行中にポップアップウィンドウを表示 で許可してください</string>
     <string name="text_app_update_problem_not_newer">パッケージのバージョン (%1$d) がインストール済みのバージョン (%2$d) より新しくありません.</string>
     <string name="text_app_update_problem_package_mismatch">パッケージ名が %1$s ではありません (実際は %2$s). ファイルが置き換えられた可能性があります.</string>
     <string name="text_app_update_problem_signer_mismatch">パッケージの署名証明書がインストール済みの %1$s と異なります. ファイルが置き換えられた可能性があります.</string>

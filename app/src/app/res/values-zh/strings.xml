@@ -1751,7 +1751,7 @@
     <string name="text_permission_desc_set_wallpaper">允许应用设置壁纸</string>
     <string name="text_permission_desc_set_wallpaper_hints">允许应用设置壁纸大小提示</string>
     <string name="text_permission_desc_shizuku">允许应用通过 Shizuku 服务与系统进行更高权限的交互</string>
-    <string name="text_permission_desc_system_alert_window">允许应用显示在其他应用的上层</string>
+    <string name="text_permission_desc_system_alert_window">允许应用显示在其他应用的上层. 脚本要从后台启动其他应用时需要这项权限</string>
     <string name="text_permission_desc_termux_run_command">允许运行命令 (特定于 Termux 应用)</string>
     <string name="text_permission_desc_uninstall_shortcut">允许应用卸载快捷方式</string>
     <string name="text_permission_desc_unlimited_toasts">允许应用显示无限数量的 Toast 通知</string>

@@ -1755,7 +1755,7 @@
     <string name="text_permission_desc_set_wallpaper">Autoriser l\'application à définir le fond d\'écran</string>
     <string name="text_permission_desc_set_wallpaper_hints">Autoriser l\'application à définir les indices de taille du fond d\'écran</string>
     <string name="text_permission_desc_shizuku">Autoriser l\'application à interagir avec le système via le service Shizuku avec des privilèges élevés</string>
-    <string name="text_permission_desc_system_alert_window">Autoriser l\'application à s\'afficher au-dessus d\'autres applications</string>
+    <string name="text_permission_desc_system_alert_window">Autoriser l\'application à s\'afficher au-dessus d\'autres applications. Nécessaire lorsque les scripts doivent lancer d\'autres applications depuis l\'arrière-plan</string>
     <string name="text_permission_desc_termux_run_command">Autoriser l\'exécution de commandes (spécifique à l\'application Termux)</string>
     <string name="text_permission_desc_uninstall_shortcut">Autoriser l\'application à désinstaller des raccourcis</string>
     <string name="text_permission_desc_unlimited_toasts">Autoriser l\'application à afficher un nombre illimité de notifications Toast</string>

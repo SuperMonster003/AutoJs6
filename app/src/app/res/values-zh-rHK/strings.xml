@@ -1752,7 +1752,7 @@
     <string name="text_permission_desc_set_wallpaper">允許應用設置壁紙</string>
     <string name="text_permission_desc_set_wallpaper_hints">允許應用設置壁紙大小提示</string>
     <string name="text_permission_desc_shizuku">允許應用通過 Shizuku 服務與系統進行更高權限的交互</string>
-    <string name="text_permission_desc_system_alert_window">允許應用顯示在其他應用的上層</string>
+    <string name="text_permission_desc_system_alert_window">允許應用顯示在其他應用的上層. 腳本要從後台啓動其他應用時需要這項權限</string>
     <string name="text_permission_desc_termux_run_command">允許運行命令 (特定於 Termux 應用)</string>
     <string name="text_permission_desc_uninstall_shortcut">允許應用卸載快捷方式</string>
     <string name="text_permission_desc_unlimited_toasts">允許應用顯示無限數量的 Toast 通知</string>

@@ -550,7 +550,10 @@
     <string name="text_app_launch_failed_not_installed">%1$s을(를) 실행할 수 없습니다: 설치되어 있지 않습니다</string>
     <string name="text_app_launch_failed_start_rejected">%1$s을(를) 실행할 수 없습니다: 시스템이 실행 요청을 거부했습니다 (%2$s)</string>
     <string name="text_app_launch_hint_package_visibility">설치되어 있다면 현재 앱에서 보이지 않는 것일 수 있습니다 (Android 11 이상의 패키지 공개 상태 제한으로 런처 아이콘이 없는 앱은 기본적으로 보이지 않습니다). APK 빌드 페이지에서 QUERY_ALL_PACKAGES를 선택한 뒤 다시 빌드하세요</string>
-    <string name="text_app_launch_may_be_blocked_in_background">%1$s 실행을 요청했지만 현재 앱이 백그라운드에 있어 시스템이 요청을 차단할 수 있습니다 (Android 10 이상에서는 백그라운드에서 화면을 여는 것이 제한됩니다). \"다른 앱 위에 표시\" 권한을 허용하거나 접근성 서비스를 켜면 백그라운드에서 실행할 수 있습니다. MIUI / HyperOS에서는 \"백그라운드에서 실행 중 팝업 창 표시\"도 허용해야 합니다</string>
+    <string name="text_app_launch_may_be_blocked_in_background">%1$s 실행을 요청했지만 현재 앱이 백그라운드에 있어 시스템이 요청을 차단할 수 있습니다 (Android 10 이상과 MIUI / HyperOS에서는 백그라운드에서 화면을 여는 것이 제한됩니다)</string>
+    <string name="text_app_launch_missing_display_over_other_apps">\"다른 앱 위에 표시\" 권한이 없습니다: 시스템 설정의 앱 정보 > 다른 앱 위에 표시에서 허용하세요 (MIUI / HyperOS에서는 앱 정보 > 기타 권한 > 팝업 창 표시). 대신 접근성 서비스를 켜도 됩니다</string>
+    <string name="text_app_launch_display_over_other_apps_not_declared">\"다른 앱 위에 표시\" 권한이 없고, 이 앱이 이 권한을 선언하지 않아 시스템 설정에서 허용할 수 없습니다: APK 빌드 페이지에서 SYSTEM_ALERT_WINDOW를 선택한 뒤 다시 빌드하세요. 대신 접근성 서비스를 켜도 됩니다</string>
+    <string name="text_app_launch_missing_miui_background_popup">MIUI / HyperOS의 \"백그라운드에서 실행 중 팝업 창 표시\" 권한이 없습니다: 시스템 설정의 앱 정보 > 기타 권한 > 백그라운드에서 실행 중 팝업 창 표시에서 허용하세요</string>
     <string name="text_app_update_problem_not_newer">패키지 버전 (%1$d)이 설치된 버전 (%2$d)보다 높지 않습니다.</string>
     <string name="text_app_update_problem_package_mismatch">패키지 이름이 %1$s이(가) 아닙니다 (실제 %2$s). 파일이 교체되었을 수 있습니다.</string>
     <string name="text_app_update_problem_signer_mismatch">패키지 서명 인증서가 설치된 %1$s와(과) 다릅니다. 파일이 교체되었을 수 있습니다.</string>

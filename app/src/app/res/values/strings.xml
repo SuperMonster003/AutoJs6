@@ -1750,7 +1750,7 @@
     <string name="text_permission_desc_set_wallpaper">Allow the app to set wallpaper</string>
     <string name="text_permission_desc_set_wallpaper_hints">Allow the app to set wallpaper size hints</string>
     <string name="text_permission_desc_shizuku">Allow the app to interact with the system with elevated permissions via Shizuku service</string>
-    <string name="text_permission_desc_system_alert_window">Allow the app to display over other apps</string>
+    <string name="text_permission_desc_system_alert_window">Allow the app to display over other apps. Scripts need this permission to launch other apps from the background</string>
     <string name="text_permission_desc_termux_run_command">Allow running commands (specific to Termux app)</string>
     <string name="text_permission_desc_uninstall_shortcut">Allow the app to uninstall shortcuts</string>
     <string name="text_permission_desc_unlimited_toasts">Allow the app to show unlimited Toast notifications</string>

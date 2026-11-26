@@ -550,7 +550,10 @@
     <string name="text_app_launch_failed_not_installed">تعذر تشغيل %1$s: التطبيق غير مثبت</string>
     <string name="text_app_launch_failed_start_rejected">تعذر تشغيل %1$s: رفض النظام طلب التشغيل (%2$s)</string>
     <string name="text_app_launch_hint_package_visibility">إذا كان مثبتا, فقد لا يتمكن هذا التطبيق من رؤيته (منذ Android 11 تخفي قيود رؤية الحزم التطبيقات التي ليس لها أيقونة في المشغل افتراضيا). حدد QUERY_ALL_PACKAGES في صفحة بناء APK ثم أعد البناء</string>
-    <string name="text_app_launch_may_be_blocked_in_background">تم طلب تشغيل %1$s, لكن هذا التطبيق يعمل في الخلفية, لذا قد يحظر النظام الطلب (منذ Android 10 يقيد فتح الشاشات من الخلفية). منح إذن \"عرض عبر التطبيقات الأخرى\" أو تشغيل خدمة إمكانية الوصول يتيح التشغيل من الخلفية; في MIUI / HyperOS يجب أيضا السماح بـ \"عرض النوافذ المنبثقة أثناء التشغيل في الخلفية\"</string>
+    <string name="text_app_launch_may_be_blocked_in_background">تم طلب تشغيل %1$s, لكن هذا التطبيق يعمل في الخلفية, لذا قد يحظر النظام الطلب (منذ Android 10 وكذلك في MIUI / HyperOS يقيد فتح الشاشات من الخلفية)</string>
+    <string name="text_app_launch_missing_display_over_other_apps">إذن \"عرض عبر التطبيقات الأخرى\" غير ممنوح: امنحه من إعدادات النظام في معلومات التطبيق > عرض عبر التطبيقات الأخرى (في MIUI / HyperOS: معلومات التطبيق > أذونات أخرى > عرض النوافذ المنبثقة), أو شغل خدمة إمكانية الوصول بدلا من ذلك</string>
+    <string name="text_app_launch_display_over_other_apps_not_declared">إذن \"عرض عبر التطبيقات الأخرى\" غير ممنوح, وهذا التطبيق لا يعلن عنه, لذا لا يمكن منحه من إعدادات النظام: حدد SYSTEM_ALERT_WINDOW في صفحة بناء APK ثم أعد البناء, أو شغل خدمة إمكانية الوصول بدلا من ذلك</string>
+    <string name="text_app_launch_missing_miui_background_popup">إذن MIUI / HyperOS \"عرض النوافذ المنبثقة أثناء التشغيل في الخلفية\" غير ممنوح: اسمح به من إعدادات النظام في معلومات التطبيق > أذونات أخرى > عرض النوافذ المنبثقة أثناء التشغيل في الخلفية</string>
     <string name="text_app_update_problem_not_newer">إصدار الحزمة (%1$d) ليس أحدث من الإصدار المثبت (%2$d).</string>
     <string name="text_app_update_problem_package_mismatch">اسم الحزمة ليس %1$s (الفعلي %2$s). ربما تم استبدال الملف.</string>
     <string name="text_app_update_problem_signer_mismatch">الحزمة ليست موقعة بشهادة %1$s المثبت. ربما تم استبدال الملف.</string>
