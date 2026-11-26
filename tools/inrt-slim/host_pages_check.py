@@ -14,6 +14,12 @@ backups), the workspace refresh through the notifier and the Batch Rename enviro
 Explorer model, the file page following a new file, a batch rename and a delete in the working directory (SKIP when it
 is not writable), the script loop dialog, the version history page, the timed task date and time pickers, the settings
 transfer page and an operation backup of the settings.
+With --suite host-center it runs `org.autojs.autojs.ui.HostCenterSmokeDeviceTest`, one line per host check after the
+moves of P6.15 / P6.16 / P6.22: the app flavor registrations (HostUi, the Offline Documentation provider of the Node
+bridge), the plugin center entries reached through HostUi (the plugin center limited to a source and searching, the
+install wizard, its notification intent, the settings page of a plugin), the plugin center settings, plugin details and
+plugin instructions pages, the plugin center component and the `docs` family of the Node bridge report, `app.listDocs()`
+of the Node bridge against the documentation monitor, and the debug update source override.
 On API 33+ the host gets the notification permission for the run (revoked afterwards when it did not have it): the
 debug host's LeakCanary otherwise asks for it with a system dialog once it sees retained objects, which covers the page
 under test.
@@ -23,7 +29,7 @@ are installed; `restore` installs the originals back. Without them the installed
 right after tools/inrt-slim/smoke/smoke_check.py with --keep-app, before its `restore`).
 
 Usage:
-  py -3.12 -I tools/inrt-slim/host_pages_check.py -s SERIAL --work DIR [--suite pages|host-ui|host-files] [--host-apk APK --test-apk APK]
+  py -3.12 -I tools/inrt-slim/host_pages_check.py -s SERIAL --work DIR [--suite pages|host-ui|host-files|host-center] [--host-apk APK --test-apk APK]
   py -3.12 -I tools/inrt-slim/host_pages_check.py restore -s SERIAL --work DIR
 
 zh-CN: docs/inrt-slim/ROADMAP.md P1.1 / P1.3 清单移动之后的宿主页面冒烟. 运行 `org.autojs.autojs.ui.HostPagesSmokeDeviceTest`
@@ -36,6 +42,10 @@ HostUi 到达的入口, 即登记, 主页, 各页面入口, 插件安装向导, 
 app 风味的登记 (工作区刷新, Explorer Action 宿主, 设置自动备份), 经通知器与 Batch Rename 环境的工作区刷新, 经 Explorer 模型的新建与
 重命名, 文件页跟随工作目录中的新建, 批量重命名与删除 (工作目录不可写时为 SKIP), 脚本循环对话框, 版本历史页, 定时任务的日期与时间
 选择器, 设置迁移页与一次设置的操作后备份.
+带 --suite host-center 时改为运行 `org.autojs.autojs.ui.HostCenterSmokeDeviceTest`, P6.15 / P6.16 / P6.22 搬迁之后的宿主检查每项一行:
+app 风味的登记 (HostUi, Node 桥的离线文档提供者), 经 HostUi 到达的插件中心入口 (限定来源并搜索的插件中心, 安装向导, 供通知用的向导
+intent, 插件设置页), 插件中心设置, 插件详情与插件使用说明页, Node 桥报告中的插件中心组件与 `docs` 家族, Node 桥的 `app.listDocs()`
+与文档监视器一致, 以及调试用的更新来源覆盖.
 API 33 起运行期间授予宿主通知权限 (原本没有的, 结束后撤销): 否则 debug 宿主的 LeakCanary 发现保留对象后会弹出系统权限对话框,
 盖住正在检查的页面.
 带 --host-apk / --test-apk 时原包只备份一次到 --work (tools/issue594/device_common.py) 并安装给定的 APK, `restore` 装回原包.
@@ -58,6 +68,7 @@ SUITES = {
     "pages": ("org.autojs.autojs.ui.HostPagesSmokeDeviceTest", "inrt-slim-host-pages.json", "host pages", "opened"),
     "host-ui": ("org.autojs.autojs.ui.HostUiSmokeDeviceTest", "inrt-slim-host-ui.json", "host UI entries", "passed"),
     "host-files": ("org.autojs.autojs.ui.HostFilesSmokeDeviceTest", "inrt-slim-host-files.json", "host file checks", "passed"),
+    "host-center": ("org.autojs.autojs.ui.HostCenterSmokeDeviceTest", "inrt-slim-host-center.json", "host center checks", "passed"),
 }
 
 
