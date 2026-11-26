@@ -1276,11 +1276,13 @@
     <string name="text_explorer_menu_use_default_confirm">還原預設的選單版面配置? 新增的群組, 順序與隱藏設定都會清除.</string>
     <string name="text_explorer_menu_user_group">自訂群組</string>
     <string name="text_explorer_more">更多</string>
+    <string name="text_explorer_nav_add_favorite">加入收藏</string>
     <string name="text_explorer_nav_back">後退</string>
     <string name="text_explorer_nav_copy_path">複製路徑</string>
     <string name="text_explorer_nav_forward">前進</string>
     <string name="text_explorer_nav_home">首頁</string>
     <string name="text_explorer_nav_refresh">重新整理</string>
+    <string name="text_explorer_nav_remove_favorite">取消收藏</string>
     <string name="text_explorer_nav_set_working_dir">設為工作目錄</string>
     <string name="text_explorer_nav_up">上一層</string>
     <string name="text_explorer_path_copied">已複製路徑: %1$s</string>

@@ -1281,11 +1281,13 @@
     <string name="text_explorer_menu_use_default_confirm">기본 메뉴 레이아웃으로 되돌릴까요? 만든 그룹, 순서, 숨김 설정이 모두 지워집니다.</string>
     <string name="text_explorer_menu_user_group">사용자 그룹</string>
     <string name="text_explorer_more">더보기</string>
+    <string name="text_explorer_nav_add_favorite">즐겨찾기 추가</string>
     <string name="text_explorer_nav_back">뒤로</string>
     <string name="text_explorer_nav_copy_path">경로 복사</string>
     <string name="text_explorer_nav_forward">앞으로</string>
     <string name="text_explorer_nav_home">홈</string>
     <string name="text_explorer_nav_refresh">새로고침</string>
+    <string name="text_explorer_nav_remove_favorite">즐겨찾기 해제</string>
     <string name="text_explorer_nav_set_working_dir">작업 디렉터리로</string>
     <string name="text_explorer_nav_up">위로</string>
     <string name="text_explorer_path_copied">경로를 복사했습니다: %1$s</string>

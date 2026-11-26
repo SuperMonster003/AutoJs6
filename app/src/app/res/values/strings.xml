@@ -1274,11 +1274,13 @@
     <string name="text_explorer_menu_use_default_confirm">Restore the default menu layout? Your groups, order and hidden items will be cleared.</string>
     <string name="text_explorer_menu_user_group">Your group</string>
     <string name="text_explorer_more">More</string>
+    <string name="text_explorer_nav_add_favorite">Add to favorites</string>
     <string name="text_explorer_nav_back">Back</string>
     <string name="text_explorer_nav_copy_path">Copy path</string>
     <string name="text_explorer_nav_forward">Forward</string>
     <string name="text_explorer_nav_home">Home</string>
     <string name="text_explorer_nav_refresh">Refresh</string>
+    <string name="text_explorer_nav_remove_favorite">Remove favorite</string>
     <string name="text_explorer_nav_set_working_dir">Set as working dir</string>
     <string name="text_explorer_nav_up">Up</string>
     <string name="text_explorer_path_copied">Path copied: %1$s</string>

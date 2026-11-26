@@ -1281,11 +1281,13 @@
     <string name="text_explorer_menu_use_default_confirm">استعادة تخطيط القائمة الافتراضي? ستمسح مجموعاتك والترتيب والعناصر المخفية.</string>
     <string name="text_explorer_menu_user_group">مجموعتك</string>
     <string name="text_explorer_more">المزيد</string>
+    <string name="text_explorer_nav_add_favorite">إضافة إلى المفضلة</string>
     <string name="text_explorer_nav_back">رجوع</string>
     <string name="text_explorer_nav_copy_path">نسخ المسار</string>
     <string name="text_explorer_nav_forward">تقدم</string>
     <string name="text_explorer_nav_home">الرئيسية</string>
     <string name="text_explorer_nav_refresh">تحديث</string>
+    <string name="text_explorer_nav_remove_favorite">إزالة من المفضلة</string>
     <string name="text_explorer_nav_set_working_dir">تعيين كدليل العمل</string>
     <string name="text_explorer_nav_up">للأعلى</string>
     <string name="text_explorer_path_copied">تم نسخ المسار: %1$s</string>

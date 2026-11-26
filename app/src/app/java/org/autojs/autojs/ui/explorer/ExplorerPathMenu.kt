@@ -429,6 +429,17 @@ internal class ExplorerPathMenu(
             R.id.explorer_menu_set_home, row, R.string.text_explorer_nav_set_working_dir, R.string.text_set_as_working_dir, R.drawable.ic_explorer_set_home,
             explorer.canSetCurrentAsWorkingDirectory(), Action.DIALOG,
         ) { ScriptOperations(context, explorer, page).setAsWorkingDir(page.toScriptFile()) }
+        // multi-column D5 / P7.1: "Remove from favorites" once added, disabled where the page cannot be added (the
+        // working directory, a page inside an archive, a privileged page); the panel stays and shows the new state.
+        // zh-CN: multi-column D5 / P7.1: 已收藏时为 "取消收藏", 不可收藏的页面 (工作目录, 压缩包内, 特权页面) 禁用; 面板保持打开并
+        // 显示新的状态.
+        NavigationButton.ADD_FAVORITE -> ExplorerFavoriteToggle.actionFor(page).let { favoriteAction ->
+            navigationButton(
+                R.id.explorer_menu_add_favorite, row, ExplorerFavoriteToggle.navigationLabelOf(favoriteAction),
+                ExplorerFavoriteToggle.descriptionOf(favoriteAction), ExplorerFavoriteToggle.iconOf(favoriteAction),
+                favoriteAction != ExplorerPathMenuSections.FavoriteAction.UNAVAILABLE, Action.IN_PANEL,
+            ) { if (ExplorerFavoriteToggle.toggle(explorer, page)) refresh() }
+        }
         NavigationButton.FAVORITES -> navigationButton(
             R.id.explorer_menu_favorites, row, R.string.text_explorer_favorites, R.string.text_explorer_favorites, R.drawable.ic_explorer_favorite,
             true, Action.IN_PANEL,
@@ -468,6 +479,11 @@ internal class ExplorerPathMenu(
             gravity = Gravity.CENTER_HORIZONTAL or Gravity.TOP
             includeFontPadding = false
             if (row.lines == 1) isSingleLine = true else setLines(row.lines)
+            // multi-column P7.1: two lines of about the same length ("Set as / working dir"), not a full first line and a
+            // lone word or character on the second, now that the second row holds five buttons.
+            // zh-CN: multi-column P7.1: 第二排有 5 个按钮后, 两行长度大致相同 ("设为工 / 作目录"), 而不是第一行排满, 第二行只剩
+            // 一个词或一个字.
+            breakStrategy = android.text.Layout.BREAK_STRATEGY_BALANCED
             ellipsize = TextUtils.TruncateAt.END
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             // WRAP_CONTENT, not MATCH_PARENT: a vertical LinearLayout measured AT_MOST (the buttons of the second row)

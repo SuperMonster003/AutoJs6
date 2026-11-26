@@ -197,12 +197,7 @@ internal class ExplorerShortcutPageView(
     // zh-CN: 溢出菜单 (D17): 使用说明, 点击行为, 收藏当前目录 (收藏夹) 或 "记录文件夹" (最近访问), 清空.
     private fun showOverflowMenu(anchor: View) {
         val pageOfExplorer = explorer.currentPageState.page
-        val favoriteAction = ExplorerPathMenuSections.favoriteActionFor(
-            pagePath = pageOfExplorer?.path,
-            plainDirectory = ExplorerRecentRecordPolicy.kindOf(pageOfExplorer) == ExplorerRecentRecordPolicy.Kind.DIRECTORY,
-            workingDirectory = WorkingDirectoryUtils.path,
-            favorites = ExplorerKeys.favorites().entries,
-        )
+        val favoriteAction = ExplorerFavoriteToggle.actionFor(pageOfExplorer)
         PopupMenu(context, anchor).apply {
             menu.add(Menu.NONE, MENU_USAGE, 0, R.string.text_usage_instructions)
             menu.add(Menu.NONE, MENU_CLICK_ACTION, 1, R.string.text_explorer_click_action)
@@ -224,9 +219,7 @@ internal class ExplorerShortcutPageView(
                     MENU_USAGE -> host.run(Action.DIALOG) { showUsage() }
                     MENU_CLICK_ACTION -> host.run(Action.DIALOG) { showClickActionSetting() }
                     MENU_FAVORITE_CURRENT -> host.run(Action.IN_PANEL) {
-                        val path = pageOfExplorer?.path ?: return@run
-                        if (favoriteAction == ExplorerPathMenuSections.FavoriteAction.REMOVE) explorer.removeFavorite(path) else explorer.addFavorite(path, directory = true)
-                        reload()
+                        if (ExplorerFavoriteToggle.toggle(explorer, pageOfExplorer)) reload()
                     }
                     MENU_RECORD_DIRECTORIES -> host.run(Action.IN_PANEL) {
                         ExplorerKeys.EXPLORER_RECENT_RECORDS_DIRECTORIES.set(!ExplorerKeys.EXPLORER_RECENT_RECORDS_DIRECTORIES.get())

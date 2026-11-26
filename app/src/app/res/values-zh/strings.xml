@@ -1275,11 +1275,13 @@
     <string name="text_explorer_menu_use_default_confirm">恢复默认的菜单布局? 新建的分组, 顺序与隐藏设置都会清除.</string>
     <string name="text_explorer_menu_user_group">自建分组</string>
     <string name="text_explorer_more">更多</string>
+    <string name="text_explorer_nav_add_favorite">添加收藏</string>
     <string name="text_explorer_nav_back">后退</string>
     <string name="text_explorer_nav_copy_path">复制路径</string>
     <string name="text_explorer_nav_forward">前进</string>
     <string name="text_explorer_nav_home">首页</string>
     <string name="text_explorer_nav_refresh">刷新</string>
+    <string name="text_explorer_nav_remove_favorite">取消收藏</string>
     <string name="text_explorer_nav_set_working_dir">设为工作目录</string>
     <string name="text_explorer_nav_up">上级</string>
     <string name="text_explorer_path_copied">已复制路径: %1$s</string>

@@ -16,8 +16,10 @@ import android.view.animation.Interpolator;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 import androidx.annotation.AttrRes;
+import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
 import androidx.interpolator.view.animation.FastOutSlowInInterpolator;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import io.reactivex.subjects.PublishSubject;
@@ -30,17 +32,30 @@ import org.jetbrains.annotations.NotNull;
  */
 public class FloatingActionMenu extends FrameLayout implements View.OnClickListener {
 
+    // The items from the toggle Fab outwards: "Add to favorites" right above the Fab, below "Folder"
+    // (docs/multi-column/ROADMAP.md D5, P7.1).
+    // zh-CN: 从切换 Fab 向外的各项: "添加收藏" 紧挨 Fab, 位于 "文件夹" 下方 (docs/multi-column/ROADMAP.md D5, P7.1).
+    public static final int ITEM_FAVORITE = 0;
+    public static final int ITEM_FOLDER = 1;
+    public static final int ITEM_FILE = 2;
+    public static final int ITEM_IMPORT = 3;
+    public static final int ITEM_PROJECT = 4;
+
     private static final int[] ICONS = {
+            R.drawable.ic_explorer_favorite_add,
             R.drawable.ic_floating_action_menu_dir,
             R.drawable.ic_floating_action_menu_file,
             R.drawable.ic_file_download_white_cropped,
             R.drawable.ic_project_white};
 
     private static final int[] LABELS = {
+            R.string.text_add_to_favorites,
             R.string.text_folder,
             R.string.text_file,
             R.string.text_import,
             R.string.text_project};
+
+    private static final float DISABLED_ALPHA = 0.38f;
 
     private static final int ANIMATION_INTERVAL = 30;
     private static final int ANIMATION_DURATION = 250;
@@ -50,6 +65,7 @@ public class FloatingActionMenu extends FrameLayout implements View.OnClickListe
 
     private View mOverlay = null;
     private FloatingActionButton[] mFabs;
+    private TextView[] mLabels;
     private View[] mFabContainers;
     private boolean mExpanded = false;
     private OnFloatingActionButtonClickListener mOnFloatingActionButtonClickListener;
@@ -80,7 +96,23 @@ public class FloatingActionMenu extends FrameLayout implements View.OnClickListe
         return mState;
     }
 
+    /**
+     * Shows the item at {@code position} with {@code icon} and {@code label}, or dimmed and not clickable when it is not
+     * {@code enabled} (for example "Add to favorites" in the working directory).
+     * zh-CN: 以 {@code icon} 与 {@code label} 显示 {@code position} 处的菜单项; 不 {@code enabled} 时变暗且不可点击 (例如工作目录中的
+     * "添加收藏").
+     */
+    public void setItem(int position, @DrawableRes int icon, @StringRes int label, boolean enabled) {
+        mFabs[position].setImageResource(icon);
+        mFabs[position].setEnabled(enabled);
+        mLabels[position].setText(label);
+        mFabContainers[position].setAlpha(enabled ? 1f : DISABLED_ALPHA);
+    }
+
     public void expand() {
+        // Set before animating: starting the new animation cancels a running collapse, whose end callback reads it.
+        // zh-CN: 在启动动画之前设置: 新动画会取消进行中的收起动画, 而收起动画的结束回调要读取它.
+        mExpanded = true;
         showOverlay();
         setVisibility(VISIBLE);
         int h = mFabs[0].getHeight();
@@ -88,7 +120,6 @@ public class FloatingActionMenu extends FrameLayout implements View.OnClickListe
             animateY(mFabContainers[i], -(h + ANIMATION_INTERVAL) * (i + 1), null);
             rotate(mFabs[i]);
         }
-        mExpanded = true;
         mState.onNext(true);
     }
 
@@ -97,7 +128,11 @@ public class FloatingActionMenu extends FrameLayout implements View.OnClickListe
         animateY(mFabContainers[0], 0, new AnimatorListenerAdapter() {
             @Override
             public void onAnimationEnd(Animator animation) {
-                setVisibility(INVISIBLE);
+                // An expand during the collapse animation cancels it, and the menu it expanded must stay visible.
+                // zh-CN: 收起动画进行中再次展开时, 收起动画被取消, 此时不能把已展开的菜单隐藏.
+                if (!mExpanded) {
+                    setVisibility(INVISIBLE);
+                }
             }
         });
         for (int i = 1; i < mFabContainers.length; i++) {
@@ -164,7 +199,7 @@ public class FloatingActionMenu extends FrameLayout implements View.OnClickListe
             throw new IllegalArgumentException("icons.length = " + icons.length + " is not equal to labels.length = " + labels.length);
         }
         mFabs = new FloatingActionButton[icons.length];
-        TextView[] mLabels = new TextView[icons.length];
+        mLabels = new TextView[icons.length];
         mFabContainers = new View[icons.length];
         LayoutInflater inflater = LayoutInflater.from(getContext());
         for (int i = 0; i < icons.length; i++) {

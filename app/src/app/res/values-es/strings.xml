@@ -1279,11 +1279,13 @@
     <string name="text_explorer_menu_use_default_confirm">Restaurar la disposición predeterminada del menú? Se borrarán tus grupos, el orden y los elementos ocultos.</string>
     <string name="text_explorer_menu_user_group">Tu grupo</string>
     <string name="text_explorer_more">Más</string>
+    <string name="text_explorer_nav_add_favorite">Añadir a favoritos</string>
     <string name="text_explorer_nav_back">Atrás</string>
     <string name="text_explorer_nav_copy_path">Copiar ruta</string>
     <string name="text_explorer_nav_forward">Adelante</string>
     <string name="text_explorer_nav_home">Inicio</string>
     <string name="text_explorer_nav_refresh">Recargar</string>
+    <string name="text_explorer_nav_remove_favorite">Quitar de favoritos</string>
     <string name="text_explorer_nav_set_working_dir">Usar como inicio</string>
     <string name="text_explorer_nav_up">Subir</string>
     <string name="text_explorer_path_copied">Ruta copiada: %1$s</string>

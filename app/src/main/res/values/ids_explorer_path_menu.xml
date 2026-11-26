@@ -2,6 +2,7 @@
 <resources>
     <item name="explorer_columns_landscape" type="id" />
     <item name="explorer_columns_portrait" type="id" />
+    <item name="explorer_menu_add_favorite" type="id" />
     <item name="explorer_menu_back" type="id" />
     <item name="explorer_menu_button_text" type="id" />
     <item name="explorer_menu_columns" type="id" />

@@ -16,11 +16,11 @@ Steps (each prints PASS / FAIL with the key values only; the screenshots go to -
   setup: back up the preferences file of the app (run-as), clear the favorites, the recent items, the tap action and
      "Record folders" in it, create <working directory>/p6check (d01 - d03, a.js, b.js), launch, go home through the
      path menu and open p6check;
-  layout (P6.1): the nine buttons in the order of D19: the first row of five shares the width equally; in the second
-     row of four the first and the last icon stand under the first and the last icon of the first row and the icons
-     between are evenly spaced (appendix B Q34; mirrored in RTL); every icon is 24dp, the texts of a row start at one
-     height (one baseline for the first line) and the second row has a text area of two lines; the visible texts are
-     the short labels, TalkBack reads the full names (panel.png);
+  layout (P6.1, multi-column P7.1): the ten buttons in the order of D19 with "Add to favorites" before "Favorites"
+     (multi-column D5): the first row of five shares the width equally; in the second row of five every icon stands
+     under the icon of the first row at the same place (appendix B Q34; mirrored in RTL); every icon is 24dp, the
+     texts of a row start at one height (one baseline for the first line) and the second row has a text area of two
+     lines; the visible texts are the short labels, TalkBack reads the full names (panel.png);
   state (P6.2): expanding "More" scrolls its last row into view (more.png); access method, file extensions, columns,
      privileged edit backups and file manager settings open over the panel (keep-<entry>.png), and after Back the
      panel shows with "More" expanded at the same scroll position; "Refresh" closes it;
@@ -78,6 +78,8 @@ NAVIGATION = (
     ("explorer_menu_refresh", "text_explorer_nav_refresh", "text_refresh"),
     ("explorer_menu_copy_path", "text_explorer_nav_copy_path", "text_copy_path"),
     ("explorer_menu_set_home", "text_explorer_nav_set_working_dir", "text_set_as_working_dir"),
+    # p6check is not in the favorites when the layout step runs (the setup clears them).
+    ("explorer_menu_add_favorite", "text_explorer_nav_add_favorite", "text_explorer_favorite_current"),
     ("explorer_menu_favorites", "text_explorer_favorites", "text_explorer_favorites"),
     ("explorer_menu_recent", "text_explorer_recent", "text_explorer_recent"),
 )
@@ -305,7 +307,7 @@ def check_layout(serial, values, density, rtl, shots, prefix):
     if panel is None or None in buttons:
         missing = [rid for (rid, _, _), node in zip(NAVIGATION, buttons) if node is None]
         base.close_panel(serial)
-        return base.report("layout: nine buttons", False, f"panel={panel is not None}, missing {missing}")
+        return base.report("layout: ten buttons", False, f"panel={panel is not None}, missing {missing}")
     texts = [next((n for n in nodes if n.id == "explorer_menu_button_text" and inside(n, b)), None) for b in buttons]
     labels_ok = all(
         b.desc == wide.text(values, full) and t is not None and t.text == wide.text(values, short)
@@ -321,17 +323,16 @@ def check_layout(serial, values, density, rtl, shots, prefix):
     icon = round(24 * density)
     icons = [next((n for n in nodes if n.cls.endswith("ImageView") and inside(n, b)), None) for b in buttons]
     if None not in icons:
-        # Q34: the first and the last icon of the second row stand under the first and the last icon of the first row,
-        # the icons between are evenly spaced; the buttons neither overlap nor leave the panel.
+        # Q34 / multi-column P7.1: with five buttons in each row, every icon of the second row stands under the icon of
+        # the first row at the same place; the buttons neither overlap nor leave the panel.
         xs = [n.center[0] for n in icons]
-        steps = [b - a for a, b in zip(xs[5:], xs[6:])]
         ordered = sorted(second, key=lambda b: b.bounds[0])
         gaps = [b.bounds[0] - a.bounds[2] for a, b in zip(ordered, ordered[1:])]
         inside_panel = all(panel.bounds[0] <= b.bounds[0] and b.bounds[2] <= panel.bounds[2] for b in second)
-        base.report("layout: second row icons line up with the ends of the first, evenly spaced between",
-                    order(second) and near(xs[5], xs[0], 2) and near(xs[8], xs[4], 2) and max(steps) - min(steps) <= 2
+        base.report("layout: every second row icon under the first row icon at the same place",
+                    order(second) and all(near(xs[5 + i], xs[i], 2) for i in range(5))
                     and min(gaps) >= 0 and inside_panel and len({b.bounds[1] for b in second}) == 1,
-                    f"icon x first row {xs[0]} / {xs[4]}, second row {xs[5:]}, steps {steps}, gaps {gaps}")
+                    f"icon x first row {xs[:5]}, second row {xs[5:]}, gaps {gaps}")
     sizes = [None if n is None else (n.bounds[2] - n.bounds[0], n.bounds[3] - n.bounds[1]) for n in icons]
     base.report("layout: icons 24dp", all(s and near(s[0], icon, 1) and near(s[1], icon, 1) for s in sizes), f"{sizes}, expected {icon} px")
     tops = [[t.bounds[1] for t in group] for group in (texts[:5], texts[5:])]

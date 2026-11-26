@@ -1279,12 +1279,14 @@
     <string name="text_explorer_menu_use_default_confirm">Восстановить структуру меню по умолчанию? Ваши группы, порядок и скрытые пункты будут сброшены.</string>
     <string name="text_explorer_menu_user_group">Ваша группа</string>
     <string name="text_explorer_more">Ещё</string>
+    <string name="text_explorer_nav_add_favorite">В избранное</string>
     <string name="text_explorer_nav_back">Назад</string>
     <string name="text_explorer_nav_copy_path">Копировать путь</string>
     <string name="text_explorer_nav_forward">Вперёд</string>
     <string name="text_explorer_nav_home">Домой</string>
     <string name="text_explorer_nav_refresh">Обновить</string>
-    <string name="text_explorer_nav_set_working_dir">Как рабочий каталог</string>
+    <string name="text_explorer_nav_remove_favorite">Из избранного</string>
+    <string name="text_explorer_nav_set_working_dir">Сделать рабочим</string>
     <string name="text_explorer_nav_up">Вверх</string>
     <string name="text_explorer_path_copied">Путь скопирован: %1$s</string>
     <string name="text_explorer_path_menu">Просмотр и навигация</string>

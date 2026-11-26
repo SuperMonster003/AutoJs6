@@ -1280,12 +1280,14 @@
     <string name="text_explorer_menu_use_default_confirm">既定のメニューレイアウトに戻しますか? 作成したグループ, 並び順, 非表示の設定はすべて消去されます.</string>
     <string name="text_explorer_menu_user_group">作成したグループ</string>
     <string name="text_explorer_more">その他</string>
+    <string name="text_explorer_nav_add_favorite">お気に入り追加</string>
     <string name="text_explorer_nav_back">戻る</string>
     <string name="text_explorer_nav_copy_path">パスをコピー</string>
     <string name="text_explorer_nav_forward">進む</string>
     <string name="text_explorer_nav_home">ホーム</string>
     <string name="text_explorer_nav_refresh">更新</string>
-    <string name="text_explorer_nav_set_working_dir">作業ディレクトリに設定</string>
+    <string name="text_explorer_nav_remove_favorite">お気に入り解除</string>
+    <string name="text_explorer_nav_set_working_dir">作業ディレクトリに</string>
     <string name="text_explorer_nav_up">上へ</string>
     <string name="text_explorer_path_copied">パスをコピーしました: %1$s</string>
     <string name="text_explorer_path_menu">参照と移動</string>

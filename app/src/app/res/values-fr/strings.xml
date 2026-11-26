@@ -1279,12 +1279,14 @@
     <string name="text_explorer_menu_use_default_confirm">Rétablir la disposition par défaut du menu? Vos groupes, l\'ordre et les éléments masqués seront effacés.</string>
     <string name="text_explorer_menu_user_group">Votre groupe</string>
     <string name="text_explorer_more">Plus</string>
+    <string name="text_explorer_nav_add_favorite">Ajouter aux favoris</string>
     <string name="text_explorer_nav_back">Retour</string>
     <string name="text_explorer_nav_copy_path">Copier le chemin</string>
     <string name="text_explorer_nav_forward">Suivant</string>
     <string name="text_explorer_nav_home">Accueil</string>
     <string name="text_explorer_nav_refresh">Recharger</string>
-    <string name="text_explorer_nav_set_working_dir">Définir comme accueil</string>
+    <string name="text_explorer_nav_remove_favorite">Retirer des favoris</string>
+    <string name="text_explorer_nav_set_working_dir">Définir accueil</string>
     <string name="text_explorer_nav_up">Parent</string>
     <string name="text_explorer_path_copied">Chemin copié: %1$s</string>
     <string name="text_explorer_path_menu">Parcourir et naviguer</string>

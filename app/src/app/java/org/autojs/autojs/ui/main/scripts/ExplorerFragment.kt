@@ -26,6 +26,7 @@ import org.autojs.autojs.model.explorer.ExplorerItem
 import org.autojs.autojs.model.script.Scripts
 import org.autojs.autojs.tool.SimpleObserver
 import org.autojs.autojs.ui.common.ScriptOperations
+import org.autojs.autojs.ui.explorer.ExplorerFavoriteToggle
 import org.autojs.autojs.ui.explorer.ExplorerView
 import org.autojs.autojs.ui.explorer.ExplorerViewStateLifecyclePolicy
 import org.autojs.autojs.ui.fragment.BindingDelegates.viewBinding
@@ -257,7 +258,14 @@ class ExplorerFragment : ViewPagerFragment(0), OnFloatingActionButtonClickListen
 
     override fun onFabClick(fab: FloatingActionButton) {
         if (mArchiveModeShown) return
-        initFloatingActionMenuIfNeeded(fab).run { if (isExpanded) collapse() else expand() }
+        initFloatingActionMenuIfNeeded(fab).run {
+            if (isExpanded) collapse() else {
+                // multi-column D5 / P7.1: "Add to favorites" shows the state of the current directory.
+                // zh-CN: multi-column D5 / P7.1: "添加收藏" 显示当前目录的状态.
+                ExplorerFavoriteToggle.showOn(this, mExplorerView?.currentPageState?.page)
+                expand()
+            }
+        }
     }
 
     private fun initFloatingActionMenuIfNeeded(fab: FloatingActionButton): FloatingActionMenu {
@@ -394,16 +402,17 @@ class ExplorerFragment : ViewPagerFragment(0), OnFloatingActionButtonClickListen
         mExplorerView?.let { view ->
             val ctx = context ?: return@let
             when (pos) {
-                3 -> Intent(ctx, ProjectConfigActivity::class.java)
+                FloatingActionMenu.ITEM_PROJECT -> Intent(ctx, ProjectConfigActivity::class.java)
                     .putExtra(ProjectConfigActivity.EXTRA_PARENT_DIRECTORY, view.currentPage.path)
                     .putExtra(ProjectConfigActivity.EXTRA_NEW_PROJECT, true)
                     .startSafely(ctx)
-                2 -> ScriptOperations(ctx, view, view.currentPage)
+                FloatingActionMenu.ITEM_IMPORT -> ScriptOperations(ctx, view, view.currentPage)
                     .importFile()
-                1 -> ScriptOperations(ctx, view, view.currentPage)
+                FloatingActionMenu.ITEM_FILE -> ScriptOperations(ctx, view, view.currentPage)
                     .newFile()
-                0 -> ScriptOperations(ctx, view, view.currentPage)
+                FloatingActionMenu.ITEM_FOLDER -> ScriptOperations(ctx, view, view.currentPage)
                     .newDirectory()
+                FloatingActionMenu.ITEM_FAVORITE -> ExplorerFavoriteToggle.toggle(view, view.currentPageState.page)
                 else -> Unit
             }
         }

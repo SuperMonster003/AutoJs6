@@ -1276,11 +1276,13 @@
     <string name="text_explorer_menu_use_default_confirm">恢復默認的菜單佈局? 新建的分組, 順序與隱藏設置都會清除.</string>
     <string name="text_explorer_menu_user_group">自建分組</string>
     <string name="text_explorer_more">更多</string>
+    <string name="text_explorer_nav_add_favorite">加入收藏</string>
     <string name="text_explorer_nav_back">後退</string>
     <string name="text_explorer_nav_copy_path">複製路徑</string>
     <string name="text_explorer_nav_forward">前進</string>
     <string name="text_explorer_nav_home">首頁</string>
     <string name="text_explorer_nav_refresh">刷新</string>
+    <string name="text_explorer_nav_remove_favorite">取消收藏</string>
     <string name="text_explorer_nav_set_working_dir">設為工作目錄</string>
     <string name="text_explorer_nav_up">上層</string>
     <string name="text_explorer_path_copied">已複製路徑: %1$s</string>

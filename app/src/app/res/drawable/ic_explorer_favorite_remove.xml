@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    "Remove from favorites" (docs/multi-column/ROADMAP.md D5): the filled star of the favorites, smaller at the top start,
+    with a minus at the bottom end that does not touch it.
+    zh-CN: "取消收藏" (docs/multi-column/ROADMAP.md D5): 收藏夹的实心星缩小后置于左上, 右下为不与之接触的减号.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:autoMirrored="false"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <group
+        android:scaleX="0.78"
+        android:scaleY="0.78">
+        <path android:fillColor="@android:color/black" android:pathData="M12,17.27 18.18,21l-1.64,-7.03L22,9.24l-7.19,-0.61L12,2 9.19,8.63 2,9.24l5.46,4.73L5.82,21z" />
+    </group>
+    <path android:fillColor="@android:color/black" android:pathData="M15.5,18h7v2h-7z" />
+</vector>

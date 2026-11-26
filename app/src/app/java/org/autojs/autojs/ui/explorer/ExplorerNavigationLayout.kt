@@ -5,15 +5,16 @@ import kotlin.math.roundToInt
 /**
  * The buttons at the top of the path menu in two rows (docs/explorer/ROADMAP.md D19 / T22, appendix B Q34): first back,
  * forward, home, up and refresh, sharing the width equally with a single line of text each (ellipsized when it does not
- * fit); then copy path, set as working directory, favorites and recent items with at most two lines of text each, the
- * icons of the first and the last of them lined up with those of the first and the last button of the first row and the
- * icons between evenly spaced. Every button has a fixed 24dp icon over a text area of a fixed number of lines whose text
+ * fit); then copy path, set as working directory, add to favorites (docs/multi-column/ROADMAP.md D5), favorites and
+ * recent items with at most two lines of text each, the icons of the first and the last of them lined up with those of
+ * the first and the last button of the first row and the icons between evenly spaced, so that with five buttons in each
+ * row every icon of the second row is under one of the first. Every button has a fixed 24dp icon over a text area of a fixed number of lines whose text
  * starts at the top, so the first lines of a row share one baseline and a second line only sinks below it; a button is
  * centered on its icon and never wider than the room around its center.
  *
  * zh-CN: 路径菜单顶部分两排的按钮 (ROADMAP D19 / T22, 附录 B Q34): 第一排为 后退, 前进, 首页, 上级, 刷新, 等分宽度, 文字各一行
- * (放不下时省略); 第二排为 复制路径, 设为工作目录, 收藏夹, 最近访问, 文字最多两行, 首尾两个按钮的图标与第一排首尾按钮的图标对齐,
- * 中间的图标等距排列. 每个按钮是固定 24dp 的图标加固定行数的文字区, 文字从顶部排起, 因此同一排的第一行文字基线一致, 第二行只向下
+ * (放不下时省略); 第二排为 复制路径, 设为工作目录, 添加收藏 (docs/multi-column/ROADMAP.md D5), 收藏夹, 最近访问, 文字最多两行,
+ * 首尾两个按钮的图标与第一排首尾按钮的图标对齐, 中间的图标等距排列, 两排各 5 个按钮时第二排的每个图标都在第一排某个图标的正下方. 每个按钮是固定 24dp 的图标加固定行数的文字区, 文字从顶部排起, 因此同一排的第一行文字基线一致, 第二行只向下
  * 延伸; 按钮以图标为中心, 宽度不超过其中心两侧可用的空间.
  */
 internal object ExplorerNavigationLayout {
@@ -21,7 +22,10 @@ internal object ExplorerNavigationLayout {
     /** The icon of a button (dp), never shrunk for a second line of text. zh-CN: 按钮图标尺寸 (dp), 不因第二行文字缩小. */
     const val ICON_DP = 24
 
-    /** The buttons in the order of D19 (1 to 9). zh-CN: 按 D19 顺序 (1 到 9) 排列的按钮. */
+    /**
+     * The buttons in the order of D19 (1 to 10), with add to favorites before favorites (multi-column D5).
+     * zh-CN: 按 D19 顺序 (1 到 10) 排列的按钮, 添加收藏在收藏夹之前 (multi-column D5).
+     */
     enum class Button {
         BACK,
         FORWARD,
@@ -30,6 +34,7 @@ internal object ExplorerNavigationLayout {
         REFRESH,
         COPY_PATH,
         SET_WORKING_DIRECTORY,
+        ADD_FAVORITE,
         FAVORITES,
         RECENT,
         ;
@@ -60,11 +65,37 @@ internal object ExplorerNavigationLayout {
     /** The two rows of D19. zh-CN: D19 的两排. */
     val rows: List<Row> = listOf(
         Row(listOf(Button.BACK, Button.FORWARD, Button.HOME, Button.UP, Button.REFRESH), Distribution.EQUAL, lines = 1),
-        Row(listOf(Button.COPY_PATH, Button.SET_WORKING_DIRECTORY, Button.FAVORITES, Button.RECENT), Distribution.ALIGNED_ENDS, lines = 2),
+        Row(
+            listOf(Button.COPY_PATH, Button.SET_WORKING_DIRECTORY, Button.ADD_FAVORITE, Button.FAVORITES, Button.RECENT),
+            Distribution.ALIGNED_ENDS, lines = 2,
+        ),
     )
 
     /** The row holding [button]. zh-CN: [button] 所在的排. */
     fun rowOf(button: Button): Row = rows.first { button in it.buttons }
+
+    /**
+     * The smallest scale [labelScale] takes the texts of a row of several lines down to (multi-column P7.1).
+     * zh-CN: [labelScale] 把多行一排的文字最多缩小到的比例 (multi-column P7.1).
+     */
+    const val MIN_LABEL_SCALE = 0.8f
+
+    /**
+     * The scale of the text size shared by the texts of a row of several lines, whose widest runs that cannot be broken
+     * across lines (a word, or a single character of Chinese or Japanese) are [widestRuns] wide at the size they were
+     * created with, in buttons that leave [rooms] for their texts: 1 when every run fits, else the largest scale that
+     * makes all of them fit, but not below [MIN_LABEL_SCALE] (a run that still does not fit is then broken). One scale
+     * for the whole row keeps the first lines of its texts on one baseline (multi-column P7.1: five buttons in the
+     * second row leave about 160px for a text in the 360dp panel of a wide window, less than a long Russian word at
+     * 12sp, which was broken in the middle).
+     * zh-CN: 多行一排的文字共用的字号比例. [widestRuns] 为各文字中不能跨行断开的最宽片段 (一个词, 或一个中文 / 日文字符) 在原字号下的
+     * 宽度, [rooms] 为各按钮留给文字的宽度: 每个片段都放得下时为 1, 否则取让所有片段都放得下的最大比例, 但不小于 [MIN_LABEL_SCALE]
+     * (仍放不下的片段照常断开). 整排共用一个比例, 文字第一行的基线保持一致 (multi-column P7.1: 第二排有 5 个按钮后, 宽窗口的 360dp
+     * 面板里每个按钮的文字约有 160px, 放不下 12sp 的较长俄语单词, 单词曾从中间断开).
+     */
+    fun labelScale(widestRuns: List<Float>, rooms: List<Int>): Float = widestRuns.zip(rooms)
+        .fold(1f) { scale, (run, room) -> if (run > room) minOf(scale, room / run) else scale }
+        .coerceIn(MIN_LABEL_SCALE, 1f)
 
     /**
      * The height of the text area of [row] for a text line height of [lineHeight]: the same for every button, also for
@@ -86,9 +117,12 @@ internal object ExplorerNavigationLayout {
         return when (row.distribution) {
             Distribution.EQUAL -> List(count) { index -> width * (index + 0.5) / count }
             Distribution.ALIGNED_ENDS -> {
-                val first = width / rows[0].buttons.size / 2
-                val last = width - first
-                if (count == 1) listOf(width / 2) else List(count) { index -> first + (last - first) * index / (count - 1) }
+                // From the center of the first share of the first row to that of its last share, in shares of the first
+                // row, so that a row of as many buttons as the first has exactly its centers (no rounding apart).
+                // zh-CN: 从第一排第一份的中心到最后一份的中心, 以第一排的份数计算, 因此按钮数与第一排相同时中心与第一排完全一致
+                // (不会因舍入而错开).
+                val shares = rows[0].buttons.size
+                if (count == 1) listOf(width / 2) else List(count) { index -> width * (0.5 + (shares - 1).toDouble() * index / (count - 1)) / shares }
             }
         }
     }
