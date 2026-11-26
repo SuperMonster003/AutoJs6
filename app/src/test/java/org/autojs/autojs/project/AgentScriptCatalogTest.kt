@@ -2,6 +2,7 @@ package org.autojs.autojs.project
 
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import org.autojs.autojs.testing.SymbolicLinkAssumptions.assumeCanonicalFileResolvesSymbolicLinks
 import org.autojs.plugin.three.stove.agent.api.ThreeStoveAgentContract
 import org.junit.Assert.*
 import org.junit.Assume.assumeNoException
@@ -182,6 +183,7 @@ class AgentScriptCatalogTest {
         try { Files.createSymbolicLink(link.toPath(), target.toPath()) } catch (error: Exception) {
             assumeNoException("The JVM filesystem does not allow symbolic links", error)
         }
+        assumeCanonicalFileResolvesSymbolicLinks()
         val catalog = catalog(work)
         assertTrue(catalog.listScripts().isEmpty())
         assertEquals("CAPABILITY_DENIED", assertThrows(AgentManifestException::class.java) {

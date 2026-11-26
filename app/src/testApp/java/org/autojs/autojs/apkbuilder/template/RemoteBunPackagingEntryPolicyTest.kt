@@ -1,5 +1,6 @@
 package org.autojs.autojs.apkbuilder.template
 
+import org.autojs.autojs.testing.SymbolicLinkAssumptions.assumeCanonicalFileResolvesSymbolicLinks
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assume.assumeNoException
@@ -68,6 +69,7 @@ class RemoteBunPackagingEntryPolicyTest {
         } catch (error: SecurityException) {
             assumeNoException(error)
         }
+        assumeCanonicalFileResolvesSymbolicLinks()
 
         assertThrows(IOException::class.java) {
             RemoteApkBuildRequestPreparer.resolveProjectEntry(projectRoot, "main.js")

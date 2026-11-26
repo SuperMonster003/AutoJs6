@@ -2,6 +2,7 @@ package org.autojs.autojs.core.plugin.typescript
 
 import java.io.File
 import java.nio.file.Files
+import org.autojs.autojs.testing.SymbolicLinkAssumptions.assumeCanonicalFileResolvesSymbolicLinks
 import org.autojs.plugin.editor.api.EditorPluginDefinitionTarget
 import org.autojs.plugin.editor.api.EditorPluginDefinitionTargetKind
 import org.junit.Assert.assertEquals
@@ -173,6 +174,7 @@ class TypeScriptEditorDefinitionTargetResolverTest {
             Files.createSymbolicLink(linked.toPath(), fixture.shared.toPath())
         }.isSuccess
         assumeTrue("Symbolic links are unavailable on this test host", created)
+        assumeCanonicalFileResolvesSymbolicLinks()
 
         assertNull(TypeScriptEditorDependencySnapshotProvider.capture(fixture.root.path))
     }

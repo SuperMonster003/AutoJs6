@@ -1,6 +1,7 @@
 package org.autojs.autojs.engine
 
 import org.autojs.autojs.script.LuaFileSource
+import org.autojs.autojs.testing.SymbolicLinkAssumptions.assumeCanonicalFileResolvesSymbolicLinks
 import org.autojs.plugin.lua.runtime.api.LuaContractException
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -138,6 +139,7 @@ class LuaModuleSnapshotTest {
             } catch (unsupported: Exception) {
                 assumeNoException(unsupported)
             }
+            assumeCanonicalFileResolvesSymbolicLinks()
             assertThrows(LuaContractException::class.java) {
                 LuaModuleSnapshot.create(LuaFileSource(entry))
             }

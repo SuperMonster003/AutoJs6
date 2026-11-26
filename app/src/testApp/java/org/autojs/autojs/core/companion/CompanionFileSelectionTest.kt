@@ -3,6 +3,7 @@ package org.autojs.autojs.core.companion
 import org.autojs.autojs.core.companion.CompanionFileSelection.Check
 import org.autojs.autojs.core.companion.CompanionFileSelection.Node
 import org.autojs.autojs.core.companion.CompanionFileSelection.Problem
+import org.autojs.autojs.testing.SymbolicLinkAssumptions.assumeCanonicalFileResolvesSymbolicLinks
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -196,6 +197,7 @@ class CompanionFileSelectionTest {
         val link = File(work, "link")
         val created = runCatching { Files.createSymbolicLink(link.toPath(), target.toPath()) }.isSuccess
         assumeTrue("Symbolic links cannot be created here (Windows without the privilege)", created)
+        assumeCanonicalFileResolvesSymbolicLinks()
         val root = CompanionFileSelection.FileNode(work)
         val result = CompanionFileSelection.resolve(root, listOf("link", "real"))
         assertEquals(listOf("real/x.js"), result.paths)

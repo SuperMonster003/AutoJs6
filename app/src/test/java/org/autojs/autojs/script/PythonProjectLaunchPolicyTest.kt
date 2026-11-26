@@ -1,6 +1,7 @@
 package org.autojs.autojs.script
 
 import org.autojs.autojs.core.plugin.python.PythonExecutionInputPolicy
+import org.autojs.autojs.testing.SymbolicLinkAssumptions.assumeCanonicalFileResolvesSymbolicLinks
 import org.autojs.plugin.python.runtime.api.PythonEntryMode
 import org.autojs.plugin.python.runtime.api.PythonExecutionMode
 import org.junit.Assert.assertArrayEquals
@@ -273,6 +274,7 @@ class PythonProjectLaunchPolicyTest {
         } catch (error: Exception) {
             assumeNoException("Symbolic links are unavailable in this test environment", error)
         }
+        assumeCanonicalFileResolvesSymbolicLinks()
 
         assertProjectError(PythonProjectLaunchError.STDIN_ESCAPES_ROOT) {
             PythonProjectLaunchPolicy.inspect(root, null)
@@ -437,6 +439,7 @@ class PythonProjectLaunchPolicyTest {
         } catch (error: Exception) {
             assumeNoException("Symbolic links are unavailable in this test environment", error)
         }
+        assumeCanonicalFileResolvesSymbolicLinks()
 
         assertProjectError(PythonProjectLaunchError.ENTRY_ESCAPES_ROOT) {
             PythonProjectLaunchPolicy.inspect(root, link)

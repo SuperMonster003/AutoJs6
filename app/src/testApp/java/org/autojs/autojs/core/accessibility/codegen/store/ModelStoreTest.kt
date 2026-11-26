@@ -4,6 +4,7 @@ import com.google.gson.JsonParser
 import org.autojs.autojs.core.accessibility.codegen.model.ModelPackageReader
 import org.autojs.autojs.core.accessibility.codegen.model.ModelPackageRejectionReason
 import org.autojs.autojs.core.accessibility.codegen.model.ModelPackageTestFixtures
+import org.autojs.autojs.testing.SymbolicLinkAssumptions.assumeCanonicalFileResolvesSymbolicLinks
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -592,5 +593,7 @@ class ModelStoreTest {
         } catch (failure: UnsupportedOperationException) {
             assumeNoException(failure)
         }
+        // ModelStore detects links by comparing canonical and absolute paths.
+        assumeCanonicalFileResolvesSymbolicLinks()
     }
 }

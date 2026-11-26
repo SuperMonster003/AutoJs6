@@ -8,6 +8,7 @@ import org.autojs.autojs.core.companion.CompanionPackTestKit.readerOf
 import org.autojs.autojs.core.companion.CompanionPackTestKit.sha256
 import org.autojs.autojs.core.companion.CompanionPackTestKit.standardPack
 import org.autojs.autojs.core.companion.CompanionPackTestKit.tempDir
+import org.autojs.autojs.testing.SymbolicLinkAssumptions.assumeCanonicalFileResolvesSymbolicLinks
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -150,6 +151,7 @@ class CompanionFileWriterTest {
         val link = File(root, "projects")
         val created = runCatching { Files.createSymbolicLink(link.toPath(), outside.canonicalFile.toPath()) }.isSuccess
         assumeTrue("No permission to create symbolic links here", created)
+        assumeCanonicalFileResolvesSymbolicLinks()
         val results = write(root, FakeTrash(tempDir("writer-link-trash")), FilePolicy.OVERWRITE)
         assertEquals(listOf(Outcome.REFUSED, Outcome.REFUSED), results.map { it.outcome })
         assertTrue(outside.listFiles().isNullOrEmpty())

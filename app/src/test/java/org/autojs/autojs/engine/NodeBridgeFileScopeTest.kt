@@ -1,5 +1,6 @@
 package org.autojs.autojs.engine
 
+import org.autojs.autojs.testing.SymbolicLinkAssumptions.assumeCanonicalFileResolvesSymbolicLinks
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -153,15 +154,18 @@ class NodeBridgeFileScopeTest {
                 return@withTempRoot
             }
             val scope = NodeBridgeFileScope(root)
+            // Recursive deletion checks links with NIO, which works on every desktop JVM.
+            scope.mkdir("nested")
+            Files.createSymbolicLink(File(root, "nested/link").toPath(), outside.toPath())
+            assertEquals(2, scope.delete("nested", recursive = true).deleted)
+            assertTrue(File(outside, "secret.txt").exists())
+            // Path containment relies on File.canonicalFile resolving the link.
+            assumeCanonicalFileResolvesSymbolicLinks()
             assertEquals(NodeBridgeFileScope.Kind.ESCAPE, failure { scope.read("link/secret.txt") })
             assertEquals(NodeBridgeFileScope.Kind.ESCAPE, failure { scope.write("link/new.txt", "x") })
             assertEquals(NodeBridgeFileScope.Kind.ESCAPE, failure { scope.list("link") })
             val listed = scope.list(".", recursive = true)
             assertTrue(listed.entries.none { it.path.startsWith("link/") })
-            scope.mkdir("nested")
-            Files.createSymbolicLink(File(root, "nested/link").toPath(), outside.toPath())
-            assertEquals(2, scope.delete("nested", recursive = true).deleted)
-            assertTrue(File(outside, "secret.txt").exists())
         } finally {
             outside.deleteRecursively()
         }
