@@ -225,6 +225,7 @@
     <string name="error_apk_paddle_ocr_onnx_runtime_requires_opencv_plugin">打包 Paddle OCR (ONNX Runtime) 还需要 OpenCV 插件提供原生运行库. 请安装并启用 OpenCV 插件后重试. (%1$s)</string>
     <string name="error_apk_paddle_ocr_requires_pp_ocrv3_plugin">打包应用仅支持 Paddle OCR (PP-OCRv3) 插件. PP-OCRv4 / PP-OCRv5 / PP-OCRv6 插件只能在 AutoJs6 中使用. 请安装并启用 PP-OCRv3 插件后重试.</string>
     <string name="error_apk_project_jar_dex_conversion_failed">无法把项目中的 %1$s 转换为 DEX: %2$s</string>
+    <string name="error_apk_signature_scheme_v1_only_not_installable">只有 V1 签名的 APK 在 Android 11 及以上无法安装 (打包应用的 targetSdk 为 %1$d, 至少需要 V2 签名). 请在 \"签名方案\" 中改选含 V2 的方案, 例如 \"V1 + V2\".</string>
     <string name="error_archive_extraction_requires_interaction">该选择需要密码或确认, 请从档案文件菜单使用解压到操作</string>
     <string name="error_archive_input_selection_empty">请至少选择一个文件或文件夹</string>
     <string name="error_archive_password_incorrect">档案密码不正确. 请重试.</string>

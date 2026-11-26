@@ -229,6 +229,7 @@
     <string name="error_apk_paddle_ocr_onnx_runtime_requires_opencv_plugin">L\'empaquetage de Paddle OCR (ONNX Runtime) nécessite aussi le plugin OpenCV, qui fournit son environnement d\'exécution natif. Installez et activez le plugin OpenCV, puis réessayez. (%1$s)</string>
     <string name="error_apk_paddle_ocr_requires_pp_ocrv3_plugin">Les applications empaquetées ne prennent en charge que le plugin Paddle OCR (PP-OCRv3). Les plugins PP-OCRv4 / PP-OCRv5 / PP-OCRv6 ne fonctionnent que dans AutoJs6. Installez et activez le plugin PP-OCRv3, puis réessayez.</string>
     <string name="error_apk_project_jar_dex_conversion_failed">Impossible de convertir %1$s du projet en DEX: %2$s</string>
+    <string name="error_apk_signature_scheme_v1_only_not_installable">Un APK signé uniquement avec V1 ne peut pas être installé sur Android 11 ou version ultérieure (l\'application empaquetée cible le SDK %1$d, qui exige au moins une signature V2). Dans \"Schéma de signature\", choisissez un schéma qui inclut V2, par exemple \"V1 + V2\".</string>
     <string name="error_archive_extraction_requires_interaction">Cette sélection nécessite un mot de passe ou une confirmation. Utilisez l\'action Extraire vers du menu du fichier.</string>
     <string name="error_archive_input_selection_empty">Sélectionnez au moins un fichier ou dossier</string>
     <string name="error_archive_password_incorrect">Le mot de passe de l\'archive est incorrect. Réessayez.</string>

@@ -230,6 +230,7 @@
     <string name="error_apk_paddle_ocr_onnx_runtime_requires_opencv_plugin">Paddle OCR (ONNX Runtime) のパッケージ化には, ネイティブランタイムを提供する OpenCV プラグインも必要です. OpenCV プラグインをインストールして有効にし, 再試行してください. (%1$s)</string>
     <string name="error_apk_paddle_ocr_requires_pp_ocrv3_plugin">パッケージ化されたアプリは Paddle OCR (PP-OCRv3) プラグインのみに対応しています. PP-OCRv4 / PP-OCRv5 / PP-OCRv6 プラグインは AutoJs6 本体でのみ使用できます. PP-OCRv3 プラグインをインストールして有効化してから再試行してください.</string>
     <string name="error_apk_project_jar_dex_conversion_failed">プロジェクト内の %1$s を DEX に変換できません: %2$s</string>
+    <string name="error_apk_signature_scheme_v1_only_not_installable">V1 署名のみの APK は Android 11 以降にインストールできません (パッケージ化されたアプリの targetSdk は %1$d で, 少なくとも V2 署名が必要です). \"署名スキーム\" で V2 を含むスキーム (例: \"V1 + V2\") を選択してください.</string>
     <string name="error_archive_extraction_requires_interaction">この選択にはパスワードまたは確認が必要です。アーカイブファイルのメニューから展開先を選択してください</string>
     <string name="error_archive_input_selection_empty">ファイルまたはフォルダーを1つ以上選択してください</string>
     <string name="error_archive_password_incorrect">アーカイブのパスワードが正しくありません. もう一度お試しください.</string>

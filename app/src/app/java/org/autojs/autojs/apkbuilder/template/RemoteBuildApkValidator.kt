@@ -16,6 +16,21 @@ internal data class RemoteBuildExpectedApkIdentity(
 )
 
 /**
+ * The output is signed with a scheme its targetSdk no longer accepts: in practice the build page's "V1" scheme alone,
+ * while a packaged app targets SDK 30 or later, so Android 11 and later refuse to install it
+ * (docs/feedback-680/ROADMAP.md Q152 B). The build page shows a localized reason for it. zh-CN: 输出所用的签名方案不被它的
+ * targetSdk 接受: 实际上就是打包页单独的 "V1" 方案, 而打包应用的 targetSdk >= 30, Android 11 及以上拒绝安装 (Q152 B).
+ * 打包页为它显示本地化的原因.
+ */
+internal class RemoteBuildSignatureSchemeTooOldException(
+    val targetSdkVersion: Int,
+    val minimumSchemeVersion: Int,
+) : IOException(
+    "Remote output APK is not signed with APK Signature Scheme v$minimumSchemeVersion or later, " +
+            "which targetSdkVersion $targetSdkVersion requires (it is signed with v1 only)."
+)
+
+/**
  * Treats the plugin-returned file as untrusted until the archive, cryptographic signature, and
  * requested package identity all validate. Error messages intentionally avoid plugin-controlled
  * archive names and signature diagnostics.
@@ -33,7 +48,7 @@ internal object RemoteBuildApkValidator {
         verifyPackageIdentity(context.applicationContext, apkFile, expectedIdentity)
     }
 
-    private fun verifyCryptographicSignature(
+    internal fun verifyCryptographicSignature(
         apkFile: File,
         expectedSignerCertificateSha256: String,
     ) {
@@ -43,12 +58,29 @@ internal object RemoteBuildApkValidator {
             throw IOException("Remote output APK signature verification could not be completed.", error)
         }
         if (!result.isVerified || result.signerCertificates.isEmpty()) {
+            signatureSchemeTooOld(result.errors)?.let { throw it }
             throw IOException("Remote output APK signature verification failed.")
         }
         RemoteBuildExpectedSignerResolver.requireExactSignerMatch(
             signerCertificates = result.signerCertificates,
             expectedCertificateSha256 = expectedSignerCertificateSha256,
         )
+    }
+
+    /**
+     * The minimum-scheme error among apksig's [errors], if any: apksig reports
+     * [ApkVerifier.Issue.MIN_SIG_SCHEME_FOR_TARGET_SDK_NOT_MET] with the targetSdk and the minimum scheme version when
+     * an APK targeting SDK 30 or later is not verified with V2 or later (Q152 B). Other errors keep the generic
+     * message, which avoids plugin-controlled signature diagnostics. zh-CN: apksig 的 [errors] 中的最低签名方案错误:
+     * targetSdk >= 30 的 APK 没有通过 V2 及以上的校验时, apksig 报告该错误并附带 targetSdk 与最低方案版本 (Q152 B).
+     * 其他错误仍用通用消息, 不透出插件可控的签名诊断.
+     */
+    internal fun signatureSchemeTooOld(errors: List<ApkVerifier.IssueWithParams>): RemoteBuildSignatureSchemeTooOldException? {
+        val issue = errors.firstOrNull { it.issue == ApkVerifier.Issue.MIN_SIG_SCHEME_FOR_TARGET_SDK_NOT_MET } ?: return null
+        val params = issue.params
+        val targetSdkVersion = (params.getOrNull(0) as? Number)?.toInt() ?: return null
+        val minimumSchemeVersion = (params.getOrNull(1) as? Number)?.toInt() ?: return null
+        return RemoteBuildSignatureSchemeTooOldException(targetSdkVersion, minimumSchemeVersion)
     }
 
     @Suppress("DEPRECATION")

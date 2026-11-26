@@ -195,6 +195,7 @@
 * `優化` 客戶端模式與服務端模式可向 IDE 報告由其運行的腳本何時開始與結束 (運行完畢, 出錯或被停止), AutoJs6 JetBrains 插件據此讓運行會話持續到腳本結束, 並可用 IDE 的停止按鈕停止腳本 (需要客戶端支持; VSCode 插件的行為不變)
 * `優化` 代碼編輯器的調試功能可在子線程 (如 threads.start 啓動的線程) 與定時器回調 (如 setTimeout, setInterval) 中的斷點處停下; UI 線程 (如 ui 腳本及其界面事件回調) 上的斷點處自動繼續並給出提示, 以免編輯器卡住 (編輯器本身運行在 UI 線程上), 調試這部分代碼可使用 3-Probe Debugger 插件; 同一腳本正由其他調試器 (如經 3-Probe Debugger 插件連線的 VS Code) 調試時, 在編輯器內開始調試前先給出提示, 可選擇另外啓動一次運行或取消
 * `優化` 打包應用前檢查所需權限: 項目或輸出位置在共用儲存空間 (如 /storage/emulated/0) 中而 AutoJs6 未獲得 "所有檔案存取權" 時, 不再只提示輸入檢查失敗, 而是彈出說明對話框, 點 "授權" 打開系統授權頁面, 授權前不開始打包
+* `優化` "打包應用" 頁面的 "簽名方案" 選擇 "V1" 時, 打包失敗對話框說明原因: 只有 V1 簽名的應用在 Android 11 或以上無法安裝 (打包應用的 targetSdk 不低於 30, 至少需要 V2 簽名), 並提示改選包含 V2 的方案 (如 "V1 + V2"); 此前只顯示籠統的簽名校驗失敗
 * `優化` project.json 的 launchConfig.runOnBoot 為 true 時, 打包始終保留 RECEIVE_BOOT_COMPLETED 權限 (此前自定義的 permissions 未包含該權限時, 打包應用開機不運行且沒有提示); 未聲明該權限的打包應用, 設置頁中的 "開機時" 開關不可用並說明原因
 * `優化` 打包應用不再出現在桌面小工具列表, Tasker 插件列表與 zip 檔案的 "開啟方式" 中, 也不再聲明 AutoJs6 自身的頁面與入口 (主頁, 設置, 編輯器, 插件中心, 快捷方式等), 不再包含 Tasker 插件程式庫
 * `優化` 打包應用中 app.startActivity, app.startDualActivity 與通知的 intent 選項只支援 settings / preferences / pref 與 console / log 兩組頁面簡稱, 分別開啟打包應用自己的設置頁與日誌頁, 其餘簡稱 (homepage, documentation, about, build 等) 拋出含該簡稱的錯誤 (此前會嘗試開啟 AutoJs6 自身的頁面)

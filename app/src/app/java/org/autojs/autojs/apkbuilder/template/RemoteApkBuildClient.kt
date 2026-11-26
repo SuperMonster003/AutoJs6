@@ -70,6 +70,27 @@ object RemoteApkBuildClient {
         }
 
     /**
+     * The failure lines for an output APK that could not be received or was rejected. When the output is signed with a
+     * scheme its targetSdk no longer accepts (the build page's "V1" scheme alone, Q152 B), the localized reason from
+     * [signatureSchemeTooOld] (given the targetSdk) comes first, so the build page tells the user to choose a scheme
+     * with V2; the technical line always follows. zh-CN: 输出 APK 未能接收或被拒收时的失败说明. 输出所用的签名方案不被它的
+     * targetSdk 接受时 (打包页单独的 "V1" 方案, Q152 B), 先给出 [signatureSchemeTooOld] (参数为 targetSdk) 的本地化原因,
+     * 让打包页提示改选含 V2 的方案; 之后总是附上技术说明.
+     */
+    internal fun transferFailureMessages(
+        error: Throwable,
+        signatureSchemeTooOld: (targetSdkVersion: Int) -> String,
+    ): List<String> {
+        val technical = "Failed to receive remote output APK: ${error.message ?: error}"
+        val tooOld = generateSequence(error) { current -> current.cause?.takeIf { it !== current } }
+            .take(MAX_CAUSE_DEPTH)
+            .filterIsInstance<RemoteBuildSignatureSchemeTooOldException>()
+            .firstOrNull()
+            ?: return listOf(technical)
+        return listOf(signatureSchemeTooOld(tooOld.targetSdkVersion), technical)
+    }
+
+    /**
      * Whether [error], or one of its causes, comes from cancelling the build: a [CancellationException], or an error
      * that interrupting the build thread causes, such as the `ClosedByInterruptException` of the file channels that
      * apksig reads the received APK through (docs/feedback-680/ROADMAP.md P25.3, T11). A socket timeout is an
@@ -473,7 +494,9 @@ object RemoteApkBuildClient {
             return BuildOutcome(
                 status = ApkBuildResult.STATUS_FAILED,
                 warnings = warnings,
-                errors = result.errors + "Failed to receive remote output APK: ${error.message ?: error}",
+                errors = result.errors + transferFailureMessages(error) { targetSdkVersion ->
+                    context.getString(R.string.error_apk_signature_scheme_v1_only_not_installable, targetSdkVersion)
+                },
                 updatedProjectConfigJson = result.updatedProjectConfigJson,
             )
         }

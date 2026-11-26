@@ -231,6 +231,7 @@
     <string name="error_apk_paddle_ocr_onnx_runtime_requires_opencv_plugin">يتطلب تضمين Paddle OCR (ONNX Runtime) في الحزمة أيضا إضافة OpenCV التي توفر بيئة التشغيل الأصلية. ثبت إضافة OpenCV وفعلها ثم حاول مجددا. (%1$s)</string>
     <string name="error_apk_paddle_ocr_requires_pp_ocrv3_plugin">تدعم التطبيقات المحزّمة إضافة Paddle OCR (PP-OCRv3) فقط. لا يمكن استخدام إضافات PP-OCRv4 / PP-OCRv5 / PP-OCRv6 إلا داخل AutoJs6 نفسه. يرجى تثبيت إضافة PP-OCRv3 وتفعيلها ثم المحاولة مرة أخرى.</string>
     <string name="error_apk_project_jar_dex_conversion_failed">تعذّر تحويل %1$s في المشروع إلى DEX: %2$s</string>
+    <string name="error_apk_signature_scheme_v1_only_not_installable">لا يمكن تثبيت ملف APK موقّع بـ V1 فقط على Android 11 أو أحدث (التطبيق المحزّم يستهدف SDK %1$d الذي يتطلب توقيع V2 على الأقل). اختر في \"خطة التوقيع\" خطة تتضمن V2, مثل \"V1 + V2\".</string>
     <string name="error_archive_extraction_requires_interaction">يتطلب هذا التحديد كلمة مرور أو تأكيدا. استخدم إجراء الاستخراج إلى من قائمة ملف الأرشيف.</string>
     <string name="error_archive_input_selection_empty">حدد ملفا أو مجلدا واحدا على الأقل</string>
     <string name="error_archive_password_incorrect">كلمة مرور الأرشيف غير صحيحة. حاول مرة أخرى.</string>
