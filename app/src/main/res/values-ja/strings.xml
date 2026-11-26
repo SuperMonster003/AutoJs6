@@ -1070,6 +1070,7 @@
     <string name="text_memory_leakcanary_not_analyzing">LeakCanary は残留オブジェクト %1$d 個を監視していますが, 自動ダンプがオフのため解析しません. Leaks アプリの \"Dump Heap Now\" で解析できます</string>
     <string name="text_memory_leakcanary_off">LeakCanary はオフです</string>
     <string name="text_memory_runtime_not_reclaimed">スクリプト %1$s の終了後もランタイムが回収されていません. %2$s を参照してください</string>
+    <string name="text_memory_runtime_not_reclaimed_packaged_app">スクリプト %1$s の終了後もランタイムが回収されていません. AutoJs6 で同じスクリプトを実行するとメモリ診断を確認できます</string>
     <string name="text_min_version">最小バージョン</string>
     <string name="text_min_version_of_jetbrains_plugin">JetBrains プラグインの最小バージョン</string>
     <string name="text_min_version_of_vscode_vsc_ext">VSCode 拡張機能の最小バージョン</string>

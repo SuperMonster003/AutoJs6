@@ -1066,6 +1066,7 @@
     <string name="text_memory_leakcanary_not_analyzing">LeakCanary 正在监视 %1$d 个残留对象, 但自动转储已关闭, 可在其 Leaks 应用中点击 \"Dump Heap Now\" 进行分析</string>
     <string name="text_memory_leakcanary_off">LeakCanary 已关闭</string>
     <string name="text_memory_runtime_not_reclaimed">脚本 %1$s 结束后 runtime 未被回收, 见 %2$s</string>
+    <string name="text_memory_runtime_not_reclaimed_packaged_app">脚本 %1$s 结束后 runtime 未被回收, 可在 AutoJs6 中运行同一脚本查看内存诊断</string>
     <string name="text_min_version">最低版本</string>
     <string name="text_min_version_of_jetbrains_plugin">JetBrains 插件最低版本</string>
     <string name="text_min_version_of_vscode_vsc_ext">VSCode 插件最低版本</string>

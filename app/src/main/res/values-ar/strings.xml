@@ -1071,6 +1071,7 @@
     <string name="text_memory_leakcanary_not_analyzing">يراقب LeakCanary عدد %1$d من الكائنات المحتجزة, لكن التفريغ التلقائي للكومة معطل, اضغط \"Dump Heap Now\" في تطبيق Leaks الخاص به لتحليلها</string>
     <string name="text_memory_leakcanary_off">LeakCanary معطل</string>
     <string name="text_memory_runtime_not_reclaimed">لم يتم تحرير بيئة تشغيل البرنامج النصي %1$s بعد انتهائه, راجع %2$s</string>
+    <string name="text_memory_runtime_not_reclaimed_packaged_app">لم يتم تحرير بيئة تشغيل البرنامج النصي %1$s بعد انتهائه, شغّل البرنامج النصي نفسه في AutoJs6 لعرض تشخيص الذاكرة</string>
     <string name="text_min_version">الإصدار الأدنى</string>
     <string name="text_min_version_of_jetbrains_plugin">أدنى إصدار من إضافة JetBrains</string>
     <string name="text_min_version_of_vscode_vsc_ext">أدنى إصدار من امتداد VSCode</string>

@@ -5,6 +5,7 @@ import android.os.Debug
 import android.os.SystemClock
 import android.util.Log
 import kotlinx.coroutines.Job
+import org.autojs.autojs.AbstractAutoJs
 import org.autojs.autojs.core.image.ImageWrapper
 import org.autojs.autojs.core.pref.Pref
 import org.autojs.autojs.engine.JavaScriptEngine
@@ -173,7 +174,9 @@ object MemoryDiagnostics : MemoryDiagnosticsCore(AndroidMemoryProbes, AndroidMem
         val service = ScriptEngineService.getInstance() ?: return
         val context = service.languageContext
         val message = buildString {
-            append(context.getString(R.string.text_memory_runtime_not_reclaimed, runtime.source, MemoryDiagnosticsEntry.path(context)))
+            append(UnreclaimedWarningText.format(AbstractAutoJs.isInrt, runtime.source, { MemoryDiagnosticsEntry.path(context) }) { id, args ->
+                context.getString(id, *args)
+            })
             describeLeakCanary(context)?.let { append(" (").append(it).append(")") }
         }
         Log.w(TAG, "$message [id=${runtime.id}, exit=${runtime.exitKind.id}, elapsed=${runtime.elapsedMs} ms]")

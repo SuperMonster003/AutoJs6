@@ -1069,6 +1069,7 @@
     <string name="text_memory_leakcanary_not_analyzing">LeakCanary отслеживает удерживаемые объекты (%1$d), но автоматический дамп кучи отключен; для анализа нажмите \"Dump Heap Now\" в приложении Leaks</string>
     <string name="text_memory_leakcanary_off">LeakCanary отключен</string>
     <string name="text_memory_runtime_not_reclaimed">Среда выполнения скрипта %1$s не освобождена после его завершения, см. %2$s</string>
+    <string name="text_memory_runtime_not_reclaimed_packaged_app">Среда выполнения скрипта %1$s не освобождена после его завершения, запустите тот же скрипт в AutoJs6, чтобы посмотреть диагностику памяти</string>
     <string name="text_min_version">Минимальная версия</string>
     <string name="text_min_version_of_jetbrains_plugin">Минимальная версия плагина JetBrains</string>
     <string name="text_min_version_of_vscode_vsc_ext">Минимальная версия расширения VSCode</string>

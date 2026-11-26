@@ -1065,6 +1065,7 @@
     <string name="text_memory_leakcanary_not_analyzing">LeakCanary is watching %1$d retained objects, but automatic heap dumps are off; tap \"Dump Heap Now\" in its Leaks app to analyze them</string>
     <string name="text_memory_leakcanary_off">LeakCanary is off</string>
     <string name="text_memory_runtime_not_reclaimed">The runtime of script %1$s was not reclaimed after it ended, see %2$s</string>
+    <string name="text_memory_runtime_not_reclaimed_packaged_app">The runtime of script %1$s was not reclaimed after it ended, run the same script in AutoJs6 to see its memory diagnostics</string>
     <string name="text_min_version">Minimum version</string>
     <string name="text_min_version_of_jetbrains_plugin">Minimum version of JetBrains plugin</string>
     <string name="text_min_version_of_vscode_vsc_ext">Minimum version of VSCode extension</string>

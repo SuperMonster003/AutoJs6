@@ -1071,6 +1071,7 @@
     <string name="text_memory_leakcanary_not_analyzing">LeakCanary 가 잔류 객체 %1$d 개를 감시 중이지만 자동 덤프가 꺼져 있어 분석하지 않습니다. Leaks 앱에서 \"Dump Heap Now\" 를 눌러 분석할 수 있습니다</string>
     <string name="text_memory_leakcanary_off">LeakCanary 가 꺼져 있습니다</string>
     <string name="text_memory_runtime_not_reclaimed">스크립트 %1$s 가 종료된 후 런타임이 회수되지 않았습니다. %2$s 을 참고하세요</string>
+    <string name="text_memory_runtime_not_reclaimed_packaged_app">스크립트 %1$s 가 종료된 후 런타임이 회수되지 않았습니다. AutoJs6 에서 같은 스크립트를 실행하면 메모리 진단을 확인할 수 있습니다</string>
     <string name="text_min_version">최소 버전</string>
     <string name="text_min_version_of_jetbrains_plugin">JetBrains 플러그인의 최소 버전</string>
     <string name="text_min_version_of_vscode_vsc_ext">VSCode 확장의 최소 버전</string>

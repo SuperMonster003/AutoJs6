@@ -1069,6 +1069,7 @@
     <string name="text_memory_leakcanary_not_analyzing">LeakCanary vigila %1$d objetos retenidos, pero el volcado automático del heap está desactivado; toca \"Dump Heap Now\" en su app Leaks para analizarlos</string>
     <string name="text_memory_leakcanary_off">LeakCanary está desactivado</string>
     <string name="text_memory_runtime_not_reclaimed">El entorno de ejecución del script %1$s no se liberó después de finalizar, consulta %2$s</string>
+    <string name="text_memory_runtime_not_reclaimed_packaged_app">El entorno de ejecución del script %1$s no se liberó después de finalizar, ejecuta el mismo script en AutoJs6 para ver el diagnóstico de memoria</string>
     <string name="text_min_version">Versión mínima</string>
     <string name="text_min_version_of_jetbrains_plugin">Versión mínima del plugin de JetBrains</string>
     <string name="text_min_version_of_vscode_vsc_ext">Versión mínima de la extensión VSCode</string>
