@@ -49,6 +49,8 @@
 - T13 跨栏操作的实现: 从 `ScriptOperations` 的 `prepareCopyMovePlans` / `executeCopyMovePlans` 抽出不弹选择框的入口 (给定目标目录); 源或目标在特权访问 (Root / Shizuku) 下时走 `PrivilegedExplorerOperationsController` 的执行路径; 目标栏的目录操作受限 (压缩包内, 加载失败, 导航中, 只读的样例目录) 时动作不可用并说明原因. 菜单项紧跟 "复制到" / "移动到", 只在分栏且栏数 >= 2 时出现, 并进入 `ExplorerMenuLayout` 的名单 (自定义菜单项设置页可排序与隐藏). 顺带让解压完成后发目录变化事件, 使另一栏刷新.
 - T14 四处细节的做法见 research-04; 颜色一律在代码里取主题色并相对所在背景保证对比度 (写死的 `colorAccent` 是这几处蓝色的共同来源).
 - T15 changelog (v6.8.1 尚未发布): 把现有三条多列条目 (research-01 第 12 条) 改写为最终行为, 分栏, 双指缩放, 添加收藏各按 `AGENTS.md` 的规范成条; 三处主题色与日志页顶栏先用 `git log` 确认受影响的界面是否已随 6.8.0 发布, 已发布的写 fix 条目, 6.8.1 开发期间才出现的不单列.
+- T16 (mc-limits, P1.3 设备测试): 列数对话框里点按已选中的 (收紧后的) 数字即写入该数字, 一次点按只写一次. 起因: 存储值超出本方向上限时选中的是收紧后的生效值 (例如手机竖屏存储 4, 选中 "2"), 单选组对已选中项不再发出选中变化, 点它原本什么也不写, 用户无法把存储值改成看到的数字. 做法: 每个选项另加点按回调, 已选中时写入; `onPick` 只在新值与存储值不同时写入并通知, 所以选中变化与点按回调不会重复写入. 可推翻.
+- T17 (mc-limits, P1.4 设备脚本): 横屏时列数对话框打开即滚动到横屏一组 (连同标题). 起因: 手机横屏 (418dp 高) 时对话框比屏幕高, 当前生效的横屏一组排在竖屏一组之后, 落在可见区域以下, 要滚动才看得到 (`device_columns_check.py` 在 XQ-AT72 尺寸横屏时因此读不到横屏一组). 做法: 横屏时 (`screenWidthDp > screenHeightDp`, 分屏按窗口形状) 在内容每次以新宽度布局后把横屏一组的标题到末尾请求到可见区域 (对话框显示后才限宽, 会重新布局); 用户自己的滚动不引起布局, 保持不变. 放不下时 (例如 360 x 640dp 横屏, 对话框可用的高度低于标题加这一组) 标题在顶端, 这一组占满余下的高度. 竖屏一组仍在前面, 竖屏打开时不滚动. 可推翻.
 
 ## 4. 红线 (所有阶段)
 
@@ -72,11 +74,11 @@
 
 ### P1 列数上限 (卡 mc-limits; 设备: 手机 XQ-AT72 或等效 AVD, 平板 968e9f18)
 
-- [ ] P1.1 `ColumnPolicy`: 每列下限, `maxColumns`, 两个方向的上限, 固定值按列表宽度收紧, 自动不再封顶 4 (T1, T2); `ExplorerColumnPolicy` (90dp, `spanCount` 不再 `coerceIn(1, 4)`) 与 `PluginCenterColumns` (180dp, `expectedColumns`) 跟进. 验收: `ColumnPolicyTest`, `ExplorerColumnPolicyTest`, `PluginCenterColumnsTest` 按新规则改写并覆盖 research-01 表中三台设备的 m / n, 分屏收紧, 越界存储值.
-- [ ] P1.2 设置键: 候选键补到 16 并登记 (T3). 验收: 注册表测试与 `inventory.py --check` 通过; 已存的 "自动" 与 1 - 4 读出不变.
-- [ ] P1.3 `ColumnsDialog`: 两排显示到 max(m, n), 换行排布, 超出本方向上限的灰显不可点, 选中收紧后的生效值, plurals 文案 (T3, T4 中与列数有关的部分). 验收: 设备测试在手机尺寸 (418 x 975dp) 上两排各有 "自动" 与 1 - 10, 竖屏排 5 - 10 灰显且点击无效, 横屏排全部可点; 平板尺寸上到 15 (文件) / 7 (插件); 对话框在 360dp 宽的屏幕上不横向溢出; 阿拉伯语镜像.
-- [ ] P1.4 使用方: 文件管理器, 插件中心, 主页插件标签, 向导按新上限布局; "列数" 副标题与两处说明文案 (`description_explorer_columns_preference`, `description_plugin_center_columns_preference`, 数字改为占位符或新数字) 更新. 验收: 设备测试核对手机横屏设 10 列时文件列表 10 列 (文件名可见), 插件列表横屏设 5 列生效, 竖屏存储值 4 的插件列表显示 2 列; 分屏时收紧; `tools/explorer/device_columns_check.py` 与 `tools/plugin-center/p9_columns_check.py` 更新后通过.
-- [ ] P1.5 changelog 改写 (T15 中多列的三条, 10 种语言) 并重新生成; 证据.
+- [x] P1.1 `ColumnPolicy`: 每列下限, `maxColumns`, 两个方向的上限, 固定值按列表宽度收紧, 自动不再封顶 4 (T1, T2); `ExplorerColumnPolicy` (90dp, `spanCount` 不再 `coerceIn(1, 4)`) 与 `PluginCenterColumns` (180dp, `expectedColumns`) 跟进. 验收: `ColumnPolicyTest`, `ExplorerColumnPolicyTest`, `PluginCenterColumnsTest` 按新规则改写并覆盖 research-01 表中三台设备的 m / n, 分屏收紧, 越界存储值. 完成 (2026-11-26, mc-limits): 单测 58 / 58. 提交 `db4e94ee0`.
+- [x] P1.2 设置键: 候选键补到 16 并登记 (T3). 验收: 注册表测试与 `inventory.py --check` 通过; 已存的 "自动" 与 1 - 4 读出不变. 完成 (2026-11-26, mc-limits). 提交 `ae82f4418`.
+- [x] P1.3 `ColumnsDialog`: 两排显示到 max(m, n), 换行排布, 超出本方向上限的灰显不可点, 选中收紧后的生效值, plurals 文案 (T3, T4 中与列数有关的部分). 验收: 设备测试在手机尺寸 (418 x 975dp) 上两排各有 "自动" 与 1 - 10, 竖屏排 5 - 10 灰显且点击无效, 横屏排全部可点; 平板尺寸上到 15 (文件) / 7 (插件); 对话框在 360dp 宽的屏幕上不横向溢出; 阿拉伯语镜像. 完成 (2026-11-26, mc-limits): 新增 `WrappingRadioGroup` 与 `ColumnsDialogDeviceTest`, 派生 T16 (点按选中的收紧值即写入) 与 T17 (横屏打开即滚动到横屏一组); 手机, 平板, 窄屏三种模拟尺寸 6 / 6. 证据 `docs/multi-column/evidence/P1-limits.md`. 提交 `f65b62663`.
+- [x] P1.4 使用方: 文件管理器, 插件中心, 主页插件标签, 向导按新上限布局; "列数" 副标题与两处说明文案 (`description_explorer_columns_preference`, `description_plugin_center_columns_preference`, 数字改为占位符或新数字) 更新. 验收: 设备测试核对手机横屏设 10 列时文件列表 10 列 (文件名可见), 插件列表横屏设 5 列生效, 竖屏存储值 4 的插件列表显示 2 列; 分屏时收紧; `tools/explorer/device_columns_check.py` 与 `tools/plugin-center/p9_columns_check.py` 更新后通过. 完成 (2026-11-26, mc-limits): `PluginCenterColumnsDeviceTest` 7 / 7, `PluginCenterRowPolishDeviceTest` 8 / 8 (三种尺寸), `PluginCenterMultiSelectDeviceTest` 10 / 10; `device_columns_check.py` 24 / 24, `p9_columns_check.py` 手机与平板尺寸通过 (两处落后于 T104 / T111 的单元格检查一并更新); 分屏收紧由单测覆盖. 证据 `docs/multi-column/evidence/P1-limits.md`. 提交 `ae9045da4`.
+- [x] P1.5 changelog 改写 (T15 中多列的三条, 10 种语言) 并重新生成; 证据. 完成 (2026-11-26, mc-limits). 提交 `fac86d3f1`.
 
 ### P2 显示模式的设置, 对话框与入口 (卡 mc-mode-scale 的前半; 依赖 P1)
 
@@ -110,11 +112,11 @@
 
 ### P7 四处界面细节 (卡 mc-details; 不依赖 P1 - P6, 与 P1 并行; 要先于 P5 完成)
 
-- [ ] P7.1 "添加收藏": 路径菜单第二排的按钮 (已收藏时为 "取消收藏", 压缩包内等不可收藏的页面禁用) 与 Fab 菜单项 (D5). 验收: `ExplorerNavigationLayoutTest` 更新 (第二排 5 个按钮的中心与第一排重合); 设备测试核对按钮与 Fab 项的收藏 / 取消, 收藏夹页同步, 11 种语言下第二排文字不重叠.
-- [ ] P7.2 收藏夹 / 最近访问 "每次询问" 对话框的 "不再询问" 复选框跟随主题色, 并排查文件管理器其他带复选框或多选的对话框 (research-04 第 2 节). 验收: 设备测试取复选框的着色核对.
-- [ ] P7.3 文件 / 目录 "更多" 菜单里子菜单 (插件组, "AutoJs4", "更多") 的标题跟随主题色并保证对比度 (research-04 第 3 节). 验收: 设备测试或截图核对, 日间与夜间各一.
-- [ ] P7.4 日志页长按进入多选后: 顶栏背景保持当前主题色, 标题, 关闭箭头与文字按钮按亮度取对比色, 顶栏下不再有蓝色窄条; 排查其他使用 ActionMode 的宿主页面并列出 (research-04 第 4 节). 验收: 设备测试核对顶栏背景色与前景对比度 (浅色与深色主题色各一), 截图存证.
-- [ ] P7.5 changelog (按 T15 判断哪些成条) 与证据.
+- [x] P7.1 "添加收藏": 路径菜单第二排的按钮 (已收藏时为 "取消收藏", 压缩包内等不可收藏的页面禁用) 与 Fab 菜单项 (D5). 验收: `ExplorerNavigationLayoutTest` 更新 (第二排 5 个按钮的中心与第一排重合); 设备测试核对按钮与 Fab 项的收藏 / 取消, 收藏夹页同步, 11 种语言下第二排文字不重叠. 完成 (2026-11-26, mc-details): 证据 `docs/multi-column/evidence/P7-1-*`. 提交 `ea33e2609`.
+- [x] P7.2 收藏夹 / 最近访问 "每次询问" 对话框的 "不再询问" 复选框跟随主题色, 并排查文件管理器其他带复选框或多选的对话框 (research-04 第 2 节). 验收: 设备测试取复选框的着色核对. 完成 (2026-11-26, mc-details): 证据 `P7-2-*`. 提交 `c8d9a7d7b`.
+- [x] P7.3 文件 / 目录 "更多" 菜单里子菜单 (插件组, "AutoJs4", "更多") 的标题跟随主题色并保证对比度 (research-04 第 3 节). 验收: 设备测试或截图核对, 日间与夜间各一. 完成 (2026-11-26, mc-details): 证据 `P7-3-*`. 提交 `22caef8ce`.
+- [x] P7.4 日志页长按进入多选后: 顶栏背景保持当前主题色, 标题, 关闭箭头与文字按钮按亮度取对比色, 顶栏下不再有蓝色窄条; 排查其他使用 ActionMode 的宿主页面并列出 (research-04 第 4 节). 验收: 设备测试核对顶栏背景色与前景对比度 (浅色与深色主题色各一), 截图存证. 完成 (2026-11-26, mc-details): 证据 `P7-4-*`. 提交 `d8c15948d`.
+- [x] P7.5 changelog (按 T15 判断哪些成条) 与证据. 完成 (2026-11-26, mc-details). 提交 `8daa8bc70`.
 
 ### P8 验收收口 (卡 mc-closing; 依赖 P1 - P7)
 
@@ -122,11 +124,11 @@
 - [ ] P8.2 changelog 10 种语言校对合并 (同一功能合并为最终行为), 附录 C 文件地图回填, 设置清单复核.
 - [ ] P8.3 交给维护者的手测清单 (观感, 双指缩放手感, 厂商系统手势, 主观体验; 约 15 项以内), 末尾列出已由测试覆盖的项.
 
-批次建议: 批次 1 = P1 (mc-limits) 与 P7 (mc-details) 并行; 批次 2 = P2 + P3 (mc-mode-scale); 批次 3 = P4 (mc-pc-panes) 与 P5 (mc-explorer-panes) 并行; 批次 4 = P6 (mc-explorer-cross); 批次 5 = P8 (mc-closing). P1 - P8 共 28 条待做 (2026-11-26 回填附录 A Q2 时新增 P5.4), 另有 P0 的 2 条已完成 (合计 30 条).
+批次建议: 批次 1 = P1 (mc-limits) 与 P7 (mc-details) 并行; 批次 2 = P2 + P3 (mc-mode-scale); 批次 3 = P4 (mc-pc-panes) 与 P5 (mc-explorer-panes) 并行; 批次 4 = P6 (mc-explorer-cross); 批次 5 = P8 (mc-closing). P1 - P8 共 28 条待做 (2026-11-26 回填附录 A Q2 时新增 P5.4), 另有 P0 的 2 条已完成 (合计 30 条). 2026-11-26 批次 1 完成 P1 与 P7 共 10 条, 剩 18 条.
 
 ## 附录 A 待决事项与拍板结果
 
-格式同看板. 立项时登记的都不阻塞, 子会话按推荐项先行, 调度会话用选择题请维护者确认. 新编号从 Q7 起; 派生决策从 T16 起.
+格式同看板. 立项时登记的都不阻塞, 子会话按推荐项先行, 调度会话用选择题请维护者确认. 新编号从 Q7 起; 派生决策从 T18 起 (T16 / T17 由 mc-limits 在 P1 登记).
 
 - [已决 (2026-11-22, 维护者选: (a) 调 "分栏数", 推荐项)] Q1 纯 "分栏" 模式下双指缩放的作用 | 选项: (a) 调 "分栏数" (推荐, 已写入 T8) / (b) 不改数字, 只唤出浮动条 / (c) 不响应 | 影响: P3.1, P4.2, P5.2
 - [已决 (2026-11-22, 维护者自定义, 非推荐项, 不要建议改回)] Q2 冷启动后第 2 栏起的目录 | 维护者选: 设置页可选 "工作目录" (默认) / "上次的目录" / "自定义目录"; 选 "自定义目录" 时第 2, 3, ... 栏各设一个目录 (非推荐项, 未选 "第 2 栏起共用一个"), 没填的栏回落到工作目录; 第 1 栏照旧回工作目录 | 原选项: (a) 各栏都回到工作目录, 只跨 Activity 重建保留 (原推荐) / (b) 记住上次各栏的目录 | 影响: P5.1, 新增 P5.4 (设置项, 按栏号展开的自定义目录, 设置清单登记, 11 种语言), T11 已同步
@@ -153,4 +155,6 @@
 - 文件管理器 (P1, P3, P5, P6, P7): `A/ui/explorer/ExplorerView.kt`, `ExplorerColumnPolicy.kt`, `ExplorerColumnsDialog.kt`, `ExplorerPathMenu.kt`, `ExplorerNavigationLayout.kt`, `ExplorerShortcutPageView.kt`, `ExplorerOptionsMenu.kt`, `ExplorerSelectionToolbarController.kt`, `ExplorerViewStateStore.kt`, `ExplorerMenuLayout.kt`; `A/ui/main/scripts/ExplorerFragment.kt`, `A/ui/main/FloatingActionMenu.java`, `A/ui/common/ScriptOperations.java`; `M/core/pref/keys/MiscStateKeys.kt`; `AR/layout/fragment_explorer.xml`, `explorer_view.xml`; `tools/explorer/`.
 - 插件中心 (P1, P3, P4): `M/core/plugin/center/PluginCenterFragment.kt`, `PluginCenterColumns.kt`, `PluginCenterActivity.kt`, `category/`, `PluginFilterStore.kt`, `PluginCenterItemViewPreloader.kt`; `A/ui/main/plugin/PluginFragment.kt`; `A/core/plugin/center/wizard/`; `MR/layout/fragment_plugin_center.xml`; `tools/plugin-center/`.
 - 日志页 (P7.4): `A/ui/log/LogActivity.kt`, `M/core/console/ConsoleView.kt`.
+- P1 实际路径 (mc-limits, 回填): `M/ui/widget/ColumnPolicy.kt`, `ColumnsDialog.kt`, `WrappingRadioGroup.kt` (新); `A/ui/explorer/ExplorerColumnPolicy.kt`, `ExplorerColumnsDialog.kt`; `M/core/plugin/center/PluginCenterColumns.kt`; `M/core/pref/keys/ExplorerKeys.kt`, `PluginCenterKeys.kt`; `MR/values/strings_donottranslate.xml` (键 5 - 16), `MR/values/arrays.xml` (删去 `values_explorer_columns`), `MR/values*/plurals.xml` (11 个目录, `text_n_columns`), `MR/values*/strings.xml` (删去 `entry_explorer_columns_1` - `4`, 改 `description_plugin_center_columns_preference`), `AR/values*/strings.xml` (`description_explorer_columns_preference`); `docs/settings/defaults.md`, `inventory.md`, `tools/settings/classification.json`; 测试 `app/src/test/.../ui/widget/ColumnPolicyTest.kt`, `.../core/plugin/center/PluginCenterColumnsTest.kt`, `.../core/pref/keys/ExplorerKeysTest.kt`, `app/src/testApp/.../ui/explorer/ExplorerColumnPolicyTest.kt`, `ExplorerPathMenuSectionsTest.kt`, `app/src/androidTestApp/.../ui/widget/ColumnsDialogDeviceTest.kt` (新), `.../core/plugin/center/PluginCenterColumnsDeviceTest.kt`, `PluginCenterMultiSelectDeviceTest.kt`; 脚本 `tools/explorer/device_columns_check.py`, `device_wide_layout_check.py`, `tools/plugin-center/p9_columns_check.py`; 证据 `docs/multi-column/evidence/P1-limits.md`.
+- P7 实际路径 (mc-details 的提交, mc-limits 回填): `A/ui/explorer/ExplorerFavoriteToggle.kt` (新), `ExplorerNavigationLayout.kt`, `ExplorerNavigationRowView.kt`, `ExplorerPathMenu.kt`, `ExplorerShortcutPageView.kt`, `ExplorerArchiveCoordinator.kt`, `ExplorerThemeColorCheckBoxDrawable.kt` (新), `ExplorerOptionsMenu.kt`; `A/ui/main/FloatingActionMenu.java`, `A/ui/main/scripts/ExplorerFragment.kt`; `A/ui/log/LogActivity.kt`, `LogActionModeBarColors.kt` (新; 计划中的 `M/core/console/ConsoleView.kt` 未改); `AR/drawable/ic_explorer_favorite_add.xml`, `ic_explorer_favorite_remove.xml`, `explorer_popup_theme_color_checkbox.xml`, `AR/values/styles.xml`, `AR/values*/strings.xml` (11 个目录), `MR/values/ids_explorer_path_menu.xml`; 测试 `app/src/testApp/.../ui/explorer/ExplorerNavigationLayoutTest.kt`, `app/src/androidTestApp/.../ui/explorer/ExplorerAddFavoriteDeviceTest.kt`, `ExplorerThemeColorCheckBoxDeviceTest.kt`, `ExplorerSubmenuHeaderDeviceTest.kt`, `.../ui/log/LogActionModeBarDeviceTest.kt`; 脚本 `tools/explorer/device_panel_check.py`; 证据 `docs/multi-column/evidence/P7-1-*` 至 `P7-4-*`.
 - 测试: `app/src/test/.../ui/widget/`, `app/src/testApp/.../ui/explorer/`, `app/src/androidTestApp/.../core/plugin/center/`, `app/src/androidTestApp/.../ui/explorer/`.
