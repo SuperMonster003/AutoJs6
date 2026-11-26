@@ -274,6 +274,7 @@ AutoJs4 同时是 AutoJs6 的行为基准: 除少数特定情况外, 能在 Auto
 * `修复` events 模块的按键 / 触摸 / 手势 / 通知 / Toast 事件监听器在 UI 线程而非脚本主线程执行, 导致其中调用 click 时应用无响应, 调用 findOne 等阻塞方法时报错的问题 _[`issue #590`](http://issues.autojs6.com/590)_
 * `修复` 作为 Java 接口传入的 JS 函数或对象 (如 view.setOnClickListener(function ...) 的监听器, 用 new java.lang.Runnable 包装后交给主线程 Handler 的任务) 在 UI 线程上抛出异常时 AutoJs6 崩溃, 已开启的无障碍服务也随之关闭的问题; 现在只结束创建它的脚本并在该脚本的控制台输出异常, 进程与其他脚本继续运行
 * `修复` currentPackage / currentActivity / currentComponent 在返回桌面或从最近任务返回应用后, 一段时间内仍返回之前的应用或桌面的问题 _[`issue #585`](http://issues.autojs6.com/585)_
+* `修复` Shizuku 用户服务意外结束后 (如被系统结束), currentPackage / currentActivity / currentComponent 抛出 DeadObjectException 等异常使脚本中断的问题; 现在默认的自动模式 (依次尝试 Shizuku, Root 与无障碍服务) 会跳过出错的来源继续尝试下一个, 都取不到值时返回空字符串 (显式指定模式时仍抛出异常)
 * `修复` 监听器执行耗时超过事件到来的间隔时 (如 shell.spawn 进程持续输出时较慢的 output 事件监听器, files.batchRename 的进度回调), setTimeout / setInterval 定时器一直不执行的问题
 * `修复` 多个脚本或引擎 (包括 engines.execScript 启动的子脚本, Node.js 及 Bun 脚本, 经 web.enableDisplayCapture 启用 getDisplayMedia 的网页, 以及 MCP Server / 3-Stove Agent 在无障碍截图不可用时的截屏) 同时截屏时相互打断, 截图失败并反复弹出屏幕捕获授权窗口的问题 _[`issue #551`](http://issues.autojs6.com/551)_
 * `修复` 部分系统 (如 HyperOS) 在屏幕捕获开始后有其他投屏或录屏 (如 scrcpy) 启动, 退出或在转屏时重建其显示, captureScreen 每次等待约 10 秒后返回旧画面的问题 (现在画面停止后约 2.5 秒内结束该会话, 当次截图随即重新申请屏幕捕获, 已授予 "投影媒体权限" 时无需确认)
@@ -377,7 +378,7 @@ AutoJs4 同时是 AutoJs6 的行为基准: 除少数特定情况外, 能在 Auto
 * `优化` 日志页的日志在应用重启或在后台被系统结束后仍可查看, 被系统结束后切回时列表上方显示 "已恢复 AutoJs6 在后台被系统结束前的日志" (仅保留最近的日志, 保存在应用私有缓存中, 清空日志时一并删除)
 * `优化` 日志页被系统重建后 (如在后台被系统回收后切回) 保留滚动位置, 双指缩放后的文字大小与输入框中的命令
 * `优化` 日志页长按日志条目进入多选, 点按可增减所选条目, 支持 "全选", "复制" 与 "分享" (复制同样受剪贴板容量限制), 按返回键退出, 多选期间有新日志时所选条目保持不变; 单条日志中的文字改为双击选词 (此前为长按)
-* `优化` 日志中 "runtime 未被回收" 警告注明内存诊断页的位置 (设置 > 开发者 > 开发者选项 > 内存诊断), 点按该路径可直接打开
+* `优化` 日志中 "runtime 未被回收" 警告注明内存诊断页的位置 (设置 > 开发者 > 开发者选项 > 内存诊断), 点按该路径可直接打开; 打包应用中没有该页面, 警告改为建议在 AutoJs6 中运行同一脚本查看内存诊断
 * `优化` 服务端模式无法开启时弹出说明对话框: 端口被占用时给出端口号, 常见原因及 "重试" 按钮, 其他情况显示错误信息; 服务端模式管理器的状态区显示最近一次失败的原因
 * `优化` 通过 VSCode 插件运行项目时, AutoJs6 解压项目失败的原因会显示在 VSCode 的输出中
 * `优化` 客户端模式与服务端模式识别 AutoJs6 JetBrains 插件 (用于 IntelliJ IDEA, WebStorm 等 JetBrains IDE): 连接, 断开与等待确认的提示及两种模式的管理器按客户端显示类型, IDE 名称与版本, JetBrains IDE 使用单独的图标; 插件版本过低而无法连接时, 说明中给出该插件的最低版本与项目地址
