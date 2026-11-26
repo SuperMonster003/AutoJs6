@@ -61,7 +61,7 @@
     <string name="description_github_token_preference">仅用于 GitHub API 请求以降低触发速率限制的概率. Token 将保存在本地, 并在此界面隐藏.</string>
     <string name="description_local_network_permission">允许连接局域网中的设备和服务, 包括 VS Code 与 JetBrains IDE. 脚本可显式申请此权限.</string>
     <string name="description_manage_ignored_updates_preference">点击可查看或管理列表项.\n长按可移除列表项.</string>
-    <string name="description_plugin_center_columns_preference">用于分别设置竖屏与横屏时插件列表的列数. 插件中心, 主页 \"插件\" 标签页与插件安装向导共用此设置.\n\n自动: 列表宽度达到 %1$ddp 时每 %2$ddp 一列, 最多 %3$d 列, 否则为单列.\n列表宽度大于高度时按横屏处理, 分屏时同样适用.\n安装向导按对话框中列表的宽度计算, 对话框较窄时仍为单列.</string>
+    <string name="description_plugin_center_columns_preference">用于分别设置竖屏与横屏时插件列表的列数. 插件中心, 主页 \"插件\" 标签页与插件安装向导共用此设置.\n\n自动: 列表宽度达到 %1$ddp 时每 %2$ddp 一列, 否则为单列.\n固定列数不超过屏幕能容纳的列数 (每列至少 %3$ddp), 列表较窄 (例如分屏) 时相应减少.\n列表宽度大于高度时按横屏处理, 分屏时同样适用.\n安装向导按对话框中列表的宽度计算, 对话框较窄时仍为单列.</string>
     <string name="description_root_manager_apps">可能管理 root 权限的已安装应用. 可打开应用查看授权设置, 或手动添加候选应用.</string>
     <string name="description_screen_capture_sharing">开启时 (默认), AutoJs6 进程内的全部屏幕捕获申请者共用一个捕获会话: Rhino 脚本, execScript 子脚本, Node.js / Bun 执行, 使用 getDisplayMedia 的网页, MCP Server 等插件的截图回退, 以及录屏. 第一个申请者弹出系统授权窗口, 之后参数兼容的申请者直接加入, 不再弹窗; 最后一个参与者退出后会话立即释放.\n\n申请参数与当前会话不兼容时 (显式指定了不同的方向或尺寸, 或使用 isAsync 异步帧流), 新申请者另建会话并再次弹出授权窗口, 系统随即停止当前会话, 其参与者在下次截图时重新申请. 同一时刻只能有一个录屏.\n\n关闭时每个申请者各自申请权限并建立会话, 与 6.8.0 及之前版本相同, 多个申请者会相互打断. 更改在下次申请时生效, 不影响已有会话.</string>
     <string name="description_stable_mode">稳定模式省略布局细节, 脚本分析布局时更稳定, 但可能影响获取的控件总量.\n需重启无障碍服务.</string>

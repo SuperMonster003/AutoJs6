@@ -17,8 +17,9 @@ Steps (each prints PASS / FAIL with the key values only):
      with the directories d01 - d06 and the files f01.js - f12.js; launch, go to the working directory with the path
      menu's home action and open p4check;
   2. for each orientation (accelerometer_rotation 0, user_rotation 0 / 1): the list shows the columns of
-     ExplorerColumnPolicy for its width (one column per 300dp from 600dp, at most 3, at most 4 since P4.6; distinct left edges of the row
-     names), and both category rows span the list (screenshot <prefix>-<orientation>.png);
+     ExplorerColumnPolicy for its width (one column per 300dp from 600dp, at most 3, at most 4 since P4.6, no longer
+     capped at 4 since docs/multi-column/ROADMAP.md P1.1; distinct left edges of the row names), and both category rows
+     span the list (screenshot <prefix>-<orientation>.png);
   3. the path menu panel: on a wide list it is 360dp wide with its end edge 8dp inside the path row's end edge
      (right in LTR, left in RTL); on a narrow list it is the row width minus 16dp, starting 8dp from the left edge
      (screenshot <prefix>-<orientation>-panel.png);
@@ -92,11 +93,25 @@ def working_directory(serial, package):
     return "/storage/emulated/0/" + re.sub("/+", "/", value).strip("/")
 
 
-def columns_for(width_dp):
-    # The automatic count of ExplorerColumnPolicy: at most 4 columns since P4.6 (appendix B Q14 (a)).
+COLUMN_FLOOR_DP = 90
+COLUMNS_STORED_MAX = 16
+
+
+def max_columns(width_dp):
+    # ExplorerColumnPolicy.policy.maxColumns: one column per 90dp, 1 to 16 (docs/multi-column/ROADMAP.md P1.1, T1).
+    if width_dp <= 0:
+        return 1
+    return max(1, min(COLUMNS_STORED_MAX, math.floor(width_dp / COLUMN_FLOOR_DP)))
+
+
+def columns_for(width_dp, setting="auto"):
+    # The count of ExplorerColumnPolicy: automatic, one column per 300dp from 600dp (no longer at most 4 since
+    # docs/multi-column/ROADMAP.md P1.1, T2); a fixed setting is tightened to what the list holds ([max_columns]).
+    if setting != "auto":
+        return min(int(setting), max_columns(width_dp))
     if width_dp < 600:
         return 1
-    return max(1, min(4, math.floor(width_dp / 300)))
+    return max(1, min(max_columns(width_dp), math.floor(width_dp / 300)))
 
 
 def library_dialog_width(width_px, height_px, density):

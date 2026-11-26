@@ -13,17 +13,22 @@ Steps (each prints PASS / FAIL with the key values only):
   1. setup: read the rotation settings and the stored column settings (run-as); create <working directory>/p4check
      (d01 - d06, f01.js - f12.js), launch, go home through the path menu and open p4check; put both settings to "Auto"
      through the dialog when they are not;
-  2. auto, for each orientation: the list shows the automatic count (one column per 300dp from 600dp, at most 4), the
+  2. auto, for each orientation: the list shows the automatic count (one column per 300dp from 600dp), the
      path menu shows the row "Columns" below the extensions row, and its summary is the "auto" template with the list's
      count for the current orientation and the estimate for the other one (screenshots <prefix>-<orientation>-auto.png,
      <prefix>-<orientation>-panel.png);
-  3. the dialog (path menu > Columns): no wider than 560dp, both groups present with the stored choice checked and no
+  3. the dialog (path menu > Columns): no wider than 560dp, both groups present with "Auto" and 1 to the larger limit of
+     the display (one column per 90dp of its short / long side, at most 16, docs/multi-column/ROADMAP.md P1.3), the
+     numbers above the limit of each orientation disabled, the stored choice (tightened to that limit) checked and no
      other text in the body; choosing --portrait N and --landscape M checks them (screenshot <prefix>-dialog.png); the
      options menu of the title lists "Use default" then "Learn more" (<prefix>-dialog-options.png), "Learn more" shows
      the column description (<prefix>-dialog-details.png), "Use default" checks "Auto" in both groups, N and M are
-     chosen again; "Close" closes it;
-  4. manual, for each orientation: the list shows N / M columns at once (no resume in between) and the summary reads
-     the "fixed" template (screenshot <prefix>-<orientation>-manual.png);
+     chosen again; "Close" closes it; where the dialog scrolls (a phone in landscape), each group is read and tapped
+     after swiping the content to it, and in landscape the dialog opens with the landscape group whole
+     (docs/multi-column/ROADMAP.md T17);
+  4. manual, for each orientation: the list shows N / M columns at once (no resume in between), at most what the list
+     holds (one column per 90dp of its width, P1.4), and the summary reads the "fixed" template with that count
+     (screenshot <prefix>-<orientation>-manual.png);
      after each list check of steps 2, 4 and 7, narrow rows (appendix B Q17): every name stays (30dp or more), the parts
      hide in their order (buttons, icon, date, size: a shown part implies every part of higher priority is shown), all
      script rows look alike, and with the buttons collapsed the more menu of a row lists "Run" and "Edit" first
@@ -36,7 +41,8 @@ Steps (each prints PASS / FAIL with the key values only):
   7. --settings K (portrait): panel > More > File manager settings shows one item "Columns" (no "Columns in portrait" /
      "Columns in landscape" items) whose summary is the one of the path menu row (screenshot <prefix>-settings.png); a
      long click on it shows the column description; a click opens the dialog, choosing K for portrait there updates the
-     summary, and going back lays the portrait list out in K columns (screenshots <prefix>-settings-portrait-K.png and,
+     summary, and going back lays the portrait list out in K columns, tightened as in step 4 (screenshots
+     <prefix>-settings-portrait-K.png and,
      with the buttons collapsed, <prefix>-settings-portrait-K-menu.png).
 
 Only the app's own views are tapped (located with read-only uiautomator dumps); no system dialog is answered. Restored
@@ -66,7 +72,7 @@ def fill(template, *args):
 
 
 def stored_columns(serial, package):
-    """The stored settings by orientation: "auto", "1" - "4", or missing when never set."""
+    """The stored settings by orientation: "auto", "1" - "16", or missing when never set."""
     xml = base.shell(serial, f"run-as {package} sh -c 'cat shared_prefs/*.xml'")
     return dict(STORED.findall(xml))
 
@@ -88,10 +94,20 @@ def width_dp(node, density):
     return (node.bounds[2] - node.bounds[0]) / density
 
 
-def other_auto_count(list_width_dp, display_width_dp, display_height_dp):
-    """ExplorerColumnPolicy.otherOrientationWidthDp + the automatic count, for the summary estimate."""
+def other_count(list_width_dp, display_width_dp, display_height_dp, setting):
+    """ColumnPolicy.otherOrientationWidthDp + ColumnPolicy.counts for the other orientation, for the summary: the
+    automatic estimate, or a fixed [setting] tightened by the estimated width of the list there."""
     other = max(0.0, display_height_dp - max(0.0, display_width_dp - list_width_dp))
-    return wide.columns_for(other)
+    return wide.columns_for(other, setting)
+
+
+def display_limits(serial):
+    """ColumnPolicy.limits of the file list for the display size (wm size, the override when set): {orientation:
+    limit} and the count of numbers in each row of the dialog (the larger limit)."""
+    width_px, height_px, density = wide.screen(serial)
+    short_dp, long_dp = min(width_px, height_px) / density, max(width_px, height_px) / density
+    limits = {"portrait": wide.max_columns(short_dp), "landscape": wide.max_columns(long_dp)}
+    return limits, max(limits.values())
 
 
 def columns_row(serial):
@@ -134,19 +150,92 @@ def open_dialog(serial):
     return wide.dialog_root(serial)
 
 
-def select(serial, nodes, settings, auto):
-    """Taps the radio buttons of [settings] in the open dialog; returns a dump taken afterwards."""
-    for orientation, value in settings.items():
-        label_text = auto if value == "auto" else value
-        button = next((n for n in radios(nodes, f"explorer_columns_{orientation}") if n.text == label_text), None)
-        if button is not None and not button.checked:
-            base.tap(serial, button)
-            nodes = base.dump(serial)
+def radio_value(index):
+    """The value of a radio button by its place in the group: "Auto" first, then 1, 2, ... (since
+    docs/multi-column/ROADMAP.md P1.3 a number shows its digits, localized, and the plural as its description, so the
+    script goes by order rather than by text)."""
+    return "auto" if index == 0 else str(index)
+
+
+def dialog_scroll(nodes):
+    """The scrolling container of the dialog content (the one around md_customViewFrame), or None."""
+    frame = base.find(nodes, rid="md_customViewFrame")
+    boxes = [n for n in nodes if n.cls.endswith("ScrollView")]
+    if frame is not None:
+        x, y = frame.center
+        inside = [n for n in boxes if n.bounds[0] <= x <= n.bounds[2] and n.bounds[1] <= y <= n.bounds[3]]
+        boxes = inside or boxes
+    return boxes[0] if boxes else None
+
+
+def whole(nodes, orientation, options):
+    """Whether the group of [orientation] shows whole: all of its [options] + 1 buttons, none cut by the edges of the
+    scrolling content (uiautomator leaves out the nodes out of view and clips the bounds of those partly in view)."""
+    buttons = radios(nodes, f"explorer_columns_{orientation}")
+    if len(buttons) != options + 1:
+        return False
+    box = dialog_scroll(nodes)
+    return box is None or all(box.bounds[1] < n.bounds[1] and n.bounds[3] < box.bounds[3] for n in buttons)
+
+
+def show_group(serial, orientation, nodes=None):
+    """A dump with the group of [orientation] whole. On a phone in landscape the dialog is taller than the screen (since
+    docs/multi-column/ROADMAP.md T17 it opens on the landscape group), so a cut group is brought in by swiping the
+    content to its top (portrait) or bottom (landscape); a dialog that fits is not swiped."""
+    _, options = display_limits(serial)
+    nodes = nodes if nodes is not None else base.dump(serial)
+    for _ in range(3):
+        box = dialog_scroll(nodes)
+        if whole(nodes, orientation, options) or box is None:
+            return nodes
+        left, top, right, bottom = box.bounds
+        x, near, far = (left + right) // 2, top + (bottom - top) // 5, bottom - (bottom - top) // 5
+        start, end = (near, far) if orientation == "portrait" else (far, near)
+        base.shell(serial, f"input swipe {x} {start} {x} {end} 300")
+        time.sleep(1)
+        nodes = base.dump(serial)
     return nodes
 
 
-def checked_of(nodes):
-    return {o: [n.text for n in radios(nodes, f"explorer_columns_{o}") if n.checked] for o in ORIENTATIONS}
+def group_dumps(serial):
+    """{orientation: a dump with that group whole} of the open dialog ([show_group]), the landscape one taken last."""
+    portrait = show_group(serial, "portrait")
+    return {"portrait": portrait, "landscape": show_group(serial, "landscape", portrait)}
+
+
+def select(serial, settings):
+    """Taps the radio buttons of [settings] in the open dialog, each with its group whole ([show_group]); returns
+    [group_dumps] taken afterwards. A disabled button is not tapped (its value is above the limit of that orientation)."""
+    for orientation, value in settings.items():
+        buttons = radios(show_group(serial, orientation), f"explorer_columns_{orientation}")
+        button = next((n for i, n in enumerate(buttons) if radio_value(i) == value), None)
+        if button is not None and button.enabled and not button.checked:
+            base.tap(serial, button)
+    return group_dumps(serial)
+
+
+def checked_of(groups):
+    """{orientation: the checked values} of [group_dumps]."""
+    return {o: [radio_value(i) for i, n in enumerate(radios(groups[o], f"explorer_columns_{o}")) if n.checked] for o in ORIENTATIONS}
+
+
+def check_rows(serial, groups):
+    """Both rows of the dialog ([group_dumps]): "Auto" and 1 to the larger limit, the numbers up to the limit of each
+    orientation enabled and the others disabled (docs/multi-column/ROADMAP.md P1.3); returns (passed, detail)."""
+    limits, options = display_limits(serial)
+    rows = {}
+    for o in ORIENTATIONS:
+        buttons = radios(groups[o], f"explorer_columns_{o}")
+        enabled = [i for i, n in enumerate(buttons) if n.enabled]
+        rows[o] = (len(buttons) == options + 1 and enabled == list(range(limits[o] + 1)), len(buttons) - 1, limits[o], len(enabled) - 1)
+    passed = all(r[0] for r in rows.values())
+    return passed, ", ".join(f"{o} 1 - {r[1]} (limit {r[2]}, enabled up to {r[3]})" for o, r in rows.items())
+
+
+def effective(serial, settings):
+    """The values the dialog checks for [settings]: "auto", or a fixed count tightened to the limit of the orientation."""
+    limits, _ = display_limits(serial)
+    return {o: v if v == "auto" else str(min(int(v), limits[o])) for o, v in settings.items()}
 
 
 def details_shown(serial, values, timeout=8):
@@ -171,7 +260,7 @@ def options_menu(serial, values):
     return sorted((n for n in base.dump(serial) if n.text in names), key=lambda n: n.bounds[1])
 
 
-def check_options(serial, values, label, settings, auto, shots, shot):
+def check_options(serial, values, label, settings, shots, shot):
     """The options menu of the dialog: "Use default" then "Learn more"; "Learn more" shows the column description,
     "Use default" checks "Auto" in both groups; [settings] are chosen again afterwards."""
     use_default, details = (wide.text(values, name) for name in ("dialog_button_use_default", "dialog_button_details"))
@@ -193,36 +282,37 @@ def check_options(serial, values, label, settings, auto, shots, shot):
     target = next((n for n in options_menu(serial, values) if n.text == use_default), None)
     if target is not None:
         base.tap(serial, target)
-        reset = checked_of(base.dump(serial))
-    again = checked_of(select(serial, base.dump(serial), settings, auto))
-    wanted = {o: [auto if v == "auto" else v] for o, v in settings.items()}
-    passed = reset == {o: [auto] for o in ORIENTATIONS} and all(again[o] == wanted[o] for o in settings)
+        reset = checked_of(group_dumps(serial))
+    again = checked_of(select(serial, settings))
+    wanted = {o: [v] for o, v in effective(serial, settings).items()}
+    passed = reset == {o: ["auto"] for o in ORIENTATIONS} and all(again[o] == wanted[o] for o in settings)
     return base.report(f"{label}: dialog use default", passed, f"after \"Use default\" {reset}, chosen again {again}")
 
 
 def choose(serial, values, density, label, settings, shots=None, shot=None, check_width=False):
-    """Opens the dialog and checks [settings] ({orientation: "auto" / "1" - "4"}), then closes it. With [check_width]
+    """Opens the dialog and checks [settings] ({orientation: "auto" / "1" - "16"}), then closes it. With [check_width]
     also the width, the absence of the former hint text and the options menu ([check_options])."""
     root = open_dialog(serial)
     if root is None:
         base.close_panel(serial)
         return base.report(f"{label}: dialog", False, "dialog not shown")
-    auto = wide.text(values, "entry_explorer_columns_auto")
-    nodes = select(serial, base.dump(serial), settings, auto)
-    checked = checked_of(nodes)
-    wanted = {o: [auto if v == "auto" else v] for o, v in settings.items()}
-    passed = all(checked[o] == wanted[o] for o in settings) and all(len(radios(nodes, f"explorer_columns_{o}")) == 5 for o in ORIENTATIONS)
-    detail = f"checked {checked}"
+    groups = select(serial, settings)
+    checked = checked_of(groups)
+    wanted = {o: [v] for o, v in effective(serial, settings).items()}
+    rows_passed, rows_detail = check_rows(serial, groups)
+    passed = all(checked[o] == wanted[o] for o in settings) and rows_passed
+    detail = f"checked {checked}, {rows_detail}"
     if check_width:
         width = root.bounds[2] - root.bounds[0]
-        texts = [n for n in nodes if n.cls.endswith("TextView") and not n.cls.endswith("RadioButton") and n.text and not n.id.startswith("md_")]
+        # The two group headers, gathered from both dumps when the dialog scrolls.
+        texts = sorted({n.text for o in ORIENTATIONS for n in groups[o] if n.cls.endswith("TextView") and not n.cls.endswith("RadioButton") and n.text and not n.id.startswith("md_")})
         passed = passed and width <= round(560 * density) + wide.TOLERANCE and len(texts) == 2
-        detail += f", {width / density:.0f}dp, body texts {[n.text for n in texts]}"
+        detail += f", {width / density:.0f}dp, body texts {texts}"
     if shot:
         base.screenshot(serial, shots, shot)
     result = base.report(f"{label}: dialog", passed, detail)
     if check_width:
-        result = check_options(serial, values, label, settings, auto, shots, shot) and result
+        result = check_options(serial, values, label, settings, shots, shot) and result
     close = base.find(base.dump(serial), rid="md_buttonDefaultPositive")
     if close is not None:
         base.tap(serial, close)
@@ -237,7 +327,7 @@ def summary_for(values, settings, counts):
     if all(settings[o] == "auto" for o in ORIENTATIONS):
         return fill(wide.text(values, "text_explorer_columns_summary_auto"), counts["portrait"], counts["landscape"])
     auto_value = wide.text(values, "text_explorer_columns_summary_auto_value")
-    shown = [fill(auto_value, counts[o]) if settings[o] == "auto" else settings[o] for o in ORIENTATIONS]
+    shown = [fill(auto_value, counts[o]) if settings[o] == "auto" else str(counts[o]) for o in ORIENTATIONS]
     return fill(wide.text(values, "text_explorer_columns_summary"), *shown)
 
 
@@ -252,14 +342,13 @@ def check_orientation(serial, values, orientation, settings, label, shots, shot_
     if box is None:
         return base.report(f"{label}: list", False, "list not found")
     current = settings[orientation]
-    expected = wide.columns_for(width_dp(box, density)) if current == "auto" else int(current)
+    expected = wide.columns_for(width_dp(box, density), current)
     wide.check_list(serial, nodes, density, label, expected=expected)
     if shot_list:
         base.screenshot(serial, shots, shot_list)
     check_compact(serial, values, density, label, shots, shot_menu)
     other = "portrait" if orientation == "landscape" else "landscape"
-    estimate = other_auto_count(width_dp(box, density), width_px / density, height_px / density)
-    counts = {orientation: expected, other: estimate if settings[other] == "auto" else int(settings[other])}
+    counts = {orientation: expected, other: other_count(width_dp(box, density), width_px / density, height_px / density, settings[other])}
     return check_summary(serial, values, label, summary_for(values, settings, counts), shots, shot_panel)
 
 
@@ -465,7 +554,10 @@ def check_settings(serial, package, values, density, current, columns, label, sh
     title = wide.text(values, "text_explorer_columns")
     former = [wide.text(values, f"text_explorer_columns_{o}") for o in ORIENTATIONS]
     width_px, height_px, _ = wide.screen(serial)
-    counts = {"portrait": wide.columns_for(width_px / density), "landscape": other_auto_count(width_px / density, width_px / density, height_px / density)}
+    portrait_dp, display = width_px / density, (width_px / density, height_px / density)
+
+    def counts_for(settings):
+        return {"portrait": wide.columns_for(portrait_dp, settings["portrait"]), "landscape": other_count(portrait_dp, *display, settings["landscape"])}
     base.wait_node(serial, timeout=15, text=title)
     base.reveal(serial, text=title)
 
@@ -476,7 +568,7 @@ def check_settings(serial, package, values, density, current, columns, label, sh
         return (min(below, key=lambda n: n.bounds[1]).text if below else None), [t for t in former if base.find(nodes, text=t)]
 
     before, leftover = summary()
-    expected = summary_for(values, current, counts)
+    expected = summary_for(values, current, counts_for(current))
     base.screenshot(serial, shots, shot)
     base.report(f"{label}: settings page item", before == expected and not leftover, f"summary {before!r}, expected {expected!r}, former items {leftover}")
     shown = base.tap_text(serial, title, long=True, timeout=8) and details_shown(serial, values)
@@ -484,20 +576,19 @@ def check_settings(serial, package, values, density, current, columns, label, sh
     applied = False
     chosen = dict(current, portrait=columns)
     if base.tap_text(serial, title, timeout=8) and wide.dialog_root(serial):
-        auto = wide.text(values, "entry_explorer_columns_auto")
-        checked = checked_of(select(serial, base.dump(serial), {"portrait": columns}, auto))
+        checked = checked_of(select(serial, {"portrait": columns}))
         close = base.find(base.dump(serial), rid="md_buttonDefaultPositive")
         if close is not None:
             base.tap(serial, close)
         after, _ = summary()
-        applied = checked["portrait"] == [columns] and after == summary_for(values, chosen, counts)
+        applied = checked["portrait"] == [effective(serial, {"portrait": columns})["portrait"]] and after == summary_for(values, chosen, counts_for(chosen))
         print(f"     settings page: checked {checked}, summary {after!r}")
     base.report(f"{label}: settings page choice", applied, f"portrait set to {columns} in the settings page")
     base.key(serial, "KEYCODE_BACK")
     time.sleep(2)
     to_main(serial, package)
     nodes = base.dump(serial)
-    result = wide.check_list(serial, nodes, density, f"{label}: after the settings page", expected=int(columns))
+    result = wide.check_list(serial, nodes, density, f"{label}: after the settings page", expected=counts_for(chosen)["portrait"])
     base.screenshot(serial, shots, shot.replace(".png", f"-portrait-{columns}.png"))
     check_compact(serial, values, density, f"{label}: after the settings page", shots, shot.replace(".png", f"-portrait-{columns}-menu.png"))
     return result
@@ -510,9 +601,10 @@ def main():
     parser.add_argument("--package", default="org.autojs.autojs6")
     parser.add_argument("--values", default="values")
     parser.add_argument("--orientations", default="portrait,landscape")
-    parser.add_argument("--portrait", default="3", choices=["auto", "1", "2", "3", "4"])
-    parser.add_argument("--landscape", default="4", choices=["auto", "1", "2", "3", "4"])
-    parser.add_argument("--settings", choices=["1", "2", "3", "4"])
+    numbers = [str(n) for n in range(1, wide.COLUMNS_STORED_MAX + 1)]
+    parser.add_argument("--portrait", default="3", choices=["auto"] + numbers)
+    parser.add_argument("--landscape", default="4", choices=["auto"] + numbers)
+    parser.add_argument("--settings", choices=numbers)
     parser.add_argument("--floating", action="store_true")
     parser.add_argument("--no-chooser", dest="chooser", action="store_false")
     parser.add_argument("--shots")

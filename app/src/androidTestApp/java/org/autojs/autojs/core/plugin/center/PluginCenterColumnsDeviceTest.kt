@@ -197,6 +197,51 @@ class PluginCenterColumnsDeviceTest {
     }
 
     @Test
+    fun aFixedCountIsAtMostWhatTheScreenAndTheListHold() {
+        // docs/multi-column/ROADMAP.md P1.4 (D1, T2): one plugin column is 180dp at least, so XQ-AT72 (418 x 975dp) holds 2
+        // in portrait and 5 in landscape, the Xiaomi pad (847 x 1356dp) 4 and 7; a stored 4 shows 2 on the phone in
+        // portrait, 5 takes effect in its landscape, and a list narrower than the screen (split screen) holds fewer.
+        // zh-CN: docs/multi-column/ROADMAP.md P1.4 (D1, T2): 插件每列至少 180dp, XQ-AT72 (418 x 975dp) 竖屏 2 列, 横屏 5 列, 小米平板
+        // (847 x 1356dp) 4 与 7; 手机竖屏存 4 显示 2 列, 横屏设 5 生效, 列表比屏幕窄 (分屏) 时列数相应减少.
+        assertEquals(ColumnPolicy.Limits(portrait = 2, landscape = 5), PluginCenterColumns.policy.limits(418f, 975f))
+        assertEquals(ColumnPolicy.Limits(portrait = 4, landscape = 7), PluginCenterColumns.policy.limits(847f, 1356f))
+        instrumentation.runOnMainSync {
+            val themed = PluginCenterRowSheets.themed(context, Look())
+            var portrait = ColumnPolicy.AUTO
+            var landscape = ColumnPolicy.AUTO
+            val grid = Grid(themed, items(30), { if (it) landscape else portrait })
+            grid.layout(px(418), px(900))
+            grid.start()
+            // label, stored portrait / landscape, list width x height (dp), expected columns.
+            // zh-CN: 名称, 存储的竖屏 / 横屏值, 列表宽 x 高 (dp), 预期列数.
+            val cases = listOf(
+                Triple("phone portrait, stored 4", 4 to 5, Triple(418, 900, 2)),
+                Triple("phone landscape, navigation bar at the side, 5", 4 to 5, Triple(927, 380, 5)),
+                Triple("phone landscape, 5", 4 to 5, Triple(975, 380, 5)),
+                Triple("phone landscape, stored 16", 4 to 16, Triple(975, 380, 5)),
+                Triple("phone split screen in landscape (half width), 5", 4 to 5, Triple(470, 380, 2)),
+                Triple("phone split screen in portrait (top half), stored 4", 4 to 5, Triple(418, 430, 2)),
+                Triple("tablet portrait, 4", 4 to 7, Triple(847, 1300, 4)),
+                Triple("tablet landscape, 7", 4 to 7, Triple(1356, 800, 7)),
+                Triple("tablet split screen in landscape (half width), stored 4", 4 to 7, Triple(670, 800, 3)),
+                Triple("tablet split screen in portrait (top half), 7", 4 to 7, Triple(847, 640, 4)),
+            )
+            val report = StringBuilder()
+            cases.forEach { (label, settings, size) ->
+                val (w, h, expected) = size
+                portrait = settings.first
+                landscape = settings.second
+                grid.manager.reload()
+                grid.layout(px(w), px(h))
+                report.append("$label ${w}x${h}dp: ${grid.manager.columns} columns, ${grid.columnsShown()} shown\n")
+                assertEquals("$label: $report", expected, grid.manager.columns)
+                assertEquals("$label spans: $report", expected, grid.manager.spanCount)
+                assertEquals("$label columns shown: $report", expected, grid.columnsShown())
+            }
+        }
+    }
+
+    @Test
     fun aDownloadChangesOnlyTheHeightOfItsGridRow() {
         instrumentation.runOnMainSync {
             val themed = PluginCenterRowSheets.themed(context, Look())
@@ -524,6 +569,9 @@ class PluginCenterColumnsDeviceTest {
                     fragment.reloadColumnSettings()
                 }
                 awaitColumns(fixedCounts[fixed], "setting $fixed")
+                // A tightened count leaves the stored value as it is (docs/multi-column/ROADMAP.md T2).
+                // zh-CN: 收紧后的列数不改写存储值 (docs/multi-column/ROADMAP.md T2).
+                scenario.onActivity { assertEquals("setting $fixed stays stored", fixed, PluginCenterKeys.columnsSetting(landscapeNow)) }
             }
             // Appendix A Q58 A: the standalone page (settings theme) draws the lines of the home tab under every cell.
             // zh-CN: 附录 A Q58 A: 独立页 (设置页主题) 在每个单元格下方画出主页标签的线.
@@ -535,18 +583,44 @@ class PluginCenterColumnsDeviceTest {
             // A row inserted above the top (a newly installed plugin pinned first) shows at the top-left cell of the grid.
             // zh-CN: 插入到顶部之上的行 (置顶的新安装插件) 显示在网格左上角的单元格.
             val pinned = PluginCenterRowSheets.installedPlain("pinned").copy(title = "Pinned first")
-            scenario.onActivity {
-                val view = list()
-                view.scrollToPosition(0)
-                @Suppress("UNCHECKED_CAST")
-                val adapter = field(fragment, "adapter") as PluginCenterItemAdapter
-                adapter.updateData(listOf(pinned) + adapter.items())
+            // The list of the page may still be loading: its first rows come in chunks over frames and a refresh replaces
+            // them, superseding a list submitted in between (the callbacks of a superseded submission never run). So the row
+            // is inserted once the list has not changed for 500ms, and again when a later refresh replaces the rows.
+            // zh-CN: 页面的列表可能仍在加载: 首批行分帧提交, 刷新时整体替换, 并取代其间提交的列表 (被取代的提交不再回调).
+            // 因此等列表 500ms 不变后再插入, 之后的刷新替换各行时再插入一次.
+            @Suppress("UNCHECKED_CAST")
+            val pageAdapter = { field(fragment, "adapter") as PluginCenterItemAdapter }
+            var shownList: List<PluginCenterItem>? = null
+            var unchangedSince = SystemClock.uptimeMillis()
+            val settleDeadline = SystemClock.uptimeMillis() + 10_000L
+            while (SystemClock.uptimeMillis() < settleDeadline) {
+                var current: List<PluginCenterItem>? = null
+                scenario.onActivity { current = pageAdapter().items() }
+                if (current !== shownList) {
+                    shownList = current
+                    unchangedSince = SystemClock.uptimeMillis()
+                } else if (SystemClock.uptimeMillis() - unchangedSince >= 500L) {
+                    break
+                }
+                SystemClock.sleep(50L)
             }
+            var pinnedAt = 0L
+            val pin = {
+                val adapter = pageAdapter()
+                val now = SystemClock.uptimeMillis()
+                if (adapter.items().firstOrNull()?.title != pinned.title && now - pinnedAt >= 300L) {
+                    pinnedAt = now
+                    list().scrollToPosition(0)
+                    adapter.updateData(listOf(pinned) + adapter.items().filter { it.title != pinned.title })
+                }
+            }
+            scenario.onActivity { pin() }
             val pinDeadline = SystemClock.uptimeMillis() + 10_000L
             var firstTitle: String? = null
             var firstPosition = -1
             while (SystemClock.uptimeMillis() < pinDeadline) {
                 scenario.onActivity {
+                    pin()
                     val view = list()
                     val grid = view.layoutManager as ColumnGridLayoutManager
                     firstPosition = grid.findFirstVisibleItemPosition()

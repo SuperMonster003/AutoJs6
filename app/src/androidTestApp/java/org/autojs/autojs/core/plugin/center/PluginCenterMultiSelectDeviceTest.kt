@@ -479,14 +479,24 @@ class PluginCenterMultiSelectDeviceTest {
 
         fun checklist(): PluginUpdateAllDialog? = field(fragment, "updateAllChecklist") as? PluginUpdateAllDialog
 
-        /** All the rows are listed, in [columns] when given. zh-CN: 全部行都已列出; 给出 [columns] 时按该列数. */
+        /**
+         * All the rows are listed, in [columns] when given, tightened to what the list holds (multi-column P1.1: a fixed 2 is 1
+         * column on a 360dp phone, whose list is narrower than two cells of 180dp).
+         * zh-CN: 全部行都已列出; 给出 [columns] 时按该列数, 并收紧到列表容得下的列数 (多列 P1.1: 360dp 手机的列表窄于两个 180dp
+         * 单元格, 固定 2 列在那里是 1 列).
+         */
         fun awaitRows(columns: Int? = null) = awaitCondition({
-            "Rows ${adapter().items().size}, cells ${list().childCount}, columns ${(list().layoutManager as ColumnGridLayoutManager).columns}"
+            "Rows ${adapter().items().size}, cells ${list().childCount}, columns ${(list().layoutManager as ColumnGridLayoutManager).columns}" +
+                    (columns?.let { ", expected ${expectedColumns(list(), it)}" } ?: "")
         }) {
             val list = list()
             adapter().items().size == rows().size && list.childCount > 0 &&
-                    (columns == null || (list.layoutManager as ColumnGridLayoutManager).columns == columns)
+                    (columns == null || (list.layoutManager as ColumnGridLayoutManager).columns == expectedColumns(list, columns))
         }
+
+        private fun expectedColumns(list: RecyclerView, columns: Int) = PluginCenterColumns.policy.columns(
+            list.width, list.paddingLeft, list.paddingRight, list.resources.displayMetrics.density, columns,
+        )
 
         fun cell(name: String): View {
             var position = -1

@@ -11,15 +11,20 @@ host only read views):
                             size in dp and orientation, the stored settings, the columns of the grid and the columns the
                             settings give for this size, the cells shown per column, and the place of "More" and of the
                             main action inside each cell. PASS when the grid has the columns of the settings (or
-                            --expect), the cells of one grid row start at the same top, and every cell has its two
+                            --expect), the app computes the same count as this script (a fixed setting is at most one
+                            column per 180dp of the list, docs/multi-column/ROADMAP.md P1.1 / P1.4; automatic: one
+                            column per 320dp from 600dp), the cells of one grid row start at the same top, and every
+                            cell has its two
                             cells at the same place relative to its own left edge (within 1 px: cells of a list width
                             the columns do not divide evenly differ by one pixel). Appendix A Q92 (T49): a cell
-                            narrower than 260dp is narrow: no icon, no main action cell (its action is in "More"), no
+                            narrower than 260dp is narrow: no main action cell (its action is in "More"), no
                             "Updatable" or attention badge (the title is colored instead); cells of 260dp and wider show
-                            them; every cell shows its version and author lines (180dp cells: shortened); a cell with an
+                            them; a cell narrower than 340dp shows a small icon before its title in place of the large
+                            one (Q209, T111, T112); every cell shows its version and author lines (180dp cells: shortened); a cell with an
                             update offers it on the version lines (and on the badge where it shows), and shows the
                             "Update" button only where it fits; a narrow cell of a plugin that is not installed shows
-                            a download mark before its version (Q95)
+                            its state icon at the end of the title (the download; while downloading the ring), and no cell
+                            has a mark before its version (T104, in place of the mark of Q95)
   shot NAME                 screenshot WORK/NAME.png
 
 On a temporary AVD (-s emulator-*), as the steps change device settings or open pages:
@@ -27,7 +32,8 @@ On a temporary AVD (-s emulator-*), as the steps change device settings or open 
   open [--query Q]          Plugin Center (the real list)
   tab                       the home page on the "Plugins" tab
   columns PORTRAIT LANDSCAPE
-                            stores the column settings (auto or 1 - 4 each) and reloads the shown plugin list
+                            stores the column settings (auto or 1 - 16 each; a value above what the list holds is
+                            kept and laid out tightened) and reloads the shown plugin list
   size WIDTHxHEIGHT DPI | size reset
                             wm size and density of the display (a tablet on a phone AVD)
   rotate land|port|auto     fixed landscape or portrait (accelerometer off), or back to auto rotation
@@ -50,6 +56,10 @@ HERE = pathlib.Path(__file__).resolve().parent
 # A cell narrower than this is narrow (PluginCenterRowCompaction.NARROW_BELOW_DP, appendix A Q92, T49).
 # zh-CN: 窄于此值的单元格为窄单元格 (PluginCenterRowCompaction.NARROW_BELOW_DP, 附录 A Q92, T49).
 NARROW_BELOW_DP = 260
+# A cell narrower than this shows a small icon before its title in place of the large one
+# (PluginCenterRowCompaction.COMPACT_BELOW_DP, Q209, T111, T112).
+# zh-CN: 窄于此值的单元格以标题前的小图标代替大图标 (PluginCenterRowCompaction.COMPACT_BELOW_DP, Q209, T111, T112).
+COMPACT_BELOW_DP = 340
 _spec = importlib.util.spec_from_file_location('p8', HERE / 'p8_rows_check.py')
 p8 = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(p8)
@@ -93,6 +103,7 @@ if (list != null) {
             result.spanCount = manager.getSpanCount ? manager.getSpanCount() : 1;
             result.columns = manager.getColumns ? manager.getColumns() : 1;
             result.expected = policy.columns(w, list.getPaddingLeft(), list.getPaddingRight(), density, setting);
+            result.paddingDp = (list.getPaddingLeft() + list.getPaddingRight()) / density;
             result.rtl = list.getLayoutDirection() == 1;
             result.cells = [];
             // Whether the plugin of a position is installed, from the list of the adapter (null when not readable).
@@ -107,6 +118,7 @@ if (list != null) {
                 var text = cell.findViewById(id('text_area'));
                 var title = cell.findViewById(id('title'));
                 var icon = cell.findViewById(id('icon'));
+                var titleIcon = cell.findViewById(id('title_icon'));
                 var version = cell.findViewById(id('version_info'));
                 var author = cell.findViewById(id('author'));
                 var lines = cell.findViewById(id('version_lines'));
@@ -114,6 +126,7 @@ if (list != null) {
                 var attention = cell.findViewById(id('attention_badge'));
                 var update = cell.findViewById(id('btn_update'));
                 var updateLine = cell.findViewById(id('update_line'));
+                var status = cell.findViewById(id('title_status'));
                 var ellipsized = function (v) { return v != null && v.getLayout() != null && v.getLayout().getEllipsisCount(0) > 0; };
                 var entry = {
                     position: list.getChildAdapterPosition(cell),
@@ -123,6 +136,8 @@ if (list != null) {
                     // Appendix A Q92 (T49). zh-CN: 附录 A Q92 (T49).
                     widthDp: cell.getWidth() / density,
                     icon: icon != null && icon.isShown(),
+                    // Q209, T111, T112. zh-CN: Q209, T111, T112.
+                    titleIcon: titleIcon != null && titleIcon.isShown(),
                     version: version != null && version.isShown() && version.getWidth() > 0,
                     versionShort: ellipsized(version),
                     author: author != null && author.isShown() && author.getWidth() > 0,
@@ -132,8 +147,9 @@ if (list != null) {
                     updatableBadge: badge != null && badge.isShown() && String(badge.getText()) == String(ctx.getString(ctx.getResources().getIdentifier('text_updatable', 'string', ctx.getPackageName()))),
                     attention: attention != null && attention.isShown(),
                     titleColor: title != null ? (title.getCurrentTextColor() >>> 0).toString(16) : null,
-                    // Appendix A Q95. zh-CN: 附录 A Q95.
+                    // T104 (in place of the mark of appendix A Q95). zh-CN: T104 (取代附录 A Q95 的标记).
                     mark: version != null && version.getCompoundDrawablesRelative()[0] != null,
+                    stateIcon: status != null && status.isShown(),
                     installed: installedAt(list, list.getChildAdapterPosition(cell)),
                     linesEntry: lines != null && lines.isClickable(),
                     badgeEntry: badge != null && badge.isShown() && badge.isClickable(),
@@ -237,13 +253,34 @@ def run_json(args, name, source, timeout=30.0):
     return {}
 
 
+# The column widths of PluginCenterColumns (COLUMN_MIN_WIDTH_DP, COLUMN_FLOOR_WIDTH_DP) and ColumnPolicy
+# (WIDE_MIN_WIDTH_DP, STORED_MAX). zh-CN: PluginCenterColumns 与 ColumnPolicy 的列宽常量.
+COLUMN_MIN_DP, COLUMN_FLOOR_DP, WIDE_MIN_DP, STORED_MAX = 320, 180, 600, 16
+
+
 def setting_value(text):
-    return 0 if text == 'auto' else int(text)
+    value = 0 if text == 'auto' else int(text)
+    if not 0 <= value <= STORED_MAX:
+        raise SystemExit('a column setting is auto or 1 - %d: %s' % (STORED_MAX, text))
+    return value
+
+
+def script_columns(width_dp, setting):
+    """ColumnPolicy.columns of the plugin lists, computed apart from the app: a fixed [setting] is at most one column
+    per COLUMN_FLOOR_DP (1 - STORED_MAX), automatic is one column per COLUMN_MIN_DP from WIDE_MIN_DP.
+    zh-CN: 与应用分开计算的插件列表列数: 固定设置不超过每 COLUMN_FLOOR_DP 一列 (1 - STORED_MAX), 自动时宽度达到 WIDE_MIN_DP 起每
+    COLUMN_MIN_DP 一列."""
+    most = max(1, min(STORED_MAX, int(width_dp // COLUMN_FLOOR_DP))) if width_dp > 0 else 1
+    if 1 <= setting <= STORED_MAX:
+        return min(setting, most)
+    return 1 if width_dp < WIDE_MIN_DP else max(1, min(most, int(width_dp // COLUMN_MIN_DP)))
 
 
 def judge(grid, expect=None):
     cells = grid.get('cells') or []
     expected = expect if expect is not None else grid.get('expected')
+    setting = (grid.get('settings') or [0, 0])[1 if grid.get('landscape') else 0]
+    own = script_columns(grid.get('widthDp', 0) - grid.get('paddingDp', 0), setting)
     lefts = sorted({c['left'] for c in cells})
     by_row = {}
     for c in cells:
@@ -255,7 +292,9 @@ def judge(grid, expect=None):
     # (800 / 801 px), 行右侧的两格跟随右边缘: 1 px 属于取整.
     spread = max((max(v[i] for v in inner) - min(v[i] for v in inner) for i in range(3)), default=0) if inner else 0
     narrow = narrow_problems(cells)
-    ok = bool(cells) and grid.get('columns') == expected and len(lefts) == min(expected or 0, len(cells)) and rows_aligned and spread <= 1 and not narrow
+    ok = bool(cells) and grid.get('columns') == expected and grid.get('expected') == own and len(lefts) == min(expected or 0, len(cells)) \
+        and rows_aligned and spread <= 1 and not narrow
+    grid['script'] = own
     return ok, lefts, by_row, inner, rows_aligned
 
 
@@ -267,14 +306,28 @@ def narrow_problems(cells):
             continue
         where = 'position %s (%.0fdp)' % (c['position'], c['widthDp'])
         narrow = c['widthDp'] < NARROW_BELOW_DP
-        if c['icon'] == narrow:
+        # Below COMPACT_BELOW_DP the large icon gives way to a small one before the title (Q209, T111, T112).
+        # zh-CN: 窄于 COMPACT_BELOW_DP 时大图标让位于标题前的小图标 (Q209, T111, T112).
+        compact = c['widthDp'] < COMPACT_BELOW_DP
+        if c['icon'] == compact:
             problems.append('%s: icon %s' % (where, 'shown' if c['icon'] else 'hidden'))
+        if 'titleIcon' in c and c['titleIcon'] != compact:
+            problems.append('%s: small icon before the title %s (T111)' % (where, 'shown' if c['titleIcon'] else 'hidden'))
         if c['main'] == narrow:
             problems.append('%s: main action cell %s' % (where, 'shown' if c['main'] else 'hidden'))
         if narrow and (c['updatableBadge'] or c['attention']):
             problems.append('%s: a badge shows in a narrow cell (the title stands for it)' % where)
-        if c.get('installed') is not None and c['mark'] != (narrow and not c['installed']):
-            problems.append('%s: not installed mark %s (Q95)' % (where, 'shown' if c['mark'] else 'missing'))
+        # T104: the state of a narrow cell is an icon at the end of its title (a plugin that is not installed: the download
+        # or, while downloading, the ring; installed: the warning after enabling failed, which this script cannot tell
+        # apart); no cell keeps the mark of Q95 before its version.
+        # zh-CN: T104: 窄单元格的状态是标题末尾的图标 (未安装: 下载, 下载中为圆环; 已安装: 启用失败后的警告, 本脚本无法区分);
+        # 任何单元格都不再有 Q95 那样在版本前的标记.
+        if c['mark']:
+            problems.append('%s: a mark before the version (replaced by the state icon of T104)' % where)
+        if not narrow and c.get('stateIcon'):
+            problems.append('%s: a state icon in a wide cell (T104)' % where)
+        if narrow and c.get('installed') is False and not c.get('stateIcon'):
+            problems.append('%s: state icon of a plugin that is not installed missing (T104)' % where)
         if not (c['version'] and c['author']):
             problems.append('%s: version or author line missing' % where)
         if c['updatable'] and not (c['linesEntry'] and (narrow or c['badgeEntry'])):
@@ -298,22 +351,23 @@ def cmd_grid(args):
     narrow = [c for c in cells if c.get('widthDp', 999) < NARROW_BELOW_DP]
     print('  cells %s dp: %d narrow, icon / main action cell hidden in %d / %d of them, badges shown in %d; version / author '
           'shortened in %d / %d; with an update %d, Update button shown in %d, version lines as entry in %d, badge as entry in %d; '
-          'not installed marks %d (not installed %d); title colors %s' % (
+          'state icons %d (not installed %d), marks before the version %d; title colors %s' % (
               widths, len(narrow), sum(1 for c in narrow if not c['icon']), sum(1 for c in narrow if not c['main']),
               sum(1 for c in narrow if c['updatableBadge'] or c['attention']),
               sum(1 for c in narrow if c['versionShort']), sum(1 for c in narrow if c['authorShort']),
               sum(1 for c in cells if c.get('updatable')), sum(1 for c in cells if c.get('updatable') and c.get('button')),
               sum(1 for c in cells if c.get('updatable') and c.get('linesEntry')),
               sum(1 for c in cells if c.get('updatable') and c.get('badgeEntry')),
-              sum(1 for c in cells if c.get('mark')), sum(1 for c in cells if c.get('installed') is False),
+              sum(1 for c in cells if c.get('stateIcon')), sum(1 for c in cells if c.get('installed') is False),
+              sum(1 for c in cells if c.get('mark')),
               sorted({c.get('titleColor') for c in cells if c.get('titleColor')})))
     for problem in narrow_problems(cells):
         print('  Q92: %s' % problem)
-    p1.report(ok, 'P9 grid', '%s %.0f x %.0f dp (%s, %s), settings portrait %s landscape %s; columns %s (spans %s, expected %s), shown at %d lefts %s; '
+    p1.report(ok, 'P9 grid', '%s %.0f x %.0f dp (%s, %s), settings portrait %s landscape %s; columns %s (spans %s, expected %s, script %s), shown at %d lefts %s; '
               'grid rows %d, row heights px %s, cells of a row start at one top: %s; "More" / main inside each cell %s%s' % (
                   grid.get('activity'), grid['widthDp'], grid['heightDp'], 'landscape' if grid['landscape'] else 'portrait',
                   'rtl' if grid.get('rtl') else 'ltr', grid['settings'][0] or 'auto', grid['settings'][1] or 'auto',
-                  grid['columns'], grid['spanCount'], args.expect if args.expect is not None else grid['expected'],
+                  grid['columns'], grid['spanCount'], args.expect if args.expect is not None else grid['expected'], grid.get('script'),
                   len(lefts), lefts, len(by_row), heights[:6], rows_aligned, sorted(inner), '' if not grid.get('error') else ' (error)'))
     return 0 if ok else 1
 

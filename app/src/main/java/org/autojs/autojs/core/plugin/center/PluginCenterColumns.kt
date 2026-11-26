@@ -53,13 +53,16 @@ internal object PluginCenterColumns {
     fun settings() = ColumnPolicy.Settings(portrait = PluginCenterKeys.columnsSetting(false), landscape = PluginCenterKeys.columnsSetting(true))
 
     /**
-     * The text of "Learn more" and of a long click on the settings item, with the numbers of [policy].
+     * The text of "Learn more" and of a long click on the settings item, with the numbers of [policy]: the width of a
+     * wide list, the narrowest automatic column and the floor of a fixed column (a fixed count is at most what the
+     * screen holds, docs/multi-column/ROADMAP.md P1.4).
      *
-     * zh-CN: "了解更多" 与长按设置项显示的说明, 数字取自 [policy].
+     * zh-CN: "了解更多" 与长按设置项显示的说明, 数字取自 [policy]: 宽列表的宽度, 自动时每列的最小宽度与固定列数时每列的下限
+     * (固定列数不超过屏幕能容纳的列数, docs/multi-column/ROADMAP.md P1.4).
      */
     fun details(context: Context): String = context.getString(
         R.string.description_plugin_center_columns_preference,
-        ColumnPolicy.WIDE_MIN_WIDTH_DP, COLUMN_MIN_WIDTH_DP, ColumnPolicy.STORED_MAX,
+        ColumnPolicy.WIDE_MIN_WIDTH_DP, COLUMN_MIN_WIDTH_DP, COLUMN_FLOOR_WIDTH_DP,
     )
 
     /**

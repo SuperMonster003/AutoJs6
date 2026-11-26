@@ -62,7 +62,7 @@
     <string name="description_github_token_preference">僅用於 GitHub API 請求以降低觸發速率限制的機率. Token 將儲存在本機, 並在此介面隱藏.</string>
     <string name="description_local_network_permission">允許連線至區域網路中的裝置和服務, 包括 VS Code 與 JetBrains IDE. 指令碼可明確申請此權限.</string>
     <string name="description_manage_ignored_updates_preference">點選可檢視或管理列表項.\n長按可移除列表項.</string>
-    <string name="description_plugin_center_columns_preference">用於分別設定直向與橫向時外掛清單的欄數. 外掛中心, 主頁 \"外掛\" 分頁與外掛安裝精靈共用此設定.\n\n自動: 清單寬度達到 %1$ddp 時每 %2$ddp 一欄, 最多 %3$d 欄, 否則為單欄.\n清單寬度大於高度時視為橫向, 分割畫面時同樣適用.\n安裝精靈依對話方塊中清單的寬度計算, 對話方塊較窄時仍為單欄.</string>
+    <string name="description_plugin_center_columns_preference">用於分別設定直向與橫向時外掛清單的欄數. 外掛中心, 主頁 \"外掛\" 分頁與外掛安裝精靈共用此設定.\n\n自動: 清單寬度達到 %1$ddp 時每 %2$ddp 一欄, 否則為單欄.\n固定欄數不超過螢幕能容納的欄數 (每欄至少 %3$ddp), 清單較窄 (例如分割畫面) 時相應減少.\n清單寬度大於高度時視為橫向, 分割畫面時同樣適用.\n安裝精靈依對話方塊中清單的寬度計算, 對話方塊較窄時仍為單欄.</string>
     <string name="description_root_manager_apps">可能管理 root 權限的已安裝應用程式. 可開啟應用程式查看授權設定, 或手動新增候選應用程式.</string>
     <string name="description_screen_capture_sharing">開啟時 (預設), AutoJs6 程序內的全部螢幕捕獲申請者共用一個捕獲工作階段: Rhino 指令碼, execScript 子指令碼, Node.js / Bun 執行, 使用 getDisplayMedia 的網頁, MCP Server 等外掛的截圖備援, 以及螢幕錄影. 第一個申請者彈出系統授權視窗, 之後參數相容的申請者直接加入, 不再彈出視窗; 最後一個參與者結束後工作階段立即釋放.\n\n申請參數與目前工作階段不相容時 (明確指定了不同的方向或尺寸, 或使用 isAsync 非同步幀串流), 新申請者另建工作階段並再次彈出授權視窗, 系統隨即停止目前工作階段, 其參與者在下次截圖時重新申請. 同一時間只能有一個螢幕錄影.\n\n關閉時每個申請者各自申請許可權並建立工作階段, 與 6.8.0 及更早版本相同, 多個申請者會互相中斷. 變更在下次申請時生效, 不影響現有工作階段.</string>
     <string name="description_stable_mode">穩定模式省略佈局細節, 指令碼分析佈局時更穩定, 但可能影響獲取的控制元件總量.\n需重啟無障礙服務.</string>

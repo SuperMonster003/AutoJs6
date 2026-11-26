@@ -87,7 +87,7 @@
     <string name="description_editor_theme_dialog">編輯器主題用於控制語法配色和編輯區域的外觀. 預覽時可使用 \"清單\" 選擇主題, 使用 \"全部/暗色/亮色\" 循環切換篩選條件, 使用 \"上一個\" 和 \"下一個\" 瀏覽, 使用 \"退出\" 還原原主題, 使用 \"確定\" 保留目前主題.</string>
     <string name="description_editor_theme_mode_preference">選擇代碼編輯器是否在 AutoJs6 亮色模式和暗色模式下分別記錄主題, 或在兩種模式下使用同一主題.</string>
     <string name="description_editor_word_wrap_indent_style_preference">延續縮進會讓自動換行後的視覺續行與原行縮進對齊. 頂格續行會讓視覺續行從可視區域邊緣開始.</string>
-    <string name="description_explorer_columns_preference">用於分別設置豎屏與橫屏時 AutoJs6 文件管理器主介面文件頁的欄數.\n\n自動: 列表寬度達到 600dp 時每 300dp 一欄, 最多 4 欄, 否則為單欄.\n列表寬度大於高度時按橫屏處理, 分屏時同樣適用.\n文件選擇對話框與懸浮窗腳本列表不受此設置影響, 仍自動分欄.\n\n欄較窄時, 行內按鈕會收進更多菜單, 再依次隱藏圖標, 修改日期與文件大小, 文件名始終顯示.</string>
+    <string name="description_explorer_columns_preference">用於分別設置豎屏與橫屏時 AutoJs6 文件管理器主介面文件頁的欄數.\n\n自動: 列表寬度達到 600dp 時每 300dp 一欄, 否則為單欄.\n固定欄數不超過屏幕能容納的欄數 (每欄至少 90dp), 列表較窄 (例如分屏) 時相應減少.\n列表寬度大於高度時按橫屏處理, 分屏時同樣適用.\n文件選擇對話框與懸浮窗腳本列表不受此設置影響, 仍自動分欄.\n\n欄較窄時, 行內按鈕會收進更多菜單, 再依次隱藏圖標, 修改日期與文件大小, 文件名始終顯示.</string>
     <string name="description_explorer_shortcut_click_action_preference">在收藏夾或最近瀏覽中點擊項目時的處理方式. 預設行為: 資料夾會進入該目錄, 文件則與在文件列表中點擊相同. 跳至文件位置: 開啟所在目錄並突出顯示該項目. 每次詢問: 每次點擊時選擇, 剔選 \"不再詢問\" 後會記住所選.</string>
     <string name="description_extending_js_build_in_objects">擴展 JavaScript 內置對象可以增加代碼靈活性並實現更豐富的功能, 但可能造成衝突甚至破壞.\n選項開啓後所有腳本均默認啓用內置擴展.\n內置擴展往往是不安全的, 除非明確瞭解內置擴展的原理及風險, 否則不建議啓用.\n選項關閉後, 仍然可以通過 plugins 全局對象啓用內置擴展, 詳見項目文檔.</string>
     <string name="description_file_extensions_preference">設置是否在 AutoJs6 文件管理器中顯示副檔名.</string>
