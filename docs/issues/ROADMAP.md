@@ -34,6 +34,7 @@
 | P13 较早条目的调查与回复草稿 (第二期, 只读调查) | 宿主 #581, #574, #566 / #568, #580 / #422, #592, #588, MCP Server #1, VSCode 扩展 #37, 文档站 #14 逐条给出结论, 证据与回复草稿; 要改代码的登记待决, 本阶段不改产品代码 | P13.1-P13.6 勾选, 调研笔记 research-02 写成, 11 份回复草稿, 待决 Q46-Q51 登记 | 只读宿主与关联仓库, 本文; 设备: 临时 AVD (API 33) | 1 (issues-triage, 2026-11-15 完成) |
 | P14 issue #575 RapidOCR JNI 结果转换的局部引用 (第二期) | 核实两个 Rapid OCR 插件 (v3 / v6) 结果转换在各 Android 版本上的局部引用影响, 修复 (已在插件 1.0.4 修复, 本期只核实与取证), 审计其他 OCR 插件, 回复草稿 | P14.1-P14.5 勾选, API 24 修前第 36 块溢出 / 修后 20000 块不溢出, 修前修后结果一致, 端到端 180 块, 附录 B.12 | 插件 `AutoJs6-Plugin-Rapid-OCR-PP-OCRv3` / `-v6` (本期无代码改动) | 1 (issues-rapidocr; 2026-11-15 完成) |
 | P16 3-Stone AI #1 在线服务自定义请求头的设计 (第二期, 只读调研) | 核实 OpenCode Go 的会话头要求与其他网关的同类需求, 读清插件现状, 写出设计与 10 项选择题, 起草 issue 回复; 实现交 3-stone 主题新一期 | P16.1-P16.4 勾选, 设计笔记 research-03 写成, 待决 Q65-Q74 登记 | 只读 `../AutoJs6-Plugin-Three-Stone-AI`, 本文 | 1 (issues-stone-headers, 2026-11-15 完成) |
+| P19 issue #601 截图 / 录屏授权入口的只读排查 (第三期, 只读) | 梳理宿主, MCP Server, 3-Stove, 3-Slate 及其他插件与工具申请屏幕捕获 (MediaProjection) 的全部入口, 以已发布 tag 为准并单列 6.8.1 本地改动, 找出无人操作时会反复申请的路径, 起草索取信息的回复 (Q75 A); 要改代码的登记待决 | P19.1-P19.5 勾选, 调研笔记 research-06 写成, 回复草稿 `issue-601-reply.md`, 待决 Q87-Q90 登记 | 只读宿主与 12 个关联仓库, 本文 | 1 (issues-601, 2026-11-26 完成) |
 | P21 10 个非 OCR 插件的 JNI 局部引用审计 (第三期, 只读) | 对 ImGui, Image-Quantization, Lua-Runtime, MediaInfo, NodeJs-Runtime, QuickJS-Runtime, R8-Compiler, Three-Hanzi-CC, TypeScript-Engine, Yolo-NCNN 的 15 个自写 JNI 文件逐个读码, 查 #575 同类的局部引用问题 (Q61 A), 有问题再出题 | P21.1-P21.4 勾选, 调研笔记 research-07 写成; 结果 15 个文件全部无问题, 无待决 | 只读 10 个插件仓库, 本文 | 1 (issues-jni-audit, 2026-11-26 完成) |
 
 依赖: P1 -> P2 -> P4 在同一个宿主会话里顺序做 (都改 `ProjectConfig` 周边与 changelog, 分开会互相等待). P3.1-P3.3 只读宿主源码, 与宿主会话并行; P3.4 在 P1 / P2 落地后核对措辞. P5 / P6 (批次 2, issues-q6q7) 在同一会话做: 先 P6 (只改 `ProjectConfig.java` 与往返测试), 再 P5 (打包应用的启动器, 文档与 changelog), 共用一次隔离克隆构建与设备时段. P8 (批次 4, issues-q9q11) 只改正则兜底, 它的测试与文档, 不依赖 P7. P9 (issues-q9q11 续做) 在 P8 的扫描器与测试类上改, 只依赖 P8.
@@ -191,6 +192,10 @@
 | T72 | P16 保密值存储: 一个服务的全部保密值合成一条 Android Keystore 加密记录, 记录 ID `<profileId>.headers` (现有 ID 格式允许, 存储层不改); 删除服务, 复制, 导入, 改提供方或主机时与 API Key 同步清除; "清除 API Key" 不动请求头 | 3-stone 新一期实现 registry 之前 |
 | T73 | P16 会话号派生: `ses_` + SHA-256("3-stone/x-session/v1" NUL profileId NUL 对话键) 的前 32 位小写十六进制; 对话键: 聊天 = conversationId, 摘要检查点 = 所属 conversationId, 脚本持久会话 = persistentSessionId, 连接测试与一次性请求 = 每次随机 UUID; 经 `AiBackendSessionRequest` 新增的可选字段传到 `OnlineAiSession`. 依据: 聊天的后端会话会因压缩, 换模型, 重启而重建 (research-03 1.6), 按 `createSession` 生成做不到 "每个对话稳定"; Q69 选 B 时派生输入加 modelId | 3-stone 新一期实现会话贯通之前 |
 | T74 | P16 验收不用真实密钥: 单测用假 `Call.Factory` 截获请求头; 真机用无效占位密钥测试连接 OpenCode Go, 400 MissingSessionID 变 401 即证明头已送达 (2026-11-15 已用 curl 验证此法, research-03 2.2) | 3-stone 新一期实现之前 |
+| T85 | P19 的版本口径: 以已发布 tag 为准 (宿主 `v6.8.0`, 插件与工具各自最近的 tag, research-06 第一节), 用 `git grep <模式> <tag>` / `git show <tag>:<路径>` 读, 不切分支, 行号是 tag 里的行号; 只在本地的提交 (宿主 6.8.1 的 screen-capture 主题, 插件领先的提交) 单列; 没有 tag 的仓库读 HEAD 并写明 | P19 |
+| T86 | P19 "无人操作时能否反复" 的判定: 触发者不是当场在手机上操作的人就算无人操作, 包括此前已配对的 MCP 客户端, 已建立的 VSCode 连接 (含宿主启动时自动恢复), 定时任务与事件触发, 模型运行的脚本; 每次都要用户在手机上点按的入口 (3-Slate 内录, 3-Color Picker 取色, WebView 屏幕共享) 算不能. 新客户端的配对确认与 "投影媒体权限" 的开启本身不算触发 | P19 |
+| T87 | P19 不用设备: 系统界面 (授权框文案, 录屏指示, "投影媒体权限" 免弹框是否在各系统上都有效) 以代码与 screen-capture 主题既有的真机记录为依据, 未在真机核对; research-06 与回复不写具体厂商的界面 | 维护者要求真机复现时 |
+| T88 | P19 的回复草稿放本主题共享笔记目录 `../.claude/boards/notes/issues/replies/issue-601-reply.md` (同 T51), 每段说法标出 research-06 的小节, 发布前删去; 不承诺修复与版本, 6.8.1 的 "停止" 按钮写作 "下一个版本计划", 6.8.1 发布前该改动若有变就删掉那一句 | 维护者发布回复前 |
 | T95 | P21 (Q61 A) 审计的 15 个文件全部无问题: 10 个插件不改代码, 不出版本, 不写 changelog; 为这张卡预留的 Q97 - Q101 与 T96 - T99 不使用. 结论以各仓库 2026-11-26 的 HEAD 为准 (research-07 第一节列出 hash), 之后新增或改动的 JNI 代码不在结论内 | P21.4 |
 
 ---
@@ -461,6 +466,18 @@
 2. 请求层: `OnlineAiRequestSupport.prepare` 合并自定义头并做冲突检查, 三个协议适配器传入; 错误详情脱敏扩展到保密值; 对话键经 `AiBackendSessionRequest` 贯通到聊天, 摘要检查点, 脚本会话与连接测试 (T73).
 3. 界面: 入口行, 二级页, 对话框, 常用预设, OpenCode Go 提示; 仓库已有的全部 values 语言目录同时写全; 标题唯一性检查.
 4. 收口: changelog 10 种语言, `.readme` 10 种语言, 单测 + 仪器测试 + 不用真实密钥的真机验收 (T74), 发布.
+
+### P19 issue #601 "无故录制手机屏幕?": 截图 / 录屏授权入口的只读排查 (第三期; T85-T88; Q75 A; 只读宿主与关联仓库, 不改产品代码)
+
+背景: 宿主 issue #601 (haoshimin, 2026-11-24, 标签 Documentation / Security / Anomaly): 连接电脑开发 js 脚本后, app 没在用时多次自动触发录制; 没有版本, 设备与日志, 另提了视频教程与真实场景示例的诉求. 维护者定 Q75 A: 回复索取信息, 并只读排查所有申请截图 / 录屏授权的入口. 调研笔记 (逐入口的文件:行, 触发条件, 机制, 系统上看得到什么, 无人操作时能否反复, 所在版本): `../.claude/boards/notes/issues/research-06-issue-601-capture-entries.md` (下称 research-06, 不在仓库内). 版本口径见 T85.
+
+结论: 没有找到宿主或插件不经脚本, 已配对的 MCP 客户端或用户点按就申请屏幕捕获的路径. 无人操作时会出现授权框或录屏指示的只有两类: (A) 电脑端 MCP 客户端经 MCP Server 截图 / OCR / 当前屏幕找图, 且无障碍截图不可用时回退到 MediaProjection; (B) 由非人工途径运行 (VSCode 扩展 run / rerun, 定时任务与事件触发, MCP `script_run`, 3-Stove 运行脚本) 的脚本调用 `requestScreenCapture()` / `captureScreen()`. 把一次正常调用放大成 "反复录制" 观感的四个因素登记为待决 Q87 - Q90 (均未先行).
+
+- [x] P19.1 入口梳理 (research-06 第二, 三节). 结果: 经宿主的 MediaProjection 授权都走 `ScreenCaptureRequester.request` (`core/image/capture/ScreenCaptureRequester.java:152`), 宿主在后台时经透明代理 Activity 把系统对话框弹到前台 (`:164`), 同意后启动 "屏幕捕获器前台服务" 通知 (`:114-136`). 各入口: MCP Server v1.3.1 的 `screen_capture`, OCR 与图片输入先用无障碍截图, UNAVAILABLE 时 `media_projection.requestScreenCapture` (`tools/ScreenTools.kt:62-104`, `OcrTools.kt:60-61`, `ImageInputs.kt:181-187`); 3-Stove Agent v1.4.1 只用无障碍截图 (`catalog/ToolHandlers.kt:58`); 3-Slate Studio v1.0.1 只在用户点 "内录" 时申请 (`ui/record/RecordScreen.kt:178-186`); 3-Color Picker v2.0.2 在用户点按取色时申请 (`PickerRequestActivity.kt:214-218`); 宿主 Rhino 的显式申请 (`runtime/api/Images.java:304`) 与 `captureScreen()` 在后台线程的自动申请 (`runtime/api/modules/images/Images.kt:225-236`); Node v2.1.0 / Bun v0.22.0 只在脚本显式申请时 (Node 的 `captureScreen` 兼容层强制要求已有授权); Python v0.5.5 只用无障碍截图; VSCode 扩展 v1.1.0 与 Companion CLI 没有截图命令; 定时任务与事件触发只负责运行脚本; 抽屉 "投影媒体权限" (`permission/MediaProjectionPermission.kt:9-18`) 开着时授权框不再弹出; WebView `getDisplayMedia` 要求页面可见且有焦点. 未发布的 3-Scope / 3-Probe / 3-Flint 不涉及.
+- [x] P19.2 版本与本地改动 (research-06 第一, 五节). 结果: 以宿主 `v6.8.0` (b7c88e117) 与 12 个插件 / 工具最近的 tag 为准 (T85); 插件本地领先的提交都不改捕获的触发条件. 宿主 6.8.1 (screen-capture 主题, 本地未推送) 改的是授权的复用方式, 不改 "谁会申请": 进程内的消费者共享一个会话, 后续兼容申请者加入时不弹框 (D1); 最后一个参与者退出即释放 (D3, 与 6.8.0 一致); MCP / 3-Stove 回退先加入已有会话 (P3.3); 通知新增 "停止" 按钮 (P5.5, 4ec495e09); `captureScreen()` 在截图期间会话被结束时再申请一次 (P5.0, 920e95617).
+- [x] P19.3 无人操作时能否反复 (research-06 3.1, 3.5, 3.9, 3.10 与第四节; 判定口径 T86). 结果: (A) 能, 前提是有此前已配对的 MCP 客户端: 被拒或超时 (`CONSENT_TIMEOUT_MS = 60_000`, `ToolCatalog.kt:264`) 后插件不记 "上次被拒", 客户端一重试就再弹 (只有每分钟 30 次截图的限速, `server/RateLimiter.kt:35`); 同意后投影常驻到 MCP 会话结束; 会话重开 (插件进程重绑, 宿主启动时自动恢复, `app/tool/McpServerTool.kt:48-50`) 要重新授权. (B) 能: Rhino 的投影属于每次执行, 脚本每运行一次授权一次 (Android 14+ 每次弹框), 循环 `captureScreen()` 并吞掉异常时每轮都弹, 没有节流; VSCode 连接在宿主启动时自动恢复 (`app/tool/JsonSocketClientTool.kt:84`, `JsonSocketServerTool.kt:66`). 其余入口每次都要用户点按, 不能. "投影媒体权限" 开着时用户只看到录屏指示, 看不出触发者. 系统界面 (授权框文案, 录屏指示) 未在真机核对 (T87).
+- [x] P19.4 待决 (research-06 第六节). 结果: Q87 MCP 回退被拒 / 超时后没有冷却, Q88 MCP 回退成功后投影常驻到会话结束, Q89 Rhino `captureScreen()` 自动重新申请没有节流, Q90 免弹框时通知看不出触发者; 登记到附录 C 与看板, 均未先行, 不改代码 (Q91 不使用).
+- [x] P19.5 回复草稿与汇总. 结果: `issue-601-reply.md` (本主题共享笔记目录 `../.claude/boards/notes/issues/replies/`, T88): 说明何时会申请屏幕捕获, 按优先级的 5 步自查 (MCP 客户端与无障碍, VSCode 连接与在调试的脚本, 定时任务与触发器, 投影媒体权限, 出现时的截图与日志), 索取 6 类信息, 对视频教程与示例的诉求致谢并指向内置示例 ("示例代码" 页的 "图像与颜色" 与 "任务" 分类), 文档站 `#/image?id=截图`, `#/tasks` 与 MCP Server 中文 README 的 "常见问题" (链接 2026-11-26 核实可以打开); 不写 "不是 bug" 一类的结论, 6.8.1 的 "停止" 按钮写作 "下一个版本计划". 附录 B.17 为入口摘要表. 未在 GitHub 发言.
 
 ### P21 10 个非 OCR 插件的 JNI 局部引用只读审计 (第三期; T95; Q61 A; 只读 10 个插件仓库, 不改代码)
 
@@ -781,6 +798,26 @@ JVM (克隆): `ForegroundServicePermissionGuardTest` 9 / 9, `StaticReferenceGuar
 
 发布时间线: 插件 1.0.0 (2026-07-17, 修前, GitHub Release 与官方索引), 1.0.4 (未单独发布, 更新日志记录修复), 1.0.5 (2026-09-20, 首个含修复的公开版本, 官方索引 v3 30 / v6 32), 1.0.6 (2026-11-04, 索引 49 / 56). 宿主 6.8.0 (2026-11-03) 起不再内置 RapidOCR.
 
+### B.17 #601 屏幕捕获入口摘要 (P19)
+
+完整的文件:行与依据见 research-06, 行号是各 tag 里的行号; "无人操作" 的口径见 T86.
+
+| 入口 | 版本 | 触发者 | 机制 | 系统上看得到 | 无人操作时能否反复 |
+| --- | --- | --- | --- | --- | --- |
+| MCP Server `screen_capture` / OCR / 当前屏幕找图 | v1.3.1 | 已配对的电脑端 MCP 客户端 | 先 `accessibility.screenshot`, UNAVAILABLE 时 `media_projection.requestScreenCapture` (`ScreenTools.kt:62-104`, `:98`) | 无障碍可用时没有; 回退时授权框, 同意后通知与录屏指示保持到 MCP 会话结束 | 能 (被拒 / 超时后无冷却 Q87, 常驻 Q88) |
+| MCP `script_run` / `script_run_file` / `script_registered_run` | v1.3.1 | 同上 | 运行 Rhino 脚本, 脚本里的截图按下面 Rhino 两行 (`ToolCatalog.kt:470-480`) | 同 Rhino | 能 |
+| 3-Stove Agent 截图工具 | v1.4.1 | 手机上用户发起的模型任务 | 只用 `accessibility.screenshot` (`catalog/ToolHandlers.kt:58`) | 没有 | 不弹框 |
+| 3-Stove Agent 运行脚本 | v1.4.1 | 模型 | 同 Rhino (`service/BinderRunTools.kt:45-52`) | 同 Rhino | 能 (随任务) |
+| 3-Slate Studio 内录音频 | v1.0.1 | 用户点 "内录" | `createScreenCaptureIntent` (`ui/record/RecordScreen.kt:178-186`) | 授权框, 录音通知 | 不能 |
+| 3-Color Picker 取色 | v2.0.2 | 用户点按 | `PickerRequestActivity.kt:214-218` (exported=false) | 授权框 | 不能 |
+| Rhino `requestScreenCapture()` | 宿主 v6.8.0 | 运行脚本者 (手动, VSCode run / rerun, 定时任务 / 事件触发, MCP, 3-Stove) | `runtime/api/Images.java:304`; 投影属于每次执行, 退出即释放 (`:162`, `:1158-1167`) | 授权框 (Android 14+ 每次), 通知与录屏指示 | 能 (每次运行一次) |
+| Rhino `captureScreen()` 自动申请 | 宿主 v6.8.0 | 同上 | 后台线程没有捕获器时自动申请 (`runtime/api/modules/images/Images.kt:225-236`) | 同上 | 能 (循环吞异常时每轮都弹, 无节流, Q89) |
+| Node.js / Bun 脚本 | v2.1.0 / v0.22.0 | 运行脚本者 | 只在显式 `requestScreenCapture` 时 (宿主 `engine/NodeBridgeProtocol.kt:2546`, `engine/BunHostCapabilityBroker.kt:345-372`); Node 的 `captureScreen` 不自动申请; `screen_recorder` 要求先有授权 | 授权框; 录屏时通知可停止 | 随脚本 |
+| Python 脚本 | v0.5.5 | 运行脚本者 | 只用无障碍截图 (宿主 `core/plugin/python/PythonHostCapabilityBroker.kt:575`) | 没有 | 不弹框 |
+| WebView `getDisplayMedia` | 宿主 v6.8.0 | 脚本界面里的网页 | 要求页面可见且有焦点 (`engine/RuntimeWebDisplayCapture.kt:67-76`) | 授权框 | 不能 |
+| 抽屉 "投影媒体权限" | 宿主 v6.8.0 | 用户开启 (root / Shizuku / adb) | `appops set PROJECT_MEDIA allow` (`permission/MediaProjectionPermission.kt:9-18`) | 之后各入口不再弹授权框, 只剩通知与录屏指示 | 本身不触发, 但让触发者不可见 (Q90) |
+| VSCode 扩展, Companion CLI, ImGui, 3-Stone AI, 3-Adapt A11y | v1.1.0 等 | - | 没有截图命令或调用 (ImGui 只有手动运行的示例脚本) | - | 不能 |
+
 ## 附录 C 待决事项
 
 格式: `| 编号 | 问题与选项 (标出推荐项与是否已先行) | 影响条目 | 改选的返工量 | 状态 |`. 立项时的 Q1-Q5 已全部拍板 (附录 A); 子会话从 Q6 起登记新事项: 不阻塞的按推荐项先行并标明, 阻塞的停下来用选择题问维护者; 不自行采用默认值.
@@ -821,6 +858,10 @@ JVM (克隆): `ForegroundServicePermissionGuardTest` 9 / 9, `StaticReferenceGuar
 | Q72 | 脚本侧要不要开放 (research-03 (f)). 选项: A 不开放, 宿主协议不变, 请求头随服务配置自动生效 (推荐, 未先行); B 另立项: 宿主协议加调用方会话键, 让 3-Stove Agent 与脚本的多次请求共用会话号 (跨 5 个仓库, 约 3 - 4 天, 要新最低宿主); C 脚本可按请求传请求头 | 宿主, ai-provider-api, 文档站, 3-Stove Agent | A 改 B 为新增工作, 不返工 | 待决 |
 | Q73 | 版本与排期 (research-03 (g)). 选项: A 3-stone 新一期单独发 1.8.0 (约 5.5 - 6 天, 最低宿主不变) (推荐, 未先行); B 与 3-stone 下一期其他条目合并成一个 minor; C 1.7.1 补丁版 | 3-stone 新一期的范围与发布 | 只影响排期 | 待决 |
 | Q74 | OpenCode Go 怎样提示用户 (research-03 (c)). 选项: A Base URL 主机为 opencode.ai 且缺会话头时编辑页提示并给 "添加" 按钮, 收到 MissingSessionID 时错误说明给出同一入口, 对话框另有折叠的常用预设 (OpenCode Go, OpenRouter 署名, Helicone, Cloudflare) (推荐, 未先行); B 主机为 opencode.ai 时静默自动加上 (不显示条目); C 不识别, 只在预设里提供 | 编辑页, 错误说明, 字符串 | 约 0.2 - 0.3 天 | 待决 |
+| Q87 | MCP Server 截图回退到 MediaProjection 时, 被拒或超时后没有冷却, 电脑端客户端一重试手机上就再弹授权框 (P19.3, research-06 3.1). 选项: A 插件端在同一 MCP 会话内记住拒绝 / 超时, 60 秒内的 `screen_capture`, OCR 与当前屏幕找图不再申请, 直接返回 "用户拒绝了屏幕捕获, 可开启 AutoJs6 无障碍服务或稍后重试" (推荐, 未先行; 改 `ScreenTools.kt`, `OcrTools.kt`, `ImageInputs.kt` 与单测, 约 0.5 天, 不动宿主, 进 MCP Server 下一版本); B 不冷却, 只在拒绝 / 超时的错误里提示开启无障碍服务 (约 0.2 天); C 保持现状 | MCP Server 下一版本 (新条目) | 实现前改选无返工; 实现后 A 改 B 或 C 约 0.1 天 | 需拍板 (2026-11-26 issues-601 登记) |
+| Q88 | MCP 回退获得授权后, 投影与 "屏幕捕获器前台服务" 通知一直保持到 MCP 会话结束 (插件不调 `media_projection.stop`, P19.3, research-06 3.1). 选项: A 保持常驻 (之后的截图不再弹框), 在 MCP Server README 10 种语言与 `screen_capture` 工具说明里写明 "回退后投影保持到会话结束, 断开客户端, 关闭抽屉的 MCP 服务器开关或用通知的 '停止' 按钮 (宿主 6.8.1) 可以结束" (推荐, 未先行; 约 0.5 天, 进 MCP Server 下一版本); B 空闲一段时间 (例如 120 秒) 没有截图调用就由插件 `media_projection.stop` (约 0.5 天加单测; 代价: Android 14+ 下一次截图又要弹框, 可能让弹框更频繁); C 保持现状, 不改文档 | MCP Server 下一版本 (新条目) | 实现前改选无返工; 实现后 A 改 B 约 0.5 天 | 需拍板 (2026-11-26 issues-601 登记) |
+| Q89 | 宿主 Rhino `captureScreen()` 在后台线程没有捕获器时自动申请, 被拒后不记录, 脚本循环调用并吞掉异常时每一轮都弹授权框, 没有节流 (P19.3, research-06 3.5); 6.8.1 的 P5.0 (会话中途结束时再申请一次) 与通知的 "停止" 按钮会让这种情况更容易出现. 选项: A 同一脚本执行内自动申请被拒或超时后, 本次执行的 `captureScreen()` 不再自动申请, 直接抛出说明原因的异常; 显式 `requestScreenCapture()` 不受影响 (推荐, 未先行; 宿主约 0.5 天加单测, 文档站 `api/image.md` 补一句, 宿主与文档站 changelog 各 10 种语言; 要与 screen-capture 主题的 P5.0 协调); B 不改行为, 自动申请被拒时在控制台打印警告 (约 0.2 天); C 保持现状 | 宿主 6.8.1 或之后 (新条目); 文档站 `api/image.md` | 实现前改选无返工; 实现后 A 改 C 约 0.2 天 | 需拍板 (2026-11-26 issues-601 登记) |
+| Q90 | 抽屉 "投影媒体权限" 开着时授权框不再弹出, 用户只看到录屏指示与 "屏幕捕获器前台服务" 通知, 看不出是哪个脚本, 插件或 MCP 客户端在捕获 (P19.3, research-06 3.10). 选项: A 通知正文写明当前的捕获者 (脚本名, MCP 客户端名或插件名; 6.8.1 共享会话有多个参与者时写 "等 N 个"), 宿主 11 个 values 目录同时写 (推荐, 未先行; 约 1 天, 要与 screen-capture 主题的通知改动协调); B 只在文档站截图说明里写明 "开启后不再弹框, 只有通知与录屏指示" (约 0.3 天, 文档站 changelog 10 种语言); C 保持现状 | 宿主 6.8.1 或之后 (新条目); screen-capture 主题的通知 | 实现前改选无返工; 实现后 A 改 B 约 0.2 天 | 需拍板 (2026-11-26 issues-601 登记) |
 
 ## 附录 D 文件地图
 
@@ -902,3 +943,8 @@ JVM (克隆): `ForegroundServicePermissionGuardTest` 9 / 9, `StaticReferenceGuar
 | `../AutoJs6-Plugin-NodeJs-Runtime/app/src/main/cpp/node_bridge_core.cpp`, `node_bridge_internal.h`, `node_bridge_jni.cpp`, `node_bridge_native_transport.cpp` | Node 运行时的 JNI 桥 (同上) | P21.2 |
 | `../AutoJs6-Plugin-ImGui/app/src/main/cpp/ImGuiBridge.cpp`, `../AutoJs6-Plugin-Image-Quantization/app/src/main/cpp/PngQuantBridge.cpp`, `../AutoJs6-Plugin-Yolo-NCNN/app/src/main/cpp/yolo_jni.cpp` | ImGui, 图片量化, YOLO 检测的 JNI (同上) | P21.3 |
 | `../AutoJs6-Plugin-MediaInfo/native/bridge/mediainfo_jni.cpp`, `../AutoJs6-Plugin-Three-Hanzi-CC/opencc-native/src/main/cpp/opencc_jni.cpp`, `../AutoJs6-Plugin-TypeScript-Engine/app/src/main/cpp/r2_file_descriptor_open_flags.cpp`, `../AutoJs6-Plugin-R8-Compiler/test-fixtures/g7/native/r8_g7_fixture.c` | MediaInfo, OpenCC, TypeScript 文件描述符标志, R8 测试夹具的 JNI (同上) | P21.3 |
+| `../.claude/boards/notes/issues/research-06-issue-601-capture-entries.md` (不在仓库内) | #601 屏幕捕获入口排查: 版本表, 宿主授权机制, 逐入口的文件:行, 触发条件, 可见现象与能否反复, 结论, 6.8.1 的差异 | P19 |
+| `../.claude/boards/notes/issues/replies/issue-601-reply.md` (不在仓库内) | #601 回复草稿 (何时申请, 自查步骤, 索取信息) | P19.5 |
+| `app/src/main/java/org/autojs/autojs/core/image/capture/ScreenCaptureRequester.java`, `runtime/api/Images.java`, `runtime/api/modules/images/Images.kt` | 宿主 MediaProjection 授权与 Rhino 截图申请 (只读, 未改; Q89 若做在这里改) | P19.1 / P19.4 |
+| `app/src/main/java/org/autojs/autojs/engine/NodeScreenCaptureSession.kt`, `engine/NodeBridgeProtocol.kt`, `core/plugin/mcp/McpServerSessionController.kt`, `permission/MediaProjectionPermission.kt` | 宿主能力代理的捕获会话, MCP 会话, 投影媒体权限 (只读, 未改) | P19.1 / P19.3 |
+| `../AutoJs6-Plugin-MCP-Server/app/src/main/java/io/github/supermonster003/autojs6/plugin/mcp/server/tools/ScreenTools.kt`, `OcrTools.kt`, `ImageInputs.kt`, `ToolCatalog.kt` | MCP 截图回退与 `script_run` (只读, 未改; Q87 / Q88 若做在这里改) | P19.1 / P19.4 |
