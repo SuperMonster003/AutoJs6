@@ -21,9 +21,13 @@ Cases (each prints one PASS / FAIL / SKIP line with the key values):
 
 Unless --no-reset is given, the host's data is cleared first (pm clear), as after a fresh install. The host is
 force-stopped at the end. The three animation scales are set to 0 for the run (uiautomator waits for an idle screen)
-and restored at the end. Installs nothing; prints no endpoints beyond the local MCP address shown in the drawer.
+and restored at the end. With root, the home welcome hint is marked as done before the host starts: 6.8.0 redraws the
+home screen continuously while it shows (fixed in 6.8.1), so on a software-rendered emulator the screen never becomes
+idle, every dump times out and System UI stops responding. Installs nothing; prints no endpoints beyond the local MCP
+address shown in the drawer.
 """
 import argparse
+import base64
 import os
 import re
 import subprocess
@@ -43,6 +47,9 @@ IFW_RULE = f"""<rules>
   </service>
 </rules>
 """
+PREFS_DIR = f'/data/data/{HOST}/shared_prefs'
+PREFS = f'{PREFS_DIR}/{HOST}_preferences.xml'
+WELCOME_KEY = 'key_$_setup_wizard_welcome_done'
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 ALL_CASES = ['normal', 'settings', 'disabled', 'stopped', 'blocked']
 NAMES = ['text_mcp_server', 'prompt_mcp_server_enable', 'text_enable_plugin', 'prompt_mcp_server_activate',
@@ -302,6 +309,27 @@ def is_root(serial):
     return shell(serial, 'id -u').strip() == '0'
 
 
+def skip_welcome(serial):
+    """Marks the home welcome hint as done in the host's preferences (needs root; the host must be stopped)."""
+    if not is_root(serial):
+        return 'kept (no root)'
+    data = f'/data/data/{HOST}'
+    owner, label = shell(serial, f'stat -c %u:%g {data}').strip(), shell(serial, f'stat -c %C {data}').strip()
+    xml = shell(serial, f'cat {PREFS} 2>/dev/null')
+    entry = f'    <boolean name="{WELCOME_KEY}" value="true" />'
+    lines = [line for line in xml.splitlines() if WELCOME_KEY not in line]
+    if '<map />' in xml:
+        lines = [line for line in lines if '<map />' not in line] + ['<map>', '</map>']
+    if not any(line.strip() == '<map>' for line in lines):
+        lines = ["<?xml version='1.0' encoding='utf-8' standalone='yes' ?>", '<map>', '</map>']
+    at = next(i for i, line in enumerate(lines) if line.strip() == '<map>')
+    lines.insert(at + 1, entry)
+    b64 = base64.b64encode(''.join(line + chr(10) for line in lines).encode('utf-8')).decode('ascii')
+    shell(serial, f'mkdir -p {PREFS_DIR} && echo {b64} | base64 -d > {PREFS} && chown -R {owner} {PREFS_DIR} '
+                  f'&& chmod 771 {PREFS_DIR} && chmod 660 {PREFS} && chcon -R {label} {PREFS_DIR}')
+    return 'done' if entry.strip() in shell(serial, f'cat {PREFS} 2>/dev/null') else 'FAILED'
+
+
 def shot(serial, shots, name):
     if shots:
         with open(os.path.join(shots, f'{name}.png'), 'wb') as f:
@@ -415,6 +443,8 @@ def case_disabled(serial, drawer, s, shots):
     if d['positive'] is not None:
         tap(serial, d['positive'])
     running = drawer.wait_running()
+    if not running:
+        shot(serial, shots, 'disabled-not-running')
     drawer.turn_off()
     ok = text_ok and button_ok and bool(running)
     return ('PASS' if ok else 'FAIL'), (f"dialog \"{short(d['content'])}\" (text {'ok' if text_ok else 'differs'}, button "
@@ -553,6 +583,7 @@ def main():
     if not args.no_reset:
         shell(serial, f'pm clear {HOST}')
         shell(serial, f'pm grant {HOST} android.permission.POST_NOTIFICATIONS')
+    print(f'welcome hint: {skip_welcome(serial)}')
     launch_host(serial)
     drawer = Drawer(serial, strings)
     results = []
