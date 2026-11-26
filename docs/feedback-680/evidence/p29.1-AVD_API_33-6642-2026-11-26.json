@@ -1,0 +1,194 @@
+{
+  "note": "feedback-680 P29.1, AVD_API_33 (worker, read-only), host 6642 debug x86_64 built from 8a6d2335d + P28.1 / P29.3; round 1 = remote then local, round 2 = remote only right after",
+  "round1": {
+    "host": {
+      "api": "33",
+      "model": "sdk_gphone64_x86_64",
+      "versionCode": "6642",
+      "lastUpdateTime": "2026-11-26 17:44:04",
+      "debuggable": true
+    },
+    "args": {
+      "serial": "emulator-5880",
+      "runs": 200,
+      "modes": "remote,local",
+      "quiet": 20,
+      "gap": 0.3,
+      "json": "p29-run.json",
+      "keep_server": false
+    },
+    "results": [
+      {
+        "mode": "remote",
+        "runs": 200,
+        "ran": 200,
+        "seconds": 104,
+        "reconnects": 0,
+        "logcat_restarts": 0,
+        "warnings": 0,
+        "other_warnings": 0,
+        "reachable_before_gc_end": 1,
+        "reachable_after_gc_end": 1,
+        "own_left_after_gc": 0,
+        "pss_kb": [
+          197949,
+          205477
+        ],
+        "java_heap_kb": [
+          23136,
+          23880
+        ],
+        "vm_java_heap_kb": [
+          16030,
+          16451
+        ],
+        "start": {
+          "label": "remote-start",
+          "reachable_before_gc": 1,
+          "reachable_after_gc": 1,
+          "engines": 1,
+          "vm_java_heap_kb": 16030,
+          "sources_after_gc": [
+            "/data/data/org.autojs.autojs6/files/aj6-devproto-helper.js"
+          ],
+          "pss_kb": 197949,
+          "java_heap_kb": 23136
+        },
+        "end": {
+          "label": "remote-end",
+          "reachable_before_gc": 1,
+          "reachable_after_gc": 1,
+          "engines": 1,
+          "vm_java_heap_kb": 16451,
+          "sources_after_gc": [
+            "/data/data/org.autojs.autojs6/files/aj6-devproto-helper.js"
+          ],
+          "pss_kb": 205477,
+          "java_heap_kb": 23880
+        }
+      },
+      {
+        "mode": "local",
+        "runs": 200,
+        "ran": 200,
+        "seconds": 327,
+        "reconnects": 0,
+        "logcat_restarts": 0,
+        "warnings": 0,
+        "other_warnings": 0,
+        "reachable_before_gc_end": 1,
+        "reachable_after_gc_end": 1,
+        "own_left_after_gc": 0,
+        "pss_kb": [
+          216357,
+          216261
+        ],
+        "java_heap_kb": [
+          32864,
+          25828
+        ],
+        "vm_java_heap_kb": [
+          16517,
+          19274
+        ],
+        "start": {
+          "label": "local-start",
+          "reachable_before_gc": 1,
+          "reachable_after_gc": 1,
+          "engines": 1,
+          "vm_java_heap_kb": 16517,
+          "sources_after_gc": [
+            "/data/data/org.autojs.autojs6/files/aj6-devproto-helper.js"
+          ],
+          "pss_kb": 216357,
+          "java_heap_kb": 32864
+        },
+        "end": {
+          "label": "local-end",
+          "reachable_before_gc": 1,
+          "reachable_after_gc": 1,
+          "engines": 1,
+          "vm_java_heap_kb": 19274,
+          "sources_after_gc": [
+            "/data/data/org.autojs.autojs6/files/aj6-devproto-helper.js"
+          ],
+          "pss_kb": 216261,
+          "java_heap_kb": 25828
+        }
+      }
+    ],
+    "conclusion": "neither",
+    "complete": true
+  },
+  "round2_remote": {
+    "host": {
+      "api": "33",
+      "model": "sdk_gphone64_x86_64",
+      "versionCode": "6642",
+      "lastUpdateTime": "2026-11-26 17:44:04",
+      "debuggable": true
+    },
+    "args": {
+      "serial": "emulator-5880",
+      "runs": 200,
+      "modes": "remote",
+      "quiet": 20,
+      "gap": 0.3,
+      "json": "p29-run-remote2.json",
+      "keep_server": false
+    },
+    "results": [
+      {
+        "mode": "remote",
+        "runs": 200,
+        "ran": 200,
+        "seconds": 130,
+        "reconnects": 0,
+        "logcat_restarts": 0,
+        "warnings": 0,
+        "other_warnings": 0,
+        "reachable_before_gc_end": 1,
+        "reachable_after_gc_end": 1,
+        "own_left_after_gc": 0,
+        "pss_kb": [
+          216098,
+          214781
+        ],
+        "java_heap_kb": [
+          25572,
+          25076
+        ],
+        "vm_java_heap_kb": [
+          18831,
+          17474
+        ],
+        "start": {
+          "label": "remote-start",
+          "reachable_before_gc": 1,
+          "reachable_after_gc": 1,
+          "engines": 1,
+          "vm_java_heap_kb": 18831,
+          "sources_after_gc": [
+            "/data/data/org.autojs.autojs6/files/aj6-devproto-helper.js"
+          ],
+          "pss_kb": 216098,
+          "java_heap_kb": 25572
+        },
+        "end": {
+          "label": "remote-end",
+          "reachable_before_gc": 1,
+          "reachable_after_gc": 1,
+          "engines": 1,
+          "vm_java_heap_kb": 17474,
+          "sources_after_gc": [
+            "/data/data/org.autojs.autojs6/files/aj6-devproto-helper.js"
+          ],
+          "pss_kb": 214781,
+          "java_heap_kb": 25076
+        }
+      }
+    ],
+    "conclusion": "neither",
+    "complete": true
+  }
+}
