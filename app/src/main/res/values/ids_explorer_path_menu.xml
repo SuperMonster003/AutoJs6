@@ -28,4 +28,9 @@
     <item name="explorer_shortcut_list" type="id" />
     <item name="explorer_shortcut_overflow" type="id" />
     <item name="explorer_shortcut_title" type="id" />
+    <item name="multi_column_mode" type="id" />
+    <item name="multi_column_pane_columns_landscape" type="id" />
+    <item name="multi_column_pane_columns_portrait" type="id" />
+    <item name="multi_column_panes_landscape" type="id" />
+    <item name="multi_column_panes_portrait" type="id" />
 </resources>

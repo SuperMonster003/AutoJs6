@@ -48,6 +48,10 @@
         <item quantity="other">재정의 %d</item>
     </plurals>
 
+    <plurals name="text_n_panes">
+        <item quantity="other">창 %d개</item>
+    </plurals>
+
     <plurals name="text_n_times_a_day">
         <item quantity="other">하루 %d회</item>
     </plurals>

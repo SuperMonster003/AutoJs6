@@ -48,6 +48,10 @@
         <item quantity="other">上書き %d</item>
     </plurals>
 
+    <plurals name="text_n_panes">
+        <item quantity="other">%d ペイン</item>
+    </plurals>
+
     <plurals name="text_n_times_a_day">
         <item quantity="other">1 日 %d 回</item>
     </plurals>

@@ -48,6 +48,10 @@
         <item quantity="other">覆盖 %d</item>
     </plurals>
 
+    <plurals name="text_n_panes">
+        <item quantity="other">%d 栏</item>
+    </plurals>
+
     <plurals name="text_n_times_a_day">
         <item quantity="other">每天 %d 次</item>
     </plurals>

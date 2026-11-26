@@ -115,6 +115,9 @@
     <string name="entry_editor_pinch_to_zoom_disable">無効化</string>
     <string name="entry_editor_pinch_to_zoom_scale_view">ズームビュー</string>
     <string name="entry_explorer_columns_auto">自動</string>
+    <string name="entry_multi_column_mode_split">分割</string>
+    <string name="entry_multi_column_mode_split_tiled">分割 + タイル</string>
+    <string name="entry_multi_column_mode_tiled">タイル</string>
     <string name="entry_root_mode_auto_detect">Root 権限を自動検出</string>
     <string name="entry_root_mode_force_non_root">非 Root モードを強制</string>
     <string name="entry_root_mode_force_root">Root モードを強制</string>
@@ -809,7 +812,6 @@
     <string name="text_execution_finished" formatted="false">[%s] は %s 秒で終了しました.\n</string>
     <string name="text_exit">終了</string>
     <string name="text_explorer_access_read_only">特権アクセス (読み取り専用)</string>
-    <string name="text_explorer_columns">列数</string>
     <string name="text_explorer_columns_landscape">横向きの列数</string>
     <string name="text_explorer_columns_portrait">縦向きの列数</string>
     <string name="text_explorer_columns_summary">縦 %1$s, 横 %2$s</string>
@@ -1088,6 +1090,14 @@
     <string name="text_mount_path">マウントパス</string>
     <string name="text_move">移動</string>
     <string name="text_move_to">移動先</string>
+    <string name="text_multi_column">マルチカラム表示</string>
+    <string name="text_multi_column_mode">表示モード</string>
+    <string name="text_multi_column_pane_columns_landscape">横向きのペインごとの列数</string>
+    <string name="text_multi_column_pane_columns_portrait">縦向きのペインごとの列数</string>
+    <string name="text_multi_column_panes_landscape">横向きのペイン数</string>
+    <string name="text_multi_column_panes_portrait">縦向きのペイン数</string>
+    <string name="text_multi_column_summary_split">分割: 縦 %1$d, 横 %2$d</string>
+    <string name="text_multi_column_summary_split_tiled">分割 + タイル: 縦 %1$d x %2$d, 横 %3$d x %4$d</string>
     <string name="text_name">名称</string>
     <string name="text_need_to_enable_a11y_service">アクセシビリティサービスを有効にする必要があります</string>
     <string name="text_network_failure_kind_connection">接続が拒否されたか切断されました</string>

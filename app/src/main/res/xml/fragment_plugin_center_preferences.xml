@@ -68,7 +68,7 @@
         <org.autojs.autojs.ui.settings.PluginCenterColumnsPreference
             app:layout="@layout/preference_custom"
             app:key="plugin_center_columns"
-            app:title="@string/text_explorer_columns" />
+            app:title="@string/text_multi_column" />
 
     </org.autojs.autojs.theme.preference.ThemeColorPreferenceCategory>
 

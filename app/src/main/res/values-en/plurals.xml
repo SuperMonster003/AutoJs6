@@ -60,6 +60,11 @@
         <item quantity="other">%d overrides</item>
     </plurals>
 
+    <plurals name="text_n_panes">
+        <item quantity="one">%d pane</item>
+        <item quantity="other">%d panes</item>
+    </plurals>
+
     <plurals name="text_n_times_a_day">
         <item quantity="one">%d time a day</item>
         <item quantity="other">%d times a day</item>

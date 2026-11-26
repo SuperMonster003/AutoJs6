@@ -116,6 +116,9 @@
     <string name="entry_editor_pinch_to_zoom_disable">تعطيل</string>
     <string name="entry_editor_pinch_to_zoom_scale_view">عرض مقياس</string>
     <string name="entry_explorer_columns_auto">تلقائي</string>
+    <string name="entry_multi_column_mode_split">مقسم</string>
+    <string name="entry_multi_column_mode_split_tiled">مقسم + متجانب</string>
+    <string name="entry_multi_column_mode_tiled">متجانب</string>
     <string name="entry_root_mode_auto_detect">اكتشاف صلاحيات Root تلقائيا</string>
     <string name="entry_root_mode_force_non_root">فرض الوضع بدون Root</string>
     <string name="entry_root_mode_force_root">فرض وضع Root</string>
@@ -810,7 +813,6 @@
     <string name="text_execution_finished" formatted="false">[%s] انتهى في %s.\n</string>
     <string name="text_exit">خروج</string>
     <string name="text_explorer_access_read_only">التصفح بصلاحيات مرتفعة (للقراءة فقط)</string>
-    <string name="text_explorer_columns">الأعمدة</string>
     <string name="text_explorer_columns_landscape">الأعمدة في الوضع الأفقي</string>
     <string name="text_explorer_columns_portrait">الأعمدة في الوضع العمودي</string>
     <string name="text_explorer_columns_summary">عمودي %1$s, أفقي %2$s</string>
@@ -1089,6 +1091,14 @@
     <string name="text_mount_path">مسار الربط</string>
     <string name="text_move">نقل</string>
     <string name="text_move_to">نقل إلى</string>
+    <string name="text_multi_column">عرض متعدد الأعمدة</string>
+    <string name="text_multi_column_mode">وضع العرض</string>
+    <string name="text_multi_column_pane_columns_landscape">الأعمدة لكل جزء في الوضع الأفقي</string>
+    <string name="text_multi_column_pane_columns_portrait">الأعمدة لكل جزء في الوضع العمودي</string>
+    <string name="text_multi_column_panes_landscape">الأجزاء في الوضع الأفقي</string>
+    <string name="text_multi_column_panes_portrait">الأجزاء في الوضع العمودي</string>
+    <string name="text_multi_column_summary_split">مقسم: عمودي %1$d, أفقي %2$d</string>
+    <string name="text_multi_column_summary_split_tiled">مقسم + متجانب: عمودي %1$d x %2$d, أفقي %3$d x %4$d</string>
     <string name="text_name">اسم</string>
     <string name="text_need_to_enable_a11y_service">تحتاج إلى تمكين خدمة الوصول</string>
     <string name="text_network_failure_kind_connection">تم رفض الاتصال أو انقطاعه</string>

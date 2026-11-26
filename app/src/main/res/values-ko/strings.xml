@@ -116,6 +116,9 @@
     <string name="entry_editor_pinch_to_zoom_disable">장애를 입히다</string>
     <string name="entry_editor_pinch_to_zoom_scale_view">스케일 보기</string>
     <string name="entry_explorer_columns_auto">자동</string>
+    <string name="entry_multi_column_mode_split">분할</string>
+    <string name="entry_multi_column_mode_split_tiled">분할 + 바둑판</string>
+    <string name="entry_multi_column_mode_tiled">바둑판</string>
     <string name="entry_root_mode_auto_detect">Root 권한 자동 감지</string>
     <string name="entry_root_mode_force_non_root">비 Root 모드 강제 적용</string>
     <string name="entry_root_mode_force_root">Root 모드 강제 적용</string>
@@ -810,7 +813,6 @@
     <string name="text_execution_finished" formatted="false">[%s] 는 %s 초 만에 완료되었습니다.\n</string>
     <string name="text_exit">종료</string>
     <string name="text_explorer_access_read_only">높은 권한으로 탐색 (읽기 전용)</string>
-    <string name="text_explorer_columns">열 수</string>
     <string name="text_explorer_columns_landscape">가로 모드 열 수</string>
     <string name="text_explorer_columns_portrait">세로 모드 열 수</string>
     <string name="text_explorer_columns_summary">세로 %1$s, 가로 %2$s</string>
@@ -1089,6 +1091,14 @@
     <string name="text_mount_path">마운트 경로</string>
     <string name="text_move">이동</string>
     <string name="text_move_to">이동 위치</string>
+    <string name="text_multi_column">다중 열 표시</string>
+    <string name="text_multi_column_mode">표시 모드</string>
+    <string name="text_multi_column_pane_columns_landscape">가로 모드 창당 열 수</string>
+    <string name="text_multi_column_pane_columns_portrait">세로 모드 창당 열 수</string>
+    <string name="text_multi_column_panes_landscape">가로 모드 분할 창 수</string>
+    <string name="text_multi_column_panes_portrait">세로 모드 분할 창 수</string>
+    <string name="text_multi_column_summary_split">분할: 세로 %1$d, 가로 %2$d</string>
+    <string name="text_multi_column_summary_split_tiled">분할 + 바둑판: 세로 %1$d x %2$d, 가로 %3$d x %4$d</string>
     <string name="text_name">이름</string>
     <string name="text_need_to_enable_a11y_service">접근성 서비스를 활성화해야합니다</string>
     <string name="text_network_failure_kind_connection">연결이 거부되었거나 끊어졌습니다</string>

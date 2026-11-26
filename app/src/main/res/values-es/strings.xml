@@ -114,6 +114,9 @@
     <string name="entry_editor_pinch_to_zoom_disable">Desactivar</string>
     <string name="entry_editor_pinch_to_zoom_scale_view">Escalar la vista</string>
     <string name="entry_explorer_columns_auto">Automático</string>
+    <string name="entry_multi_column_mode_split">Dividido</string>
+    <string name="entry_multi_column_mode_split_tiled">Dividido + mosaico</string>
+    <string name="entry_multi_column_mode_tiled">Mosaico</string>
     <string name="entry_root_mode_auto_detect">Detectar automáticamente el acceso root</string>
     <string name="entry_root_mode_force_non_root">Forzar el modo sin Root</string>
     <string name="entry_root_mode_force_root">Forzar el modo Root</string>
@@ -808,7 +811,6 @@
     <string name="text_execution_finished" formatted="false">[%s] terminó en %s segundos.\n</string>
     <string name="text_exit">Salir</string>
     <string name="text_explorer_access_read_only">Navegación con privilegios (solo lectura)</string>
-    <string name="text_explorer_columns">Columnas</string>
     <string name="text_explorer_columns_landscape">Columnas en horizontal</string>
     <string name="text_explorer_columns_portrait">Columnas en vertical</string>
     <string name="text_explorer_columns_summary">Vertical %1$s, horizontal %2$s</string>
@@ -1087,6 +1089,14 @@
     <string name="text_mount_path">Ruta de montaje</string>
     <string name="text_move">Mover</string>
     <string name="text_move_to">Mover a</string>
+    <string name="text_multi_column">Vista multicolumna</string>
+    <string name="text_multi_column_mode">Modo de visualización</string>
+    <string name="text_multi_column_pane_columns_landscape">Columnas por panel en horizontal</string>
+    <string name="text_multi_column_pane_columns_portrait">Columnas por panel en vertical</string>
+    <string name="text_multi_column_panes_landscape">Paneles en horizontal</string>
+    <string name="text_multi_column_panes_portrait">Paneles en vertical</string>
+    <string name="text_multi_column_summary_split">Dividido: vertical %1$d, horizontal %2$d</string>
+    <string name="text_multi_column_summary_split_tiled">Dividido + mosaico: vertical %1$d x %2$d, horizontal %3$d x %4$d</string>
     <string name="text_name">Nombre</string>
     <string name="text_need_to_enable_a11y_service">Necesidad de habilitar el servicio de accesibilidad</string>
     <string name="text_network_failure_kind_connection">La conexión fue rechazada o interrumpida</string>

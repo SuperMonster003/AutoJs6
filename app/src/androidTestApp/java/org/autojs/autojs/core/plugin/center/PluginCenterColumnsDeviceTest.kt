@@ -637,7 +637,7 @@ class PluginCenterColumnsDeviceTest {
                 val toolbar = activity.findViewById<androidx.appcompat.widget.Toolbar>(R.id.toolbar)
                 val item = toolbar.menu.findItem(R.id.action_columns)
                 assertNotNull("The menu item \"Columns\"", item)
-                assertEquals(activity.getString(R.string.text_explorer_columns), item.title.toString())
+                assertEquals(activity.getString(R.string.text_multi_column), item.title.toString())
                 assertTrue(activity.onOptionsItemSelected(item))
             }
             scenario.onActivity { dialog = fragment.showColumnsDialog() }
@@ -659,7 +659,7 @@ class PluginCenterColumnsDeviceTest {
                 val settings = activity.supportFragmentManager.fragments.filterIsInstance<PluginCenterSettingsFragment>().first()
                 val preference = settings.findPreference<Preference>("plugin_center_columns")
                 assertNotNull("The settings item \"Columns\"", preference)
-                assertEquals(activity.getString(R.string.text_explorer_columns), preference!!.title.toString())
+                assertEquals(activity.getString(R.string.text_multi_column), preference!!.title.toString())
                 assertTrue("Summary: ${preference.summary}", preference.summary.toString().isNotBlank())
                 assertEquals(PluginCenterColumns.summary(activity), preference.summary.toString())
             }

@@ -121,7 +121,7 @@ def columns_row(serial):
 
 def check_summary(serial, values, label, expected, shots, shot):
     row, extensions = columns_row(serial)
-    title = wide.text(values, "text_explorer_columns")
+    title = wide.text(values, "text_multi_column")
     if row is None:
         base.close_panel(serial)
         return base.report(f"{label}: panel row", False, "row \"Columns\" not found")
@@ -551,7 +551,7 @@ def check_settings(serial, package, values, density, current, columns, label, sh
         base.close_panel(serial)
         return base.report(f"{label}: settings page", False, "row \"File manager settings\" not found")
     base.tap(serial, entry)
-    title = wide.text(values, "text_explorer_columns")
+    title = wide.text(values, "text_multi_column")
     former = [wide.text(values, f"text_explorer_columns_{o}") for o in ORIENTATIONS]
     width_px, height_px, _ = wide.screen(serial)
     portrait_dp, display = width_px / density, (width_px / density, height_px / density)

@@ -62,7 +62,7 @@
 
     <item
         android:id="@+id/action_columns"
-        android:title="@string/text_explorer_columns"
+        android:title="@string/text_multi_column"
         app:showAsAction="never" />
 
     <item

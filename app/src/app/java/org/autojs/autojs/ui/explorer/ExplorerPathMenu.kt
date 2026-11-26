@@ -544,15 +544,16 @@ internal class ExplorerPathMenu(
         contentDescription = "${context.getString(R.string.text_file_extensions_title)}, ${context.resources.getStringArray(R.array.values_file_extensions)[extensionIndex()]}"
     }
 
-    // D13: columns of the file list for portrait and landscape, only in the host that follows the column settings.
-    // zh-CN: D13: 文件列表的竖屏 / 横屏列数, 仅在读取列数设置的宿主中显示.
+    // D13 / docs/multi-column/ROADMAP.md T7: "Multi-column" of the file list (the mode and its numbers for portrait and
+    // landscape), only in the host that follows the column settings.
+    // zh-CN: D13 / docs/multi-column/ROADMAP.md T7: 文件列表的 "多栏显示" (模式及其竖屏 / 横屏数字), 仅在读取列数设置的宿主中显示.
     private fun columnsRow(): LinearLayout {
         val summary = ExplorerColumnsDialog.summary(context, explorer.columnSettings, explorer.columnCounts())
-        return settingRow(R.string.text_explorer_columns, summary) {
+        return settingRow(R.string.text_multi_column, summary) {
             run(Action.DIALOG) { ExplorerColumnsDialog.show(explorer) }
         }.apply {
             id = R.id.explorer_menu_columns
-            contentDescription = "${context.getString(R.string.text_explorer_columns)}, $summary"
+            contentDescription = "${context.getString(R.string.text_multi_column)}, $summary"
         }
     }
 

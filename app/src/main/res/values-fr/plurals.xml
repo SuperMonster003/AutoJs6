@@ -65,6 +65,11 @@
         <item quantity="other">%d remplacements</item>
     </plurals>
 
+    <plurals name="text_n_panes">
+        <item quantity="one">%d panneau</item>
+        <item quantity="other">%d panneaux</item>
+    </plurals>
+
     <plurals name="text_n_times_a_day">
         <item quantity="one">%d fois par jour</item>
         <item quantity="other">%d fois par jour</item>

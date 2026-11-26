@@ -113,6 +113,15 @@
         <item quantity="other">%d استثناء</item>
     </plurals>
 
+    <plurals name="text_n_panes">
+        <item quantity="zero">%d جزء</item>
+        <item quantity="one">%d جزء</item>
+        <item quantity="two">%d جزءان</item>
+        <item quantity="few">%d أجزاء</item>
+        <item quantity="many">%d جزءًا</item>
+        <item quantity="other">%d جزء</item>
+    </plurals>
+
     <plurals name="text_n_times_a_day">
         <item quantity="zero">%d مرة يوميا</item>
         <item quantity="one">مرة واحدة يوميا</item>

@@ -132,7 +132,7 @@
         <org.autojs.autojs.ui.settings.ExplorerColumnsPreference
             app:layout="@layout/preference_custom"
             app:key="@string/key_explorer_columns"
-            app:title="@string/text_explorer_columns"
+            app:title="@string/text_multi_column"
             app:longClickPrompt="@string/description_explorer_columns_preference" />
 
         <org.autojs.autojs.ui.settings.ExplorerMenuCustomizationPreference

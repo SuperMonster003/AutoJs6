@@ -68,6 +68,7 @@ import org.autojs.autojs.ui.common.ScriptOperations
 import org.autojs.autojs.ui.explorer.ExplorerProjectToolbar.OnOperateListener
 import org.autojs.autojs.ui.viewmodel.ExplorerItemManager
 import org.autojs.autojs.ui.widget.BindableViewHolder
+import org.autojs.autojs.ui.widget.MultiColumnPolicy
 import org.autojs.autojs.util.ClipboardUtils
 import org.autojs.autojs.util.EnvironmentUtils.externalStoragePath
 import org.autojs.autojs.util.ViewUtils
@@ -839,20 +840,20 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
     fun reloadColumnSettings() = updateColumns()
 
     /**
-     * The column settings for portrait and landscape as stored (D13).
+     * The multi-column settings as stored (D13, docs/multi-column/ROADMAP.md T3).
      *
-     * zh-CN: 存储的竖屏与横屏列数设置 (D13).
+     * zh-CN: 存储的多栏显示设置 (D13, docs/multi-column/ROADMAP.md T3).
      */
-    internal val columnSettings: ExplorerColumnPolicy.Settings
-        get() = ExplorerColumnPolicy.Settings(portrait = ExplorerKeys.columnsSetting(false), landscape = ExplorerKeys.columnsSetting(true))
+    internal val columnSettings: MultiColumnPolicy.Settings
+        get() = ExplorerColumnsDialog.settings()
 
     /**
-     * Column counts of both orientations for the summary of the path menu row "Columns": the current orientation as
-     * laid out, the other one estimated from the display size (ExplorerColumnPolicy.counts).
+     * Layouts of both orientations for the summary of the path menu row "Multi-column": the current orientation as laid
+     * out, the other one estimated from the display size (MultiColumnPolicy.counts).
      *
-     * zh-CN: 路径菜单 "列数" 行副标题所用的两个方向的列数: 当前方向为实际排列, 另一方向按显示屏尺寸估算 (ExplorerColumnPolicy.counts).
+     * zh-CN: 路径菜单 "多栏显示" 行副标题所用的两个方向的排版: 当前方向为实际排列, 另一方向按显示屏尺寸估算 (MultiColumnPolicy.counts).
      */
-    internal fun columnCounts(): ExplorerColumnPolicy.Counts {
+    internal fun columnCounts(): MultiColumnPolicy.Counts {
         val density = resources.displayMetrics.density
         val list = explorerItemListView
         val listWidthPx = width - paddingLeft - paddingRight - (list?.paddingLeft ?: 0) - (list?.paddingRight ?: 0)
@@ -860,8 +861,9 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
             @Suppress("DEPRECATION")
             display?.getRealSize(size)
         }
-        return ExplorerColumnPolicy.counts(
+        return ExplorerColumnsDialog.policy.counts(
             settings = columnSettings,
+            supportsSplit = ExplorerColumnsDialog.SUPPORTS_SPLIT,
             landscapeNow = isLandscapeArea(width, height),
             listWidthDp = listWidthPx.coerceAtLeast(0) / density,
             displayWidthDp = displaySize.x / density,

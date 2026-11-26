@@ -86,6 +86,13 @@
         <item quantity="other">%d замены</item>
     </plurals>
 
+    <plurals name="text_n_panes">
+        <item quantity="one">%d панель</item>
+        <item quantity="few">%d панели</item>
+        <item quantity="many">%d панелей</item>
+        <item quantity="other">%d панели</item>
+    </plurals>
+
     <plurals name="text_n_times_a_day">
         <item quantity="one">%d раз в день</item>
         <item quantity="few">%d раза в день</item>

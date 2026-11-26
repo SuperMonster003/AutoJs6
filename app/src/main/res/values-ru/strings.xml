@@ -114,6 +114,9 @@
     <string name="entry_editor_pinch_to_zoom_disable">Отключить</string>
     <string name="entry_editor_pinch_to_zoom_scale_view">Масштабировать вид</string>
     <string name="entry_explorer_columns_auto">Авто</string>
+    <string name="entry_multi_column_mode_split">Разделение</string>
+    <string name="entry_multi_column_mode_split_tiled">Разделение + плитка</string>
+    <string name="entry_multi_column_mode_tiled">Плитка</string>
     <string name="entry_root_mode_auto_detect">Автоматическое определение root-доступа</string>
     <string name="entry_root_mode_force_non_root">Принудительный режим без Root</string>
     <string name="entry_root_mode_force_root">Принудительный режим Root</string>
@@ -808,7 +811,6 @@
     <string name="text_execution_finished" formatted="false">[%s] завершилось через %s секунд.\n</string>
     <string name="text_exit">Выход</string>
     <string name="text_explorer_access_read_only">Просмотр с повышенными правами (только чтение)</string>
-    <string name="text_explorer_columns">Столбцы</string>
     <string name="text_explorer_columns_landscape">Столбцы в альбомной ориентации</string>
     <string name="text_explorer_columns_portrait">Столбцы в книжной ориентации</string>
     <string name="text_explorer_columns_summary">Книжная %1$s, альбомная %2$s</string>
@@ -1087,6 +1089,14 @@
     <string name="text_mount_path">Путь монтирования</string>
     <string name="text_move">Переместить</string>
     <string name="text_move_to">Переместить в</string>
+    <string name="text_multi_column">Многоколоночный вид</string>
+    <string name="text_multi_column_mode">Режим отображения</string>
+    <string name="text_multi_column_pane_columns_landscape">Столбцы на панель в альбомной ориентации</string>
+    <string name="text_multi_column_pane_columns_portrait">Столбцы на панель в книжной ориентации</string>
+    <string name="text_multi_column_panes_landscape">Панели в альбомной ориентации</string>
+    <string name="text_multi_column_panes_portrait">Панели в книжной ориентации</string>
+    <string name="text_multi_column_summary_split">Разделение: книжная %1$d, альбомная %2$d</string>
+    <string name="text_multi_column_summary_split_tiled">Разделение + плитка: книжная %1$d x %2$d, альбомная %3$d x %4$d</string>
     <string name="text_name">Имя</string>
     <string name="text_need_to_enable_a11y_service">Необходимо включить службу доступности</string>
     <string name="text_network_failure_kind_connection">Соединение отклонено или прервано</string>

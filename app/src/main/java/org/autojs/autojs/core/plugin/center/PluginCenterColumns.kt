@@ -6,6 +6,7 @@ import org.autojs.autojs.core.pref.keys.PluginCenterKeys
 import org.autojs.autojs.ui.explorer.ExplorerDialogWidth
 import org.autojs.autojs.ui.widget.ColumnPolicy
 import org.autojs.autojs.ui.widget.ColumnsDialog
+import org.autojs.autojs.ui.widget.MultiColumnPolicy
 import org.autojs.autojs6.R
 
 /**
@@ -14,14 +15,15 @@ import org.autojs.autojs6.R
  * ([PluginCenterKeys.PLUGIN_CENTER_COLUMNS_PORTRAIT] / `_LANDSCAPE`) with the shared rule of the file list
  * ([ColumnPolicy]); only the column widths differ: a plugin row holds more than a file row, so an automatic column is
  * [COLUMN_MIN_WIDTH_DP] wide at least (appendix A Q50) and a fixed count keeps [COLUMN_FLOOR_WIDTH_DP] per column
- * (docs/multi-column/ROADMAP.md D1, a phone in portrait keeps 1 or 2). The entries are the menu item "Columns" of both
- * lists and Plugin Center settings > Show > "Columns", which open the same dialog ([showDialog]).
+ * (docs/multi-column/ROADMAP.md D1, a phone in portrait keeps 1 or 2). The entries are the menu item "Multi-column" of
+ * both lists and Plugin Center settings > Show > "Multi-column", which open the same dialog ([showDialog], T4 / T7); the
+ * plugin lists do not show panes yet ([SUPPORTS_SPLIT]).
  *
  * zh-CN: 插件列表的列数 (docs/plugin-center/ROADMAP.md D19 / D25, T26 - T29): 插件中心独立页, 主页 "插件" 标签与插件安装向导
  * 跟随同一组设置 ([PluginCenterKeys.PLUGIN_CENTER_COLUMNS_PORTRAIT] / `_LANDSCAPE`), 规则与文件列表共用 ([ColumnPolicy]); 只有
  * 每列宽度不同: 插件行的内容比文件行多, 自动时每列至少 [COLUMN_MIN_WIDTH_DP] (附录 A Q50), 固定列数时每列至少
- * [COLUMN_FLOOR_WIDTH_DP] (docs/multi-column/ROADMAP.md D1, 手机竖屏只剩 1 与 2). 入口为两个列表菜单里的 "列数" 与
- * 插件中心设置 > 显示 > "列数", 打开同一个对话框 ([showDialog]).
+ * [COLUMN_FLOOR_WIDTH_DP] (docs/multi-column/ROADMAP.md D1, 手机竖屏只剩 1 与 2). 入口为两个列表菜单里的 "多栏显示" 与
+ * 插件中心设置 > 显示 > "多栏显示", 打开同一个对话框 ([showDialog], T4 / T7); 插件列表暂不分栏 ([SUPPORTS_SPLIT]).
  */
 internal object PluginCenterColumns {
 
@@ -44,6 +46,18 @@ internal object PluginCenterColumns {
     const val COLUMN_FLOOR_WIDTH_DP = 180
 
     val policy = ColumnPolicy(COLUMN_MIN_WIDTH_DP, COLUMN_FLOOR_WIDTH_DP)
+
+    /**
+     * Whether the plugin lists show panes: not before docs/multi-column/ROADMAP.md P5, so the modes "Split" and "Split
+     * + tiled" are not offered and a stored split mode is laid out tiled (T18).
+     *
+     * zh-CN: 插件列表能否分栏显示: docs/multi-column/ROADMAP.md P5 之前不能, 因此不提供 "分栏" 与 "分栏 + 平铺", 存储的分栏模式按
+     * 平铺排版 (T18).
+     */
+    const val SUPPORTS_SPLIT = false
+
+    /** The layout rule of the plugin lists for all three modes. zh-CN: 插件列表三种模式的排版规则. */
+    val multiColumnPolicy = MultiColumnPolicy(policy)
 
     /**
      * The stored settings of both orientations.
@@ -73,24 +87,26 @@ internal object PluginCenterColumns {
     fun showDialog(context: Context, onChanged: () -> Unit): MaterialDialog = ColumnsDialog.show(
         context = context,
         spec = ColumnsDialog.Spec(
-            title = context.getString(R.string.text_explorer_columns),
+            title = context.getString(R.string.text_multi_column),
             details = details(context),
-            policy = policy,
-            read = PluginCenterKeys::columnsSetting,
-            write = PluginCenterKeys::setColumnsSetting,
+            policy = multiColumnPolicy,
+            store = PluginCenterKeys.MULTI_COLUMN,
+            supportsSplit = SUPPORTS_SPLIT,
             bindWidth = ExplorerDialogWidth::apply,
         ),
         onChanged = onChanged,
     )
 
     /**
-     * The summary of the settings item: "Auto (portrait 1, landscape 2)" or "Portrait 2, landscape 4", the automatic
-     * counts estimated from the window and the display.
+     * The summary of the settings item (T7): tiled reads "Auto (portrait 1, landscape 2)" or "Portrait 2, landscape 4",
+     * the split modes "Split: portrait 2, landscape 3" and "Split + tiled: portrait 2 x 1, landscape 3 x 2", the numbers
+     * estimated from the window and the display.
      *
-     * zh-CN: 设置项的副标题: "自动 (竖 1, 横 2)" 或 "竖 2, 横 4", 自动列数按窗口与显示屏估算.
+     * zh-CN: 设置项的副标题 (T7): 平铺为 "自动 (竖 1, 横 2)" 或 "竖 2, 横 4", 分栏的两个模式为 "分栏: 竖 2, 横 3" 与
+     * "分栏 + 平铺: 竖 2 x 1, 横 3 x 2", 数字按窗口与显示屏估算.
      */
-    fun summary(context: Context): String = settings().let { settings ->
-        ColumnsDialog.summary(context, settings, ColumnsDialog.estimatedCounts(context, policy, settings))
+    fun summary(context: Context): String = PluginCenterKeys.MULTI_COLUMN.settings().let { settings ->
+        ColumnsDialog.summary(context, settings, SUPPORTS_SPLIT, ColumnsDialog.estimatedCounts(context, multiColumnPolicy, settings, SUPPORTS_SPLIT))
     }
 
     /**

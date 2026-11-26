@@ -65,6 +65,11 @@
         <item quantity="other">%d excepciones</item>
     </plurals>
 
+    <plurals name="text_n_panes">
+        <item quantity="one">%d panel</item>
+        <item quantity="other">%d paneles</item>
+    </plurals>
+
     <plurals name="text_n_times_a_day">
         <item quantity="one">%d vez al día</item>
         <item quantity="other">%d veces al día</item>

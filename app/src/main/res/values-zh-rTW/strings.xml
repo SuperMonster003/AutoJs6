@@ -111,6 +111,9 @@
     <string name="entry_editor_pinch_to_zoom_disable">禁用</string>
     <string name="entry_editor_pinch_to_zoom_scale_view">縮放檢視</string>
     <string name="entry_explorer_columns_auto">自動</string>
+    <string name="entry_multi_column_mode_split">分割窗格</string>
+    <string name="entry_multi_column_mode_split_tiled">分割窗格 + 並排</string>
+    <string name="entry_multi_column_mode_tiled">並排</string>
     <string name="entry_root_mode_auto_detect">自動檢測 Root 許可權</string>
     <string name="entry_root_mode_force_non_root">強制非 Root 模式</string>
     <string name="entry_root_mode_force_root">強制 Root 模式</string>
@@ -805,7 +808,6 @@
     <string name="text_execution_finished" formatted="false">[%s] 執行結束 (用時 %s 秒)\n</string>
     <string name="text_exit">退出</string>
     <string name="text_explorer_access_read_only">高權限瀏覽 (唯讀)</string>
-    <string name="text_explorer_columns">欄數</string>
     <string name="text_explorer_columns_landscape">橫向欄數</string>
     <string name="text_explorer_columns_portrait">直向欄數</string>
     <string name="text_explorer_columns_summary">直向 %1$s, 橫向 %2$s</string>
@@ -1084,6 +1086,14 @@
     <string name="text_mount_path">掛載路徑</string>
     <string name="text_move">移動</string>
     <string name="text_move_to">移動到</string>
+    <string name="text_multi_column">多欄顯示</string>
+    <string name="text_multi_column_mode">顯示模式</string>
+    <string name="text_multi_column_pane_columns_landscape">橫向每窗格欄數</string>
+    <string name="text_multi_column_pane_columns_portrait">直向每窗格欄數</string>
+    <string name="text_multi_column_panes_landscape">橫向窗格數</string>
+    <string name="text_multi_column_panes_portrait">直向窗格數</string>
+    <string name="text_multi_column_summary_split">分割窗格: 直向 %1$d, 橫向 %2$d</string>
+    <string name="text_multi_column_summary_split_tiled">分割窗格 + 並排: 直向 %1$d x %2$d, 橫向 %3$d x %4$d</string>
     <string name="text_name">名稱</string>
     <string name="text_need_to_enable_a11y_service">需要啟用無障礙服務</string>
     <string name="text_network_failure_kind_connection">連線被拒絕或中斷</string>

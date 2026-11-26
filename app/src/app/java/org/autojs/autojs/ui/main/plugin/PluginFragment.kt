@@ -345,7 +345,7 @@ class PluginFragment : ViewPagerFragment(0), OnFloatingActionButtonClickListener
             R.string.text_install_from_local_file,
             R.string.text_sort,
             R.string.text_filter,
-            R.string.text_explorer_columns,
+            R.string.text_multi_column,
             R.string.text_plugin_additional_variants,
             R.string.text_plugin_deferred_plugins,
             R.string.text_process_log,
@@ -367,7 +367,7 @@ class PluginFragment : ViewPagerFragment(0), OnFloatingActionButtonClickListener
                     R.string.text_install_from_local_file -> PluginInstallActions.installFromLocalFile(mPickApkLauncher)
                     R.string.text_sort -> PluginCenterDialogs(requireActivity()).showSortDialog(findPluginCenterFragment())
                     R.string.text_filter -> PluginCenterDialogs(requireActivity()).showFilterDialog(findPluginCenterFragment())
-                    R.string.text_explorer_columns -> findPluginCenterFragment()?.showColumnsDialog() ?: PluginCenterColumns.showDialog(context) {}
+                    R.string.text_multi_column -> findPluginCenterFragment()?.showColumnsDialog() ?: PluginCenterColumns.showDialog(context) {}
                     R.string.text_plugin_additional_variants -> PluginCenterActivity.launchAdditionalVariants(context)
                     R.string.text_plugin_deferred_plugins -> PluginCenterActivity.launchDeferred(context)
                     R.string.text_process_log -> PluginCenterDialogs(requireActivity()).showProcessLogs()
