@@ -4,7 +4,7 @@
 
 ## 构建
 
-- 隔离克隆 (基于 `56a9ff0f9`, 加上 P2.1 与 P2.2 的文件), 经构建闸门在工作机上运行 `:app:testAppDebugUnitTest`, `:inrt:compileInrtDebugKotlin` 与 `:app:assembleAppDebug :app:assembleAppDebugAndroidTest` (三条命令分别排队). 共享工作区的 HEAD 此后被其他主题推进 (inrt-slim, feedback-680), 与本条目的代码文件不相交, 只有 11 个 `strings.xml` 有其他提交; 提交时按当时的 HEAD 合入本条目的字符串改动, 没有对新 HEAD 再做一次全量构建.
+- 隔离克隆 (基于 `56a9ff0f9`, 加上 P2.1 与 P2.2 的文件), 经构建闸门在工作机上运行 `:app:testAppDebugUnitTest`, `:app:compileInrtDebugKotlin` 与 `:app:assembleAppDebug :app:assembleAppDebugAndroidTest` (三条命令分别排队). 共享工作区的 HEAD 此后被其他主题推进 (inrt-slim, feedback-680), 与本条目的代码文件不相交, 只有 11 个 `strings.xml` 有其他提交; 提交时按当时的 HEAD 合入本条目的字符串改动, 没有对新 HEAD 再做一次全量构建.
 - debug 宿主 versionName 6.8.1, 设备测试用 x86_64 分包.
 
 ## 单元测试

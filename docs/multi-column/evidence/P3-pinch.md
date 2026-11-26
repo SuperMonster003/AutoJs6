@@ -4,7 +4,8 @@
 
 ## 构建
 
-- 隔离克隆 (基于 `56a9ff0f9`, 加上 P2 与 P3 的文件), 经构建闸门在工作机上运行 `:app:testAppDebugUnitTest`, `:inrt:compileInrtDebugKotlin` 与 `:app:assembleAppDebug :app:assembleAppDebugAndroidTest` (分别排队). 共享工作区的 HEAD 此后被其他主题推进 (inrt-slim, issues, feedback-680); P3.2 的代码文件中只有 `PluginCenterFragment.kt` 有其他会话未提交的改动, 提交时按当时的 HEAD 只合入本条目的改动, 没有对新 HEAD 再做一次全量构建.
+- 隔离克隆 (基于 `56a9ff0f9`, 加上 P2 与 P3 的文件), 经构建闸门在工作机上运行 `:app:testAppDebugUnitTest`, `:app:compileInrtDebugKotlin` 与 `:app:assembleAppDebug :app:assembleAppDebugAndroidTest` (分别排队). 共享工作区的 HEAD 此后被其他主题推进 (inrt-slim, issues, feedback-680); P3.2 的代码文件中只有 `PluginCenterFragment.kt` 有其他会话未提交的改动, 提交时按当时的 HEAD 只合入本条目的改动.
+- P3.3 提交后把克隆切到共享 HEAD `b03109a61` 复核: `:app:compileAppDebugAndroidTestKotlin :app:compileAppDebugUnitTestKotlin :app:compileInrtDebugKotlin` 通过, 下表与本主题有关的 6 个单测类共 50 例全部通过; 设备测试没有在新 HEAD 上重跑.
 - debug 宿主 versionName 6.8.1, 设备测试用 x86_64 分包.
 
 ## 单元测试
