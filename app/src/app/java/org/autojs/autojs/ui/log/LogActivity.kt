@@ -6,6 +6,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
+import android.view.View
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.appcompat.view.ActionMode
 import androidx.core.view.ViewCompat
@@ -41,6 +42,7 @@ class LogActivity : BaseActivity(), ConsoleView.LogPage {
     private var mTypeScriptConsoleAvailable = false
     private var mTypeScriptConsoleVisible = false
     private lateinit var mSettings: LogPageConsoleSettings
+    private val mActionModeBarColors = LogActionModeBarColors()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // The multi-select action mode covers the toolbar instead of pushing the page down (P15.2).
@@ -232,6 +234,18 @@ class LogActivity : BaseActivity(), ConsoleView.LogPage {
     }
 
     override fun startLogActionMode(callback: ActionMode.Callback): ActionMode? = startSupportActionMode(callback)
+
+    // The multi-select bar takes the theme color like the toolbar it covers (docs/multi-column/ROADMAP.md P7.4).
+    // zh-CN: 多选栏与它覆盖的工具栏一样使用主题色 (docs/multi-column/ROADMAP.md P7.4).
+    override fun onSupportActionModeStarted(mode: ActionMode) {
+        super.onSupportActionModeStarted(mode)
+        findViewById<View>(androidx.appcompat.R.id.action_mode_bar)?.let(mActionModeBarColors::attach)
+    }
+
+    override fun onSupportActionModeFinished(mode: ActionMode) {
+        mActionModeBarColors.detach()
+        super.onSupportActionModeFinished(mode)
+    }
 
     @Suppress("DEPRECATION")
     override fun export(fileName: String?) {
