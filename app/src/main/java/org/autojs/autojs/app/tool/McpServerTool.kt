@@ -34,14 +34,17 @@ import org.autojs.plugin.mcp.server.api.McpServerIds
 
 /**
  * [stoppedBySystem] marks an [McpServerUiState.ACTIVATION_REQUIRED] plugin that was force-stopped while the switch was
- * on and could not be recovered automatically (docs/feedback-680/ROADMAP.md D20).
+ * on and could not be recovered automatically (docs/feedback-680/ROADMAP.md D20). [bindBlocked] marks an
+ * [McpServerUiState.FAILED] start that the system blocked at the binding ([McpServerUiPolicy.bindBlocked], issues P20).
  * zh-CN: [stoppedBySystem] 标记开关为开时被强行停止且未能自动恢复的 [McpServerUiState.ACTIVATION_REQUIRED] 插件
- * (docs/feedback-680/ROADMAP.md D20).
+ * (docs/feedback-680/ROADMAP.md D20). [bindBlocked] 标记在绑定时被系统拦截的 [McpServerUiState.FAILED] 启动
+ * ([McpServerUiPolicy.bindBlocked], issues P20).
  */
 data class McpServerToolState(
     val state: McpServerUiState,
     val status: McpServerStatus = McpServerStatus.stopped(),
     val stoppedBySystem: Boolean = false,
+    val bindBlocked: Boolean = false,
 )
 
 /** A drawer-scoped facade. Its process-scoped owner survives rotation and drawer disposal. */
@@ -89,6 +92,7 @@ class McpServerTool(override val context: Context) : SocketItemHelper {
 
     private fun showGuide(inspection: McpServerInspection) {
         val stoppedBySystem = inspection.state == McpServerUiState.ACTIVATION_REQUIRED && state.value.stoppedBySystem
+        val bindBlocked = inspection.state == McpServerUiState.FAILED && state.value.bindBlocked
         val body = when (inspection.state) {
             McpServerUiState.NOT_INSTALLED -> context.getString(R.string.prompt_mcp_server_install)
             McpServerUiState.APPLICATION_DISABLED -> context.getString(R.string.prompt_mcp_server_application_disabled)
@@ -101,6 +105,7 @@ class McpServerTool(override val context: Context) : SocketItemHelper {
             McpServerUiState.INCOMPATIBLE -> if (inspection.requiredHostVersion > BuildConfig.VERSION_CODE)
                 context.getString(R.string.prompt_mcp_server_incompatible, inspection.requiredHostVersion)
                 else context.getString(R.string.prompt_mcp_server_settings_unavailable)
+            McpServerUiState.FAILED -> context.getString(if (bindBlocked) R.string.prompt_mcp_server_bind_blocked else R.string.prompt_mcp_server_failed)
             else -> context.getString(R.string.prompt_mcp_server_failed)
         }
         val positive = when (inspection.state) {
@@ -115,7 +120,7 @@ class McpServerTool(override val context: Context) : SocketItemHelper {
             .negativeText(R.string.dialog_button_cancel)
             .positiveText(positive)
             .apply {
-                if (stoppedBySystem) {
+                if (stoppedBySystem || bindBlocked) {
                     // The plugin's app info page leads to the auto-launch and background settings of most systems.
                     // zh-CN: 插件的应用信息页可通往多数系统的自启动与后台运行设置.
                     neutralText(R.string.text_go_to_settings)
@@ -177,7 +182,7 @@ class McpServerTool(override val context: Context) : SocketItemHelper {
             McpServerUiState.RUNNING -> value.status.endpoints.joinToString("\n").ifBlank { context.getString(R.string.mcp_server_state_running) }
             McpServerUiState.HOST_UNAVAILABLE -> context.getString(R.string.mcp_server_state_host_unavailable)
             McpServerUiState.STOPPING -> context.getString(R.string.mcp_server_state_stopping)
-            McpServerUiState.FAILED -> context.getString(R.string.mcp_server_state_failed)
+            McpServerUiState.FAILED -> context.getString(if (value.bindBlocked) R.string.mcp_server_state_bind_blocked else R.string.mcp_server_state_failed)
             else -> null
         }
     }
@@ -361,7 +366,7 @@ private class McpServerOwner(context: Context) {
                 wanted = false
                 if (!recovery) {
                     isNormallyClosed = true
-                    mutableState.value = McpServerToolState(McpServerUiState.FAILED)
+                    mutableState.value = McpServerToolState(McpServerUiState.FAILED, bindBlocked = McpServerUiPolicy.bindBlocked(error))
                     closeSessionPreservingState()
                     return@launch
                 }
@@ -375,7 +380,7 @@ private class McpServerOwner(context: Context) {
                     mutableState.value = McpServerToolState(McpServerUiState.ACTIVATION_REQUIRED, stoppedBySystem = true)
                 } else {
                     isNormallyClosed = true
-                    mutableState.value = McpServerToolState(McpServerUiState.FAILED)
+                    mutableState.value = McpServerToolState(McpServerUiState.FAILED, bindBlocked = McpServerUiPolicy.bindBlocked(error))
                 }
             } finally {
                 recovering = false

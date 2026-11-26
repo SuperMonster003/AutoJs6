@@ -413,6 +413,7 @@
     <string name="logger_ver_history_start_raw_thread">\"Raw\" 요청 스레드 시작</string>
     <string name="mcp_server_state_activation">활성화 필요</string>
     <string name="mcp_server_state_authorization">승인 필요</string>
+    <string name="mcp_server_state_bind_blocked">시스템이 연결을 차단함</string>
     <string name="mcp_server_state_disabled">플러그인 비활성화됨</string>
     <string name="mcp_server_state_failed">시작 실패. 설정에서 포트를 확인하세요.</string>
     <string name="mcp_server_state_host_unavailable">AutoJs6 대기 중</string>
@@ -449,6 +450,7 @@
     <string name="prompt_mcp_server_activate">MCP Server가 설치되었지만 아직 활성화되지 않았습니다. AutoJs6 연결을 허용하려면 활성화하세요.</string>
     <string name="prompt_mcp_server_application_disabled">Android에서 MCP Server가 비활성화되었습니다. 시스템 설정에서 앱을 활성화한 뒤 다시 시도하세요.</string>
     <string name="prompt_mcp_server_authorize">이 기기에 MCP 접근을 제공하려면 먼저 플러그인 센터에서 승인해야 합니다.</string>
+    <string name="prompt_mcp_server_bind_blocked">시스템이 AutoJs6의 MCP Server 플러그인 연결을 허용하지 않았습니다. vivo, ColorOS, Flyme 등의 시스템은 한 앱이 다른 앱을 실행하는 것을 차단합니다. 시스템 설정에서 다른 앱에 의한 MCP Server 실행 (연관 실행)과 백그라운드 실행을 허용한 뒤 다시 시도하세요.</string>
     <string name="prompt_mcp_server_enable">AutoJs6에서 MCP Server 플러그인을 활성화하고 서버를 시작할까요?</string>
     <string name="prompt_mcp_server_failed">플러그인에 연결할 수 없습니다. 플러그인 센터에서 상태를 확인한 뒤 다시 시도하세요.</string>
     <string name="prompt_mcp_server_incompatible">AutoJs6 빌드 %1$d 이상이 필요합니다. 호환되는 AutoJs6와 MCP Server를 설치하세요.</string>

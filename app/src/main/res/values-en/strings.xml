@@ -408,6 +408,7 @@
     <string name="logger_ver_history_start_raw_thread">Starting \"raw\" request thread</string>
     <string name="mcp_server_state_activation">Activation required</string>
     <string name="mcp_server_state_authorization">Authorization required</string>
+    <string name="mcp_server_state_bind_blocked">Connection blocked by the system</string>
     <string name="mcp_server_state_disabled">Plugin disabled</string>
     <string name="mcp_server_state_failed">Start failed. Open settings to check the port.</string>
     <string name="mcp_server_state_host_unavailable">Waiting for AutoJs6</string>
@@ -444,6 +445,7 @@
     <string name="prompt_mcp_server_activate">MCP Server is installed but Android has not activated it yet. Activate it now to allow AutoJs6 to connect.</string>
     <string name="prompt_mcp_server_application_disabled">Android has disabled MCP Server. Enable the app in its system settings, then try again.</string>
     <string name="prompt_mcp_server_authorize">This plugin needs authorization in the Plugin Center before it can provide MCP access to this device.</string>
+    <string name="prompt_mcp_server_bind_blocked">Android did not allow AutoJs6 to connect to the MCP Server plugin. Systems such as vivo, ColorOS and Flyme block one app from starting another: in the system settings, allow MCP Server to be started by other apps (association start) and to run in the background, then try again.</string>
     <string name="prompt_mcp_server_enable">Enable the MCP Server plugin in AutoJs6 and start the server?</string>
     <string name="prompt_mcp_server_failed">Cannot connect to the plugin. Check its status in the Plugin Center and try again.</string>
     <string name="prompt_mcp_server_incompatible">This plugin requires AutoJs6 build %1$d or later. Install compatible versions of AutoJs6 and MCP Server.</string>

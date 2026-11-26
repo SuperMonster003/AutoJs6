@@ -1,5 +1,6 @@
 package org.autojs.autojs.core.plugin.mcp
 
+import org.autojs.autojs.core.plugin.PluginBindRefusedException
 import org.autojs.plugin.mcp.server.api.McpServerContract
 
 /** User-facing state; discovery failures never masquerade as an uninstalled package. */
@@ -71,4 +72,17 @@ object McpServerUiPolicy {
         inspected == current || !guidance(inspected) -> null
         else -> inspected
     }
+
+    /**
+     * Whether a start failed because the system did not let the host bind to the plugin: `bindService` returned false
+     * ([PluginBindRefusedException], ColorOS refusing a plugin whose process is not running) or threw a
+     * [SecurityException] (an IntentFirewall rule, or a system that blocks one app from starting another). Flyme blocks
+     * this "association start" without a switch to allow it (MCP Server issue #3), so the drawer names those settings
+     * instead of the port (issues P20).
+     * zh-CN: 启动失败是否因为系统不让宿主绑定插件: `bindService` 返回 false ([PluginBindRefusedException], ColorOS 拒绝绑定进程未在运行的
+     * 插件) 或抛出 [SecurityException] (IntentFirewall 规则, 或拦截一个应用启动另一个应用的系统). Flyme 拦截这种 "关联启动" 且没有
+     * 放开的开关 (MCP Server issue #3), 因此抽屉提示这些设置, 而不是端口 (issues P20).
+     */
+    fun bindBlocked(error: Throwable): Boolean =
+        generateSequence(error) { it.cause }.take(8).any { it is PluginBindRefusedException || it is SecurityException }
 }

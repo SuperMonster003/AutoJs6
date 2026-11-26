@@ -1,5 +1,8 @@
 package org.autojs.autojs.core.plugin.mcp
 
+import java.io.File
+import org.autojs.autojs.core.plugin.PluginBindRefusedException
+import org.autojs.autojs.core.pref.SettingsTestResources
 import org.autojs.plugin.mcp.server.api.McpServerContract as C
 import org.junit.Assert.*
 import org.junit.Test
@@ -65,6 +68,36 @@ class McpServerUiPolicyTest {
         listOf(McpServerUiState.STOPPED, McpServerUiState.FAILED, McpServerUiState.RUNNING, McpServerUiState.CHECKING).forEach {
             assertFalse(McpServerUiPolicy.guidance(it))
             assertNull(McpServerUiPolicy.refreshedGuidance(it, McpServerUiState.NOT_INSTALLED))
+        }
+    }
+
+    // MCP Server issue #3 (issues P20): a binding the system refused or blocked names the association start settings.
+    // zh-CN: MCP Server issue #3 (issues P20): 被系统拒绝或拦截的绑定提示关联启动设置.
+    @Test fun `refused or blocked bindings are told apart from other start failures`() {
+        val refused = PluginBindRefusedException("pkg", "bindService failed")
+        val blocked = IllegalStateException("bindService SecurityException", SecurityException("Not allowed to bind to service"))
+        assertTrue(McpServerUiPolicy.bindBlocked(refused))
+        assertTrue(McpServerUiPolicy.bindBlocked(RuntimeException("wrapped", refused)))
+        assertTrue(McpServerUiPolicy.bindBlocked(blocked))
+        assertFalse(McpServerUiPolicy.bindBlocked(IllegalStateException("bindService timeout")))
+        assertFalse(McpServerUiPolicy.bindBlocked(java.io.IOException("Address already in use")))
+    }
+
+    @Test fun `association start hints name vivo ColorOS and Flyme in every language`() {
+        val names = listOf("prompt_mcp_server_bind_blocked", "error_plugin_is_suspended_in_plugin_center", "mcp_server_state_bind_blocked")
+        val dirs = File(SettingsTestResources.root, "app/src/main/res").listFiles { f -> f.isDirectory && f.name.matches(Regex("values(-[a-z]{2}(-r[A-Z]{2})?)?")) }!!
+        assertEquals(11, dirs.size)
+        dirs.forEach { dir ->
+            val text = dir.listFiles { f -> f.name.startsWith("strings") && f.name.endsWith(".xml") }!!.joinToString(" ") { it.readText() }
+            names.forEach { name ->
+                val value = Regex("<string name=\"$name\">([^<]*)</string>").find(text)?.groupValues?.get(1)
+                assertNotNull("${dir.name}/$name", value)
+                // ASCII punctuation in every language (no CJK or full-width forms). zh-CN: 所有语言都用 ASCII 标点.
+                assertFalse("${dir.name}/$name", value!!.any { it.code in 0x3000..0x303F || it.code in 0xFF00..0xFFEF })
+                if (name != "mcp_server_state_bind_blocked") {
+                    listOf("vivo", "ColorOS", "Flyme").forEach { brand -> assertTrue("${dir.name}/$name: $brand", value!!.contains(brand)) }
+                }
+            }
         }
     }
 }

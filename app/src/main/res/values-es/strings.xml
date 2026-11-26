@@ -411,6 +411,7 @@
     <string name="logger_ver_history_start_raw_thread">Iniciando hilo de solicitud \"raw\"</string>
     <string name="mcp_server_state_activation">Se requiere activación</string>
     <string name="mcp_server_state_authorization">Se requiere autorización</string>
+    <string name="mcp_server_state_bind_blocked">Conexión bloqueada por el sistema</string>
     <string name="mcp_server_state_disabled">Complemento desactivado</string>
     <string name="mcp_server_state_failed">Error de inicio. Abre Ajustes para comprobar el puerto.</string>
     <string name="mcp_server_state_host_unavailable">Esperando a AutoJs6</string>
@@ -447,6 +448,7 @@
     <string name="prompt_mcp_server_activate">MCP Server está instalado, pero Android aún no lo ha activado. Actívalo para permitir la conexión de AutoJs6.</string>
     <string name="prompt_mcp_server_application_disabled">Android ha desactivado MCP Server. Habilita la aplicación en los ajustes del sistema e inténtalo de nuevo.</string>
     <string name="prompt_mcp_server_authorize">Este complemento necesita autorización en el Centro de complementos antes de permitir acceso MCP al dispositivo.</string>
+    <string name="prompt_mcp_server_bind_blocked">El sistema no permitió que AutoJs6 se conectara al complemento MCP Server. Sistemas como vivo, ColorOS y Flyme impiden que una app inicie otra: en los ajustes del sistema, permite que otras apps inicien MCP Server (inicio asociado) y que se ejecute en segundo plano, y vuelve a intentarlo.</string>
     <string name="prompt_mcp_server_enable">Habilitar el complemento MCP Server en AutoJs6 e iniciar el servidor?</string>
     <string name="prompt_mcp_server_failed">No se puede conectar al complemento. Comprueba su estado en el Centro de complementos e inténtalo de nuevo.</string>
     <string name="prompt_mcp_server_incompatible">Este complemento requiere AutoJs6 build %1$d o posterior. Instala versiones compatibles de AutoJs6 y MCP Server.</string>

@@ -407,6 +407,7 @@
     <string name="logger_ver_history_start_raw_thread">启动 \"raw\" 请求线程</string>
     <string name="mcp_server_state_activation">需要激活</string>
     <string name="mcp_server_state_authorization">需要授权</string>
+    <string name="mcp_server_state_bind_blocked">连接被系统拦截</string>
     <string name="mcp_server_state_disabled">插件已禁用</string>
     <string name="mcp_server_state_failed">启动失败. 请打开设置检查端口.</string>
     <string name="mcp_server_state_host_unavailable">等待 AutoJs6 连接</string>
@@ -443,6 +444,7 @@
     <string name="prompt_mcp_server_activate">MCP Server 已安装, 但尚未被 Android 激活. 立即激活以允许 AutoJs6 连接.</string>
     <string name="prompt_mcp_server_application_disabled">Android 已停用 MCP Server. 请在系统应用设置中启用后重试.</string>
     <string name="prompt_mcp_server_authorize">此插件需要先在插件中心获得授权, 才能通过 MCP 访问此设备.</string>
+    <string name="prompt_mcp_server_bind_blocked">系统没有允许 AutoJs6 连接 MCP Server 插件. vivo / ColorOS / Flyme 等系统会拦截一个应用启动另一个应用: 请在系统设置中允许 MCP Server 被其他应用启动 (关联启动) 并在后台运行, 然后重试.</string>
     <string name="prompt_mcp_server_enable">在 AutoJs6 中启用 MCP Server 插件并启动服务器?</string>
     <string name="prompt_mcp_server_failed">无法连接到插件. 请在插件中心检查其状态后重试.</string>
     <string name="prompt_mcp_server_incompatible">此插件需要 AutoJs6 构建 %1$d 或更高版本. 请安装兼容的 AutoJs6 和 MCP Server.</string>
