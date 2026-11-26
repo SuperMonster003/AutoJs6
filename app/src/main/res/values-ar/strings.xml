@@ -504,8 +504,6 @@
     <string name="screen_capturer_foreground_notification_channel_name">شاشة كابتوري فريجرونيد خدمة</string>
     <string name="screen_capturer_foreground_notification_text">يتم عرض هذا الإشعار لالتقاط الشاشة</string>
     <string name="screen_capturer_foreground_notification_title">شاشة كابتوري فريجرونيد خدمة</string>
-    <string name="settings_transfer_auto_backup_failed">فشل النسخ الاحتياطي التلقائي للإعدادات</string>
-    <string name="settings_transfer_auto_backup_failed_content">تتعذر الكتابة في %1$s. سيعيد النسخ الاحتياطي التالي المحاولة عندما يصبح دليل العمل قابلًا للكتابة.</string>
     <string name="settings_transfer_category_a11y">@string/text_a11y_service</string>
     <string name="settings_transfer_category_apk_build">ملفات تعريف بناء APK</string>
     <string name="settings_transfer_category_appearance">@string/text_appearance</string>

@@ -499,8 +499,6 @@
     <string name="screen_capturer_foreground_notification_channel_name">屏幕捕獲器前台服務</string>
     <string name="screen_capturer_foreground_notification_text">此通知用於捕獲屏幕截圖</string>
     <string name="screen_capturer_foreground_notification_title">屏幕捕獲器前台服務</string>
-    <string name="settings_transfer_auto_backup_failed">設定自動備份失敗</string>
-    <string name="settings_transfer_auto_backup_failed_content">無法寫入 %1$s. 工作目錄可寫入後, 下一次備份會重試.</string>
     <string name="settings_transfer_category_a11y">@string/text_a11y_service</string>
     <string name="settings_transfer_category_apk_build">APK 建置設定檔</string>
     <string name="settings_transfer_category_appearance">@string/text_appearance</string>

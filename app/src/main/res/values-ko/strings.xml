@@ -504,8 +504,6 @@
     <string name="screen_capturer_foreground_notification_channel_name">스크린 캡처 전경 서비스</string>
     <string name="screen_capturer_foreground_notification_text">이 알림은 화면 캡처를 위해 표시됩니다</string>
     <string name="screen_capturer_foreground_notification_title">스크린 캡처 전경 서비스</string>
-    <string name="settings_transfer_auto_backup_failed">설정 자동 백업 실패</string>
-    <string name="settings_transfer_auto_backup_failed_content">%1$s에 쓸 수 없습니다. 작업 디렉터리에 쓸 수 있게 되면 다음 백업에서 다시 시도합니다.</string>
     <string name="settings_transfer_category_a11y">@string/text_a11y_service</string>
     <string name="settings_transfer_category_apk_build">APK 빌드 프로필</string>
     <string name="settings_transfer_category_appearance">@string/text_appearance</string>

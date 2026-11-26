@@ -502,8 +502,6 @@
     <string name="screen_capturer_foreground_notification_channel_name">Служба захвата экрана на переднем плане</string>
     <string name="screen_capturer_foreground_notification_text">Это уведомление отображается для захвата экрана</string>
     <string name="screen_capturer_foreground_notification_title">Служба захвата экрана на переднем плане</string>
-    <string name="settings_transfer_auto_backup_failed">Не удалось создать автоматическую резервную копию настроек</string>
-    <string name="settings_transfer_auto_backup_failed_content">Не удается записать в %1$s. Следующая резервная копия будет создана, когда рабочий каталог станет доступен для записи.</string>
     <string name="settings_transfer_category_a11y">@string/text_a11y_service</string>
     <string name="settings_transfer_category_apk_build">Профили сборки APK</string>
     <string name="settings_transfer_category_appearance">@string/text_appearance</string>

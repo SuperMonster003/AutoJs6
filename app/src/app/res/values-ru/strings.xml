@@ -349,6 +349,8 @@
     <string name="settings_transfer_auto_backup_change">Резервная копия после изменений</string>
     <string name="settings_transfer_auto_backup_change_summary">Резервная копия через 5 минут после последнего изменения настроек</string>
     <string name="settings_transfer_auto_backup_description">Автоматические резервные копии записываются в backups/settings рабочего каталога, для каждого вида хранятся 7 последних. Учетные данные не копируются.</string>
+    <string name="settings_transfer_auto_backup_failed">Не удалось создать автоматическую резервную копию настроек</string>
+    <string name="settings_transfer_auto_backup_failed_content">Не удается записать в %1$s. Следующая резервная копия будет создана, когда рабочий каталог станет доступен для записи.</string>
     <string name="settings_transfer_auto_backup_operation">Резервная копия после операций</string>
     <string name="settings_transfer_auto_backup_operation_summary">Резервная копия сразу после импорта, восстановления значений по умолчанию или отмены</string>
     <string name="settings_transfer_auto_backup_period">Период резервного копирования</string>

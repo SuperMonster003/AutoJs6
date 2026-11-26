@@ -7,6 +7,7 @@ import org.autojs.autojs.core.plugin.AidlPluginHost
 import org.autojs.autojs.core.plugin.center.PluginCenterServiceHosts
 import org.autojs.autojs.core.plugin.explorer.ExplorerActionPluginHost
 import org.autojs.autojs.core.plugin.explorer.output.ExplorerActionOutputCoordinator
+import org.autojs.autojs.core.pref.archive.AndroidSettingsAutoBackup
 import org.autojs.autojs.core.pref.data.SettingsDataCapture
 import org.autojs.autojs.external.shortcut.ShortcutBackupRepository
 import org.autojs.autojs.model.explorer.ExplorerRefreshNotifier
@@ -48,6 +49,9 @@ object FlavorRegistrations {
     fun scheduleMaintenance(application: Application) {
         runCatching { ExplorerActionOutputCoordinator.recover(application) }
             .onFailure { Log.w(TAG, "Failed to recover Explorer Action output transactions.", it) }
+        // The automatic settings backups (inrt-slim P6.17, D46). zh-CN: 设置自动备份 (inrt-slim P6.17, D46).
+        runCatching { AndroidSettingsAutoBackup.start(application) }
+            .onFailure { Log.w(TAG, "Failed to start the automatic settings backups.", it) }
     }
 
     private const val TAG = "FlavorRegistrations"

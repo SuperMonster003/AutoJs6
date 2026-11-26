@@ -346,6 +346,8 @@
     <string name="settings_transfer_auto_backup_change">Backup after changes</string>
     <string name="settings_transfer_auto_backup_change_summary">Back up 5 minutes after the settings stop changing</string>
     <string name="settings_transfer_auto_backup_description">Automatic backups are written to backups/settings in the working directory, keeping the newest 7 of each kind. Credentials are never backed up.</string>
+    <string name="settings_transfer_auto_backup_failed">Automatic backup of the settings failed</string>
+    <string name="settings_transfer_auto_backup_failed_content">Cannot write to %1$s. The next backup tries again once the working directory is writable.</string>
     <string name="settings_transfer_auto_backup_operation">Backup after operations</string>
     <string name="settings_transfer_auto_backup_operation_summary">Back up right after an import, a restore to defaults or an undo</string>
     <string name="settings_transfer_auto_backup_period">Backup period</string>

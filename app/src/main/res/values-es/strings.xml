@@ -502,8 +502,6 @@
     <string name="screen_capturer_foreground_notification_channel_name">Servicio de primer plano del capturador de pantalla</string>
     <string name="screen_capturer_foreground_notification_text">Se está mostrando esta notificación para capturar la pantalla</string>
     <string name="screen_capturer_foreground_notification_title">Servicio de captura de pantalla en primer plano</string>
-    <string name="settings_transfer_auto_backup_failed">Falló la copia automática de la configuración</string>
-    <string name="settings_transfer_auto_backup_failed_content">No se puede escribir en %1$s. La siguiente copia lo intentará de nuevo cuando se pueda escribir en el directorio de trabajo.</string>
     <string name="settings_transfer_category_a11y">@string/text_a11y_service</string>
     <string name="settings_transfer_category_apk_build">Perfiles de compilación de APK</string>
     <string name="settings_transfer_category_appearance">@string/text_appearance</string>

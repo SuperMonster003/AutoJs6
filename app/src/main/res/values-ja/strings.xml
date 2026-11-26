@@ -503,8 +503,6 @@
     <string name="screen_capturer_foreground_notification_channel_name">スクリーンキャプチャーのフォアグラウンドサービス</string>
     <string name="screen_capturer_foreground_notification_text">画面のキャプチャを行うため, この通知が表示される</string>
     <string name="screen_capturer_foreground_notification_title">スクリーンキャプチャーのフォアグラウンドサービス</string>
-    <string name="settings_transfer_auto_backup_failed">設定の自動バックアップに失敗しました</string>
-    <string name="settings_transfer_auto_backup_failed_content">%1$s に書き込めません. 作業ディレクトリに書き込めるようになると, 次回のバックアップで再試行します.</string>
     <string name="settings_transfer_category_a11y">@string/text_a11y_service</string>
     <string name="settings_transfer_category_apk_build">APK ビルドプロファイル</string>
     <string name="settings_transfer_category_appearance">@string/text_appearance</string>

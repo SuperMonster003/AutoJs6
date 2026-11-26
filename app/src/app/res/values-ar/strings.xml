@@ -351,6 +351,8 @@
     <string name="settings_transfer_auto_backup_change">نسخ احتياطي بعد التغييرات</string>
     <string name="settings_transfer_auto_backup_change_summary">نسخ احتياطي بعد 5 دقائق من توقف تغيير الإعدادات</string>
     <string name="settings_transfer_auto_backup_description">تُكتب النسخ الاحتياطية التلقائية في backups/settings داخل دليل العمل ويُحتفظ بأحدث 7 نسخ من كل نوع. لا يتم نسخ بيانات الاعتماد احتياطيًا أبدًا.</string>
+    <string name="settings_transfer_auto_backup_failed">فشل النسخ الاحتياطي التلقائي للإعدادات</string>
+    <string name="settings_transfer_auto_backup_failed_content">تتعذر الكتابة في %1$s. سيعيد النسخ الاحتياطي التالي المحاولة عندما يصبح دليل العمل قابلًا للكتابة.</string>
     <string name="settings_transfer_auto_backup_operation">نسخ احتياطي بعد العمليات</string>
     <string name="settings_transfer_auto_backup_operation_summary">نسخ احتياطي فور الاستيراد أو استعادة القيم الافتراضية أو التراجع</string>
     <string name="settings_transfer_auto_backup_period">فترة النسخ الاحتياطي</string>

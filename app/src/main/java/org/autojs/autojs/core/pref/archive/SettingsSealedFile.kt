@@ -165,10 +165,10 @@ object SettingsSealedFile {
      * opened by [password]. Throws [SettingsArchiveException]: `LOCKED` without a slot of [key] and without a password
      * slot that [password] opens (another device, another signature, no key, no or a wrong password), `INVALID_FILE` for
      * a malformed or altered envelope. A password slot cannot tell a wrong password from an altered slot; both are
-     * `LOCKED`, and the import wizard checks a password first ([SettingsArchiveReader.checkPassword]).
+     * `LOCKED`, and the import wizard checks a password first (`SettingsArchiveReader.checkPassword`).
      * zh-CN: [id] 的信封 [json] 中的分类文件文本, 经 [key] 的设备槽, 否则经 [password] 能打开的口令槽. 抛 [SettingsArchiveException]:
      * 没有 [key] 的槽且没有 [password] 能打开的口令槽 (其他设备, 其他签名, 无密钥, 无口令或口令错误) 为 `LOCKED`, 信封格式错误或被改动为
-     * `INVALID_FILE`. 口令槽无法区分口令错误与槽被改动, 两者都是 `LOCKED`; 导入向导先校验口令 ([SettingsArchiveReader.checkPassword]).
+     * `INVALID_FILE`. 口令槽无法区分口令错误与槽被改动, 两者都是 `LOCKED`; 导入向导先校验口令 (`SettingsArchiveReader.checkPassword`).
      */
     @JvmStatic
     @JvmOverloads

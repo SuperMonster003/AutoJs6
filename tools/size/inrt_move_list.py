@@ -67,9 +67,11 @@ FILE_JVM_NAME = re.compile(r"^@file:JvmName\(\s*\"(\w+)\"\s*\)", re.M)
 KOTLIN_CLASS = re.compile(
     r"^((?:(?:public|internal|private|data|sealed|abstract|open|enum|annotation|inline|value|inner|expect|actual|fun)\s+)*)"
     r"(?:class|object|interface|typealias)\s+(\w+)", re.M)
+# `fun interface X` is a class declaration, not a function named "interface".
+# zh-CN: `fun interface X` 声明的是类, 不是名为 "interface" 的函数.
 KOTLIN_MEMBER = re.compile(
     r"^((?:(?:public|internal|private|inline|const|lateinit|operator|infix|suspend|tailrec|external)\s+)*)"
-    r"(?:fun|val|var)\s+(?:<[^>]*>\s*)?(?:[\w.<>?, ]+\.)?(\w+)", re.M)
+    r"(?:fun(?!\s+interface\b)|val|var)\s+(?:<[^>]*>\s*)?(?:[\w.<>?, ]+\.)?(\w+)", re.M)
 IMPORT_LINE = re.compile(r"^\s*import\s+(?:static\s+)?([\w.]*\w)(\.\*)?", re.M)
 IDENTIFIER = re.compile(r"[A-Za-z_]\w*")
 # Comments and string literals: a class name inside a string is not a reference the compiler sees.

@@ -349,6 +349,8 @@
     <string name="settings_transfer_auto_backup_change">Sauvegarde après modification</string>
     <string name="settings_transfer_auto_backup_change_summary">Sauvegarde 5 minutes après la dernière modification des paramètres</string>
     <string name="settings_transfer_auto_backup_description">Les sauvegardes automatiques sont écrites dans backups/settings du répertoire de travail, et les 7 plus récentes de chaque type sont conservées. Les identifiants ne sont jamais sauvegardés.</string>
+    <string name="settings_transfer_auto_backup_failed">Échec de la sauvegarde automatique des paramètres</string>
+    <string name="settings_transfer_auto_backup_failed_content">Écriture impossible dans %1$s. La prochaine sauvegarde réessaiera quand le répertoire de travail sera accessible en écriture.</string>
     <string name="settings_transfer_auto_backup_operation">Sauvegarde après opération</string>
     <string name="settings_transfer_auto_backup_operation_summary">Sauvegarde juste après une importation, une restauration des valeurs par défaut ou une annulation</string>
     <string name="settings_transfer_auto_backup_period">Période de sauvegarde</string>

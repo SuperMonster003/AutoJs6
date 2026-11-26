@@ -345,6 +345,8 @@
     <string name="settings_transfer_auto_backup_change">变更后备份</string>
     <string name="settings_transfer_auto_backup_change_summary">设置停止变化 5 分钟后备份</string>
     <string name="settings_transfer_auto_backup_description">自动备份写入工作目录的 backups/settings, 每种保留最新的 7 份. 凭据不会被备份.</string>
+    <string name="settings_transfer_auto_backup_failed">设置自动备份失败</string>
+    <string name="settings_transfer_auto_backup_failed_content">无法写入 %1$s. 工作目录可写后, 下一次备份会重试.</string>
     <string name="settings_transfer_auto_backup_operation">操作后备份</string>
     <string name="settings_transfer_auto_backup_operation_summary">导入, 恢复默认或撤销完成后立即备份</string>
     <string name="settings_transfer_auto_backup_period">备份周期</string>

@@ -502,8 +502,6 @@
     <string name="screen_capturer_foreground_notification_channel_name">Service de capture d\'écran en avant-plan</string>
     <string name="screen_capturer_foreground_notification_text">Cette notification s\'affiche pour la capture d\'écran.</string>
     <string name="screen_capturer_foreground_notification_title">Service de capture d\'écran en avant-plan</string>
-    <string name="settings_transfer_auto_backup_failed">Échec de la sauvegarde automatique des paramètres</string>
-    <string name="settings_transfer_auto_backup_failed_content">Écriture impossible dans %1$s. La prochaine sauvegarde réessaiera quand le répertoire de travail sera accessible en écriture.</string>
     <string name="settings_transfer_category_a11y">@string/text_a11y_service</string>
     <string name="settings_transfer_category_apk_build">Profils de compilation APK</string>
     <string name="settings_transfer_category_appearance">@string/text_appearance</string>
