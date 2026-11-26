@@ -13,6 +13,7 @@ import org.autojs.autojs.theme.app.ColorSettingRecyclerView
 import org.autojs.autojs.ui.edit.debug.CodeEvaluateDialogBuilder
 import org.autojs.autojs.ui.edit.editor.ace.AceEditorLspPreferences
 import org.autojs.autojs.ui.explorer.ExplorerStoredPageState
+import org.autojs.autojs.ui.explorer.ExplorerStoredViewState
 import org.autojs.autojs.ui.explorer.ExplorerViewStateStore
 import org.autojs.autojs.ui.floating.CircularMenuWindow
 import org.autojs.autojs.ui.floating.controller.FloatingControllerWindow
@@ -83,6 +84,7 @@ class MiscStateKeysTest : DomainKeysTestBase() {
         assertEquals(ExplorerViewStateStore.prefKey("explorer_current"), MiscStateKeys.EXPLORER_VIEW_CURRENT.name)
         assertEquals(ExplorerViewStateStore.prefKey("explorer_root"), MiscStateKeys.EXPLORER_VIEW_ROOT.name)
         assertEquals(ExplorerViewStateStore.prefKey("explorer_history"), MiscStateKeys.EXPLORER_VIEW_HISTORY.name)
+        assertEquals(ExplorerViewStateStore.prefKey("explorer_panes"), MiscStateKeys.EXPLORER_VIEW_PANES.name)
         val sortConfig = ExplorerItemManager.SortConfig::class.java.name
         assertEquals("$sortConfig.file_sort_type", ExplorerKeys.EXPLORER_FILE_SORT_TYPE.name)
         assertEquals("$sortConfig.dir_sort_type", ExplorerKeys.EXPLORER_DIR_SORT_TYPE.name)
@@ -227,6 +229,35 @@ class MiscStateKeysTest : DomainKeysTestBase() {
         assertNull(ExplorerViewStateStore.restorePageScroll())
         ExplorerViewStateStore.savePageScroll(40)
         assertEquals(40, ExplorerViewStateStore.restorePageScroll())
+        ExplorerViewStateStore.clear()
+        assertTrue(store.all().keys.none { it.startsWith("ExplorerView.") })
+        // Panes 2 and up of the main file page share one array (docs/multi-column/ROADMAP.md P5.1).
+        assertEquals(emptyList<Any?>(), MiscStateKeys.EXPLORER_VIEW_PANES.get())
+        assertFalse(ExplorerViewStateStore.hasPaneState(2))
+        ExplorerViewStateStore.saveExplorer("/sdcard/Download", "/sdcard", listOf(page), pane = 2)
+        ExplorerViewStateStore.savePageScroll(7, pane = 2)
+        assertNull(store.getString("ExplorerView.explorer_current", null))
+        assertEquals(
+            "[{},{\"current\":\"/sdcard/Download\",\"root\":\"/sdcard\",\"history\":[{\"path\":\"/sdcard/Scripts,a\",\"scrollPosition\":12," +
+                "\"directoriesCollapsed\":true,\"filesCollapsed\":false}],\"scroll\":7}]",
+            store.getString("ExplorerView.explorer_panes", null),
+        )
+        assertFalse(ExplorerViewStateStore.hasPaneState(1))
+        assertTrue(ExplorerViewStateStore.hasPaneState(2))
+        assertEquals(ExplorerStoredViewState("/sdcard/Download", "/sdcard", listOf(page)), ExplorerViewStateStore.restoreExplorer(2))
+        assertEquals(7, ExplorerViewStateStore.restorePageScroll(2))
+        assertEquals(ExplorerStoredViewState(null, null, emptyList()), ExplorerViewStateStore.restoreExplorer(1))
+        assertNull(ExplorerViewStateStore.restorePageScroll(1))
+        assertNull(ExplorerViewStateStore.restorePageScroll())
+        ExplorerViewStateStore.clearPanes(3)
+        assertTrue(ExplorerViewStateStore.hasPaneState(2))
+        ExplorerViewStateStore.clearPanes(2)
+        assertEquals(1, MiscStateKeys.EXPLORER_VIEW_PANES.get().size)
+        assertFalse(ExplorerViewStateStore.hasPaneState(2))
+        ExplorerViewStateStore.savePageScroll(3, pane = 1)
+        ExplorerViewStateStore.clearPanes(1)
+        assertNull(store.getString("ExplorerView.explorer_panes", null))
+        ExplorerViewStateStore.savePageScroll(3, pane = 1)
         ExplorerViewStateStore.clear()
         assertTrue(store.all().keys.none { it.startsWith("ExplorerView.") })
         // ExplorerItemManager.saveSortConfig writes the four in one edit.

@@ -533,6 +533,7 @@ internal class ExplorerPathMenu(
             run(Action.IN_PANEL) {
                 ExplorerKeys.HIDDEN_FILES.set(context.getString(if (checkedValue) R.string.key_hidden_files_show else R.string.key_hidden_files_not_show))
                 explorer.refreshFromPathMenu()
+                explorer.notifyDisplaySettingsChanged()
             }
         }
     }
@@ -755,6 +756,7 @@ internal class ExplorerPathMenu(
                     ExplorerKeys.FILE_EXTENSIONS.set(keys[which])
                     explorer.notifyDataSetChanged()
                     explorer.refreshFromPathMenu()
+                    explorer.notifyDisplaySettingsChanged()
                 }
                 dialog.dismiss()
                 true

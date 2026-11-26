@@ -1,0 +1,48 @@
+package org.autojs.autojs.ui.explorer
+
+import org.autojs.autojs.ui.widget.MultiColumnPinch
+import org.autojs.autojs.ui.widget.MultiColumnPolicy
+
+/**
+ * The page that lays out the lists of its panes ([ExplorerView.columnHost], docs/multi-column/ROADMAP.md P5.1, T11): it
+ * decides the orientation from the whole page (T6), gives each list its column setting for the display mode and owns the
+ * one pinch with its floating bar that serves all lists of the page.
+ *
+ * zh-CN: 为各栏列表排版的页面 ([ExplorerView.columnHost], docs/multi-column/ROADMAP.md P5.1, T11): 按整个页面判定横竖 (T6),
+ * 按显示模式给出每个列表的列数设置, 并持有服务于页面上所有列表的同一个缩放及浮动条.
+ */
+internal interface ExplorerColumnHost {
+
+    /** Whether the page reads as landscape. zh-CN: 页面是否判定为横屏. */
+    fun landscape(): Boolean
+
+    /**
+     * The column setting [view] lays its list out with ("auto" is [ExplorerColumnPolicy.AUTO]); the count follows from
+     * the width of [view].
+     * zh-CN: [view] 排列列表所用的列数设置 ("自动" 为 [ExplorerColumnPolicy.AUTO]); 列数按 [view] 的宽度得出.
+     */
+    fun columnSetting(view: ExplorerView): Int
+
+    /** The pinch of the page, null before the page is set up or after it is released. zh-CN: 页面的缩放, 页面建立前或释放后为 null. */
+    fun pinch(): MultiColumnPinch?
+
+    /** Reads the settings again and lays out every pane. zh-CN: 重新读取设置并排列每一栏. */
+    fun reloadColumnSettings()
+
+    /** The layouts of both orientations for the summary of the path menu of [view]. zh-CN: [view] 路径菜单副标题所用的两个方向的排版. */
+    fun columnCounts(view: ExplorerView): MultiColumnPolicy.Counts
+
+    /**
+     * [ExplorerView.followsColumnSettings] of [view] changed (or the host was just set): the pinch serves its list only
+     * while it follows the settings.
+     * zh-CN: [view] 的 [ExplorerView.followsColumnSettings] 改变 (或刚设置宿主): 只有读取设置的列表才由缩放服务.
+     */
+    fun onFollowsColumnSettingsChanged(view: ExplorerView)
+
+    /**
+     * A setting every list shows by (hidden files, file extensions, the sort order) was changed from [view]: the other
+     * lists of the page show it too (T11).
+     * zh-CN: 从 [view] 修改了所有列表共用的显示设置 (隐藏文件, 扩展名, 排序): 页面上的其他列表随之刷新 (T11).
+     */
+    fun onDisplaySettingsChanged(view: ExplorerView)
+}

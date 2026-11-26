@@ -371,6 +371,7 @@
   "ExplorerView.explorer_current": {"kind": "State", "category": "other", "store": "default", "note": "文件管理器的当前目录 (ExplorerViewStateStore); P0 清单未识别 (附录 C Q24), P4.2 声明为 MiscStateKeys"},
   "ExplorerView.explorer_root": {"kind": "State", "category": "other", "store": "default", "note": "文件管理器的根目录 (ExplorerViewStateStore); P0 清单未识别 (附录 C Q24), P4.2 声明为 MiscStateKeys"},
   "ExplorerView.explorer_history": {"kind": "State", "category": "other", "store": "default", "note": "文件管理器的页面历史, 页面对象组成的 JSON 数组 (ExplorerViewStateStore; 旧版本的逗号拼接项仍可读, 附录 C Q40); P0 清单未识别 (附录 C Q24), P4.2 声明为 MiscStateKeys"},
+  "ExplorerView.explorer_panes": {"kind": "State", "category": "other", "store": "default", "note": "文件管理器第 2 栏起各栏的目录, 历史与滚动位置, JSON 数组 (ExplorerViewStateStore, docs/multi-column/ROADMAP.md P5.1); 不随文件管理器分类导出"},
   "three_stove_agent_script_root_configuration": {"kind": "Setting", "category": "extensibility", "store": "default", "note": "3-Stove Agent 的脚本根目录配置, JSON 对象 (ThreeStoveAgentConnectionOwner); P3.6 声明为 ExtensibilityKeys (附录 C Q15)"},
   "dex_compiler_experimental_enabled": {"kind": "Setting", "category": "developer", "store": "default", "note": "开发者选项选择的实验性 dex 编译器插件开关 (DexCompilerOptInStore); P3.6 声明为 DeveloperKeys (附录 C Q15)"},
   "dex_compiler_experimental_component": {"kind": "Setting", "category": "developer", "store": "default", "note": "选择的 dex 编译器组件; 导入时插件未安装则与开关一起跳过 (P7.3); P3.6 声明为 DeveloperKeys (附录 C Q15)"},

@@ -21,22 +21,38 @@ internal data class ExplorerStoredViewState(
 /**
  * Typed persistence boundary for Explorer navigation and scroll state.
  * The keys are declared in [MiscStateKeys] (docs/settings/ROADMAP.md P4.2, names unchanged by R1).
+ *
+ * The functions take the index of a pane of the main file page (docs/multi-column/ROADMAP.md P5.1): pane 0 keeps the four
+ * keys of before, panes 1 and up share [MiscStateKeys.EXPLORER_VIEW_PANES].
+ * zh-CN: 各函数接受主界面文件页的栏序号 (docs/multi-column/ROADMAP.md P5.1): 第 0 栏沿用原来的 4 个键, 第 1 栏起共用
+ * [MiscStateKeys.EXPLORER_VIEW_PANES].
  */
 internal object ExplorerViewStateStore {
 
-    fun savePageScroll(scrollPosition: Int) {
-        MiscStateKeys.EXPLORER_VIEW_PAGE_STATE.set(scrollPosition)
+    fun savePageScroll(scrollPosition: Int, pane: Int = 0) {
+        if (pane == 0) MiscStateKeys.EXPLORER_VIEW_PAGE_STATE.set(scrollPosition)
+        else updatePane(pane) { it[PANE_SCROLL] = scrollPosition }
     }
 
-    fun restorePageScroll(): Int? {
-        return MiscStateKeys.EXPLORER_VIEW_PAGE_STATE.get().takeIf { it > 0 }
+    fun restorePageScroll(pane: Int = 0): Int? {
+        val scrollPosition = if (pane == 0) MiscStateKeys.EXPLORER_VIEW_PAGE_STATE.get() else SettingsJson.toInt(paneState(pane)?.get(PANE_SCROLL))
+        return scrollPosition?.takeIf { it > 0 }
     }
 
     fun saveExplorer(
         currentPath: String,
         rootPath: String,
         history: List<ExplorerStoredPageState>,
+        pane: Int = 0,
     ) {
+        if (pane != 0) {
+            updatePane(pane) {
+                it[PANE_CURRENT] = currentPath
+                it[PANE_ROOT] = rootPath
+                it[PANE_HISTORY] = history.map(::encodePageState)
+            }
+            return
+        }
         SettingsStores.default.edit {
             this[MiscStateKeys.EXPLORER_VIEW_CURRENT] = currentPath
             this[MiscStateKeys.EXPLORER_VIEW_ROOT] = rootPath
@@ -44,12 +60,38 @@ internal object ExplorerViewStateStore {
         }
     }
 
-    fun restoreExplorer(): ExplorerStoredViewState {
+    fun restoreExplorer(pane: Int = 0): ExplorerStoredViewState {
+        if (pane != 0) {
+            val state = paneState(pane)
+            return ExplorerStoredViewState(
+                currentPath = (state?.get(PANE_CURRENT) as? String)?.takeIf { it.isNotEmpty() },
+                rootPath = (state?.get(PANE_ROOT) as? String)?.takeIf { it.isNotEmpty() },
+                history = (state?.get(PANE_HISTORY) as? List<*>)?.mapNotNull(::decodePageState).orEmpty(),
+            )
+        }
         return ExplorerStoredViewState(
             currentPath = MiscStateKeys.EXPLORER_VIEW_CURRENT.storedOrNull(),
             rootPath = MiscStateKeys.EXPLORER_VIEW_ROOT.storedOrNull(),
             history = MiscStateKeys.EXPLORER_VIEW_HISTORY.get().mapNotNull(::decodePageState),
         )
+    }
+
+    /**
+     * Whether pane [pane] (1 and up) has a stored directory, so that it opens there when the page is recreated.
+     * zh-CN: 第 [pane] 栏 (1 起) 是否存有目录, 页面重建时据此回到该目录.
+     */
+    fun hasPaneState(pane: Int): Boolean = pane > 0 && !(paneState(pane)?.get(PANE_CURRENT) as? String).isNullOrEmpty()
+
+    /**
+     * Drops the state of pane [fromPane] and every later one (1 and up), when the page shows fewer panes (P5.1).
+     * zh-CN: 删除第 [fromPane] 栏 (1 起) 及之后各栏的状态, 页面栏数减少时调用 (P5.1).
+     */
+    fun clearPanes(fromPane: Int) {
+        val kept = fromPane.coerceAtLeast(1) - 1
+        val panes = MiscStateKeys.EXPLORER_VIEW_PANES.get()
+        if (panes.size <= kept) return
+        if (kept == 0) SettingsStores.default.edit { remove(MiscStateKeys.EXPLORER_VIEW_PANES.name) }
+        else MiscStateKeys.EXPLORER_VIEW_PANES.set(panes.take(kept))
     }
 
     fun clear() {
@@ -58,7 +100,20 @@ internal object ExplorerViewStateStore {
             remove(MiscStateKeys.EXPLORER_VIEW_CURRENT.name)
             remove(MiscStateKeys.EXPLORER_VIEW_ROOT.name)
             remove(MiscStateKeys.EXPLORER_VIEW_HISTORY.name)
+            remove(MiscStateKeys.EXPLORER_VIEW_PANES.name)
         }
+    }
+
+    private fun paneState(pane: Int): Map<*, *>? = MiscStateKeys.EXPLORER_VIEW_PANES.get().getOrNull(pane - 1) as? Map<*, *>
+
+    private fun updatePane(pane: Int, update: (MutableMap<String, Any?>) -> Unit) {
+        val panes = MiscStateKeys.EXPLORER_VIEW_PANES.get().toMutableList()
+        while (panes.size < pane) panes += emptyMap<String, Any?>()
+        val state = LinkedHashMap<String, Any?>()
+        (panes[pane - 1] as? Map<*, *>)?.forEach { (key, value) -> if (key is String) state[key] = value }
+        update(state)
+        panes[pane - 1] = state
+        MiscStateKeys.EXPLORER_VIEW_PANES.set(panes)
     }
 
     fun prefKey(key: String): String = ExplorerView::class.java.simpleName + '.' + key
@@ -100,4 +155,9 @@ internal object ExplorerViewStateStore {
     }
 
     private const val PAGE_STATE_FIELD_COUNT = 4
+
+    private const val PANE_CURRENT = "current"
+    private const val PANE_ROOT = "root"
+    private const val PANE_HISTORY = "history"
+    private const val PANE_SCROLL = "scroll"
 }

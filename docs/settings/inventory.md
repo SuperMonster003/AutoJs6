@@ -2,7 +2,7 @@
 
 由 `tools/settings/inventory.py` 生成, 不要手工编辑; kind / 分类 id / 备注来自 `tools/settings/classification.json`. 路线图见 [ROADMAP.md](ROADMAP.md) (P0.2 / P0.3).
 
-- 生成日期: 2026-11-27, 扫描基线: `p31@c8ed0e6d2` (扫描范围内未提交文件 0 个)
+- 生成日期: 2026-11-27, 扫描基线: `master@e91a55448` (扫描范围内未提交文件 11 个)
 - 源码路径相对 `org/autojs/autojs/` (`app/src/main/java` 与 app 风味源集 `app/src/app/java`, 后者自 inrt-slim P4.3 起放宿主界面簇; 其他包保留 `com/...` 等前缀); 资源路径相对 `app/src/main/`.
 - 引用处只计非注释行; 超过 6 处时只列前 6 处, 完整列表见 JSON 基线.
 - kind: Setting (用户设置), State (记忆型状态, 归 `other`), Cache (缓存, 不可导出), ValueConstant (设置值常量, 列表项候选值或默认值别名), Excluded (不是偏好键或永久排除, 见 ROADMAP 附录 A.2).
@@ -16,7 +16,7 @@
 | 设置页中不经字符串资源的字面量键 | 7 (developer_options 2, plugin_center_preferences 5) |
 | 不在设置页的 `key_*` 键 | 225 |
 | 源码 (`app/src/main/java` 与 `app/src/app/java`) 没有引用的键 | 4 (其中设置页, 数组与其他资源也没有引用的 0 个: 无) |
-| 源码字面量键 (不对应 `key_*` 资源) | 136 |
+| 源码字面量键 (不对应 `key_*` 资源) | 137 |
 | 命名 SharedPreferences / 调用文件 / 已登记 `StoreId` | 30 / 10 / 30 |
 | 绕过 `Pref` 读默认偏好的文件 | 0 |
 | 经 `Pref.` 读写的文件 (不含两个 `Pref.kt`) | 38 |
@@ -170,7 +170,7 @@ kind 统计 (`key_*` 资源): Setting 154, State 42, Cache 1, ValueConstant 106,
 | `key_enable_a11y_service_with_root_access` | 设置 > 无障碍服务; 其他资源 res/xml/fragment_preferences_inrt.xml:85 | core/pref/keys/A11yKeys.kt:21, inrt/Pref.kt:40, runtime/api/modules/settings/Settings.kt:37 | Setting | `a11y` | 开关, 也是脚本 API settings 的 ROOT_ACCESSIBILITY_SERVICE |
 | `key_enable_a11y_service_with_secure_settings` | 设置 > 无障碍服务 | core/pref/keys/A11yKeys.kt:27 | Setting | `a11y` | 开关 |
 | `key_enable_a11y_service_with_shizuku` | 设置 > 无障碍服务 | core/pref/keys/A11yKeys.kt:33 | Setting | `a11y` | 开关 |
-| `key_enable_observe_key` |  | core/pref/keys/MiscStateKeys.kt:322 | State | `other` | 按键观察, 源码与资源均无读写方, 不作为可导入设置 (Q12 已拍板); P4.2 声明为 MiscStateKeys, 只登记不使用 |
+| `key_enable_observe_key` |  | core/pref/keys/MiscStateKeys.kt:333 | State | `other` | 按键观察, 源码与资源均无读写方, 不作为可导入设置 (Q12 已拍板); P4.2 声明为 MiscStateKeys, 只登记不使用 |
 | `key_explorer_columns` | 设置 > 文件管理器 |  | Excluded |  | 动作条目 (设置页 "列数" 打开列数对话框, 值存于 key_explorer_columns_portrait / _landscape; docs/explorer/ROADMAP.md D13) |
 | `key_explorer_columns_1` |  | core/pref/keys/ExplorerKeys.kt:53, core/pref/keys/PluginCenterKeys.kt:58 | ValueConstant |  | 候选值 |
 | `key_explorer_columns_10` |  | core/pref/keys/ExplorerKeys.kt:62, core/pref/keys/PluginCenterKeys.kt:67 | ValueConstant |  | 候选值 |
@@ -203,7 +203,7 @@ kind 统计 (`key_*` 资源): Setting 154, State 42, Cache 1, ValueConstant 106,
 | `key_explorer_pane_columns_portrait` |  | core/pref/keys/ExplorerKeys.kt:241 | Setting | `explorer` | 文件列表竖屏 "分栏 + 平铺" 的每栏列数: 自动或 1 - 16 (不超过每栏能容纳的列数, 排版时收紧), 默认自动 (docs/multi-column/ROADMAP.md T3 / T5) |
 | `key_explorer_panes_landscape` |  | core/pref/keys/ExplorerKeys.kt:233 | Setting | `explorer` | 文件列表横屏分栏数: 1 - 16 (每栏不窄于 180 dp, 排版时收紧), 默认 2 (docs/multi-column/ROADMAP.md T3 / T5) |
 | `key_explorer_panes_portrait` |  | core/pref/keys/ExplorerKeys.kt:226 | Setting | `explorer` | 文件列表竖屏分栏数: 1 - 16 (每栏不窄于 180 dp, 排版时收紧), 默认 2 (docs/multi-column/ROADMAP.md T3 / T5) |
-| `key_explorer_path_menu_more_expanded` |  | core/pref/keys/MiscStateKeys.kt:303 | State | `other` | 路径菜单 "更多" 区段的展开状态 (docs/explorer/ROADMAP.md T9), 不随文件管理器分类导出 |
+| `key_explorer_path_menu_more_expanded` |  | core/pref/keys/MiscStateKeys.kt:314 | State | `other` | 路径菜单 "更多" 区段的展开状态 (docs/explorer/ROADMAP.md T9), 不随文件管理器分类导出 |
 | `key_explorer_playback_history` | 设置 > 文件管理器 | core/pref/keys/ExplorerKeys.kt:108 | Setting | `explorer` | 开关; 历史数据在命名存储 `explorer_playback_history` (永久排除) |
 | `key_explorer_recent_history` | 设置 > 文件管理器 | core/pref/keys/ExplorerKeys.kt:166 | Setting | `explorer` | 开关 "记录最近访问", 默认开 (docs/explorer/ROADMAP.md D9 / T6) |
 | `key_explorer_recent_items` |  | core/pref/keys/ExplorerKeys.kt:157 | Setting | `explorer` | 文件管理器最近访问 (JSON 数组, ExplorerRecentList, 目录与文件各 10 条; docs/explorer/ROADMAP.md D9 / T6) |
@@ -254,13 +254,13 @@ kind 统计 (`key_*` 资源): Setting 154, State 42, Cache 1, ValueConstant 106,
 | `key_launcher_icon_adaptive` | 候选值 `keys_launcher_icon` (`key_launcher_icon`); 默认值 `default_key_launcher_icon` | core/pref/keys/GeneralKeys.kt:42, ui/settings/LauncherIconPreference.kt:54, ui/settings/LauncherIconPreference.kt:93, ui/settings/LauncherIconPreference.kt:157, util/LauncherIconComponents.kt:54 | ValueConstant |  | 候选值, 默认值 |
 | `key_launcher_icon_transparent_background` | 候选值 `keys_launcher_icon` (`key_launcher_icon`) | core/pref/keys/GeneralKeys.kt:43, ui/settings/LauncherIconPreference.kt:53, ui/settings/LauncherIconPreference.kt:156, util/LauncherIconComponents.kt:46 | ValueConstant |  | 候选值 |
 | `key_launcher_shortcuts` | 设置 > 配置 | core/pref/keys/GeneralKeys.kt:135 | Excluded |  | 动作条目 (启动器快捷方式对话框), 不持久化值 |
-| `key_layout_inspector_field_mode_introduced` |  | core/pref/keys/MiscStateKeys.kt:309 | State | `other` | 功能介绍已展示; P4.2 声明为 MiscStateKeys |
+| `key_layout_inspector_field_mode_introduced` |  | core/pref/keys/MiscStateKeys.kt:320 | State | `other` | 功能介绍已展示; P4.2 声明为 MiscStateKeys |
 | `key_layout_inspector_filter_profile_selected` |  | core/pref/keys/LayoutInspectorKeys.kt:31 | Setting | `layout_inspector` | 选中的筛选配置档 id |
 | `key_layout_inspector_filter_profiles` |  | core/pref/keys/LayoutInspectorKeys.kt:27 | Setting | `layout_inspector` | 筛选配置档 JSON |
 | `key_layout_inspector_node_copy_mode` |  | core/pref/keys/LayoutInspectorKeys.kt:35 | Setting | `layout_inspector` | 节点复制模式 |
-| `key_layout_inspector_query_history` |  | core/pref/keys/MiscStateKeys.kt:317 | State | `other` | 查询历史 JSON; P4.2 声明为 MiscStateKeys |
+| `key_layout_inspector_query_history` |  | core/pref/keys/MiscStateKeys.kt:328 | State | `other` | 查询历史 JSON; P4.2 声明为 MiscStateKeys |
 | `key_layout_inspector_query_mode` |  | core/pref/keys/LayoutInspectorKeys.kt:39 | Setting | `layout_inspector` | 查询模式 |
-| `key_layout_inspector_selector_mode_introduced` |  | core/pref/keys/MiscStateKeys.kt:312 | State | `other` | 功能介绍已展示; 资源值缺少 `$_` 中缀 (键名不得改, R1); P4.2 声明为 MiscStateKeys |
+| `key_layout_inspector_selector_mode_introduced` |  | core/pref/keys/MiscStateKeys.kt:323 | State | `other` | 功能介绍已展示; 资源值缺少 `$_` 中缀 (键名不得改, R1); P4.2 声明为 MiscStateKeys |
 | `key_leakcanary_enabled` | 开发者选项 > 内存诊断 | core/pref/keys/DeveloperKeys.kt:43, ui/settings/DeveloperOptionsFragment.kt:29 | Setting | `developer` | LeakCanary 开关 (开发者选项, 页面不可见, XML 默认 true); 来自内存路线图 P1 的新资源, 由调度会话决定登记 (附录 C Q15) |
 | `key_local_network_permission` | 其他资源 res/xml/fragment_preferences_inrt.xml:24 | inrt/SettingsActivity.kt:56 | Excluded |  | inrt 设置页的权限开关, 反映系统授权状态 (附录 A.2, Q13 已拍板) |
 | `key_log_activity_input_bar_visible` |  | core/pref/keys/ConsoleKeys.kt:30 | Setting | `console` | 日志页 (LogPageConsoleSettings) |
@@ -378,6 +378,7 @@ kind 统计 (`key_*` 资源): Setting 154, State 42, Cache 1, ValueConstant 106,
 | `DrawerMenuToggleableItem$` | default | core/pref/keys/DialogStateKeys.kt:116 | State | `other` | 前缀键族 (后接抽屉开关在当前语言下的标题): 抽屉开关提示的不再提示 (DrawerMenuToggleableItem.getPrompt), 切换语言后按新标题另记; P0 清单未识别, P4.1 声明为 DialogStateKeys.DRAWER_TOGGLE_PROMPT (附录 C Q22) |
 | `ExplorerView.explorer_current` | default | core/pref/keys/MiscStateKeys.kt:281 | State | `other` | 文件管理器的当前目录 (ExplorerViewStateStore); P0 清单未识别 (附录 C Q24), P4.2 声明为 MiscStateKeys |
 | `ExplorerView.explorer_history` | default | core/pref/keys/MiscStateKeys.kt:293 | State | `other` | 文件管理器的页面历史, 页面对象组成的 JSON 数组 (ExplorerViewStateStore; 旧版本的逗号拼接项仍可读, 附录 C Q40); P0 清单未识别 (附录 C Q24), P4.2 声明为 MiscStateKeys |
+| `ExplorerView.explorer_panes` | default | core/pref/keys/MiscStateKeys.kt:304 | State | `other` | 文件管理器第 2 栏起各栏的目录, 历史与滚动位置, JSON 数组 (ExplorerViewStateStore, docs/multi-column/ROADMAP.md P5.1); 不随文件管理器分类导出 |
 | `ExplorerView.explorer_root` | default | core/pref/keys/MiscStateKeys.kt:284 | State | `other` | 文件管理器的根目录 (ExplorerViewStateStore); P0 清单未识别 (附录 C Q24), P4.2 声明为 MiscStateKeys |
 | `ExplorerView.page_state` | default | core/pref/keys/MiscStateKeys.kt:277 | State | `other` | 文件管理器页面的滚动位置 (ExplorerViewStateStore); P0 清单未识别 (附录 C Q24), P4.2 声明为 MiscStateKeys |
 | `INTELLIGENT_COLOR_ACTIVE_SNAPSHOT` | default | core/pref/keys/MiscStateKeys.kt:256 | State | `other` | 智能配色的当前快照, JSON 对象文本 (IntelligentColorEngine); P0 清单未识别 (附录 C Q18), P4.2 声明为 MiscStateKeys |
@@ -398,7 +399,7 @@ kind 统计 (`key_*` 资源): Setting 154, State 42, Cache 1, ValueConstant 106,
 | `find_or_replace_using_regex` | default | core/pref/keys/MiscStateKeys.kt:39 | State | `other` | 查找 / 替换对话框的正则开关 (FindOrReplaceDialogBuilder); P2.6 声明为 MiscStateKeys (附录 C Q15) |
 | `github_token` | github_auth | core/pref/keys/CredentialKeys.kt:31 | Setting | `credentials` | GitHub 令牌 (GitHubTokenStore); P3.4 声明为 CredentialKeys.GITHUB_TOKEN, sensitive, 属于命名存储, 随整份计数 |
 | `initialized_sources` | plugin_center_attention | core/pref/keys/PluginCenterKeys.kt:476 | State | `other` | 已比对过一次的索引来源 (PluginCenterAttentionStore); P3.1 声明为 PluginCenterKeys 的 State; 属于命名存储, 随整份计数 |
-| `key_$_a11y_restricted_settings_guide_period` | default | core/pref/keys/MiscStateKeys.kt:329 | State | `other` | 无障碍开关 "受限设置" 引导上次显示时的受限期 (A11yRestrictedSettingsGuide); feedback-680 P8.2 声明为 MiscStateKeys |
+| `key_$_a11y_restricted_settings_guide_period` | default | core/pref/keys/MiscStateKeys.kt:340 | State | `other` | 无障碍开关 "受限设置" 引导上次显示时的受限期 (A11yRestrictedSettingsGuide); feedback-680 P8.2 声明为 MiscStateKeys |
 | `key_$_ace_editor_font_name_sort_type_locked` | ace_editor_font_ui_preferences | core/pref/keys/EditorKeyboardKeys.kt:71 | Setting | `editor_keyboard` | 属于命名存储, 随整份计数 |
 | `key_$_ace_editor_font_preview_excluded_features` | ace_editor_font_ui_preferences | core/pref/keys/EditorKeyboardKeys.kt:85 | Setting | `editor_keyboard` | 属于命名存储, 随整份计数 |
 | `key_$_ace_editor_font_preview_excluded_types` | ace_editor_font_ui_preferences | core/pref/keys/EditorKeyboardKeys.kt:92 | Setting | `editor_keyboard` | 属于命名存储, 随整份计数 |
@@ -611,4 +612,4 @@ Setting 与 State 计入条目数; 默认偏好中的字面量键 (含前缀键,
 | `data_shortcuts` | 0 | 0 | 0 | 数据 |  |
 | `data_color_library` | 0 | 0 | 0 | 数据 |  |
 | `credentials` | 0 | 0 | 5 | 5 |  |
-| `other` | 43 | 36 | 3 | 82 |  |
+| `other` | 43 | 37 | 3 | 83 |  |

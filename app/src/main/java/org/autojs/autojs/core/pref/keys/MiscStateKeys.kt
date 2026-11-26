@@ -294,6 +294,17 @@ object MiscStateKeys : SettingsDomain {
     )
 
     /**
+     * The state of panes 2 and up of the file manager page (docs/multi-column/ROADMAP.md P5.1), a JSON array whose item i
+     * is the object {"current", "root", "history", "scroll"} of pane i + 2; the first pane keeps the four keys above.
+     * zh-CN: 文件管理器页面第 2 栏起各栏的状态 (docs/multi-column/ROADMAP.md P5.1), JSON 数组, 第 i 项为第 i + 2 栏的对象
+     * {"current", "root", "history", "scroll"}; 第 1 栏沿用上面 4 个键.
+     */
+    @JvmField
+    val EXPLORER_VIEW_PANES = StateKey.json(
+        name = "ExplorerView.explorer_panes", type = SettingType.Json(SettingsJson.ARRAY), default = SettingDefault.of(emptyList()),
+    )
+
+    /**
      * The section "More" of the path menu of the file manager is expanded (docs/explorer/ROADMAP.md D6 / T9); collapsed
      * until the user expands it, remembered on this device and not exported with the "File manager" category.
      * zh-CN: 文件管理器路径菜单的 "更多" 区段已展开 (docs/explorer/ROADMAP.md D6 / T9); 用户展开前为收起, 只在本机记住, 不随
@@ -345,7 +356,8 @@ object MiscStateKeys : SettingsDomain {
         COLOR_SELECT_LIBRARY_NAME, COLOR_SELECT_ITEM_NAME,
         THEME_COLOR_SCRIPT_UNDO, INTELLIGENT_COLOR_ACTIVE_SNAPSHOT, INTELLIGENT_COLOR_RUNTIME_STATE, INTELLIGENT_COLOR_SCRIPT_STATE,
         CIRCULAR_MENU_LAST_ORIENTATION,
-        EXPLORER_VIEW_PAGE_STATE, EXPLORER_VIEW_CURRENT, EXPLORER_VIEW_ROOT, EXPLORER_VIEW_HISTORY, EXPLORER_PATH_MENU_MORE_EXPANDED,
+        EXPLORER_VIEW_PAGE_STATE, EXPLORER_VIEW_CURRENT, EXPLORER_VIEW_ROOT, EXPLORER_VIEW_HISTORY, EXPLORER_VIEW_PANES,
+        EXPLORER_PATH_MENU_MORE_EXPANDED,
         LAYOUT_INSPECTOR_FIELD_MODE_INTRODUCED, LAYOUT_INSPECTOR_SELECTOR_MODE_INTRODUCED, LAYOUT_INSPECTOR_QUERY_HISTORY,
         ENABLE_OBSERVE_KEY, A11Y_RESTRICTED_SETTINGS_GUIDE_PERIOD,
     )

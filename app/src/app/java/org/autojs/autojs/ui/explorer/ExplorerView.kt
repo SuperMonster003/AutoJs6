@@ -194,6 +194,39 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
      */
     var multiColumnObstacles: () -> List<View?> = { emptyList() }
 
+    /**
+     * The page holding this list among its panes (docs/multi-column/ROADMAP.md P5.1, T11): when set, the orientation,
+     * the column setting and the pinch with its floating bar come from it and this view keeps none of its own; the
+     * column count is still worked out from the width of this view. The main file page sets it on every pane; other
+     * hosts leave it null and lay the list out by themselves.
+     *
+     * zh-CN: 在多栏页面中持有此列表的容器 (docs/multi-column/ROADMAP.md P5.1, T11): 设置后横竖判定, 列数设置, 缩放及浮动条都由它提供,
+     * 此视图不再自建; 列数仍按此视图自身的宽度计算. 主界面文件页为每一栏设置; 其他宿主保持 null, 自行排列列表.
+     */
+    internal var columnHost: ExplorerColumnHost? = null
+        set(value) {
+            if (field === value) return
+            field = value
+            mMultiColumnPinch?.detach()
+            mMultiColumnPinch = null
+            mPreviewColumnSetting = null
+            updateColumns()
+            updateMultiColumnPinch()
+        }
+
+    /**
+     * The index of this view among the panes of its page, 0 for the first or the only one (P5.1): the slot its state is
+     * stored in ([ExplorerViewStateStore]); only pane 0 reports the privileged operations interrupted in an earlier run.
+     *
+     * zh-CN: 此视图在所在页面各栏中的序号, 第 1 栏或唯一一栏为 0 (P5.1): 决定状态存储在哪一格 ([ExplorerViewStateStore]);
+     * 只有第 1 栏报告上次运行中被中断的特权操作.
+     */
+    internal var paneIndex = 0
+        set(value) {
+            field = value
+            mPrivilegedOperations.reportsInterruptedOperations = value == 0
+        }
+
     // The pinch of the list and its floating bar, on the main file page only (docs/multi-column/ROADMAP.md P3.2), and the
     // column setting a pinch or the bar lays the list out with before it is stored.
     // zh-CN: 列表的双指缩放及其浮动条, 仅主界面文件页 (docs/multi-column/ROADMAP.md P3.2); 以及缩放或浮动条在写入之前用来排列列表的列数设置.
@@ -201,8 +234,12 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
     private var mPreviewColumnSetting: Int? = null
     private var mSelectionToolbarShown = false
 
-    /** The pinch of the list and its floating bar; tests read it. zh-CN: 列表的双指缩放及其浮动条; 供测试读取. */
-    internal val multiColumnPinchForTest: MultiColumnPinch? get() = mMultiColumnPinch
+    /**
+     * The pinch of the list and its floating bar, the one of the [columnHost] when there is one; tests read it.
+     * zh-CN: 列表的双指缩放及其浮动条, 有 [columnHost] 时为它的; 供测试读取.
+     */
+    internal val multiColumnPinchForTest: MultiColumnPinch?
+        get() = columnHost?.let { host -> host.pinch().takeIf { followsColumnSettings } } ?: mMultiColumnPinch
 
     // "Go to file location" (D17 / T21): the entry to scroll to and highlight once its parent directory is listed.
     // zh-CN: "跳转到文件位置" (D17 / T21): 父目录列出后要滚动到并高亮的条目.
@@ -236,6 +273,32 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
     private val directoryOperationsBlocked: Boolean
         get() = mArchiveNavigationState != null || currentPageState.page is PrivilegedExplorerItem ||
             mDirectoryAccessFailed || mDirectoryNavigationPending
+
+    /**
+     * Whether creating and importing in the current directory is blocked (an archive, a privileged page, a failed or
+     * pending load); the main file page hides its floating button for the active pane meanwhile.
+     * zh-CN: 当前目录是否不能新建与导入 (压缩包, 特权页面, 加载失败或进行中); 主界面文件页据此为活动栏隐藏悬浮按钮.
+     */
+    internal val isDirectoryOperationsBlocked: Boolean
+        get() = directoryOperationsBlocked
+
+    /**
+     * The directory this view stands in for a pane opened next to it (P5.1): the directory holding the archive while
+     * browsing one, null on a privileged page or with privileged access.
+     * zh-CN: 在其旁边新开一栏时所取的目录 (P5.1): 浏览压缩包时为压缩包所在目录; 特权页面或特权访问时为 null.
+     */
+    internal val persistentDirectoryPath: String?
+        get() {
+            if (mDirectoryAccessMode != null) return null
+            val page = (mArchiveNavigationState?.previousPageState ?: currentPageState).page ?: return null
+            return page.path.takeUnless { page is PrivilegedExplorerItem || it.isEmpty() }
+        }
+
+    /**
+     * Opens [directory] as on a cold start of the page, with the storage root as its root (P5.1).
+     * zh-CN: 像页面冷启动一样打开 [directory], 以存储根目录为根 (P5.1).
+     */
+    internal fun openDirectory(directory: String) = setExplorer(externalStoragePath, directory)
 
     private val mExplorerAdapter = ExplorerAdapter(
         itemManager = { explorerItemManager },
@@ -694,7 +757,7 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
                 onShownChanged = { shown ->
                     mSelectionToolbarShown = shown
                     mOnSelectionToolbarStateChangeListener?.onSelectionToolbarStateChanged(shown)
-                    mMultiColumnPinch?.updatePosition()
+                    (columnHost?.pinch() ?: mMultiColumnPinch)?.updatePosition()
                 },
             )
         }
@@ -827,7 +890,7 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
         val list = explorerItemListView ?: return
         val setting = when {
             !followsColumnSettings -> ExplorerColumnPolicy.AUTO
-            else -> mPreviewColumnSetting ?: ExplorerKeys.columnsSetting(isLandscapeArea(width, height))
+            else -> columnHost?.columnSetting(this) ?: mPreviewColumnSetting ?: ExplorerKeys.columnsSetting(isLandscapeArea(width, height))
         }
         val columns = ExplorerColumnPolicy.columns(
             widthPx = width - paddingLeft - paddingRight,
@@ -846,6 +909,8 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
     // zh-CN: 软键盘会压低视图高度 (竖屏搜索时会被判为横屏), 因此键盘可见时沿用之前的横竖判定; 旋转, 分屏与窗口尺寸变化在键盘隐藏后
     // 重新判定.
     private fun isLandscapeArea(width: Int, height: Int): Boolean {
+        // Several panes share the orientation of their page (T6). zh-CN: 多栏共用所在页面的横竖判定 (T6).
+        columnHost?.let { return it.landscape() }
         val imeVisible = ViewCompat.getRootWindowInsets(this)?.isVisible(WindowInsetsCompat.Type.ime()) == true
         return ExplorerColumnPolicy.isLandscape(
             width = width - paddingLeft - paddingRight,
@@ -866,14 +931,62 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
      * zh-CN: 重新读取列数设置 (在设置页 "文件管理器" 或路径菜单修改之后) 并按所得列数重新排列. 不读取设置的宿主不受影响.
      */
     fun reloadColumnSettings() {
+        columnHost?.let { host ->
+            host.reloadColumnSettings()
+            return
+        }
         updateColumns()
         mMultiColumnPinch?.refresh()
     }
+
+    /** Lays the list out again with the setting of the [columnHost]. zh-CN: 按 [columnHost] 的设置重新排列列表. */
+    internal fun relayoutColumns() = updateColumns()
+
+    /** The column count the list is laid out with. zh-CN: 列表当前排列的列数. */
+    internal val columns: Int
+        get() = mColumns
+
+    /**
+     * The most columns the list holds at its width, the bound of a pinch.
+     * zh-CN: 列表在当前宽度下最多可排的列数, 即缩放的上限.
+     */
+    internal fun columnLimit(): Int {
+        val list = explorerItemListView ?: return 1
+        return ExplorerColumnPolicy.columns(
+            widthPx = width - paddingLeft - paddingRight,
+            paddingLeftPx = list.paddingLeft,
+            paddingRightPx = list.paddingRight,
+            density = resources.displayMetrics.density,
+            setting = ExplorerColumnPolicy.STORED_MAX,
+        )
+    }
+
+    /**
+     * Whether a pinch may change the layout now: not while the list refreshes or is empty (T25).
+     * zh-CN: 现在能否缩放: 列表刷新期间或为空时不能 (T25).
+     */
+    internal val canPinchColumns: Boolean
+        get() = !isRefreshing && (explorerItemListView?.adapter?.itemCount ?: 0) > 0
+
+    /** Whether the selection toolbar shows. zh-CN: 多选工具栏是否显示. */
+    internal val isSelectionToolbarShown: Boolean
+        get() = mSelectionToolbarShown
+
+    /** The selection toolbar while it shows, else null. zh-CN: 多选工具栏 (显示时), 否则为 null. */
+    internal val shownSelectionToolbar: View?
+        get() = binding?.selectionToolbar?.takeIf { mSelectionToolbarShown }
+
+    /** Ends the selection mode, if any. zh-CN: 结束多选 (如有). */
+    internal fun exitSelectionMode() = clearSelection()
 
     // A pinch on the list changes the number of columns and shows the floating bar (docs/multi-column/ROADMAP.md T8 /
     // T9); only the main file page follows the settings and gets them.
     // zh-CN: 在列表上双指缩放改变列数并显示浮动条 (docs/multi-column/ROADMAP.md T8 / T9); 只有读取设置的主界面文件页才有.
     private fun updateMultiColumnPinch() {
+        columnHost?.let { host ->
+            host.onFollowsColumnSettingsChanged(this)
+            return
+        }
         val binding = binding ?: return
         if (!followsColumnSettings) {
             mMultiColumnPinch?.detach()
@@ -888,19 +1001,10 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
             store = ExplorerKeys.MULTI_COLUMN,
             supportsSplit = ExplorerColumnsDialog.SUPPORTS_SPLIT,
             page = object : MultiColumnPinch.Page {
-                override fun canPinch() = !isRefreshing && (explorerItemListView?.adapter?.itemCount ?: 0) > 0
+                override fun canPinch() = canPinchColumns
                 override fun landscape() = isLandscapeArea(width, height)
                 override fun current(group: MultiColumnGroup) = mColumns
-                override fun limit(group: MultiColumnGroup): Int {
-                    val list = explorerItemListView ?: return 1
-                    return ExplorerColumnPolicy.columns(
-                        widthPx = width - paddingLeft - paddingRight,
-                        paddingLeftPx = list.paddingLeft,
-                        paddingRightPx = list.paddingRight,
-                        density = resources.displayMetrics.density,
-                        setting = ExplorerColumnPolicy.STORED_MAX,
-                    )
-                }
+                override fun limit(group: MultiColumnGroup) = columnLimit()
 
                 override fun preview(group: MultiColumnGroup, setting: Int?) {
                     mPreviewColumnSetting = setting
@@ -912,10 +1016,7 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
                     ExplorerColumnsDialog.show(this@ExplorerView)
                 }
 
-                override fun obstacles(): List<View?> {
-                    val toolbar = this@ExplorerView.binding?.selectionToolbar?.takeIf { mSelectionToolbarShown }
-                    return listOf(toolbar) + multiColumnObstacles()
-                }
+                override fun obstacles(): List<View?> = listOf(shownSelectionToolbar) + multiColumnObstacles()
             },
         )
     }
@@ -934,7 +1035,13 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
      *
      * zh-CN: 路径菜单 "多栏显示" 行副标题所用的两个方向的排版: 当前方向为实际排列, 另一方向按显示屏尺寸估算 (MultiColumnPolicy.counts).
      */
-    internal fun columnCounts(): MultiColumnPolicy.Counts {
+    internal fun columnCounts(): MultiColumnPolicy.Counts = columnHost?.columnCounts(this) ?: tiledColumnCounts()
+
+    /**
+     * [columnCounts] of this list alone, laid out tiled at its own width.
+     * zh-CN: 仅按此列表自身宽度平铺排列时的 [columnCounts].
+     */
+    internal fun tiledColumnCounts(): MultiColumnPolicy.Counts {
         val density = resources.displayMetrics.density
         val list = explorerItemListView
         val listWidthPx = width - paddingLeft - paddingRight - (list?.paddingLeft ?: 0) - (list?.paddingRight ?: 0)
@@ -1797,6 +1904,25 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
         onRefresh()
     }
 
+    /**
+     * Tells the other panes of the page that a setting every list shows by changed here (hidden files, file extensions,
+     * the sort order; docs/multi-column/ROADMAP.md P5.1, T11).
+     * zh-CN: 告知页面上的其他栏, 此处修改了所有列表共用的显示设置 (隐藏文件, 扩展名, 排序; docs/multi-column/ROADMAP.md P5.1, T11).
+     */
+    internal fun notifyDisplaySettingsChanged() {
+        columnHost?.onDisplaySettingsChanged(this)
+    }
+
+    /**
+     * Shows the settings every list shows by again after another pane of the page changed them (P5.1).
+     * zh-CN: 页面上的另一栏修改了共用的显示设置后, 按新设置重新显示 (P5.1).
+     */
+    internal fun applyDisplaySettings() {
+        restoreSortConfig()
+        notifyDataSetChanged()
+        if (currentPageState.page != null) reload()
+    }
+
     internal fun goBackFromPathMenu() {
         clearSelection()
         goBack()
@@ -2243,11 +2369,11 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
         val layoutManager = explorerItemListView?.layoutManager as? LinearLayoutManager ?: return
         val currentScrollPosition = mArchiveNavigationState?.previousPageState?.scrollY
             ?: layoutManager.findFirstCompletelyVisibleItemPosition()
-        ExplorerViewStateStore.savePageScroll(currentScrollPosition)
+        ExplorerViewStateStore.savePageScroll(currentScrollPosition, paneIndex)
     }
 
     private fun restorePageState() {
-        ExplorerViewStateStore.restorePageScroll()?.let { scrollPosition ->
+        ExplorerViewStateStore.restorePageScroll(paneIndex)?.let { scrollPosition ->
             currentPageState.scrollY = scrollPosition
         }
     }
@@ -2263,11 +2389,12 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
             currentPath,
             rootPath,
             persistentHistory.mapNotNull { it.toStoredState() },
+            paneIndex,
         )
     }
 
     private fun restoreExplorerState() {
-        val stored = ExplorerViewStateStore.restoreExplorer()
+        val stored = ExplorerViewStateStore.restoreExplorer(paneIndex)
         if (stored.currentPath != null) {
             setExplorer(stored.rootPath, stored.currentPath)
         } else {
@@ -2345,6 +2472,7 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
                 notifyDataSetChanged()
                 isRefreshing = false
                 saveSortConfig()
+                notifyDisplaySettingsChanged()
             }
     }
 

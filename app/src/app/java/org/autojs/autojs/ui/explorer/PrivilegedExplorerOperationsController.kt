@@ -39,6 +39,7 @@ import org.autojs.autojs.util.ViewUtils
 import org.autojs.autojs6.R
 import org.json.JSONObject
 import java.io.File
+import java.lang.ref.WeakReference
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 
@@ -56,6 +57,15 @@ internal class PrivilegedExplorerOperationsController(
     private var lastExternalOpen: Pair<ExplorerItem, PrivilegedAccessMode>? = null
     var isBusy = false
         private set
+
+    /**
+     * Whether this controller reports the privileged operations interrupted in an earlier run, records every explorer
+     * shares: off for panes 2 and up of the main file page, so that each record shows once (docs/multi-column/ROADMAP.md
+     * P5.1); such a pane still reports a failed external open it started itself.
+     * zh-CN: 此控制器是否报告上次运行中被中断的特权操作 (各文件管理器共用这些记录): 主界面文件页第 2 栏起关闭, 每条记录只显示一次
+     * (docs/multi-column/ROADMAP.md P5.1); 这类栏仍报告自己发起的外部打开失败.
+     */
+    var reportsInterruptedOperations = true
 
     fun showMenu(anchor: View, item: ExplorerItem) {
         if (isBusy) return
@@ -123,7 +133,7 @@ internal class PrivilegedExplorerOperationsController(
         ) { prepared ->
             try {
                 launchExternalUri(prepared.uri, prepared.mimeType)
-                lastExternalOpen = item to mode
+                rememberExternalOpen(item, mode)
             } catch (error: Exception) {
                 releasePrepared(prepared)
                 showFailure(R.string.text_open, error)
@@ -208,7 +218,7 @@ internal class PrivilegedExplorerOperationsController(
             } else {
                 try {
                     launchExternalUri(IntentUtils.getUriOfFile(context, file.path), Mime.fromFileOrWildcard(item.path))
-                    lastExternalOpen = item to mode
+                    rememberExternalOpen(item, mode)
                 } catch (error: Exception) {
                     discardCompatibilityCopy(file)
                     showFailure(R.string.text_open, error)
@@ -415,8 +425,13 @@ internal class PrivilegedExplorerOperationsController(
         (error as? BatchFailure)?.receipts?.forEach(PrivilegedFileOperationJournal::finish)
     }
 
+    private fun rememberExternalOpen(item: ExplorerItem, mode: PrivilegedAccessMode) {
+        lastExternalOpen = item to mode
+        lastExternalOpener = WeakReference(this)
+    }
+
     fun showInterruptedOperations() {
-        if (recoveryCheckStarted) return
+        if (!reportsInterruptedOperations || recoveryCheckStarted) return
         recoveryCheckStarted = true
         Single.fromCallable { PrivilegedFileOperationJournal.interrupted(context.applicationContext) }
             .subscribeOn(Schedulers.io()).observeOn(AndroidSchedulers.mainThread())
@@ -448,6 +463,11 @@ internal class PrivilegedExplorerOperationsController(
 
     private fun showExternalReadFailure() {
         if (checkingExternalFailure || !explorer.isAttachedToWindow) return
+        // With several panes, the pane that opened the file last reports its failure (P5.1).
+        // zh-CN: 多栏时由最后打开外部文件的那一栏报告失败 (P5.1).
+        val opener = lastExternalOpener?.get()
+        if (opener != null && opener !== this && opener.explorer.isAttachedToWindow) return
+        if (opener == null && !reportsInterruptedOperations) return
         checkingExternalFailure = true
         Single.fromCallable { externalFiles.consumeFailure().orEmpty() }
             .subscribeOn(Schedulers.io()).observeOn(AndroidSchedulers.mainThread())
@@ -484,4 +504,10 @@ internal class PrivilegedExplorerOperationsController(
         val updatedAt = AtomicLong(0)
     }
     private class BatchFailure(val completed: Int, val preserved: List<String>, val receipts: List<File>, cause: Throwable) : Exception(cause)
+
+    private companion object {
+        // The controller that started the last external open, among the panes of the main file page (P5.1).
+        // zh-CN: 主界面文件页各栏中最后发起外部打开的控制器 (P5.1).
+        var lastExternalOpener: WeakReference<PrivilegedExplorerOperationsController>? = null
+    }
 }

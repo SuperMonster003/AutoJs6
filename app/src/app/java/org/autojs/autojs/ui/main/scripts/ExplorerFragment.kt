@@ -27,6 +27,7 @@ import org.autojs.autojs.model.script.Scripts
 import org.autojs.autojs.tool.SimpleObserver
 import org.autojs.autojs.ui.common.ScriptOperations
 import org.autojs.autojs.ui.explorer.ExplorerFavoriteToggle
+import org.autojs.autojs.ui.explorer.ExplorerPanes
 import org.autojs.autojs.ui.explorer.ExplorerView
 import org.autojs.autojs.ui.explorer.ExplorerViewStateLifecyclePolicy
 import org.autojs.autojs.ui.fragment.BindingDelegates.viewBinding
@@ -56,7 +57,13 @@ class ExplorerFragment : ViewPagerFragment(0), OnFloatingActionButtonClickListen
 
     private val binding by viewBinding(FragmentExplorerBinding::bind)
 
-    private var mExplorerView: ExplorerView? = null
+    // The panes of the page (docs/multi-column/ROADMAP.md P5.1, T11); the floating button, the search and the back key
+    // act on the active one. zh-CN: 页面的各栏 (docs/multi-column/ROADMAP.md P5.1, T11); 悬浮按钮, 搜索与返回键作用于活动栏.
+    private var mPanes: ExplorerPanes? = null
+
+    // The pane the search of the toolbar filters (T28). zh-CN: 工具栏搜索正在筛选的栏 (T28).
+    private var mFilteredPane: ExplorerView? = null
+
     private var mFloatingActionMenu: FloatingActionMenu? = null
     private var mIsCurrentPageFiles = false
     private var mSelectionToolbarShown = false
@@ -75,6 +82,43 @@ class ExplorerFragment : ViewPagerFragment(0), OnFloatingActionButtonClickListen
         }
     }
 
+    private val mItemClickListener = object : ExplorerView.OnItemClickListener {
+        override fun onItemClick(view: View?, item: ExplorerItem) {
+            when {
+                item.isTextEditable -> Scripts.edit(requireActivity(), item.toScriptFile())
+                item.isInstallable -> ApkInfoDialogManager.showApkInfoDialog(requireActivity(), item.toScriptFile())
+                item.type.isImageFile() -> ImageInfoDialogManager.showImageInfoDialog(requireActivity(), item.toScriptFile())
+                item.isMediaMenu || item.isMediaPlayable -> MediaInfoDialogManager.showMediaInfoDialog(requireActivity(), item)
+                else -> viewFile(item)
+            }
+        }
+    }
+
+    private val mSelectionToolbarStateChangeListener = object : ExplorerView.OnSelectionToolbarStateChangeListener {
+        override fun onSelectionToolbarStateChanged(shown: Boolean) {
+            // The floating button stays hidden while any pane selects. zh-CN: 任一栏处于多选时悬浮按钮保持隐藏.
+            handleSelectionToolbarStateChanged(mPanes?.allPanes?.any { it.isSelectionToolbarShown } ?: shown)
+        }
+    }
+
+    private val mPaneCallbacks = object : ExplorerPanes.Callbacks {
+        override fun configure(view: ExplorerView) = configurePane(view)
+
+        override fun release(view: ExplorerView) {
+            if (mFilteredPane === view) mFilteredPane = null
+            releasePane(view)
+        }
+
+        override fun onPanesChanged() = refreshPaneStates()
+
+        // The floating bar of the multi-column settings stays above the floating button (docs/multi-column/ROADMAP.md T9).
+        // zh-CN: 多栏显示浮动条位于悬浮按钮之上 (docs/multi-column/ROADMAP.md T9).
+        override fun obstacles(): List<View?> = listOf(fab)
+    }
+
+    private val activeExplorer: ExplorerView?
+        get() = mPanes?.active
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         EventBus.getDefault().register(this)
@@ -87,37 +131,9 @@ class ExplorerFragment : ViewPagerFragment(0), OnFloatingActionButtonClickListen
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        mExplorerView = binding.itemList.also { explorerView ->
-            explorerView.setPluginActionProvider(ExplorerSurface.MAIN_FILES, ExplorerActionRegistry)
-            // The main file page records recent items and lists file shortcuts in the path menu (ROADMAP T7).
-            // zh-CN: 主界面文件页记录最近访问, 路径菜单列出文件条目 (ROADMAP T7).
-            explorerView.recordsRecentItems = true
-            explorerView.pathMenuListsFiles = true
-            // Only the main file page follows the column settings for portrait and landscape (ROADMAP D13 / T17).
-            // zh-CN: 仅主界面文件页读取竖屏 / 横屏列数设置 (ROADMAP D13 / T17).
-            explorerView.followsColumnSettings = true
-            // The floating bar of the multi-column settings stays above the floating button (docs/multi-column/ROADMAP.md T9).
-            // zh-CN: 多栏显示浮动条位于悬浮按钮之上 (docs/multi-column/ROADMAP.md T9).
-            explorerView.multiColumnObstacles = { listOf(fab) }
-            explorerView.setOnItemClickListener(object : ExplorerView.OnItemClickListener {
-                override fun onItemClick(view: View?, item: ExplorerItem) {
-                    when {
-                        item.isTextEditable -> Scripts.edit(requireActivity(), item.toScriptFile())
-                        item.isInstallable -> ApkInfoDialogManager.showApkInfoDialog(requireActivity(), item.toScriptFile())
-                        item.type.isImageFile() -> ImageInfoDialogManager.showImageInfoDialog(requireActivity(), item.toScriptFile())
-                        item.isMediaMenu || item.isMediaPlayable -> MediaInfoDialogManager.showMediaInfoDialog(requireActivity(), item)
-                        else -> viewFile(item)
-                    }
-                }
-            })
-            explorerView.excludeListPaddingFromBottomNavigationBar()
-            explorerView.setOnSelectionToolbarStateChangeListener(object : ExplorerView.OnSelectionToolbarStateChangeListener {
-                override fun onSelectionToolbarStateChanged(shown: Boolean) {
-                    handleSelectionToolbarStateChanged(shown)
-                }
-            })
-            explorerView.setOnDirectoryOperationsStateChangeListener(::handleArchiveModeStateChanged)
-        }
+        val panes = ExplorerPanes(binding.explorerPanes, binding.root, mPaneCallbacks)
+        mPanes = panes
+        configurePane(panes.first)
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 refreshPluginActions()
@@ -129,6 +145,46 @@ class ExplorerFragment : ViewPagerFragment(0), OnFloatingActionButtonClickListen
             filesTab?.view?.let { setTabViewLongClickListener(it) }
         }
         restoreViewStates()
+    }
+
+    /**
+     * Sets up a pane of the main file page; every pane is set up alike (P5.1).
+     * zh-CN: 设置主界面文件页的一栏; 每一栏的设置都相同 (P5.1).
+     */
+    private fun configurePane(explorerView: ExplorerView) {
+        explorerView.setPluginActionProvider(ExplorerSurface.MAIN_FILES, ExplorerActionRegistry)
+        // The main file page records recent items and lists file shortcuts in the path menu (ROADMAP T7).
+        // zh-CN: 主界面文件页记录最近访问, 路径菜单列出文件条目 (ROADMAP T7).
+        explorerView.recordsRecentItems = true
+        explorerView.pathMenuListsFiles = true
+        // Only the main file page follows the column settings for portrait and landscape (ROADMAP D13 / T17).
+        // zh-CN: 仅主界面文件页读取竖屏 / 横屏列数设置 (ROADMAP D13 / T17).
+        explorerView.followsColumnSettings = true
+        explorerView.setOnItemClickListener(mItemClickListener)
+        explorerView.excludeListPaddingFromBottomNavigationBar()
+        explorerView.setOnSelectionToolbarStateChangeListener(mSelectionToolbarStateChangeListener)
+        // The floating button follows the directory of the active pane. zh-CN: 悬浮按钮跟随活动栏的目录.
+        explorerView.setOnDirectoryOperationsStateChangeListener { blocked ->
+            if (mPanes?.active === explorerView) handleArchiveModeStateChanged(blocked)
+        }
+    }
+
+    private fun releasePane(explorerView: ExplorerView) {
+        explorerView.setOnSelectionToolbarStateChangeListener(null)
+        explorerView.setPluginActionProvider(ExplorerSurface.UNSPECIFIED, null)
+        explorerView.releasePluginResources()
+    }
+
+    /**
+     * Reads the state of the floating button again after the active pane or the panes changed.
+     * zh-CN: 活动栏或栏变化后重新读取悬浮按钮的状态.
+     */
+    private fun refreshPaneStates() {
+        val panes = mPanes ?: return
+        val selecting = panes.allPanes.any { it.isSelectionToolbarShown }
+        if (selecting != mSelectionToolbarShown) handleSelectionToolbarStateChanged(selecting)
+        val blocked = panes.active.isDirectoryOperationsBlocked
+        if (blocked != mArchiveModeShown) handleArchiveModeStateChanged(blocked)
     }
 
     private fun setTabViewLongClickListener(tabView: TabLayout.TabView) {
@@ -265,7 +321,7 @@ class ExplorerFragment : ViewPagerFragment(0), OnFloatingActionButtonClickListen
             if (isExpanded) collapse() else {
                 // multi-column D5 / P7.1: "Add to favorites" shows the state of the current directory.
                 // zh-CN: multi-column D5 / P7.1: "添加收藏" 显示当前目录的状态.
-                ExplorerFavoriteToggle.showOn(this, mExplorerView?.currentPageState?.page)
+                ExplorerFavoriteToggle.showOn(this, activeExplorer?.currentPageState?.page)
                 expand()
             }
         }
@@ -301,7 +357,7 @@ class ExplorerFragment : ViewPagerFragment(0), OnFloatingActionButtonClickListen
                 return@onBackPressed true
             }
         }
-        mExplorerView?.let {
+        activeExplorer?.let {
             if (it.canGoBack()) {
                 it.goBack()
                 return@onBackPressed true
@@ -336,7 +392,8 @@ class ExplorerFragment : ViewPagerFragment(0), OnFloatingActionButtonClickListen
             return
         }
         if (event === QueryEvent.CLEAR) {
-            mExplorerView?.setFilter(null)
+            (mFilteredPane ?: activeExplorer)?.setFilter(null)
+            mFilteredPane = null
             return
         }
         if (event === QueryEvent.FIND_FORWARD) {
@@ -345,14 +402,19 @@ class ExplorerFragment : ViewPagerFragment(0), OnFloatingActionButtonClickListen
         if (event === QueryEvent.FIND_BACKWARD) {
             return
         }
-        mExplorerView?.setFilter { item: ExplorerItem -> item.name.contains(event.query, true) }
+        val explorer = activeExplorer ?: return
+        // The search filters the active pane; a pane it filtered before shows all its items again (T28).
+        // zh-CN: 搜索筛选活动栏; 之前被筛选的栏恢复显示全部条目 (T28).
+        mFilteredPane?.takeIf { it !== explorer }?.setFilter(null)
+        mFilteredPane = explorer
+        explorer.setFilter { item: ExplorerItem -> item.name.contains(event.query, true) }
     }
 
     override fun onResume() {
         super.onResume()
-        // Column settings changed in Settings > File manager apply when coming back (ROADMAP D13).
-        // zh-CN: 在设置页 "文件管理器" 修改的列数设置在返回时生效 (ROADMAP D13).
-        mExplorerView?.reloadColumnSettings()
+        // Column settings changed in Settings > File manager apply to every pane when coming back (ROADMAP D13, P5.1).
+        // zh-CN: 在设置页 "文件管理器" 修改的列数设置在返回时作用于每一栏 (ROADMAP D13, P5.1).
+        mPanes?.reloadColumnSettings()
     }
 
     override fun onStop() {
@@ -380,17 +442,19 @@ class ExplorerFragment : ViewPagerFragment(0), OnFloatingActionButtonClickListen
     private suspend fun refreshPluginActions() {
         val currentContext = context ?: return
         if (ExplorerActionRegistry.refresh(currentContext)) {
-            mExplorerView?.notifyPluginActionsChanged()
+            mPanes?.allPanes?.forEach { it.notifyPluginActionsChanged() }
         }
     }
 
     override fun onDestroyView() {
-        mExplorerView?.setOnSelectionToolbarStateChangeListener(null)
-        mExplorerView?.setPluginActionProvider(ExplorerSurface.UNSPECIFIED, null)
-        mExplorerView?.releasePluginResources()
+        mPanes?.let { panes ->
+            panes.allPanes.forEach(::releasePane)
+            panes.release()
+        }
         restoreFabAfterSelectionToolbar()
         restoreFabAfterArchive()
-        mExplorerView = null
+        mPanes = null
+        mFilteredPane = null
         mFloatingActionMenu = null
         super.onDestroyView()
     }
@@ -402,7 +466,8 @@ class ExplorerFragment : ViewPagerFragment(0), OnFloatingActionButtonClickListen
 
     override fun onClick(button: FloatingActionButton, pos: Int) {
         if (mArchiveModeShown) return
-        mExplorerView?.let { view ->
+        // Files and directories are created in the active pane (P5.1). zh-CN: 在活动栏中新建文件与目录 (P5.1).
+        activeExplorer?.let { view ->
             val ctx = context ?: return@let
             when (pos) {
                 FloatingActionMenu.ITEM_PROJECT -> Intent(ctx, ProjectConfigActivity::class.java)
@@ -422,11 +487,11 @@ class ExplorerFragment : ViewPagerFragment(0), OnFloatingActionButtonClickListen
     }
 
     override fun saveViewStates() {
-        mExplorerView?.saveViewStates()
+        mPanes?.allPanes?.forEach { it.saveViewStates() }
     }
 
     override fun restoreViewStates() {
-        mExplorerView?.restoreViewStates()
+        mPanes?.allPanes?.forEach { it.restoreViewStates() }
     }
 
 }

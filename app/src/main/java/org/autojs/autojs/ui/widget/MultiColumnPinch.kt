@@ -24,14 +24,29 @@ import kotlin.math.roundToInt
  * ([MultiColumnBar]), 它跟随各档变化, 并停留几秒供使用滑块, 模式与对话框.
  *
  * 浮动条位于导航栏之上, 也位于在列表区域底部伸入其宽度范围的 [Page.obstacles] (Fab, 多选工具栏) 之上, 以显示或跟随缩放时的位置为准.
+ *
+ * A page with several lists (the panes of the split modes, docs/multi-column/ROADMAP.md P5.1) creates it without a list
+ * and [attach]es each of them: one bar for the page, the pinch on any list, anchored in the list under the fingers.
+ *
+ * zh-CN: 有多个列表的页面 (分栏模式的各栏, docs/multi-column/ROADMAP.md P5.1) 不带列表创建它, 再逐个 [attach] 列表: 整页一个浮动条,
+ * 在任一列表上都可缩放, 锚点在两指下的那个列表里.
  */
 internal class MultiColumnPinch(
-    private val recyclerView: RecyclerView,
     private val container: FrameLayout,
     private val store: MultiColumnStore,
     supportsSplit: Boolean,
     private val page: Page,
 ) {
+
+    constructor(
+        recyclerView: RecyclerView,
+        container: FrameLayout,
+        store: MultiColumnStore,
+        supportsSplit: Boolean,
+        page: Page,
+    ) : this(container, store, supportsSplit, page) {
+        attach(recyclerView)
+    }
 
     interface Page {
 
@@ -90,7 +105,7 @@ internal class MultiColumnPinch(
     /** The floating bar; tests read it. zh-CN: 浮动条; 供测试读取. */
     val bar = MultiColumnBar(container, store, supportsSplit, host)
 
-    private val callback = object : ColumnPinchGesture.Callback {
+    private inner class Callback(private val recyclerView: RecyclerView) : ColumnPinchGesture.Callback {
 
         override fun canPinch() = page.canPinch()
 
@@ -115,8 +130,32 @@ internal class MultiColumnPinch(
         }
     }
 
-    /** The pinch of the list; tests read it. zh-CN: 列表的缩放手势; 供测试读取. */
-    val gesture = ColumnPinchGesture(callback).also { it.attach(recyclerView) }
+    private val gestures = LinkedHashMap<RecyclerView, ColumnPinchGesture>()
+
+    /** The pinch of the first list; tests read it. zh-CN: 第一个列表的缩放手势; 供测试读取. */
+    val gesture: ColumnPinchGesture? get() = gestures.values.firstOrNull()
+
+    /** The lists the pinch is attached to. zh-CN: 已接入缩放的列表. */
+    val lists: Set<RecyclerView> get() = gestures.keys
+
+    /**
+     * Lets [recyclerView] change the columns with a pinch too (another pane of the page).
+     *
+     * zh-CN: 让 [recyclerView] 也能双指缩放改变列数 (页面的另一栏).
+     */
+    fun attach(recyclerView: RecyclerView) {
+        if (recyclerView in gestures) return
+        gestures[recyclerView] = ColumnPinchGesture(Callback(recyclerView)).also { it.attach(recyclerView) }
+    }
+
+    /**
+     * Stops the pinch on [recyclerView] (its pane left the page), the bar staying for the other lists.
+     *
+     * zh-CN: 停止 [recyclerView] 上的缩放 (其所在的栏离开页面), 浮动条仍为其他列表保留.
+     */
+    fun detach(recyclerView: RecyclerView) {
+        gestures.remove(recyclerView)?.detach()
+    }
 
     /**
      * Reads the settings into the bar again while it shows (they changed elsewhere, for example in the dialog).
@@ -145,7 +184,8 @@ internal class MultiColumnPinch(
 
     /** Detaches the pinch and removes the bar (the view is destroyed). zh-CN: 解除缩放手势并移除浮动条 (视图被销毁时). */
     fun detach() {
-        gesture.detach()
+        gestures.values.forEach { it.detach() }
+        gestures.clear()
         bar.detach()
     }
 
