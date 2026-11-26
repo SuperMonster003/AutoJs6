@@ -338,8 +338,6 @@
     <string name="error_the_transformer_for_required_property_cannot_return_nullish">必要なプロパティ \"%1$s\" のトランスフォーマーは null を返すことができません</string>
     <string name="error_thread_is_not_alive">スレッドが生きていない</string>
     <string name="error_timeout_while_querying_plugin_info">%1$s プラグイン情報の取得がタイムアウトしました.</string>
-    <string name="error_trash_data_damaged">このゴミ箱項目のデータファイルが破損しているため, プレビューや復元ができません</string>
-    <string name="error_trash_data_missing">このゴミ箱項目のデータファイルが見つからないため, プレビューや復元ができません. 項目の削除を検討してください</string>
     <string name="error_typescript_compilation_failed">TypeScript のコンパイルに失敗しました</string>
     <string name="error_typescript_compiler_plugin_unavailable">TypeScript コンパイラプラグインを利用できません. プラグインセンターでインストールまたは有効化してから再試行してください.</string>
     <string name="error_typescript_source_not_executable">TypeScript ソース \"%1$s\" は Rhino 単一ファイルプロファイルでは実行できません</string>
@@ -719,9 +717,6 @@
     <string name="text_changelog">更新ログ</string>
     <string name="text_changelog_item_dependency">一部の依存関係またはローカルライブラリのバージョン調整</string>
     <string name="text_checking_update" tools:ignore="TypographyEllipsis">アップデートを確認中...</string>
-    <string name="text_clean_completed">クリーン完了</string>
-    <string name="text_clean_up_failed">クリーンアップに失敗しました</string>
-    <string name="text_cleaning_in_progress">クリーンアップ中です, お待ちください</string>
     <string name="text_cleaning_workspace">ワークスペースをクリーン中</string>
     <string name="text_clear">クリア</string>
     <string name="text_clear_node_cache">ノードキャッシュをクリア</string>
@@ -1578,7 +1573,6 @@
     <string name="text_title_bar_opacity">タイトルバーの不透明度</string>
     <string name="text_toggle_all">全て切替</string>
     <string name="text_trash_and_version_history">ゴミ箱とバージョン履歴</string>
-    <string name="text_trash_restore_partial">%1$d 件のアーカイブ項目を復元しました. %2$d 件はアーカイブの破損により読み取れませんでした. この項目はゴミ箱に残ります</string>
     <string name="text_tutorial">チュートリアル</string>
     <string name="text_type_file">ファイル</string>
     <string name="text_type_folder">フォルダー</string>

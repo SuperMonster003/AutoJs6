@@ -337,8 +337,6 @@
     <string name="error_the_transformer_for_required_property_cannot_return_nullish">Преобразователь для требуемого свойства \"%1$s\" не может возвращать пустое значение</string>
     <string name="error_thread_is_not_alive">Нить не жива</string>
     <string name="error_timeout_while_querying_plugin_info">Тайм-аут при запросе информации о плагине %1$s.</string>
-    <string name="error_trash_data_damaged">Файл данных этого элемента корзины поврежден, его нельзя просмотреть или восстановить</string>
-    <string name="error_trash_data_missing">Файл данных этого элемента корзины отсутствует, поэтому его нельзя просмотреть или восстановить. Рекомендуется удалить элемент</string>
     <string name="error_typescript_compilation_failed">Не удалось скомпилировать TypeScript</string>
     <string name="error_typescript_compiler_plugin_unavailable">Плагин компилятора TypeScript недоступен. Установите или включите его в Центре плагинов и повторите попытку.</string>
     <string name="error_typescript_source_not_executable">Исходный файл TypeScript \"%1$s\" нельзя выполнить в однофайловом профиле Rhino</string>
@@ -718,9 +716,6 @@
     <string name="text_changelog">Список изменений</string>
     <string name="text_changelog_item_dependency">Изменения версий некоторых зависимостей или локальных библиотек</string>
     <string name="text_checking_update" tools:ignore="TypographyEllipsis">Проверка обновлений...</string>
-    <string name="text_clean_completed">Очистка завершена</string>
-    <string name="text_clean_up_failed">Не удалось выполнить очистку</string>
-    <string name="text_cleaning_in_progress">Идет очистка, подождите</string>
     <string name="text_cleaning_workspace">Очистка рабочей области</string>
     <string name="text_clear">Очистить</string>
     <string name="text_clear_node_cache">Очистить кэш узлов</string>
@@ -1577,7 +1572,6 @@
     <string name="text_title_bar_opacity">Непрозрачность заголовка</string>
     <string name="text_toggle_all">Переключить все</string>
     <string name="text_trash_and_version_history">Корзина и история версий</string>
-    <string name="text_trash_restore_partial">Восстановлено записей архива: %1$d; не удалось прочитать %2$d из-за повреждения архива. Элемент остается в корзине</string>
     <string name="text_tutorial">Учебник</string>
     <string name="text_type_file">Файл</string>
     <string name="text_type_folder">Папка</string>

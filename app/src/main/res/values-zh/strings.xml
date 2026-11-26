@@ -333,8 +333,6 @@
     <string name="error_the_transformer_for_required_property_cannot_return_nullish">必需属性 \"%1$s\" 的转换器不能返回空值</string>
     <string name="error_thread_is_not_alive">线程处于非活动状态</string>
     <string name="error_timeout_while_querying_plugin_info">查询 %1$s 插件信息超时.</string>
-    <string name="error_trash_data_damaged">该回收站条目的数据文件已损坏, 无法预览或恢复</string>
-    <string name="error_trash_data_missing">该回收站条目的数据文件缺失, 无法预览或恢复, 建议移除该条目</string>
     <string name="error_typescript_compilation_failed">TypeScript 编译失败</string>
     <string name="error_typescript_compiler_plugin_unavailable">TypeScript 编译插件不可用. 请在插件中心安装或启用后重试.</string>
     <string name="error_typescript_source_not_executable">TypeScript 源文件 \"%1$s\" 不能在 Rhino 单文件配置中执行</string>
@@ -714,9 +712,6 @@
     <string name="text_changelog">更新日志</string>
     <string name="text_changelog_item_dependency">部分依赖或本地库版本调整</string>
     <string name="text_checking_update" tools:ignore="TypographyEllipsis">正在检查更新...</string>
-    <string name="text_clean_completed">清理完成</string>
-    <string name="text_clean_up_failed">清理失败</string>
-    <string name="text_cleaning_in_progress">正在清理, 请稍候</string>
     <string name="text_cleaning_workspace">正在清理工作区</string>
     <string name="text_clear">清空</string>
     <string name="text_clear_node_cache">清除节点缓存</string>
@@ -1574,7 +1569,6 @@
     <string name="text_title_bar_opacity">标题栏不透明度</string>
     <string name="text_toggle_all">全选切换</string>
     <string name="text_trash_and_version_history">回收站与版本历史</string>
-    <string name="text_trash_restore_partial">已恢复 %1$d 个归档条目, %2$d 个因归档损坏无法读取, 该条目仍保留在回收站</string>
     <string name="text_tutorial">教程</string>
     <string name="text_type_file">文件</string>
     <string name="text_type_folder">文件夹</string>

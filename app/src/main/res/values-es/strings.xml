@@ -337,8 +337,6 @@
     <string name="error_the_transformer_for_required_property_cannot_return_nullish">El transformador para la propiedad requerida \"%1$s\" no puede devolver un valor nulo</string>
     <string name="error_thread_is_not_alive">El hilo no está vivo</string>
     <string name="error_timeout_while_querying_plugin_info">Tiempo de espera agotado al consultar la información del plugin %1$s.</string>
-    <string name="error_trash_data_damaged">El archivo de datos de este elemento de la papelera está dañado y no se puede previsualizar ni restaurar</string>
-    <string name="error_trash_data_missing">Falta el archivo de datos de este elemento de la papelera, por lo que no se puede previsualizar ni restaurar. Considere eliminar el elemento</string>
     <string name="error_typescript_compilation_failed">La compilación de TypeScript falló</string>
     <string name="error_typescript_compiler_plugin_unavailable">El plugin compilador TypeScript no está disponible. Instálelo o actívelo en el Centro de plugins y vuelva a intentarlo.</string>
     <string name="error_typescript_source_not_executable">El origen TypeScript \"%1$s\" no se puede ejecutar con el perfil Rhino de un solo archivo</string>
@@ -718,9 +716,6 @@
     <string name="text_changelog">Registro de cambios</string>
     <string name="text_changelog_item_dependency">Ajustes en algunas dependencias o versiones de bibliotecas locales</string>
     <string name="text_checking_update" tools:ignore="TypographyEllipsis">Comprobando las actualizaciones...</string>
-    <string name="text_clean_completed">Limpieza completada</string>
-    <string name="text_clean_up_failed">Error al limpiar</string>
-    <string name="text_cleaning_in_progress">Limpiando, espere</string>
     <string name="text_cleaning_workspace">Limpiando el espacio de trabajo</string>
     <string name="text_clear">Borrar</string>
     <string name="text_clear_node_cache">Borrar caché de nodos</string>
@@ -1577,7 +1572,6 @@
     <string name="text_title_bar_opacity">Opacidad de la barra de título</string>
     <string name="text_toggle_all">Alternar todo</string>
     <string name="text_trash_and_version_history">Papelera e historial de versiones</string>
-    <string name="text_trash_restore_partial">Se restauraron %1$d entradas del archivo; %2$d no se pudieron leer porque el archivo está dañado. El elemento permanece en la papelera</string>
     <string name="text_tutorial">Tutorial</string>
     <string name="text_type_file">Archivo</string>
     <string name="text_type_folder">Carpeta</string>

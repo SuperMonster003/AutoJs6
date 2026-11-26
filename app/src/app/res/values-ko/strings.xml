@@ -295,6 +295,8 @@
     <string name="error_script_shortcut_descriptor_mismatch">스크립트 바로 가기가 저장된 엔진과 더 이상 일치하지 않습니다. 바로 가기를 다시 만드세요.</string>
     <string name="error_set_both_icon_res_and_icon">iconRes와 icon을 동시에 설정할 수 없습니다</string>
     <string name="error_text_cannot_be_encoded_with_charset">현재 텍스트를 %1$s 인코딩으로 표현할 수 없습니다</string>
+    <string name="error_trash_data_damaged">이 휴지통 항목의 데이터 파일이 손상되어 미리 보거나 복원할 수 없습니다</string>
+    <string name="error_trash_data_missing">이 휴지통 항목의 데이터 파일이 없어 미리 보거나 복원할 수 없습니다. 항목 제거를 고려하세요</string>
     <string name="error_typescript_project_rename_failed">프로젝트 이름 바꾸기에 실패했습니다. 부분 변경은 유지되지 않았습니다.</string>
     <string name="error_typescript_project_rename_rollback_failed">이름 바꾸기에 실패했고 자동 롤백도 완료되지 않았습니다. 계속하기 전에 편집기를 다시 불러오세요. 복구 사본:</string>
     <string name="error_typescript_project_rename_save_first">프로젝트 기호의 이름을 바꾸기 전에 현재 문서를 저장하세요.</string>
@@ -801,8 +803,11 @@
     <string name="text_city_or_locality">시 또는 지역</string>
     <string name="text_class_or_package_name">클래스 / 패키지 이름</string>
     <string name="text_clean">정리</string>
+    <string name="text_clean_completed">정리 완료</string>
+    <string name="text_clean_up_failed">정리 실패</string>
     <string name="text_clean_up_now">지금 정리</string>
     <string name="text_cleaning_archive_extraction">완료되지 않은 출력을 정리하는 중</string>
+    <string name="text_cleaning_in_progress">정리 중입니다, 잠시 기다려 주세요</string>
     <string name="text_clear_explorer_recent_history">최근 항목 지우기</string>
     <string name="text_clear_file_selection">파일 선택을 지우십시오</string>
     <string name="text_clear_media_playback_history">미디어 재생 기록 지우기</string>
@@ -2079,6 +2084,7 @@
     <string name="text_trash_max_days">휴지통 보관 일수</string>
     <string name="text_trash_max_total_bytes">휴지통 용량 상한</string>
     <string name="text_trash_quota_exceeded_prompt">이동할 항목의 크기(%1$s)가 휴지통 용량 상한(%2$s)을 초과합니다. 계속하면 공간을 확보하기 위해 휴지통의 오래된 항목이 제거되며, 이 항목들은 새 항목이 들어오면 먼저 제거됩니다.</string>
+    <string name="text_trash_restore_partial">아카이브 항목 %1$d개를 복원했습니다. %2$d개는 아카이브 손상으로 읽을 수 없었습니다. 이 항목은 휴지통에 남아 있습니다</string>
     <string name="text_tritanopia">청색맹</string>
     <string name="text_type">유형</string>
     <string name="text_typescript_project_rename">프로젝트 기호 이름 바꾸기</string>

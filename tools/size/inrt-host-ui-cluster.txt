@@ -189,3 +189,16 @@ ui.common.NestedOuterScrollView  # P6.14: views and dialogs only the file manage
 ui.common.RxDialogs
 ui.common.ScriptLoopDialog
 ui.viewmodel.ExplorerItemManager
+storage.history.HistoryCleanupUi  # D37 (P6.17): helpers of the version history and trash pages; the history and trash stores, the cleanup workers and their scheduler stay in main, so a packaged app still cleans up its trash (Q156). zh-CN: D37 (P6.17): 版本历史与回收站页面的辅助类; 历史与回收站存储, 清理任务及其调度留在 main, 打包应用照样清理回收站 (Q156)
+storage.history.HistoryExportNaming  # D37 (P6.17). zh-CN: D37 (P6.17)
+storage.history.HistoryTextCodec  # D37 (P6.17). zh-CN: D37 (P6.17)
+storage.history.HistoryUriUtils  # D37 (P6.17). zh-CN: D37 (P6.17)
+storage.history.LineDiff  # D37 (P6.17). zh-CN: D37 (P6.17)
+storage.history.RetentionLimitUnits  # D37 (P6.17). zh-CN: D37 (P6.17)
+storage.history.TrashArchiveListing  # D37 (P6.17). zh-CN: D37 (P6.17)
+storage.history.TrashBatchPlanner  # D37 (P6.17). zh-CN: D37 (P6.17)
+storage.history.TrashExpiry  # D37 (P6.17). zh-CN: D37 (P6.17)
+storage.history.TrashFailureText  # D37 (P6.17). zh-CN: D37 (P6.17)
+storage.history.TrashQuotaHint  # D37 (P6.17). zh-CN: D37 (P6.17)
+storage.history.TrashRestoreNaming  # D37 (P6.17). zh-CN: D37 (P6.17)
+storage.history.VersionHistoryEditorBridge  # D37 (P6.17). zh-CN: D37 (P6.17)

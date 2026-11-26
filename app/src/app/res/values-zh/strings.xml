@@ -289,6 +289,8 @@
     <string name="error_script_shortcut_descriptor_mismatch">脚本快捷方式保存的引擎信息与当前文件不一致. 请重新创建该快捷方式.</string>
     <string name="error_set_both_icon_res_and_icon">不支持同时设置 iconRes 与 icon</string>
     <string name="error_text_cannot_be_encoded_with_charset">当前文本无法使用 %1$s 编码</string>
+    <string name="error_trash_data_damaged">该回收站条目的数据文件已损坏, 无法预览或恢复</string>
+    <string name="error_trash_data_missing">该回收站条目的数据文件缺失, 无法预览或恢复, 建议移除该条目</string>
     <string name="error_typescript_project_rename_failed">项目重命名失败. 未保留局部更改.</string>
     <string name="error_typescript_project_rename_rollback_failed">项目重命名失败且自动回滚不完整. 请先重新加载编辑器再继续. 恢复副本:</string>
     <string name="error_typescript_project_rename_save_first">重命名项目符号前请先保存活动文档.</string>
@@ -795,8 +797,11 @@
     <string name="text_city_or_locality">城市或区域</string>
     <string name="text_class_or_package_name">类/包名</string>
     <string name="text_clean">清理</string>
+    <string name="text_clean_completed">清理完成</string>
+    <string name="text_clean_up_failed">清理失败</string>
     <string name="text_clean_up_now">立即清理</string>
     <string name="text_cleaning_archive_extraction">正在清理未完成的输出</string>
+    <string name="text_cleaning_in_progress">正在清理, 请稍候</string>
     <string name="text_clear_explorer_recent_history">清除最近访问</string>
     <string name="text_clear_file_selection">清空文件选择</string>
     <string name="text_clear_media_playback_history">清除媒体播放历史</string>
@@ -2073,6 +2078,7 @@
     <string name="text_trash_max_days">回收站保留天数</string>
     <string name="text_trash_max_total_bytes">回收站容量上限</string>
     <string name="text_trash_quota_exceeded_prompt">待移入条目的大小 (%1$s) 超过回收站容量上限 (%2$s). 继续移入将清理回收站中更早的条目以腾出空间, 且这些条目会在更新的条目移入后被优先清理.</string>
+    <string name="text_trash_restore_partial">已恢复 %1$d 个归档条目, %2$d 个因归档损坏无法读取, 该条目仍保留在回收站</string>
     <string name="text_tritanopia">蓝色盲</string>
     <string name="text_type">类型</string>
     <string name="text_typescript_project_rename">重命名项目符号</string>

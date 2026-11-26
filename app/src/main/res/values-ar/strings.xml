@@ -339,8 +339,6 @@
     <string name="error_the_transformer_for_required_property_cannot_return_nullish">لا يمكن لمحول الخاصية المطلوبة \"%1$s\" إرجاع قيمة فارغة</string>
     <string name="error_thread_is_not_alive">الموضوع ليس على قيد الحياة</string>
     <string name="error_timeout_while_querying_plugin_info">انتهت مهلة الاستعلام عن معلومات المكوّن الإضافي %1$s.</string>
-    <string name="error_trash_data_damaged">ملف البيانات لعنصر سلة المحذوفات هذا تالف ولا يمكن معاينته أو استعادته</string>
-    <string name="error_trash_data_missing">ملف البيانات لعنصر سلة المحذوفات هذا مفقود, لذا لا يمكن معاينته أو استعادته. يُنصح بإزالة العنصر</string>
     <string name="error_typescript_compilation_failed">فشل ترجمة TypeScript</string>
     <string name="error_typescript_compiler_plugin_unavailable">ملحق مترجم TypeScript غير متاح. ثبته أو مكّنه في مركز الملحقات ثم أعد المحاولة.</string>
     <string name="error_typescript_source_not_executable">لا يمكن تنفيذ مصدر TypeScript \"%1$s\" ضمن ملف تعريف Rhino للملف الواحد</string>
@@ -720,9 +718,6 @@
     <string name="text_changelog">سجل التغييرات</string>
     <string name="text_changelog_item_dependency">تعديلات على إصدارات بعض التبعيات أو المكتبات المحلية</string>
     <string name="text_checking_update" tools:ignore="TypographyEllipsis">البحث عن تحديثات...</string>
-    <string name="text_clean_completed">اكتمل التنظيف</string>
-    <string name="text_clean_up_failed">فشل التنظيف</string>
-    <string name="text_cleaning_in_progress">جار التنظيف, يرجى الانتظار</string>
     <string name="text_cleaning_workspace">جارٍ تنظيف مساحة العمل</string>
     <string name="text_clear">مسح</string>
     <string name="text_clear_node_cache">مسح ذاكرة التخزين المؤقت للعقد</string>
@@ -1579,7 +1574,6 @@
     <string name="text_title_bar_opacity">عتامة شريط العنوان</string>
     <string name="text_toggle_all">تبديل الكل</string>
     <string name="text_trash_and_version_history">سلة المحذوفات وسجل الإصدارات</string>
-    <string name="text_trash_restore_partial">تمت استعادة %1$d من عناصر الأرشيف; تعذرت قراءة %2$d بسبب تلف الأرشيف. يبقى العنصر في سلة المحذوفات</string>
     <string name="text_tutorial">الدورة التعليمية</string>
     <string name="text_type_file">ملف</string>
     <string name="text_type_folder">مجلد</string>

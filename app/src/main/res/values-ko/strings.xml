@@ -339,8 +339,6 @@
     <string name="error_the_transformer_for_required_property_cannot_return_nullish">필수 속성 \"%1$s\" 에 대한 변환기는 null 값을 반환할 수 없습니다</string>
     <string name="error_thread_is_not_alive">스레드는 살아 있지 않습니다</string>
     <string name="error_timeout_while_querying_plugin_info">%1$s 플러그인 정보 조회가 시간 초과되었습니다.</string>
-    <string name="error_trash_data_damaged">이 휴지통 항목의 데이터 파일이 손상되어 미리 보거나 복원할 수 없습니다</string>
-    <string name="error_trash_data_missing">이 휴지통 항목의 데이터 파일이 없어 미리 보거나 복원할 수 없습니다. 항목 제거를 고려하세요</string>
     <string name="error_typescript_compilation_failed">TypeScript 컴파일에 실패했습니다</string>
     <string name="error_typescript_compiler_plugin_unavailable">TypeScript 컴파일러 플러그인을 사용할 수 없습니다. 플러그인 센터에서 설치하거나 활성화한 후 다시 시도하세요.</string>
     <string name="error_typescript_source_not_executable">TypeScript 소스 \"%1$s\" 은(는) Rhino 단일 파일 프로필에서 실행할 수 없습니다</string>
@@ -720,9 +718,6 @@
     <string name="text_changelog">변경 로그</string>
     <string name="text_changelog_item_dependency">일부 의존성 또는 로컬 라이브러리 버전 조정</string>
     <string name="text_checking_update" tools:ignore="TypographyEllipsis">업데이트 확인 ...</string>
-    <string name="text_clean_completed">정리 완료</string>
-    <string name="text_clean_up_failed">정리 실패</string>
-    <string name="text_cleaning_in_progress">정리 중입니다, 잠시 기다려 주세요</string>
     <string name="text_cleaning_workspace">작업 공간 정리 중</string>
     <string name="text_clear">지우기</string>
     <string name="text_clear_node_cache">노드 캐시 지우기</string>
@@ -1579,7 +1574,6 @@
     <string name="text_title_bar_opacity">제목 표시줄 불투명도</string>
     <string name="text_toggle_all">전체 전환</string>
     <string name="text_trash_and_version_history">휴지통 및 버전 기록</string>
-    <string name="text_trash_restore_partial">아카이브 항목 %1$d개를 복원했습니다. %2$d개는 아카이브 손상으로 읽을 수 없었습니다. 이 항목은 휴지통에 남아 있습니다</string>
     <string name="text_tutorial">튜토리얼</string>
     <string name="text_type_file">파일</string>
     <string name="text_type_folder">폴더</string>

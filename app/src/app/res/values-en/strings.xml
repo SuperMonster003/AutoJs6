@@ -290,6 +290,8 @@
     <string name="error_script_shortcut_descriptor_mismatch">The script shortcut no longer matches its saved engine. Recreate the shortcut.</string>
     <string name="error_set_both_icon_res_and_icon">Cannot set both iconRes and icon</string>
     <string name="error_text_cannot_be_encoded_with_charset">The current text cannot be encoded with %1$s</string>
+    <string name="error_trash_data_damaged">The data file of this trash item is damaged and cannot be previewed or restored</string>
+    <string name="error_trash_data_missing">The data file of this trash item is missing, so it cannot be previewed or restored. Consider removing the item</string>
     <string name="error_typescript_project_rename_failed">Project rename failed. No partial changes were kept.</string>
     <string name="error_typescript_project_rename_rollback_failed">Project rename failed and automatic rollback was incomplete. Reload the editor before continuing. Recovery copies:</string>
     <string name="error_typescript_project_rename_save_first">Save the active document before renaming a project symbol.</string>
@@ -796,8 +798,11 @@
     <string name="text_city_or_locality">City or Locality</string>
     <string name="text_class_or_package_name">Class / Package name</string>
     <string name="text_clean">Clean</string>
+    <string name="text_clean_completed">Clean completed</string>
+    <string name="text_clean_up_failed">Clean up failed</string>
     <string name="text_clean_up_now">Clean up now</string>
     <string name="text_cleaning_archive_extraction">Cleaning up incomplete output</string>
+    <string name="text_cleaning_in_progress">Cleaning up, please wait</string>
     <string name="text_clear_explorer_recent_history">Clear recent items</string>
     <string name="text_clear_file_selection">Clear file selection</string>
     <string name="text_clear_media_playback_history">Clear media playback history</string>
@@ -2074,6 +2079,7 @@
     <string name="text_trash_max_days">Trash retention days</string>
     <string name="text_trash_max_total_bytes">Max trash size</string>
     <string name="text_trash_quota_exceeded_prompt">The items to move (%1$s) exceed the trash size limit (%2$s). If you continue, older trash items will be removed to make room, and these items will be removed first once newer items arrive.</string>
+    <string name="text_trash_restore_partial">Restored %1$d archive entries; %2$d could not be read because the archive is damaged. The item stays in the trash</string>
     <string name="text_tritanopia">Tritanopia (blue-blind)</string>
     <string name="text_type">Type</string>
     <string name="text_typescript_project_rename">Rename project symbol</string>

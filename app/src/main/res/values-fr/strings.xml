@@ -337,8 +337,6 @@
     <string name="error_the_transformer_for_required_property_cannot_return_nullish">Le transformateur pour la propriété requise \"%1$s\" ne peut pas retourner une valeur nulle</string>
     <string name="error_thread_is_not_alive">Thread n\'est pas vivant</string>
     <string name="error_timeout_while_querying_plugin_info">Délai d\'attente dépassé lors de la requête des informations du plugin %1$s.</string>
-    <string name="error_trash_data_damaged">Le fichier de données de cet élément de la corbeille est endommagé et ne peut être ni prévisualisé ni restauré</string>
-    <string name="error_trash_data_missing">Le fichier de données de cet élément de la corbeille est manquant, il ne peut donc être ni prévisualisé ni restauré. Envisagez de supprimer l\'élément</string>
     <string name="error_typescript_compilation_failed">La compilation TypeScript a échoué</string>
     <string name="error_typescript_compiler_plugin_unavailable">Le plugin compilateur TypeScript n\'est pas disponible. Installez-le ou activez-le dans le Centre des plugins, puis réessayez.</string>
     <string name="error_typescript_source_not_executable">La source TypeScript \"%1$s\" n\'est pas exécutable avec le profil Rhino à fichier unique</string>
@@ -718,9 +716,6 @@
     <string name="text_changelog">Journal des modifications</string>
     <string name="text_changelog_item_dependency">Certaines dépendances ou versions de bibliothèques locales ont été ajustées</string>
     <string name="text_checking_update" tools:ignore="TypographyEllipsis">Recherche de mises à jour...</string>
-    <string name="text_clean_completed">Nettoyage terminé</string>
-    <string name="text_clean_up_failed">Échec du nettoyage</string>
-    <string name="text_cleaning_in_progress">Nettoyage en cours, veuillez patienter</string>
     <string name="text_cleaning_workspace">Nettoyage de l\'espace de travail</string>
     <string name="text_clear">Effacer</string>
     <string name="text_clear_node_cache">Vider le cache des nœuds</string>
@@ -1577,7 +1572,6 @@
     <string name="text_title_bar_opacity">Opacité de la barre de titre</string>
     <string name="text_toggle_all">Basculer tout</string>
     <string name="text_trash_and_version_history">Corbeille et historique des versions</string>
-    <string name="text_trash_restore_partial">%1$d entrées de l\'archive restaurées ; %2$d n\'ont pas pu être lues car l\'archive est endommagée. L\'élément reste dans la corbeille</string>
     <string name="text_tutorial">Tutoriel</string>
     <string name="text_type_file">Fichier</string>
     <string name="text_type_folder">Dossier</string>

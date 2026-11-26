@@ -334,8 +334,6 @@
     <string name="error_the_transformer_for_required_property_cannot_return_nullish">The transformer for required property \"%1$s\" cannot return nullish</string>
     <string name="error_thread_is_not_alive">Thread is not alive</string>
     <string name="error_timeout_while_querying_plugin_info">Timeout while querying %1$s plugin info.</string>
-    <string name="error_trash_data_damaged">The data file of this trash item is damaged and cannot be previewed or restored</string>
-    <string name="error_trash_data_missing">The data file of this trash item is missing, so it cannot be previewed or restored. Consider removing the item</string>
     <string name="error_typescript_compilation_failed">TypeScript compilation failed</string>
     <string name="error_typescript_compiler_plugin_unavailable">TypeScript Compiler plugin is unavailable. Install or enable it in Plugin Center, then try again.</string>
     <string name="error_typescript_source_not_executable">TypeScript source \"%1$s\" is not executable in the single-file Rhino profile</string>
@@ -715,9 +713,6 @@
     <string name="text_changelog">Changelog</string>
     <string name="text_changelog_item_dependency">Some dependency or local library version adjustments</string>
     <string name="text_checking_update" tools:ignore="TypographyEllipsis">Checking for updates...</string>
-    <string name="text_clean_completed">Clean completed</string>
-    <string name="text_clean_up_failed">Clean up failed</string>
-    <string name="text_cleaning_in_progress">Cleaning up, please wait</string>
     <string name="text_cleaning_workspace">Cleaning workspace</string>
     <string name="text_clear">Clear</string>
     <string name="text_clear_node_cache">Clear node cache</string>
@@ -1574,7 +1569,6 @@
     <string name="text_title_bar_opacity">Title bar opacity</string>
     <string name="text_toggle_all">Toggle all</string>
     <string name="text_trash_and_version_history">Trash and version history</string>
-    <string name="text_trash_restore_partial">Restored %1$d archive entries; %2$d could not be read because the archive is damaged. The item stays in the trash</string>
     <string name="text_tutorial">Tutorial</string>
     <string name="text_type_file">File</string>
     <string name="text_type_folder">Folder</string>

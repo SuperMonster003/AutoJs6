@@ -293,6 +293,8 @@
     <string name="error_script_shortcut_descriptor_mismatch">El acceso directo del script ya no coincide con el motor guardado. Vuelve a crear el acceso directo.</string>
     <string name="error_set_both_icon_res_and_icon">No se pueden establecer iconRes e icon al mismo tiempo</string>
     <string name="error_text_cannot_be_encoded_with_charset">El texto actual no se puede codificar con %1$s</string>
+    <string name="error_trash_data_damaged">El archivo de datos de este elemento de la papelera está dañado y no se puede previsualizar ni restaurar</string>
+    <string name="error_trash_data_missing">Falta el archivo de datos de este elemento de la papelera, por lo que no se puede previsualizar ni restaurar. Considere eliminar el elemento</string>
     <string name="error_typescript_project_rename_failed">Error al cambiar el nombre en el proyecto. No se conservaron cambios parciales.</string>
     <string name="error_typescript_project_rename_rollback_failed">Error al cambiar el nombre y la reversión automática quedó incompleta. Vuelva a cargar el editor antes de continuar. Copias de recuperación:</string>
     <string name="error_typescript_project_rename_save_first">Guarde el documento activo antes de cambiar el nombre de un símbolo del proyecto.</string>
@@ -799,8 +801,11 @@
     <string name="text_city_or_locality">Ciudad o localidad</string>
     <string name="text_class_or_package_name">Nombre de la clase/paquete</string>
     <string name="text_clean">Limpiar</string>
+    <string name="text_clean_completed">Limpieza completada</string>
+    <string name="text_clean_up_failed">Error al limpiar</string>
     <string name="text_clean_up_now">Limpiar ahora</string>
     <string name="text_cleaning_archive_extraction">Limpiando la salida incompleta</string>
+    <string name="text_cleaning_in_progress">Limpiando, espere</string>
     <string name="text_clear_explorer_recent_history">Borrar elementos recientes</string>
     <string name="text_clear_file_selection">Borrar selección de archivos</string>
     <string name="text_clear_media_playback_history">Borrar historial de reproducción multimedia</string>
@@ -2077,6 +2082,7 @@
     <string name="text_trash_max_days">Días de retención de la papelera</string>
     <string name="text_trash_max_total_bytes">Tamaño máximo de la papelera</string>
     <string name="text_trash_quota_exceeded_prompt">El tamaño de los elementos a mover (%1$s) supera el límite de tamaño de la papelera (%2$s). Si continúa, se eliminarán los elementos más antiguos de la papelera para hacer espacio, y estos elementos se eliminarán primero cuando lleguen otros más nuevos.</string>
+    <string name="text_trash_restore_partial">Se restauraron %1$d entradas del archivo; %2$d no se pudieron leer porque el archivo está dañado. El elemento permanece en la papelera</string>
     <string name="text_tritanopia">Tritanopía (azul)</string>
     <string name="text_type">Tipo</string>
     <string name="text_typescript_project_rename">Cambiar nombre de símbolo del proyecto</string>

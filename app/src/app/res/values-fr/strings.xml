@@ -293,6 +293,8 @@
     <string name="error_script_shortcut_descriptor_mismatch">Le raccourci du script ne correspond plus au moteur enregistré. Recréez le raccourci.</string>
     <string name="error_set_both_icon_res_and_icon">Impossible de définir iconRes et icon simultanément</string>
     <string name="error_text_cannot_be_encoded_with_charset">Le texte actuel ne peut pas être encodé en %1$s</string>
+    <string name="error_trash_data_damaged">Le fichier de données de cet élément de la corbeille est endommagé et ne peut être ni prévisualisé ni restauré</string>
+    <string name="error_trash_data_missing">Le fichier de données de cet élément de la corbeille est manquant, il ne peut donc être ni prévisualisé ni restauré. Envisagez de supprimer l\'élément</string>
     <string name="error_typescript_project_rename_failed">Échec du renommage du projet. Aucune modification partielle n\'a été conservée.</string>
     <string name="error_typescript_project_rename_rollback_failed">Le renommage a échoué et le retour arrière automatique est incomplet. Rechargez l\'éditeur avant de continuer. Copies de récupération:</string>
     <string name="error_typescript_project_rename_save_first">Enregistrez le document actif avant de renommer un symbole du projet.</string>
@@ -799,8 +801,11 @@
     <string name="text_city_or_locality">Ville ou localité</string>
     <string name="text_class_or_package_name">Nom de la classe ou du paquet</string>
     <string name="text_clean">Nettoyer</string>
+    <string name="text_clean_completed">Nettoyage terminé</string>
+    <string name="text_clean_up_failed">Échec du nettoyage</string>
     <string name="text_clean_up_now">Nettoyer maintenant</string>
     <string name="text_cleaning_archive_extraction">Nettoyage de la sortie incomplète</string>
+    <string name="text_cleaning_in_progress">Nettoyage en cours, veuillez patienter</string>
     <string name="text_clear_explorer_recent_history">Effacer les éléments récents</string>
     <string name="text_clear_file_selection">Effacer la sélection de fichiers</string>
     <string name="text_clear_media_playback_history">Effacer l\'historique de lecture multimédia</string>
@@ -2077,6 +2082,7 @@
     <string name="text_trash_max_days">Jours de conservation de la corbeille</string>
     <string name="text_trash_max_total_bytes">Taille maximale de la corbeille</string>
     <string name="text_trash_quota_exceeded_prompt">La taille des éléments à déplacer (%1$s) dépasse la limite de taille de la corbeille (%2$s). Si vous continuez, les éléments plus anciens de la corbeille seront supprimés pour faire de la place, et ces éléments seront supprimés en premier dès l\'arrivée d\'éléments plus récents.</string>
+    <string name="text_trash_restore_partial">%1$d entrées de l\'archive restaurées ; %2$d n\'ont pas pu être lues car l\'archive est endommagée. L\'élément reste dans la corbeille</string>
     <string name="text_tritanopia">Tritanopie (bleu)</string>
     <string name="text_type">Type</string>
     <string name="text_typescript_project_rename">Renommer le symbole du projet</string>

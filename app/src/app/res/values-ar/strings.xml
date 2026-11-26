@@ -295,6 +295,8 @@
     <string name="error_script_shortcut_descriptor_mismatch">لم يعد اختصار البرنامج النصي يطابق المحرك المحفوظ. أعد إنشاء الاختصار.</string>
     <string name="error_set_both_icon_res_and_icon">لا يمكن تعيين iconRes و icon معا</string>
     <string name="error_text_cannot_be_encoded_with_charset">لا يمكن ترميز النص الحالي باستخدام %1$s</string>
+    <string name="error_trash_data_damaged">ملف البيانات لعنصر سلة المحذوفات هذا تالف ولا يمكن معاينته أو استعادته</string>
+    <string name="error_trash_data_missing">ملف البيانات لعنصر سلة المحذوفات هذا مفقود, لذا لا يمكن معاينته أو استعادته. يُنصح بإزالة العنصر</string>
     <string name="error_typescript_project_rename_failed">فشلت إعادة التسمية في المشروع. لم يتم الاحتفاظ بأي تغييرات جزئية.</string>
     <string name="error_typescript_project_rename_rollback_failed">فشلت إعادة التسمية ولم يكتمل التراجع التلقائي. أعد تحميل المحرر قبل المتابعة. نُسخ الاسترداد:</string>
     <string name="error_typescript_project_rename_save_first">احفظ المستند النشط قبل إعادة تسمية رمز في المشروع.</string>
@@ -801,8 +803,11 @@
     <string name="text_city_or_locality">المدينة أو المنطقة</string>
     <string name="text_class_or_package_name">اسم الفئة / الحزمة</string>
     <string name="text_clean">تنظيف</string>
+    <string name="text_clean_completed">اكتمل التنظيف</string>
+    <string name="text_clean_up_failed">فشل التنظيف</string>
     <string name="text_clean_up_now">تنظيف الآن</string>
     <string name="text_cleaning_archive_extraction">جار تنظيف الإخراج غير المكتمل</string>
+    <string name="text_cleaning_in_progress">جار التنظيف, يرجى الانتظار</string>
     <string name="text_clear_explorer_recent_history">مسح العناصر الأخيرة</string>
     <string name="text_clear_file_selection">مسح اختيار الملف</string>
     <string name="text_clear_media_playback_history">مسح سجل تشغيل الوسائط</string>
@@ -2079,6 +2084,7 @@
     <string name="text_trash_max_days">أيام الاحتفاظ في سلة المحذوفات</string>
     <string name="text_trash_max_total_bytes">الحد الأقصى لحجم سلة المحذوفات</string>
     <string name="text_trash_quota_exceeded_prompt">حجم العناصر المراد نقلها (%1$s) يتجاوز حد حجم سلة المحذوفات (%2$s). إذا تابعت, ستتم إزالة العناصر الأقدم من سلة المحذوفات لتوفير مساحة, وستتم إزالة هذه العناصر أولا عند وصول عناصر أحدث.</string>
+    <string name="text_trash_restore_partial">تمت استعادة %1$d من عناصر الأرشيف; تعذرت قراءة %2$d بسبب تلف الأرشيف. يبقى العنصر في سلة المحذوفات</string>
     <string name="text_tritanopia">عمى الأزرق</string>
     <string name="text_type">النوع</string>
     <string name="text_typescript_project_rename">إعادة تسمية رمز المشروع</string>
