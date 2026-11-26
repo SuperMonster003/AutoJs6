@@ -165,6 +165,14 @@ object ThemeColorManager {
             activityRefs.forEach { reference ->
                 reference.get()?.also { activity ->
                     ViewUtils.setStatusBarBackgroundColor(activity, color)
+                    // The icons follow the new background at once, as setStatusBarIconLightByDarkColor sets them when a
+                    // page starts. The pages also set them when ThemeChangeNotifier notifies, but only once the posted
+                    // notification runs and only for a change made through ThemeColorCoordinator, so dark icons stayed on
+                    // a dark status bar (or light icons on a light one) after a direct change.
+                    // zh-CN: 图标立即跟随新的背景, 与页面启动时 setStatusBarIconLightByDarkColor 的设置相同. 页面在 ThemeChangeNotifier
+                    // 通知时也会设置, 但要等投递的通知执行, 且只针对经 ThemeColorCoordinator 的改动, 因此直接改动后深色状态栏上仍是深色图标
+                    // (或浅色状态栏上仍是浅色图标).
+                    ViewUtils.setStatusBarIconLight(activity, ViewUtils.isLuminanceDark(color))
                 }
             }
         }
