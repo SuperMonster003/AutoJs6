@@ -39,8 +39,9 @@
 | P19 issue #601 截图 / 录屏授权入口的只读排查 (第三期, 只读) | 梳理宿主, MCP Server, 3-Stove, 3-Slate 及其他插件与工具申请屏幕捕获 (MediaProjection) 的全部入口, 以已发布 tag 为准并单列 6.8.1 本地改动, 找出无人操作时会反复申请的路径, 起草索取信息的回复 (Q75 A); 要改代码的登记待决 | P19.1-P19.5 勾选, 调研笔记 research-06 写成, 回复草稿 `issue-601-reply.md`, 待决 Q87-Q90 登记 | 只读宿主与 12 个关联仓库, 本文 | 1 (issues-601, 2026-11-26 完成) |
 | P20 MCP Server 插件 #3 "部分手机无法正常使用 MCP" 的模拟器复现与关联启动提示 (第三期) | 在 AVD 上用宿主 6.8.0 发布版与本地 6.8.1 + MCP Server 1.3.1 复现 (正常, 设置入口, 插件中心关闭, 被强行停止, 关联启动拦截) 并排查其他失败原因; 修设置入口落到通用页的缺陷, 抽屉对绑定被拦截给出关联启动提示, 插件中心的暂停提示加魅族 Flyme (Q76 A); 起草回复 | P20.1-P20.7 勾选, 附录 B.18 矩阵, 设备脚本 `tools/mcp-server-issue3/drawer_hint_check.py` (6.8.0: 3 PASS, 2 FAIL 即两项缺陷; 6.8.1: 5 PASS), 单测 11 例, strings 11 个目录, changelog 10 种语言, 回复草稿 `mcp-server-issue-3-reply.md`, 待决 Q92-Q96 | 宿主, 本文; AVD_API_33 | 1 (issues-mcp3, 2026-11-26) |
 | P21 10 个非 OCR 插件的 JNI 局部引用审计 (第三期, 只读) | 对 ImGui, Image-Quantization, Lua-Runtime, MediaInfo, NodeJs-Runtime, QuickJS-Runtime, R8-Compiler, Three-Hanzi-CC, TypeScript-Engine, Yolo-NCNN 的 15 个自写 JNI 文件逐个读码, 查 #575 同类的局部引用问题 (Q61 A), 有问题再出题 | P21.1-P21.4 勾选, 调研笔记 research-07 写成; 结果 15 个文件全部无问题, 无待决 | 只读 10 个插件仓库, 本文 | 1 (issues-jni-audit, 2026-11-26 完成) |
+| P26 正则兜底读取未加引号的列表项 (第三期; D27) | 兜底读取列表时, 未加引号的项按 Gson 宽松模式的字面量规则读取 (与 D19 的字符串值相同), 部分加引号的列表逐项读取; 分号, 注释, 空项与末尾逗号按 Gson 处理, Gson 拒绝的列表不读 | P26.1-P26.4 勾选, q 组 12 例修前红 (8) 修后绿, 原 342 例与 (c) (d) 输出不变, 约 1 MB 输入的耗时, JVM 单测, changelog 10 语言 (宿主与文档站), 文档站与离线文档同步, 待决 Q122 | 宿主, 文档站, 离线文档插件; 设备 bek749scrwv4wo8h | 1 (issues-fallback2, 2026-11-26 完成) |
 
-依赖: P1 -> P2 -> P4 在同一个宿主会话里顺序做 (都改 `ProjectConfig` 周边与 changelog, 分开会互相等待). P3.1-P3.3 只读宿主源码, 与宿主会话并行; P3.4 在 P1 / P2 落地后核对措辞. P5 / P6 (批次 2, issues-q6q7) 在同一会话做: 先 P6 (只改 `ProjectConfig.java` 与往返测试), 再 P5 (打包应用的启动器, 文档与 changelog), 共用一次隔离克隆构建与设备时段. P8 (批次 4, issues-q9q11) 只改正则兜底, 它的测试与文档, 不依赖 P7. P9 (issues-q9q11 续做) 在 P8 的扫描器与测试类上改, 只依赖 P8. P15 (第三期批次 1, issues-fallback) 在 P9 的扫描器与测试类上改, 只依赖 P9.
+依赖: P1 -> P2 -> P4 在同一个宿主会话里顺序做 (都改 `ProjectConfig` 周边与 changelog, 分开会互相等待). P3.1-P3.3 只读宿主源码, 与宿主会话并行; P3.4 在 P1 / P2 落地后核对措辞. P5 / P6 (批次 2, issues-q6q7) 在同一会话做: 先 P6 (只改 `ProjectConfig.java` 与往返测试), 再 P5 (打包应用的启动器, 文档与 changelog), 共用一次隔离克隆构建与设备时段. P8 (批次 4, issues-q9q11) 只改正则兜底, 它的测试与文档, 不依赖 P7. P9 (issues-q9q11 续做) 在 P8 的扫描器与测试类上改, 只依赖 P8. P15 (第三期批次 1, issues-fallback) 在 P9 的扫描器与测试类上改, 只依赖 P9. P26 (第三期批次 2, issues-fallback2) 在 P15 的扫描器与测试类上改, 只依赖 P15.
 
 ---
 
@@ -141,6 +142,7 @@
 | D17 | (Q33) PR #599 中采纳的部分在本地 master 上重做, 不等作者 rebase; 提交带 `Co-authored-by: X-SCI-TECH <46757693+X-SCI-TECH@users.noreply.github.com>` 与 pr #599 引用; changelog 带 issue #598 / pr #599 引用与 `(by [X-SCI-TECH](https://github.com/X-SCI-TECH))` 署名; PR #599 计入 README "贡献参与" 表, 做法同 DeanTMaxim, djbclark (`CREDITED_PULL_REQUESTS`) | 推荐项加补充要求; 由 P12.1 / P12.3 落实 |
 | D18 | (Q16) 正则兜底识别用转义写的键名 (扫描器记下反转义并清洗后的键名, 兜底按它查找) | 维护者选 B (非推荐项); 已落实 (P15, 宿主 `b84760a2f`) |
 | D19 | (Q17) 正则兜底接受未加引号的键与字符串值 (按 Gson 的字面量规则) | 维护者选 B (非推荐项); 已落实 (P15, 宿主 `b84760a2f`) |
+| D27 | (Q77) 正则兜底读取列表时, 未加引号的列表项按 Gson 宽松模式的字面量规则读取 (与 D19 对未加引号字符串值的规则一致), 部分加引号的列表逐项读取, 结果与 Gson 宽松模式一致 | 维护者选 B (非推荐项); 已落实 (P26, 宿主 `285615b0d`) |
 
 ---
 
@@ -212,6 +214,9 @@
 | T93 | 抽屉的拦截提示 (Q92 A) 只认 `PluginBindRefusedException` 与因果链里的 `SecurityException` (最多查 8 层), 不按厂商判断; 提示点名 vivo / ColorOS / Flyme, 不写具体的设置路径 (各系统与版本不同, 没有真机核对); 带中性按钮 "打开 "设置"" (应用信息页), 与 "已被强行停止" 共用同一按钮 | 拿到各系统确切的设置路径时 |
 | T94 | P20 的回复草稿放本主题共享笔记目录 `../.claude/boards/notes/issues/replies/mcp-server-issue-3-reply.md` (同 T46 / T88). 未验证的做法 ("先打开插件自己的设置页") 写成 "可以试一下", 不写日期, 修复写作 "下一个版本 (6.8.1)"; 回复不依赖 6.8.1 已发布 | 维护者改稿时 |
 | T95 | P21 (Q61 A) 审计的 15 个文件全部无问题: 10 个插件不改代码, 不出版本, 不写 changelog; 为这张卡预留的 Q97 - Q101 与 T96 - T99 不使用. 结论以各仓库 2026-11-26 的 HEAD 为准 (research-07 第一节列出 hash), 之后新增或改动的 JNI 代码不在结论内 | P21.4 |
+| T120 | D27 的列表项 (照 Gson 2.13 宽松模式): 每一项是双引号或单引号字符串 (按 T25 反转义), 或未加引号的字面量 (T77 的 16 个结束字符); 字面量 `true` / `false` (大小写不限) 读作小写, 其他字面量 (包括数值) 读作原文, 关键字 `null` (大小写不限) 跳过. 项之间用 `,` 或 `;` 分隔, 记号之间可有空白与注释 (`//` 与 `#` 行注释, 块注释); 空白只有 Gson 认的空格, 制表符, 换行与回车, 换页符结束字面量但不是空白, Unicode 空格 (例如不换行空格) 属于字面量. 空项 (两个分隔符相连, `[` 之后或 `]` 之前紧跟分隔符, 包括末尾多余的逗号) 跳过 (Q122). 依据: D27 要求与 Gson 宽松模式一致; 60 万个随机列表与 Gson 2.13.2 对照, 只有 T25 的转义 (Gson 报错的写法原样保留) 与 Q122 的跳过不同 | 6.8.1 发布前 |
+| T121 | Gson 拒绝的列表不读: 项是嵌套的列表或对象, 项后面不是分隔符或 `]` (冒号, `=`, 另一项, `/`, `\`), 引号或块注释没有闭合, 或文本在 `]` 之前结束时, 整个列表不读, 同一规则里写在前面且能读出的同名键或默认值生效 (与 T75 "取最靠后且值能读出的一个" 一致). Gson 对这类输入整体报错; 兜底只放弃这一个列表, 不影响其他键. 所以不加引号的路径在 `/` 处结束, 其后不是分隔符, 这个列表不读 (含 `/` 的路径仍须加引号) | 6.8.1 发布前 |
+| T122 | 项全部被跳过的列表 (例如 `assets: [null, ,]`) 读作空列表, 算作读出了值, 写在前面的同名键不再生效, 与 `assets: []` 相同. 依据: Gson 对这类列表读出只含 null 元素的列表, 同样覆盖前面的值; 只是元素不同 (Q122) | 6.8.1 发布前 |
 
 ---
 
@@ -555,6 +560,31 @@
 - [x] P21.3 其余 7 个插件 (research-07 对应各节). 结果: TypeScript-Engine 只调 `fcntl`; R8-Compiler 的文件是测试夹具 (插件本身没有原生代码); Three-Hanzi-CC 的转换循环只处理 C++ 缓冲区; Yolo-NCNN 的检测结果整体编码为一个 `float[]`, 引用数与检测框数无关; MediaInfo 读文件循环的取消检查只取 `int`; Image-Quantization 的像素循环不创建引用, 进度与编码取消回调只取布尔值, 其余引用由 RAII `LocalRef` 持有; ImGui 的系统 CJK 字形回调每字 2 个即删, 剪贴板回调与选项数组循环同样即删. 均无问题. (同上)
 - [x] P21.4 汇总. 结果: research-07 写成 (开头为结论摘要与 10 行结论表); 无发现, 不登记待决 (Q97 - Q101 不使用), 不修代码, 不出补丁版 (T95); 另记 4 条与本题无关或不影响的观察, 均不登记: MediaInfo 取消 getter 假如抛异常会在异常挂起时调 JNI (实际 getter 不会抛), NodeJs-Runtime `nativeRunMain` 输出重定向启动失败时留下 2 个全局引用 (每进程一次), Yolo-NCNN `throw_java` 不删 `FindClass` (每次调用至多 1 个), ImGui `DragDropPayloadToJava` 内存不足时少删 1 个数组 (返回即释放). 未在 GitHub 发言, 无回复草稿 (#575 的回复已由 P14.5 起草). (同上)
 
+### P26 正则兜底读取未加引号的列表项 (第三期; D27, T120-T122; Q77 B; 宿主, 文档站, 离线文档插件; 测试为 androidTest, 设备 bek749scrwv4wo8h)
+
+- [x] P26.1 先红. `ProjectConfigFallbackCoverageTest` 加 q 组 12 例, 同一输入分别经兜底与 Gson 读取, 比较全部关键字段与写回结构 (`verifyAgainstGson`): 未加引号的列表项, 加引号与未加引号的项混写, 引号内含逗号, 冒号与方括号的项, 数字与 `true` / `false` / `null` 作为项, 分号与注释, 空项与末尾逗号 (Gson 读作 null 元素, 本例另给去掉 null 的参考写法, Q122), 顶层通用词的列表 (`feature`, `ignore` 等), node / bun / agent 段内未加引号的列表不被读取; 反例 (修前修后都应通过: 列表不读, 写在前面的同名键生效, T121): 嵌套列表, 项后紧跟冒号, 两项之间缺少分隔符, 文本在 `]` 之前结束. 往返驱动加 q 组与 `--expect p26-red`, P26_RED 列出修前应失败的 8 例.
+
+  - 修前 (bek749scrwv4wo8h / Redmi 22120RN86C, Android 13 / API 33; 隔离克隆 `E:/.cache/issues-fallback2-p26-red` (基线 HEAD `36bbc4a13`, 不含 P26.2) 的 debug 宿主, 工作机构建 13 分 10 秒; 测试 APK 用修后克隆构建的, 含本条的 q 组): 255 例 (u 组只在 `--expect fixed` 时运行) 中通过 247, 失败 8, 都在 q 组, 与驱动的 P26_RED 清单相同 (`unquoted-list-items`, `mixed-quoted-and-unquoted-items`, `special-characters-in-quoted-items`, `numbers-and-keywords-as-items`, `semicolons-and-comments-in-lists`, `empty-items-and-trailing-comma`, `unquoted-lists-in-node-bun-agent`, `generic-word-lists`). 原 243 例 (a 10, b 10, c 30, d 2, e 16, f 55, `cloneForRemoteRequest` 1, g 18, h 12, i 21, j 13, k 9, l 14, m 7, n 9, o 12, p 4) 修前全部通过; q 组修前就通过的 4 例是列表不读的对照 (`nested-list-not-read`, `item-followed-by-colon-not-read`, `missing-separator-not-read`, `unclosed-unquoted-list-at-end`). (c) (d) 的 32 份输出用 `--save-evidence` 保存, 供 P26.2 逐字节比对.
+
+- [x] P26.2 修复. 只改扫描器 (T120-T122) 与 `ProjectConfig.tryReadCrucialData` 的说明, 保持线性. `readStringList` 改为逐个记号读取: 双引号或单引号字符串按 T25 反转义, 未加引号的字面量按 T77 的结束字符读到结束, `true` / `false` 转小写, `null` 与空项跳过; 记号之间用新加的 `skipSpaceAndComments` 跳过 Gson 认的空白与三种注释 (块注释不闭合时返回 -1); 项后面只接受 `,`, `;` 或 `]`, 其余情况整个列表不读并返回 -1, 由调用方按 "值读不出" 处理 (T75 的规则取前一个能读出的同名键). JVM 单测 `ProjectConfigFallbackScannerTest` 加 4 例 (未加引号的项, 分号与注释, 空项与 `null` 项, 约 1 MB 的未加引号列表一遍读出), `otherValuesAreNotStringLists` 扩充到 27 个输入, 共 37 例. 验收: P26.1 全部通过; 原 342 例与 (c) (d) 输出不变; 约 1 MB 输入的耗时写进本条.
+
+  - 修后 (同一设备; 隔离克隆 `E:/.cache/issues-fallback2-p26-green` (基线同上) 加 P26.1 / P26.2 的 debug 构建, 宿主与测试 APK 在同一次工作机构建中产出, 17 分 12 秒): 354 例全部通过 (a 10, b 10, c 30, d 2, e 16, f 55, `cloneForRemoteRequest` 1, g 18, h 12, i 21, j 13, k 9, l 14, m 7, n 9, o 12, p 4, q 12, u 99); (c) (d) 的 32 份输出与修前逐字节相同 (`--compare` 32 / 32); 驱动 `--expect fixed` PASS.
+  - JVM 单测 `ProjectConfigFallbackScannerTest` 37 / 37 (新增 4 例: 未加引号的项与混写, 分号与注释, 空项与 `null` 项, 约 1 MB 的未加引号列表一遍读出; `otherValuesAreNotStringLists` 扩充到 27 个输入, 含嵌套列表, 项后的冒号 / 等号 / 斜杠, 缺少分隔符, 未闭合的引号与块注释). 与 APK 同一次的构建里 `largeUnquotedListIsReadInOnePass` 失败: 测试里未加引号的项写成了 `assets/p26-N.js`, 按 T121 含 `/` 的列表不读, 是测试本身写错; 改为 `assets-p26-N.js` 后单独重跑通过 (只改测试, 设备上用的 APK 不受影响, 提交的是改后的版本). 工作机上运行的 `org.autojs.autojs.project.*` 共 64 例, 0 失败, 1 例跳过 (`AgentScriptCatalogTest` 的符号链接用例, 克隆基线已含 `fa7aa28a6`).
+  - 约 1 MB 输入的兜底耗时 (3 次的中位数, 修前 -> 修后, 括号内为修前 / 修后两次运行的 Gson 读取): `p-assets-1mb` 69 -> 71 ms (70 / 70 ms), `p-node-section-1mb` 50 -> 47 ms (58 / 57 ms), `p-escaped-string-1mb` 44 -> 45 ms (51 / 48 ms), `p-single-quoted-string-1mb` 53 -> 56 ms (28 / 28 ms). 这 4 个输入的列表项都加了引号, 修前修后在同一量级 (差别在单次运行的波动之内). 未加引号的长列表由 JVM 单测 `largeUnquotedListIsReadInOnePass` 覆盖: 约 1.1 MB, 9 万项 (三分之一为 `null`) 一遍读出, 整个用例 0.065 秒 (工作机), 断言上限 5 秒只用于发现非线性读取.
+
+- [x] P26.3 审计, changelog 与文档. 改写 B.6 (列表项的实际行为与剩余差异); 文档站 `api/projectConfig.md` "键名与读取规则" 里 "列表项仍须加引号" 改为现状; 宿主 changelog 改写 P15 那一条 (10 种语言), 重新生成; 文档站 changelog 10 种语言, 重新生成并同步离线文档插件; 新发现的差异只登记待决 (Q122 起). 验收: 判断与检查结果写进本条.
+
+  - 结果 (2026-11-26, issues-fallback2): B.6 标题与 P8.2 一小节的列表一条注明 P26, P15.2 一小节的 "列表项仍须加引号" 改为指向新增的 "P26.2 之后的列表项" 一小节; 剩余差异删去 Q77 一条, 新增 Q122 (空项与 `null` 项跳过, Gson 读作 null 元素), 按推荐项 "跳过" 先行 (附录 C). Q78 / Q79 维护者 2026-11-26 19:32 拍板保持现状, 两条差异保留.
+  - 宿主 changelog 判断: 不另加一条, 改写 P15 那一条 (症状相同, 都是 "这样写的选项被忽略而按默认值处理"; 另加一条会让同一类问题分在两条里). 改写后 (简体中文): "project.json 存在无法自动修复的格式错误时, 键名或段名用转义书写 (如 `"\u006eame"`), 键, 字符串值, 列表项与段名未加引号 (如 `name: My_App`, `assets: [a.js, b.js]`), 或列表中有注释, 分号或末尾多余的逗号的选项被忽略而按默认值处理的问题". 10 种语言, 在 HEAD (`06b24338c`) 加本条改动的导出副本里检查: `check_translations.py` `CHANGELOG_TRANSLATIONS_OK`, `generate_markdown.py --check` `MARKDOWN_OK` (22 个产物), 提交含 10 个语言文件, 翻译基线与 22 个生成文件, 共 33 个文件, 每个生成文件只差这一行, 翻译基线在 HEAD 加本条改动的内容上计算 (共享工作区的基线另含其他会话未提交的条目, 不提交). 提交 `f13309760`.
+  - 文档站 `api/projectConfig.md` "键名与读取规则" 的兜底子条目: 引号一条删去 "列表项仍须加引号", 新增一条子条目: 列表项同样可以不加引号, 也可以与加引号的项混写 (例如 `assets: [a.js, "b c.js"]`), 按未加引号的值的规则识别, 所以含 `/` 的路径仍须加引号; 项之间可以用逗号或分号分隔并带注释, 空项, `null` 项与末尾多余的逗号被忽略; 嵌套的列表或对象, 项后紧跟冒号或等号, 两项之间缺少分隔符或列表没有闭合时正常读取会报错, 还原同样不读取这个列表, 不影响其他位置可以读取的同名键. 文档站 changelog 10 种语言在 P8 那条里改为 "接受单引号与未加引号的键, 值与列表项", `api/progress.md` 加一行. 提交: 文档站 `e1733d95` (内容, 34 个文件), `f11fbd1b` (离线 HTML / JSON / 搜索索引, 7 个文件), `43213658` (versionCode 272); 离线文档插件 `3f7cfe4` (VERSION_BUILD 346, 16 个文件; 资源 changed=4: 搜索索引, changelog, progress, projectConfig). 检查: 文档站 `generate_markdown.py --check` `MARKDOWN_OK` (21 个产物); `generator/auto-generate.py --check` 在 `43213658` 的干净导出里 "Generated documentation is current (209 modules)" (共享工作区里另有其他会话未提交的 `api/image.md`, 在工作区直接检查会报 image 的生成文件过期, 与本条无关); 离线文档插件同步 BUILD SUCCESSFUL (55 秒).
+
+- [x] P26.4 验证与收尾. 隔离克隆构建; JVM 单测; 设备上的往返测试与回归 (`RemoteProjectConfigCompatibilityTest`, `SharedStorageBuildConfigDeviceTest`, `ApkBuilderCompatibilityFacadeTest`, `AgentProjectCompatibilityTest` 与往返驱动), 测后装回原宿主; 宿主 changelog 检查, 文档站与离线文档的检查, 各仓库 `git diff --check`; 回填第 0 节, 第 2 节, 第 3 节, B.1, B.6, 附录 A, 附录 C, 附录 D; 看板子会话结果, 清理.
+
+  - 隔离克隆与修前 / 修后构建见 P26.1 / P26.2. 设备 bek749scrwv4wo8h / API 33: 往返驱动 354 / 354 (`LaunchConfigReversedAliasRoundTripTest` a - f 123 例, `RemoteProjectConfigCloneReversedAliasTest` 1 例, `ProjectConfigFallbackCoverageTest` g - q 131 例, `ProjectConfigCanonicalKeysTest` u 组 99 例); 回归 `RemoteProjectConfigCompatibilityTest` 1 / 1, `SharedStorageBuildConfigDeviceTest` 3 / 3, `ApkBuilderCompatibilityFacadeTest` 1 / 1, `AgentProjectCompatibilityTest` 3 / 3; 测后装回原宿主 6642 与原模板插件 (md5 一致), 本会话的测试包已卸载, `/data/local/tmp` 无本会话的文件.
+  - 克隆里的扫描器, `ProjectConfig.java` 与 JVM 单测和提交 `285615b0d` 中的逐个相同 (去掉 CR 后 md5 相同, 单测为改正之后的版本); 覆盖测试与往返驱动只差注释里的阶段编号 (P26.1 改为 P26.2), 往返驱动在主工作区运行. 克隆基线 `36bbc4a13` 之后到 `285615b0d` 之前共享区另有 4 笔提交 (`e40bd0f13`, `06b24338c`, `e616d7ef1`, `01057c628`), 都没有改动 `project/`, `apkbuilder/`, `inrt/` 的产品代码, `androidTest/.../apkbuilder/` 与 `tools/issue594/`, 之后到本文这笔也没有; 所以上面的设备结果适用于提交后的 HEAD.
+  - 宿主 changelog 检查见 P26.3; 共享工作区的 `.changelog/translation_baseline.json` 已含本条 (由其他会话的 `--record-sync` 一并记入), 工作区 `check_translations.py` 也是 `CHANGELOG_TRANSLATIONS_OK`. 宿主, 文档站, 离线文档插件各提交的 `git show --check` 均无输出.
+  - 回填: 第 0 节 P26 一行与依赖说明, 第 2 节与附录 A 的 D27, 第 3 节 T120 - T122, B.1 (q 一行), B.6, 附录 C (Q77 / Q78 / Q79 已决, 新增 Q122), 附录 D. 本地提交 (均未推送): 宿主 `285615b0d` (P26.1 / P26.2), `f13309760` (changelog), 本文为其后一笔; 文档站 `e1733d95`, `f11fbd1b`, `43213658`; 离线文档插件 `3f7cfe4`.
+
 ---
 
 ## 附录 A 决策记录
@@ -580,6 +610,7 @@
 | D17 | 2026-11-15 (Q33) | PR #599 采纳部分的落地方式 | 维护者选推荐项 "本地重做" 并补充: 提交带 Co-authored-by 与 pr 引用, changelog 署名, 计入 README 贡献表, 依赖 PR 状态的统计写进维护者待办; 由 P12.1 / P12.3 落实, 2026-11-15 完成 |
 | D18 | 2026-11-15 (Q16) | 正则兜底不识别用转义写的键名 | 维护者选 B "按反转义后的键名查找" (非推荐项); 已落实 (P15, 宿主 `b84760a2f`) |
 | D19 | 2026-11-15 (Q17) | 正则兜底不读未加引号的键与值 | 维护者选 B "也接受未加引号的键与值" (非推荐项); 已落实 (P15, 宿主 `b84760a2f`) |
+| D27 | 2026-11-26 19:32 (Q77) | 正则兜底不读未加引号的列表项 | 维护者选 B "列表项也按 T77 的字面量规则读取" (非推荐项); 已落实 (P26, 宿主 `285615b0d`) |
 
 ## 附录 B 证据与数字 (各阶段回填)
 
@@ -607,6 +638,7 @@
 | (p) 新增: 约 1 MB 的转义双引号字符串与单引号字符串 (P9.1) | 2 | 2 / 0 | 0 / 2 (耗时见 P9.2) |
 | (n) 用转义写的键名与段名 (P15.1) | 9 | 9 / 0 | 0 / 9 |
 | (o) 未加引号的键, 值与段名 (P15.1) | 12 | 10 / 2 | 0 / 12 |
+| (q) 未加引号的列表项 (P26.1) | 12 | 8 / 4 | 0 / 12 |
 
 修前与修后都是 XQ-AT72 / API 31 上的 debug 6640 隔离克隆构建 (基线 HEAD `4b80cba7ed`), 驱动脚本 `tools/issue594/issue596_roundtrip_check.py`. 修后在 P4.3 回归中又跑了一次, 49 例全部通过.
 
@@ -617,6 +649,8 @@ P8 的四行 (issues-q9q11): "基线" 列是 P8.2 之前 (宿主工作区 HEAD `
 P9 的六行 (issues-q9q11): "基线" 列是 P9.2 之前 (宿主工作区 HEAD `7fa8dcb3be` 的隔离克隆, P1 / P6 / P8 的修复已在其中), 同一次运行中原有 177 例里 174 例通过, 另 3 例是 h 组按 T29 收紧 `holderOf` 后改变预期的 `h-buildInfo-*` (见 P9.1); "修复后" 列是加上 P9.2 的同一克隆: 222 例全部通过, (c) (d) 的 32 份输出与 P9.2 之前逐字节相同 (`--compare` 32 / 32). j / k / l 组修前通过的是对照用例 (见 P9.1). 设备与驱动脚本同上.
 
 P15 的两行 (issues-fallback): "基线" 列是 P15.2 之前 (bek749scrwv4wo8h / API 33 上已装的宿主 6642 只换装测试 APK, P1 / P6 / P8 / P9 / P12 的修复已在其中), 同一次运行中原有 222 例全部通过; "修复后" 列是隔离克隆 (基线 HEAD `5e9bc11e4`) 加上 P15.2 的构建: 342 例 (含 u 组 99 例) 全部通过, (c) (d) 的 32 份输出与 P15.2 之前逐字节相同 (`--compare` 32 / 32).
+
+P26 的一行 (issues-fallback2): "基线" 列是 P26.2 之前 (bek749scrwv4wo8h / API 33; 隔离克隆 `E:/.cache/issues-fallback2-p26-red`, 基线 HEAD `36bbc4a13`, P1 / P6 / P8 / P9 / P12 / P15 的修复已在其中, 换装含 P26.1 的测试 APK), 同一次运行中原有 243 例全部通过, q 组修前通过的 4 例是列表不读的对照; "修复后" 列是同一基线加上 P26.2 的构建: 354 例 (含 u 组 99 例) 全部通过, (c) (d) 的 32 份输出与 P26.2 之前逐字节相同 (`--compare` 32 / 32).
 
 ### B.2 #594 设备结果 (P2.1 / P2.4 / P2.5)
 
@@ -681,7 +715,7 @@ P5 打包应用读取 `useFeatures` (issues-q6q7, 2026-11-12, XQ-AT72 / API 31; 
 
 各行打包用时 12-13 s, 打包应用均存活, 崩溃缓冲区无该应用的 FATAL. 两个模板只有 `assets/runtime-kit` 不同 (P5.1 "模板签名"); 基线目录的 `template.apk` 是 debug 签名, 宿主拒绝 (状态 100), 未使用. 同一修后构建的设备测试: `PackagedAppUseFeaturesDeviceTest` 2 通过 1 跳过 (生产者未传参), `RemoteProjectConfigCompatibilityTest` 1 / 1, `SharedStorageBuildConfigDeviceTest` 3 / 3, `ApkBuilderCompatibilityFacadeTest` 1 / 1, `AgentProjectCompatibilityTest` 3 / 3. 摘要输出在调度会话共享笔记目录的 `issues-q6q7-evidence/`. P7 的设备结果见 B.7.
 
-### B.6 正则兜底覆盖审计 (P6.3 只查不改; P8.3 按 P8.2 之后的实际行为改写; P9.3 补上 P9.2 之后的段名, 转义与引号; P15.3 补上 P15.2 之后的键名比较与未加引号的写法)
+### B.6 正则兜底覆盖审计 (P6.3 只查不改; P8.3 按 P8.2 之后的实际行为改写; P9.3 补上 P9.2 之后的段名, 转义与引号; P15.3 补上 P15.2 之后的键名比较与未加引号的写法; P26.3 补上 P26.2 之后的列表项)
 
 以 B.4 的键与别名为准, 逐字段比对 Gson 读取的键名与 `ProjectConfig.tryReadCrucialData` 的模式. 兜底的模式不分大小写, 驼峰处也接受下划线 (`excludeDirs` 与 `exclude_dirs`), 列表模式另接受单数与 `List` 后缀, 所以它在键名写法上比 Gson 宽; 缺口只看 Gson 能读而兜底读不到的键. "P6.3 时的缺口" 列是 P6.2 之后, P8.2 之前的状态, "兜底识别的键" 列是 P8.2 之后的状态. P9.2 没有改变这张表的键名, 它改的是引号, 转义与段名的写回, 见表后 "P9.2 之后的段名, 转义与引号". P15.2 把键名的比较改为按反转义并清洗后的名称 (与 Gson 相同的清洗, 所以大小写与下划线之外的其他非字母数字字符也被忽略), 键与别名的集合没有变, 见 "P15.2 之后的键名, 段名与字面量".
 
@@ -712,7 +746,7 @@ P8.2 之后的段处理 (取代 P6.3 时的 "段名不参与匹配"):
 - 匹配前, 顶层 `node`, `bun`, `agent` 的值 (以 `{` 或 `[` 开头, 按括号配对; 未闭合时到文本末尾) 替换为等长的空格, 段内的同名键 (例如 `node.permissions`, `agent.id`, `agent.parameters` 里的 `name` / `type`) 不再参与匹配 (D11). 段名按与 Gson 相同的方式清洗后比较, 所以 `NODE`, `Bun` 也算.
 - 5 个通用词 `version`, `package`, `signature`, `ignore` (含 `ignores`, `ignoreList`), `feature` 只认顶层键; `id`, `number`, `time` 只认直接位于 `build` / `buildInfo` 段内的键 (D9 / D10). 其余模式 (P8 之前已有的规范键与别名, 以及 D9 的另外 13 个别名) 仍在全文中匹配: 损坏的文件结构不可靠 (例如少一个右括号时, 其后的顶层键会被算进上一个段), 这些键名也不与 `launchConfig` / `build` 的键重名.
 - 段与键的位置由同包的线性扫描器 `ProjectConfigFallbackScanner` 给出 (不用正则): 识别双引号字符串与反斜杠转义 (P9.2 起也识别单引号字符串, 见下), 跳过 `//`, `#` 与块注释, `{` 与 `[` 同等计数, 多余的右括号忽略, 后跟冒号的字符串是键; 没有根对象时最外层的键即顶层键. 限定位置的模式按匹配起点 (键的开引号) 过滤, 被拒的匹配从下一个字符继续查找.
-- 列表值 (`assets`, `permissions`, `excludeDirs` 等) 的模式只匹配到开括号, 列表内容由扫描器的 `readStringList` 一遍读出: 约 1 MB 的列表不再因 ICU 回溯栈耗尽而静默读成空列表 (P8.1 发现的修前缺陷), 字符串内含逗号的列表项也不再被拆开 (此前按逗号切分). P9.2 起列表项也可用单引号, 并按 Gson 的规则反转义.
+- 列表值 (`assets`, `permissions`, `excludeDirs` 等) 的模式只匹配到开括号, 列表内容由扫描器的 `readStringList` 一遍读出: 约 1 MB 的列表不再因 ICU 回溯栈耗尽而静默读成空列表 (P8.1 发现的修前缺陷), 字符串内含逗号的列表项也不再被拆开 (此前按逗号切分). P9.2 起列表项也可用单引号, 并按 Gson 的规则反转义. P26.2 起列表项也可以不加引号, 见 "P26.2 之后的列表项".
 
 P9.2 之后的段名, 转义与引号 (D13 / D14 / D15, T25 - T28):
 
@@ -725,20 +759,29 @@ P15.2 之后的键名, 段名与字面量 (D18 / D19, T75 - T78):
 
 - 键名: 扫描器一趟找出结构中的全部键 (后跟冒号的字符串或未加引号的字面量, 中间可有空白与注释), 为每个键记下 Gson 读出的名称 (加引号的按 T25 反转义, 未加引号的为原文) 与清洗后的名称 (只保留 ASCII 字母与数字, 转小写, 与 `FuzzyDeserializer` 相同). 兜底的每条规则改为在清洗后的名称集合里查找 (规范键与别名, 列表键另含单数与 `List` 后缀), 不再用正则表达式匹配键名原文, 所以 `"n\u0061me"` 与 `name` 等价; 同一规则内取文件中最靠后且值能读出的一个 (T75).
 - 段名: 剔除 `node`, `bun`, `agent` 与识别 `launchConfig` / `launch`, `build` / `buildInfo` 段都按清洗后的段名判断, 用转义写的段名 (例如 `"n\u006fde"`) 与未加引号的段名 (例如 `node: {...}`) 同样剔除或识别; 记录段名原写法 (D13 / T28) 时记 Gson 读出的名称, 与 Gson 路径记下的相同.
-- 字面量: 未加引号的键, 字符串值与段名按 Gson 2.13 宽松模式的规则读取: 字面量是一串不含 `/ \ ; # = { } [ ] : ,`, 空格, 制表符, 换页符, 回车与换行的字符, 其中的引号与撇号是普通字符. 字符串类型的键: `true` / `false` (大小写不限) 读作小写, 其他字面量 (包括数值) 读作原文; 未加引号的 `null` 不算值 (Q79); 后跟冒号的字面量是下一个键, 不算值. 布尔类型的键接受大小写不限的 `true` / `false`; 数值仍只认 ASCII 数字 (T78); 列表项仍须加引号 (Q77) (T77).
+- 字面量: 未加引号的键, 字符串值与段名按 Gson 2.13 宽松模式的规则读取: 字面量是一串不含 `/ \ ; # = { } [ ] : ,`, 空格, 制表符, 换页符, 回车与换行的字符, 其中的引号与撇号是普通字符. 字符串类型的键: `true` / `false` (大小写不限) 读作小写, 其他字面量 (包括数值) 读作原文; 未加引号的 `null` 不算值 (Q79); 后跟冒号的字面量是下一个键, 不算值. 布尔类型的键接受大小写不限的 `true` / `false`; 数值仍只认 ASCII 数字 (T78) (T77). 列表项在 P15.2 时仍须加引号, P26.2 起按同一规则读取 (D27, 见 "P26.2 之后的列表项").
 - 键的认定: 双引号字符串里被转义的引号属于该字符串 (`"a\"name":` 只是键 `a"name`), 未加引号字面量中间的引号是普通字符 (`x"name":` 是键 `x"name"`), 都不会凭空造出键 `name`; 字符串值里的冒号与逗号不是键. 结构之外 (注释里, 引号不配对之后) 的双引号键仍按 P8 计入, 只供不限位置的规则使用 (Q14 保持现状, T76).
 - 耗时: 规则不再各用一个正则在全文上查找, 扫描器只走一遍, 规则在名称集合里查找; 约 1 MB 输入的兜底耗时由 472 - 1960 ms 降到 48 - 61 ms (bek749scrwv4wo8h, 数字见 P15.2), 与同一输入的 Gson 读取 (28 - 101 ms) 同一量级. 上面 P9.2 的 "耗时" 一条是 P9.2 当时的情况.
 
-剩余差异 (与 Gson 不同, 不算缺口; P9.3 / P15.3 更新):
+P26.2 之后的列表项 (D27, T120 - T122):
+
+- 项: 全部列表键 (`assets`, `abis`, `libs`, `permissions`, `excludeDirs`, `useFeatures` 与它们的别名) 的每一项是双引号或单引号字符串 (按 T25 反转义), 或未加引号的字面量 (T77 的结束字符; `true` / `false` (大小写不限) 读作小写, 其他字面量包括数值读作原文). 加引号与未加引号的项可以混写, 例如 `assets: [a.js, "b c.js"]`. 不加引号的路径在 `/` 处结束, 其后不是分隔符, 整个列表不读 (Gson 同样报错), 所以含 `/` 的路径仍须加引号.
+- 分隔与注释: 项之间用 `,` 或 `;` 分隔; 记号之间可有空白与注释 (`//` 与 `#` 行注释, 块注释). 空白只有 Gson 认的空格, 制表符, 换行与回车; 换页符结束字面量但不是空白, Unicode 空格 (例如不换行空格) 属于字面量.
+- 跳过的项: 关键字 `null` (大小写不限) 与空项 (两个分隔符相连, `[` 之后或 `]` 之前紧跟分隔符, 包括末尾多余的逗号) 跳过, 不进列表 (Q122). 项全部被跳过的列表读作空列表, 算作读出了值, 写在前面的同名键不再生效 (T122).
+- 不读的列表 (T121): 项是嵌套的列表或对象, 项后面不是分隔符或 `]` (冒号, `=`, 另一项, `/`, `\`), 引号或块注释没有闭合, 或文本在 `]` 之前结束. 这类输入 Gson 整体报错; 兜底只放弃这一个列表, 同一规则里写在前面且能读出的同名键或默认值生效, 不影响其他键.
+- 位置: 列表键的查找与 P15.2 相同 (清洗后的名称, 列表键另含单数与 `List` 后缀, 通用词只认顶层), node / bun / agent 段内的列表照样剔除.
+- 耗时: 列表仍由 `readStringList` 一遍读出, 每个字符只看一次; 设备上约 1 MB 输入的耗时见 P26.2.
+
+剩余差异 (与 Gson 不同, 不算缺口; P9.3 / P15.3 / P26.3 更新):
 
 - 优先级按模式顺序, 不按文件中的出现顺序. 同一字段的规范键与别名同时出现时, Gson 取文件中靠后的一个 (`FuzzyDeserializer` 的 `lastOrNull`), 兜底则后执行的模式覆盖先执行的, 规范键的模式排在最后, 所以总是取规范键. 这是兜底一贯的取舍 (注释 "优先"), P6.2 与 P8.2 新加的模式沿用.
 - 不读取 `node`, `bun`, `agent` 三段 (兜底只还原关键信息).
 - 不限位置的规则仍会读到非顶层位置的同名键: 未知段 (例如自定义的 `extra` 对象) 与 `launchConfig` / `build` 段里的 `name`, `main`, `type` 等; 结构之外 (注释里, 引号不配对之后) 用双引号写的键也照 P8 读取 (Q14, 保持现状). 单引号写的键 (P9.2 起) 与未加引号的键 (P15.2 起) 只在扫描器认作键的位置读取, 字符串内部的键都不读 (T27 / T76).
-- 未加引号的列表项不读: Gson 宽松模式接受 `assets: [a.js, b.js]`, 兜底的列表读取只接受加引号的项, 列表里有未加引号的项时整个列表不读, 同名键的前一个列表或默认值生效 (Q77).
+- 列表中的空项与 `null` 项跳过: Gson 宽松模式把 `[a, , b]` 的空项, 末尾多余的逗号 (`[a,]`) 与 `null` 项读作 null 元素, 兜底跳过它们, 读出的列表里没有 null 元素 (Q122).
 - 不认 `=` 与 `=>` 分隔的键值: Gson 宽松模式把 `name = "x"` 与 `name => "x"` 当作 `name: "x"`, 兜底只认冒号 (Q78).
 - 未加引号的 `null` 不算值: 字符串类型的键写 `name: null` 时兜底跳过它, Gson 把该字段设为 null; 只有同一字段写了多次且最后一次是 `null` 时结果不同 (Q79).
 
-新差异登记为 Q12 (段名别名写为规范名), Q13 (转义不还原), Q14 (全文匹配命中非顶层位置), Q15 (单引号), 均按推荐项 "保持现状" 先行. P9.3: Q12 / Q13 / Q15 已由 P9 落实 (D13 / D14 / D15), 删去对应的三条, Q14 保持现状; 新登记 Q16 (用转义写的键名), Q17 (未加引号的键与值), 均按推荐项 "保持现状" 先行. P15.3: Q16 / Q17 已由 P15 落实 (D18 / D19), 删去对应的两条, Q14 一条按 T76 改写; 新登记 Q77 (未加引号的列表项), Q78 (`=` / `=>` 分隔), Q79 (未加引号的 `null`), 均按推荐项 "保持现状" 先行.
+新差异登记为 Q12 (段名别名写为规范名), Q13 (转义不还原), Q14 (全文匹配命中非顶层位置), Q15 (单引号), 均按推荐项 "保持现状" 先行. P9.3: Q12 / Q13 / Q15 已由 P9 落实 (D13 / D14 / D15), 删去对应的三条, Q14 保持现状; 新登记 Q16 (用转义写的键名), Q17 (未加引号的键与值), 均按推荐项 "保持现状" 先行. P15.3: Q16 / Q17 已由 P15 落实 (D18 / D19), 删去对应的两条, Q14 一条按 T76 改写; 新登记 Q77 (未加引号的列表项), Q78 (`=` / `=>` 分隔), Q79 (未加引号的 `null`), 均按推荐项 "保持现状" 先行. P26.3: Q77 已由 P26 落实 (D27), 删去对应的一条; Q78 / Q79 维护者拍板保持现状, 两条保留; 新登记 Q122 (空项与 `null` 项跳过), 按推荐项 "跳过" 先行.
 
 ### B.7 设备结果 (P7)
 
@@ -963,9 +1006,9 @@ JVM (克隆): `ForegroundServicePermissionGuardTest` 9 / 9, `StaticReferenceGuar
 | Q74 | OpenCode Go 怎样提示用户 (research-03 (c)). 选项: A Base URL 主机为 opencode.ai 且缺会话头时编辑页提示并给 "添加" 按钮, 收到 MissingSessionID 时错误说明给出同一入口, 对话框另有折叠的常用预设 (OpenCode Go, OpenRouter 署名, Helicone, Cloudflare) (推荐, 未先行); B 主机为 opencode.ai 时静默自动加上 (不显示条目); C 不识别, 只在预设里提供 | 编辑页, 错误说明, 字符串 | 约 0.2 - 0.3 天 | 暂缓, 留到 3-stone 新一期立项时问 (已登记到 3-stone 看板) |
 | Q75 | 宿主 #601 "无故录制手机屏幕?" (haoshimin, 2026-11-24; 连接电脑开发脚本后, 没在用 app 时多次自动触发录制; 无版本, 设备, 日志) 的处理. 选项: A 回复草稿 + 只读梳理宿主, MCP Server, 3-Stove Agent, 3-Slate Studio 里所有申请截图 / 录屏授权的入口, 约 0.5 天, 无设备, 不改代码 (推荐); B 只回复索取信息, 约 0.1 天; C A + 文档站新增 "何时申请截图 / 录屏授权" 一节, 合计约 1 天 | P19 | A -> C 随时可补, 约 0.5 天 | 已决 A (2026-11-26 13:25, 推荐项; 调度会话登记, issues-601 落实为 P19) |
 | Q76 | MCP Server 插件 #3 "部分手机无法正常使用 MCP" (Run-os, 2026-11-19; 魅族 20 与某种模拟器上宿主里的插件设置页只有通用项, 显示 "当前插件没有启动页"; 作者 11-25 自查魅族是系统屏蔽了关联启动) 的处理. 选项: A 回复草稿 + AVD 上用宿主 6.8.0 发布版与本地 6.8.1 + MCP Server 1.3.1 复现 + 关联启动提示加魅族 Flyme (strings 11 个目录), 约 0.5 - 1 天, 只用模拟器 (推荐); B 只回复索取信息; C issues 只写回复, 复现与提示交 plugin-center 主题 | P20 | 无 | 已决 A (2026-11-26 13:25, 推荐项; 调度会话登记, issues-mcp3 落实为 P20) |
-| Q77 | 正则兜底不读未加引号的列表项: Gson 宽松模式接受 `assets: [a.js, b.js]`, 兜底的列表读取 (`readStringList`) 只接受双引号或单引号写的项, 列表里有未加引号的项时整个列表不读 (同名键的前一个列表或默认值生效). D19 只要求键与字符串值. 选项: A 保持现状 (推荐, 已先行; 列表项多是路径或权限名, 损坏到无法修复又不加引号的极少); B 列表项也按 T77 的字面量规则读取 (`null` 项与 Gson 一样跳过), 约 0.3 天 | P15.2 / B.6 | A -> B 约 0.3 天, 只改扫描器与测试, 文档改一句 | 已按推荐项 A 先行, 待确认 (2026-11-26 issues-fallback 登记) |
-| Q78 | 正则兜底不认 `=` 与 `=>` 分隔的键值: Gson 宽松模式把 `name = "x"` 与 `name => "x"` 当作 `name: "x"`, 兜底只认冒号后的值 (成员之间用 `;` 分隔不受影响, 扫描器本来把 `;` 当作记号的结束). 选项: A 保持现状 (推荐, 已先行; 这不是 JSON 也不是常见的手误); B 扫描器把 `=` / `=>` 也当作键后的分隔符, 约 0.3 天 | P15.2 / B.6 | A -> B 约 0.3 天, 只改扫描器与测试, 文档改一句 | 已按推荐项 A 先行, 待确认 (2026-11-26 issues-fallback 登记) |
-| Q79 | 正则兜底把未加引号的 `null` 当作没有值: 字符串类型的键写 `name: null` 时兜底跳过它, 同名键的前一个值或默认值生效; Gson 把该字段设为 null (同一字段的多个写法中取靠后的一个, 见 B.6 第一条). 只有同一字段写了多次且最后一次是 `null` 时结果不同. 选项: A 保持现状 (推荐, 已先行; 与 P8 起加引号的值规则一致, 加引号的模式本来也不读 `null`); B 读到 `null` 时把字段清为默认值, 约 0.2 天 | P15.2 / B.6 | A -> B 约 0.2 天, 只改兜底与测试 | 已按推荐项 A 先行, 待确认 (2026-11-26 issues-fallback 登记) |
+| Q77 | 正则兜底不读未加引号的列表项: Gson 宽松模式接受 `assets: [a.js, b.js]`, 兜底的列表读取 (`readStringList`) 只接受双引号或单引号写的项, 列表里有未加引号的项时整个列表不读 (同名键的前一个列表或默认值生效). D19 只要求键与字符串值. 选项: A 保持现状 (推荐, 已先行; 列表项多是路径或权限名, 损坏到无法修复又不加引号的极少); B 列表项也按 T77 的字面量规则读取 (`null` 项与 Gson 一样跳过), 约 0.3 天 | P15.2 / B.6 | A -> B 约 0.3 天, 只改扫描器与测试, 文档改一句 | 已决 (2026-11-26 19:32, 维护者选: B, 非推荐项; 记为 D27, 由 P26 落实: 宿主 `285615b0d`) |
+| Q78 | 正则兜底不认 `=` 与 `=>` 分隔的键值: Gson 宽松模式把 `name = "x"` 与 `name => "x"` 当作 `name: "x"`, 兜底只认冒号后的值 (成员之间用 `;` 分隔不受影响, 扫描器本来把 `;` 当作记号的结束). 选项: A 保持现状 (推荐, 已先行; 这不是 JSON 也不是常见的手误); B 扫描器把 `=` / `=>` 也当作键后的分隔符, 约 0.3 天 | P15.2 / B.6 | A -> B 约 0.3 天, 只改扫描器与测试, 文档改一句 | 已决 (2026-11-26 19:32, 维护者选: 保持现状, 推荐项, 已实施) |
+| Q79 | 正则兜底把未加引号的 `null` 当作没有值: 字符串类型的键写 `name: null` 时兜底跳过它, 同名键的前一个值或默认值生效; Gson 把该字段设为 null (同一字段的多个写法中取靠后的一个, 见 B.6 第一条). 只有同一字段写了多次且最后一次是 `null` 时结果不同. 选项: A 保持现状 (推荐, 已先行; 与 P8 起加引号的值规则一致, 加引号的模式本来也不读 `null`); B 读到 `null` 时把字段清为默认值, 约 0.2 天 | P15.2 / B.6 | A -> B 约 0.2 天, 只改兜底与测试 | 已决 (2026-11-26 19:32, 维护者选: 保持现状, 推荐项, 已实施) |
 | Q87 | MCP Server 截图回退到 MediaProjection 时, 被拒或超时后没有冷却, 电脑端客户端一重试手机上就再弹授权框 (P19.3, research-06 3.1). 选项: A 插件端在同一 MCP 会话内记住拒绝 / 超时, 60 秒内的 `screen_capture`, OCR 与当前屏幕找图不再申请, 直接返回 "用户拒绝了屏幕捕获, 可开启 AutoJs6 无障碍服务或稍后重试" (推荐, 未先行; 改 `ScreenTools.kt`, `OcrTools.kt`, `ImageInputs.kt` 与单测, 约 0.5 天, 不动宿主, 进 MCP Server 下一版本); B 不冷却, 只在拒绝 / 超时的错误里提示开启无障碍服务 (约 0.2 天); C 保持现状 | MCP Server 下一版本 (新条目) | 实现前改选无返工; 实现后 A 改 B 或 C 约 0.1 天 | 需拍板 (2026-11-26 issues-601 登记) |
 | Q88 | MCP 回退获得授权后, 投影与 "屏幕捕获器前台服务" 通知一直保持到 MCP 会话结束 (插件不调 `media_projection.stop`, P19.3, research-06 3.1). 选项: A 保持常驻 (之后的截图不再弹框), 在 MCP Server README 10 种语言与 `screen_capture` 工具说明里写明 "回退后投影保持到会话结束, 断开客户端, 关闭抽屉的 MCP 服务器开关或用通知的 '停止' 按钮 (宿主 6.8.1) 可以结束" (推荐, 未先行; 约 0.5 天, 进 MCP Server 下一版本); B 空闲一段时间 (例如 120 秒) 没有截图调用就由插件 `media_projection.stop` (约 0.5 天加单测; 代价: Android 14+ 下一次截图又要弹框, 可能让弹框更频繁); C 保持现状, 不改文档 | MCP Server 下一版本 (新条目) | 实现前改选无返工; 实现后 A 改 B 约 0.5 天 | 需拍板 (2026-11-26 issues-601 登记) |
 | Q89 | 宿主 Rhino `captureScreen()` 在后台线程没有捕获器时自动申请, 被拒后不记录, 脚本循环调用并吞掉异常时每一轮都弹授权框, 没有节流 (P19.3, research-06 3.5); 6.8.1 的 P5.0 (会话中途结束时再申请一次) 与通知的 "停止" 按钮会让这种情况更容易出现. 选项: A 同一脚本执行内自动申请被拒或超时后, 本次执行的 `captureScreen()` 不再自动申请, 直接抛出说明原因的异常; 显式 `requestScreenCapture()` 不受影响 (推荐, 未先行; 宿主约 0.5 天加单测, 文档站 `api/image.md` 补一句, 宿主与文档站 changelog 各 10 种语言; 要与 screen-capture 主题的 P5.0 协调); B 不改行为, 自动申请被拒时在控制台打印警告 (约 0.2 天); C 保持现状 | 宿主 6.8.1 或之后 (新条目); 文档站 `api/image.md` | 实现前改选无返工; 实现后 A 改 C 约 0.2 天 | 需拍板 (2026-11-26 issues-601 登记) |
@@ -975,6 +1018,7 @@ JVM (克隆): `ForegroundServicePermissionGuardTest` 9 / 9, `StaticReferenceGuar
 | Q94 | 抽屉启动 MCP 因绑定异常失败后, 插件中心把 MCP Server 的开关自动关掉 (暂停), 列表上没有任何标记, 用户不知道开关为何变了; 6.8.0 之后从设置入口只能到通用页 (6.8.1 通用页有 "打开插件设置" 一行) (P20.1, B.18). 选项: A 插件中心列表给被自动暂停的插件显示原因 (副标题, 点按看异常), 用户重新打开前一直显示 (推荐, 未先行; 约 1 天, 插件中心, 字符串 11 个目录, changelog 10 种语言); B 只在抽屉的失败对话框里加一句 "插件中心已暂时关闭该插件" (约 0.3 天); C 保持现状 | 宿主 6.8.1 或之后 (新条目); 插件中心 | 实现前改选无返工; 实现后 A 改 B 约 0.3 天 | 需拍板 (2026-11-26 issues-mcp3 登记) |
 | Q95 | `PluginAutoWake` 只在 bindService 返回 false 时唤醒插件再重绑, 绑定抛 SecurityException (IFW 拦截, 可能也是 Flyme 的做法) 时不重试 (P20.2, B.18). 选项: A 等 Q96 的作者信息再定, 现在不改 (推荐, 未先行; 无工作量): 唤醒只是把插件进程拉起, 对 IFW 一类按组件拦截的做法无效, 对 Flyme 是否有效未知; B 现在就对 SecurityException 也唤醒重绑一次, 仍失败再显示 Q92 的提示 (约 0.5 天, 只能在 AVD 上验证 "无效" 的一面); C 不做 | 宿主 (新条目); Q96 | 无 (A 不改代码); 先做 B 再撤回约 0.2 天 | 需拍板 (2026-11-26 issues-mcp3 登记) |
 | Q96 | 魅族 Flyme 的实际行为未知: 拦截时 bindService 是抛 SecurityException 还是返回 false, "先打开插件自己的设置页" 能否让 Flyme 放行, Flyme 里有无对应的设置 (P20.6, T91). 选项: A 回复里索取信息 (Flyme 版本, 拦截时的界面, 相关设置的名称与截图), 作者答复后再定是否改代码 (推荐, 已先行: 回复草稿已写); B 维护者借或租魅族真机复现 (约 0.5 - 1 天加租机); C 不再跟进 | P20.6; Q95 | 无 | 已按推荐项 A 先行, 待确认 (2026-11-26 issues-mcp3 登记) |
+| Q122 | 正则兜底跳过列表中的空项与 `null` 项 (P26.2): Gson 2.13 宽松模式把 `[a, , b]` 的空项, 末尾多余的逗号 (`[a,]`) 与 `null` 项都读作 null 元素; 兜底跳过它们, 读出的列表里没有 null 元素. Q77 B 的原文 "`null` 项与 Gson 一样跳过" 与 Gson 2.13 的实际行为不符 (Gson 保留 null 元素), 本条按原文的 "跳过" 实现, 空项与末尾逗号一并跳过. 选项: A 跳过 (推荐, 已先行; 与 Q77 B 的原文一致, 列表项是路径, 权限名等, null 元素没有对应的含义); B 与 Gson 一样保留 null 元素, 约 0.1 天 | P26.2 / B.6 / 文档站 "键名与读取规则" | A -> B 约 0.1 天, 只改扫描器与测试, 文档改一句 | 已按推荐项 A 先行, 待确认 (2026-11-26 issues-fallback2 登记) |
 
 ## 附录 D 文件地图
 
@@ -1081,3 +1125,9 @@ JVM (克隆): `ForegroundServicePermissionGuardTest` 9 / 9, `StaticReferenceGuar
 | `.changelog/lang_*.json` (10 个), `.changelog/translation_baseline.json` 与生成文件 | 6.8.1 `fix` 两条: MCP 设置入口打开通用页; 关联启动被拦截时的提示 (MCP Server #3) | P20.3, P20.4 |
 | `tools/mcp-server-issue3/drawer_hint_check.py` | 抽屉 MCP 开关与设置入口的设备核对 (正常, 设置入口, 插件中心关闭, 被强行停止, IFW 拦截) | P20.1, P20.7 |
 | `../.claude/boards/notes/issues/p20-mcp3-progress.md`; `../.claude/boards/notes/issues/replies/mcp-server-issue-3-reply.md` | 手动复现记录; 回复草稿 (不在仓库内) | P20.1, P20.6 |
+| `app/src/main/java/org/autojs/autojs/project/ProjectConfigFallbackScanner.java`, `ProjectConfig.java` | P26: `readStringList` 读取未加引号的列表项, 分号, 注释, 空项与 `null` 项, Gson 拒绝的列表不读 (新增 `skipSpaceAndComments`; T120 - T122); `ProjectConfig` 只改说明 | P26.2 |
+| `app/src/test/java/org/autojs/autojs/project/ProjectConfigFallbackScannerTest.kt` | P26 加 4 例, 共 37 例 | P26.2 |
+| `app/src/androidTest/java/org/autojs/autojs/apkbuilder/template/ProjectConfigFallbackCoverageTest.kt` | P26 加 q 组 (12 例), 共 131 例 | P26.1 |
+| `tools/issue594/issue596_roundtrip_check.py` | 加 q 组与 `--expect p26-red` | P26.1 |
+| `.changelog/lang_*.json` (10 个), `.changelog/translation_baseline.json` 与生成文件 | 6.8.1 P15 那一条 `fix` 改写: 加上未加引号的列表项与列表中的注释, 分号, 末尾逗号 | P26.3 |
+| `../AutoJs6-Documentation/api/projectConfig.md`, `api/progress.md`, `.changelog/lang_*.json` (10 个) 与生成产物, 离线 HTML / JSON / 搜索索引; `../AutoJs6-Plugin-Offline-Docs/app/src/main/assets/docs` | "键名与读取规则" 新增列表项一条子条目, 文档站 changelog 与离线同步 | P26.3 |
