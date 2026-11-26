@@ -9,10 +9,12 @@ import org.autojs.autojs.core.plugin.AidlPluginHost
 import org.autojs.autojs.core.plugin.center.PluginCenterServiceHosts
 import org.autojs.autojs.core.plugin.center.PluginLauncherIconController
 import org.autojs.autojs.core.plugin.compile.HostCompileSupport
+import org.autojs.autojs.core.plugin.docs.OfflineDocsNodeBridgeProvider
 import org.autojs.autojs.core.plugin.explorer.ExplorerActionPluginHost
 import org.autojs.autojs.core.plugin.explorer.output.ExplorerActionOutputCoordinator
 import org.autojs.autojs.core.pref.archive.AndroidSettingsAutoBackup
 import org.autojs.autojs.core.pref.data.SettingsDataCapture
+import org.autojs.autojs.engine.NodeBridgeOfflineDocs
 import org.autojs.autojs.engine.compile.CompileSupport
 import org.autojs.autojs.engine.AppHostEngines
 import org.autojs.autojs.engine.HostEngines
@@ -54,6 +56,8 @@ object FlavorRegistrations {
         // The Node / Bun bridge modules of the AutoJs6-only plugins (inrt-slim P6.24, D56).
         // zh-CN: AutoJs6 专用插件的 Node / Bun 桥模块 (inrt-slim P6.24, D56).
         NodeBridgePluginModules.register(HostNodeBridgePluginModules)
+        // The Offline Documentation plugin of the Node bridge (inrt-slim P6.22, D52). zh-CN: Node 桥所用的离线文档插件 (inrt-slim P6.22, D52).
+        NodeBridgeOfflineDocs.register(OfflineDocsNodeBridgeProvider)
     }
 
     /**

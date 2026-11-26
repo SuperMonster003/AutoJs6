@@ -88,7 +88,10 @@ class McpServerUiPolicyTest {
         val dirs = File(SettingsTestResources.root, "app/src/main/res").listFiles { f -> f.isDirectory && f.name.matches(Regex("values(-[a-z]{2}(-r[A-Z]{2})?)?")) }!!
         assertEquals(11, dirs.size)
         dirs.forEach { dir ->
-            val text = dir.listFiles { f -> f.name.startsWith("strings") && f.name.endsWith(".xml") }!!.joinToString(" ") { it.readText() }
+            // The MCP Server strings live in the app flavor since inrt-slim P6.22, the plugin center ones partly stay in main.
+            val text = listOf(dir, File(SettingsTestResources.root, "app/src/app/res/${dir.name}"))
+                .flatMap { it.listFiles { f -> f.name.startsWith("strings") && f.name.endsWith(".xml") }.orEmpty().toList() }
+                .joinToString(" ") { it.readText() }
             names.forEach { name ->
                 val value = Regex("<string name=\"$name\">([^<]*)</string>").find(text)?.groupValues?.get(1)
                 assertNotNull("${dir.name}/$name", value)

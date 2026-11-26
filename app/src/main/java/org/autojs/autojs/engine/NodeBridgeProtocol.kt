@@ -78,7 +78,7 @@ import org.autojs.autojs.core.automator.bridge.BridgeNodeActions
 import org.autojs.autojs.core.automator.bridge.BridgeSelector
 import org.autojs.autojs.core.automator.search.DFS
 import org.autojs.autojs.core.plugin.concurrentSnapshot
-import org.autojs.autojs.core.plugin.mcp.McpHostCapabilityBroker
+import org.autojs.autojs.core.plugin.hostbroker.HostCapabilityBrokerCore
 import org.autojs.autojs.core.plugin.mediainfo.MediainfoPluginHost
 import org.autojs.autojs.core.plugin.ocr.OcrPluginHost
 import org.autojs.autojs.core.pref.SettingsJson
@@ -6328,7 +6328,7 @@ class AndroidNodeBridgeCapabilityProvider(
         const val ENSURE_ENABLED_MAX_WAIT_MS = 10_000L
         const val MAX_ACTIVE_OVERLAY_SESSIONS = 4
         const val OCR_MODULE_LABEL = "OCR"
-        val MODEL_FACING_ENGINES: Set<String> = setOf(McpHostCapabilityBroker.ENGINE_NAME, ThreeStoveAgentIds.ENGINE)
+        val MODEL_FACING_ENGINES: Set<String> = setOf(HostCapabilityBrokerCore.MCP_ENGINE_NAME, ThreeStoveAgentIds.ENGINE)
         // Gestures block a broker dispatch thread until completion; cap the
         // requested duration so one call cannot pin it for minutes.
         const val MAX_ACCESSIBILITY_GESTURE_DURATION_MS = 10_000L

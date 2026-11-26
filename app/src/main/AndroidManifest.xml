@@ -72,7 +72,6 @@
             <action android:name="org.autojs.plugin.nodejs.PACKAGED_RUNTIME" />
             <category android:name="nodejs" />
         </intent>
-        <package android:name="io.github.supermonster003.autojs6.plugin.three.color.picker" />
         <package android:name="io.github.supermonster003.autojs6.plugin.three.amber.player" />
         <package android:name="io.github.supermonster003.autojs6.plugin.mcp.server" />
         <package android:name="io.github.supermonster003.autojs6.plugin.three.shell.terminal" />
@@ -93,16 +92,8 @@
             <category android:name="bun" />
         </intent>
         <intent>
-            <action android:name="org.autojs.plugin.SCREEN_COLOR_PICKER" />
-            <category android:name="screen-color-picker" />
-        </intent>
-        <intent>
             <action android:name="org.autojs.plugin.THREE_STOVE_AGENT" />
             <category android:name="three-stove-agent" />
-        </intent>
-        <intent>
-            <action android:name="org.autojs.plugin.MCP_SERVER" />
-            <category android:name="mcp-server" />
         </intent>
         <intent>
             <action android:name="org.autojs.plugin.MAIL" />
@@ -190,10 +181,6 @@
         <intent>
             <action android:name="org.autojs.plugin.EDITOR" />
             <category android:name="ace-editor" />
-        </intent>
-        <intent>
-            <action android:name="org.autojs.plugin.OFFLINE_DOCS" />
-            <category android:name="offline-docs" />
         </intent>
         <intent>
             <action android:name="org.autojs.plugin.OPENCV" />

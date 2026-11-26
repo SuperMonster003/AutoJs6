@@ -12,8 +12,6 @@ import org.autojs.autojs.core.plugin.center.InstalledPluginMetadataStore
 import org.autojs.autojs.core.plugin.center.PluginCapabilityResolver
 import org.autojs.autojs.core.plugin.center.PluginEnableStore
 import org.autojs.autojs.core.plugin.center.PluginTrustManager
-import org.autojs.autojs.core.plugin.docs.OfflineDocsPluginHost
-import org.autojs.autojs.core.plugin.docs.OfflineDocsPluginStateMonitor
 import org.autojs.autojs.core.plugin.mediainfo.MediainfoPluginHost
 import org.autojs.autojs.core.plugin.ocr.OcrPluginHost
 import org.autojs.autojs.core.plugin.opencv.OpenCvPluginHost
@@ -181,14 +179,17 @@ internal object NodeBridgePluginFamilyStatus {
     }
 
     private fun docsFamily(context: Context): FamilyReport {
-        val state = OfflineDocsPluginStateMonitor.current(context)
+        // The plugin is in the app flavor only (inrt-slim P6.22, D52); a packaged application reports it as not installed.
+        // zh-CN: 插件只在 app 风味中 (inrt-slim P6.22, D52); 打包应用报告为未安装.
+        val docs = NodeBridgeOfflineDocs.delegate
+        val state = docs.state(context)
         val status = when (state.status) {
-            OfflineDocsPluginStateMonitor.Status.AVAILABLE -> STATUS_AVAILABLE
-            OfflineDocsPluginStateMonitor.Status.NOT_INSTALLED -> STATUS_NOT_INSTALLED
-            OfflineDocsPluginStateMonitor.Status.DISABLED -> STATUS_DISABLED
-            OfflineDocsPluginStateMonitor.Status.INELIGIBLE -> STATUS_INCOMPATIBLE
+            NodeBridgeOfflineDocs.Status.AVAILABLE -> STATUS_AVAILABLE
+            NodeBridgeOfflineDocs.Status.NOT_INSTALLED -> STATUS_NOT_INSTALLED
+            NodeBridgeOfflineDocs.Status.DISABLED -> STATUS_DISABLED
+            NodeBridgeOfflineDocs.Status.INELIGIBLE -> STATUS_INCOMPATIBLE
             // The monitor initializes asynchronously; answer from a direct load instead of reporting "loading".
-            OfflineDocsPluginStateMonitor.Status.LOADING -> if (OfflineDocsPluginHost.isAvailable(context)) STATUS_AVAILABLE else STATUS_NOT_INSTALLED
+            NodeBridgeOfflineDocs.Status.LOADING -> if (docs.isAvailable(context)) STATUS_AVAILABLE else STATUS_NOT_INSTALLED
         }
         val plugins = if (status == STATUS_NOT_INSTALLED) emptyList() else listOf(
             PluginReport(
@@ -204,7 +205,7 @@ internal object NodeBridgePluginFamilyStatus {
                 requiresHostVersion = null,
             ),
         )
-        return FamilyReport(status, plugins, state.errorCode?.name)
+        return FamilyReport(status, plugins, state.errorCode)
     }
 
     private fun queryServices(context: Context, action: String): List<ServiceInfo> {

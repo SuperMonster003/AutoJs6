@@ -50,6 +50,23 @@
         <intent>
             <action android:name="org.autojs.plugin.JVM_SOURCE" />
         </intent>
+        <!-- MCP Server, Screen Color Picker and Offline Documentation plugin hosts (inrt-slim P6.22, D52): in the app flavor only; -->
+        <!-- the package query of the MCP Server plugin stays in the shared manifest (the local network permission check needs it). -->
+        <!-- zh-CN: MCP Server, Screen Color Picker 与离线文档插件宿主 (inrt-slim P6.22, D52): 只在 app 风味中; MCP Server 插件的包查询 -->
+        <!-- zh-CN: 留在共用清单中 (本地网络权限检查需要它). -->
+        <package android:name="io.github.supermonster003.autojs6.plugin.three.color.picker" />
+        <intent>
+            <action android:name="org.autojs.plugin.SCREEN_COLOR_PICKER" />
+            <category android:name="screen-color-picker" />
+        </intent>
+        <intent>
+            <action android:name="org.autojs.plugin.MCP_SERVER" />
+            <category android:name="mcp-server" />
+        </intent>
+        <intent>
+            <action android:name="org.autojs.plugin.OFFLINE_DOCS" />
+            <category android:name="offline-docs" />
+        </intent>
     </queries>
     <application>
         <provider android:name="org.autojs.autojs.engine.RuntimeAgentProvider"

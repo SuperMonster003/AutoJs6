@@ -1,12 +1,8 @@
 package org.autojs.autojs.engine
 
 import android.content.Context
-import android.content.res.AssetManager
-import org.autojs.autojs.core.plugin.docs.OfflineDocsPluginHost
-import org.autojs.autojs.core.plugin.docs.OfflineDocsPluginStateMonitor
 import org.json.JSONArray
 import org.json.JSONObject
-import java.io.InputStream
 import java.util.Locale
 
 /**
@@ -14,14 +10,15 @@ import java.util.Locale
  * [NodeBridgeSampleCatalog] backed by the application's asset manager (MCP roadmap P1.3, D20),
  * and of `app.listDocs(path?, options?)` / `app.readDoc(path, options?)` over
  * [NodeBridgeDocsCatalog] backed by the verified assets of the installed Offline Documentation
- * plugin (MCP roadmap P3.5, D20). Read-only; the `inrt` flavor ships no samples and a host
- * without an eligible documentation plugin has no docs, so the root listings report
- * `available: false`.
+ * plugin (MCP roadmap P3.5, D20), reached through [NodeBridgeOfflineDocs] (app flavor only, inrt-slim P6.22). Read-only;
+ * the `inrt` flavor ships no samples and no documentation plugin, and a host without an eligible documentation plugin has
+ * no docs, so the root listings report `available: false`.
  *
  * zh-CN: `app.listSamples(path?, options?)` / `app.readSample(path, options?)` 的 JSON 层, 基于以应用 asset manager 为后端的
  * [NodeBridgeSampleCatalog] (MCP 路线图 P1.3, D20); 以及 `app.listDocs(path?, options?)` / `app.readDoc(path, options?)` 的 JSON 层,
- * 基于以已安装离线文档插件的已校验资产为后端的 [NodeBridgeDocsCatalog] (MCP 路线图 P3.5, D20). 只读; `inrt` 风味不含示例,
- * 无可用文档插件的宿主没有文档, 根列表均报告 `available: false`.
+ * 基于以已安装离线文档插件的已校验资产为后端的 [NodeBridgeDocsCatalog] (MCP 路线图 P3.5, D20), 经 [NodeBridgeOfflineDocs] 访问
+ * (只在 app 风味中, inrt-slim P6.22). 只读; `inrt` 风味不含示例也没有文档插件, 无可用文档插件的宿主没有文档, 根列表均报告
+ * `available: false`.
  *
  * Created by SuperMonster003 on Sep 8, 2026.
  */
@@ -36,7 +33,7 @@ internal class NodeBridgeSamplesBridge(context: Context) {
         opener = { path -> runCatching { assets.open(path) }.getOrNull() },
     )
 
-    private val docsCatalog = NodeBridgeDocsCatalog(source = ::docsSource)
+    private val docsCatalog = NodeBridgeDocsCatalog(source = { NodeBridgeOfflineDocs.delegate.source(appContext) })
 
     fun dispatch(request: NodeBridgeRequest): NodeBridgeResponse {
         val args = runCatching { JSONArray(request.argsJson) }.getOrDefault(JSONArray())
@@ -139,9 +136,9 @@ internal class NodeBridgeSamplesBridge(context: Context) {
                 .put("fileCount", source.fileCount)
                 .put("totalBytes", source.totalBytes)
         } else {
-            val state = OfflineDocsPluginStateMonitor.current(appContext)
+            val state = NodeBridgeOfflineDocs.delegate.state(appContext)
             json.put("status", state.status.name.lowercase(Locale.ROOT))
-            state.errorCode?.let { json.put("errorCode", it.name.lowercase(Locale.ROOT)) }
+            state.errorCode?.let { json.put("errorCode", it.lowercase(Locale.ROOT)) }
         }
         return success(
             request,
@@ -169,48 +166,6 @@ internal class NodeBridgeSamplesBridge(context: Context) {
                 .put("truncated", result.truncated)
                 .put("content", result.content),
         )
-    }
-
-    /**
-     * The plugin the host trusts right now, as seen by the same monitor the documentation UI uses.
-     * While the monitor's first inspection is still running, the plugin is loaded (and verified)
-     * synchronously on the bridge thread instead of answering `available: false` too early.
-     */
-    private fun docsSource(): NodeBridgeDocsCatalog.Source? {
-        val plugin = OfflineDocsPluginStateMonitor.loadedPlugin(appContext)
-            ?: OfflineDocsPluginStateMonitor.current(appContext)
-                .takeIf { it.status == OfflineDocsPluginStateMonitor.Status.LOADING }
-                ?.let { runCatching { OfflineDocsPluginHost.load(appContext) }.getOrNull() }
-            ?: return null
-        return DocsSource(plugin)
-    }
-
-    private class DocsSource(private val plugin: OfflineDocsPluginHost.LoadedPlugin) : NodeBridgeDocsCatalog.Source {
-
-        override val packageName: String
-            get() = plugin.candidate.serviceInfo.packageName
-
-        override val contentVersion: String
-            get() = plugin.candidate.contentVersion
-
-        override val contractVersion: Int
-            get() = plugin.candidate.contractVersion
-
-        override val entryPoint: String
-            get() = plugin.candidate.entryPoint
-
-        override val fileCount: Long
-            get() = plugin.candidate.fileCount
-
-        override val totalBytes: Long
-            get() = plugin.candidate.totalBytes
-
-        override val assetPaths: Set<String>
-            get() = plugin.verifiedAssetPaths
-
-        override fun open(relativePath: String): InputStream? = runCatching {
-            plugin.assetManager.open("${plugin.candidate.assetRoot}/$relativePath", AssetManager.ACCESS_STREAMING)
-        }.getOrNull()
     }
 
     private fun entryJson(path: String, name: String, isDirectory: Boolean): JSONObject {

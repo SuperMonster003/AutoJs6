@@ -302,3 +302,6 @@ network  # P6.16 (D35): GitHub releases, the host update check and download. zh-
 util.UpdateUtils  # P6.16
 util.MarkdownHtml  # P6.16: Markdown to HTML of the update dialog (CommonMark). zh-CN: 更新对话框的 Markdown 转 HTML (CommonMark)
 ui.widget.CommonMarkdownView  # P6.15: release notes of the plugin center and the update dialog. zh-CN: 插件中心与更新对话框的发行说明
+core.plugin.mcp  # P6.22 (D52): the MCP Server plugin host; the shared Node bridge names the engine of its broker through HostCapabilityBrokerCore.MCP_ENGINE_NAME. zh-CN: P6.22 (D52): MCP Server 插件宿主; 共用的 Node 桥经 HostCapabilityBrokerCore.MCP_ENGINE_NAME 引用其代理的引擎名
+core.plugin.screencolorpicker  # P6.22 (D52): the Screen Color Picker plugin host. zh-CN: P6.22 (D52): Screen Color Picker 插件宿主
+core.plugin.docs  # P6.22 (D52): the Offline Documentation plugin host; the Node bridge reaches it through engine.NodeBridgeOfflineDocs. zh-CN: P6.22 (D52): 离线文档插件宿主; Node 桥经 engine.NodeBridgeOfflineDocs 访问它

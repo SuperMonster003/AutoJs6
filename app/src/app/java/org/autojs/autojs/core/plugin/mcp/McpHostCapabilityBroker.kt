@@ -36,7 +36,7 @@ class McpHostCapabilityBroker(
     val isDestroyed: Boolean get() = core.isDestroyed
 
     companion object {
-        const val ENGINE_NAME = "mcp"
+        const val ENGINE_NAME = HostCapabilityBrokerCore.MCP_ENGINE_NAME
         const val DEFAULT_SOURCE_NAME = "mcp-server"
     }
 }

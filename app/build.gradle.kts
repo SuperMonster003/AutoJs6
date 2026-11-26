@@ -887,11 +887,11 @@ dependencies /* Unclassified */ {
     // Plugin API: YOLO API
     implementation(project(":plugin-api:yolo-api"))
 
-    // Plugin API: Screen Color Picker API
-    implementation(project(":plugin-api:screen-color-picker-api"))
-
-    // Plugin API: MCP Server API
-    implementation(project(":plugin-api:mcp-server-api"))
+    // Plugin API: MCP Server API: the shared code uses only its constants, which are inlined; the host packs it with the
+    // Screen Color Picker API (flavored block below, inrt-slim P6.22, D52).
+    // zh-CN: Plugin API: MCP Server API: 共用代码只用到它的常量 (编译时内联); 宿主与 Screen Color Picker API 一起打包它
+    // (见下方的风味依赖块, inrt-slim P6.22, D52).
+    compileOnly(project(":plugin-api:mcp-server-api"))
 
     // Plugin API: Debug Adapter API (3-Probe Debugger; the broker and controller live in the app flavor source set, D14)
     implementation(project(":plugin-api:debug-adapter-api"))
@@ -971,9 +971,9 @@ dependencies /* Test */ {
     // A real org.json for JVM tests (android.jar only has stubs that throw "Stub!"); the APK keeps the Android one (docs/settings/ROADMAP.md Q14).
     // zh-CN: JVM 测试用的真实 org.json (android.jar 中只有抛出 "Stub!" 的桩); APK 仍用 Android 自带的实现 (docs/settings/ROADMAP.md Q14).
     testImplementation(libs.org.json)
-    // The constants of Offline Docs API for the shared tests of core.plugin.docs (the main source set compiles against it only).
-    // zh-CN: core.plugin.docs 的共用测试用到的 Offline Docs API 常量 (main 源集只在编译时引用它).
-    testImplementation(project(":plugin-api:offline-docs-api"))
+    // The constants of MCP Server API for the shared tests (the main source set compiles against it only, inrt-slim P6.22).
+    // zh-CN: 共用测试用到的 MCP Server API 常量 (main 源集只在编译时引用它, inrt-slim P6.22).
+    testImplementation(project(":plugin-api:mcp-server-api"))
     // The Explorer Action API for the shared tests of the plugin center and of the explorer code left in main (compileOnly there).
     // zh-CN: 插件中心与留在 main 的文件管理代码的共用测试用到的 Explorer Action API (main 源集只在编译时引用它).
     testImplementation(project(":plugin-api:explorer-action-api"))
@@ -1492,6 +1492,13 @@ dependencies /* Flavored (after the android block, which creates the flavor conf
     "appImplementation"(libs.commonmark)
     "appImplementation"(libs.commonmark.ext.heading.anchor)
     "appImplementation"(project(":plugin-api:download-kit"))
+
+    // The MCP Server, Screen Color Picker and Offline Documentation plugin hosts (inrt-slim P6.22, D52): the API stubs of the
+    // first two (MCP Server API is compileOnly in the main source set, constants only; Offline Docs API is above, P6.9).
+    // zh-CN: MCP Server, Screen Color Picker 与离线文档插件宿主 (inrt-slim P6.22, D52): 前两者的 API 存根 (MCP Server API 在 main
+    // 源集中为 compileOnly, 只用到常量; Offline Docs API 见上方, P6.9).
+    "appImplementation"(project(":plugin-api:mcp-server-api"))
+    "appImplementation"(project(":plugin-api:screen-color-picker-api"))
 
     // The APK Builder plugin client and the build page (D38, P6.11): the protocol stub of the APK Builder Template plugin
     // and the APK signature verification (apksig + keystore reading; the signer, CertCreator and SpongyCastle stay in

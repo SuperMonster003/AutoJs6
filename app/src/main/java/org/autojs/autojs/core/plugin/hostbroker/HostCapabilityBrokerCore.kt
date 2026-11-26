@@ -392,6 +392,14 @@ class HostCapabilityBrokerCore(
         const val DEFAULT_SOURCE_NAME = "host-capability"
         // A client name longer than this is cut in the screen capture notification. zh-CN: 超过此长度的客户端名在屏幕捕获通知中被截断.
         private const val MAX_SCREEN_CAPTURE_CLIENT_NAME_CHARS = 64
+
+        /**
+         * The engine name of the broker of the MCP Server plugin (`McpHostCapabilityBroker`, app flavor only), which the
+         * shared Node bridge names among the model facing engines (inrt-slim P6.22, D52).
+         * zh-CN: MCP Server 插件的代理 (`McpHostCapabilityBroker`, 只在 app 风味中) 的引擎名, 共用的 Node 桥把它列为面向模型的引擎
+         * (inrt-slim P6.22, D52).
+         */
+        const val MCP_ENGINE_NAME = "mcp"
         private const val TAG = "HostCapabilityBroker"
         private const val KEY_PAYLOAD = "payload"
         private const val KEY_PAYLOAD_KIND = "kind"

@@ -72,3 +72,8 @@ io.noties.prism4j
 org.commonmark
 retrofit2
 org.autojs.plugin.downloadkit
+
+# P6.22 (D52): the API stubs of the MCP Server and Screen Color Picker plugin hosts (MCP Server API is compileOnly in main).
+# zh-CN: P6.22 (D52): MCP Server 与 Screen Color Picker 插件宿主的 API 存根 (MCP Server API 在 main 中为 compileOnly).
+org.autojs.plugin.mcp.server
+org.autojs.plugin.screencolorpicker
