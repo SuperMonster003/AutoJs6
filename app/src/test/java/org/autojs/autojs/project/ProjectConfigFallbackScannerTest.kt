@@ -7,13 +7,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Unit tests of the linear scanner used by the regex fallback parser of project.json
- * (docs/issues/ROADMAP.md D10 / D11 / D13 - D15, T20 / T22 / T25 - T28).
+ * Unit tests of the linear scanner used by the fallback parser of project.json
+ * (docs/issues/ROADMAP.md D10 / D11 / D13 - D15 / D18 / D19, T20 / T22 / T25 - T28 / T75 - T78).
  * The fallback parser itself is covered on a device by `ProjectConfigFallbackCoverageTest`.
  *
  * zh-CN:
  *
- * project.json 正则兜底解析所用线性扫描器的单元测试 (docs/issues/ROADMAP.md D10 / D11 / D13 - D15, T20 / T22 / T25 - T28).
+ * project.json 兜底解析所用线性扫描器的单元测试 (docs/issues/ROADMAP.md D10 / D11 / D13 - D15 / D18 / D19, T20 / T22 / T25 - T28 / T75 - T78).
  * 兜底解析本身由设备上的 `ProjectConfigFallbackCoverageTest` 覆盖.
  */
 class ProjectConfigFallbackScannerTest {
@@ -225,20 +225,121 @@ class ProjectConfigFallbackScannerTest {
     }
 
     @Test
-    fun candidateKeys() {
+    fun keysInOrder() {
         val text = """{'name': 'say "main": 1', "comment": "'icon': 2", /* 'type': 3 */ // "slug": "s"
             |"version": '5'}""".trimMargin()
-        val scanner = ProjectConfigFallbackScanner(text)
-        assertTrue(scanner.isCandidateKey(text.indexOf("'name'")))
-        assertTrue(scanner.isCandidateKey(text.indexOf("\"version\"")))
+        val keys = ProjectConfigFallbackScanner(text).keys()
         // A key inside a single-quoted string does not count, nor a single-quoted key where the scan found no key (T27).
+        // A double-quoted key still counts anywhere else, as in P8 (Q14, T76), with the label NOT_A_KEY.
         // zh-CN: 单引号字符串内部的键不计入, 扫描未认作键的位置上的单引号键也不计入 (T27).
-        assertFalse(scanner.isCandidateKey(text.indexOf("\"main\"")))
-        assertFalse(scanner.isCandidateKey(text.indexOf("'icon'")))
-        assertFalse(scanner.isCandidateKey(text.indexOf("'type'")))
-        // A double-quoted key still counts anywhere else, as in P8 (Q14).
-        // zh-CN: 其他位置的双引号键仍计入, 与 P8 相同 (Q14).
-        assertTrue(scanner.isCandidateKey(text.indexOf("\"slug\"")))
+        // zh-CN: 其他位置的双引号键仍计入, 与 P8 相同 (Q14, T76), 标签为 NOT_A_KEY.
+        assertEquals(listOf("name", "comment", "slug", "version"), keys.map { it.name })
+        assertEquals(listOf(TOP, TOP, NOT_A_KEY, TOP), keys.map { it.label })
+        assertEquals(listOf(text.indexOf("'name'"), text.indexOf("\"comment\""), text.indexOf("\"slug\""), text.indexOf("\"version\"")), keys.map { it.start })
+        keys.forEach { assertEquals(':', text[it.colon]) }
+    }
+
+    @Test
+    fun escapedKeyNamesAreUnescapedAndSanitized() {
+        // D18 (T75): the name of a key is unescaped as Gson reads it, then sanitized as Gson compares it, section names included.
+        // zh-CN: D18 (T75): 键名按 Gson 的读法反转义, 再按 Gson 的比较方式清洗, 段名同样如此.
+        val text = "{\"n${B}u0061me\": \"a\", 'Version${B}u005fName': '1', \"${B}u006caunch\": {\"Hide_Logs\": true}, \"bu${B}u0069ld\": {\"${B}u0069d\": \"x\"}}"
+        val scanner = ProjectConfigFallbackScanner(text)
+        val keys = scanner.keys()
+        assertEquals(listOf("name", "Version_Name", "launch", "Hide_Logs", "build", "id"), keys.map { it.name })
+        assertEquals(listOf("name", "versionname", "launch", "hidelogs", "build", "id"), keys.map { it.sanitizedName })
+        assertEquals(listOf(TOP, TOP, TOP, OTHER, TOP, BUILD), keys.map { it.label })
+        assertEquals("launch", scanner.launchSectionKey())
+        assertEquals("build", scanner.buildSectionKey())
+    }
+
+    @Test
+    fun escapedSectionNamesAreStripped() {
+        val text = "{\"n${B}u006fde\": {\"permissions\": [\"x\"]}, \"${B}u0062un\": {\"name\": \"b\"}, \"Ag${B}u0065nt\": [1], \"name\": \"a\"}"
+        val scanner = ProjectConfigFallbackScanner(text)
+        assertFalse(scanner.strippedText().contains("permissions"))
+        assertFalse(scanner.strippedText().contains("\"b\""))
+        assertFalse(scanner.strippedText().contains("[1]"))
+        assertEquals(listOf("node", "bun", "Agent", "name"), scanner.keys().map { it.name })
+    }
+
+    @Test
+    fun unquotedKeysAndSectionNames() {
+        // D19 (T77): keys may be unquoted literals, section names included; the keys inside node / bun / agent do not count.
+        // zh-CN: D19 (T77): 键可以是未加引号的字面量, 段名也是; node / bun / agent 段内的键不计入.
+        val text = """{name: a, node: {permissions: [x], name: b}, launch_config: {hideLogs: true}, build: {id: c, x: {id: d}}, bun: [y]}"""
+        val scanner = ProjectConfigFallbackScanner(text)
+        val keys = scanner.keys()
+        assertEquals(listOf("name", "node", "launch_config", "hideLogs", "build", "id", "x", "id", "bun"), keys.map { it.name })
+        assertEquals(listOf(TOP, TOP, TOP, OTHER, TOP, BUILD, BUILD, OTHER, TOP), keys.map { it.label })
+        assertFalse(scanner.strippedText().contains("permissions"))
+        assertFalse(scanner.strippedText().contains("[y]"))
+        assertEquals(TOP, scanner.labelAt(text.indexOf("name")))
+        assertEquals("launch_config", scanner.launchSectionKey())
+        assertEquals("build", scanner.buildSectionKey())
+    }
+
+    @Test
+    fun literalsWithQuotesAndEscapedQuotes() {
+        // A quote inside a literal is a literal character, so x"name" is one key; an escaped quote does not end a double-quoted key.
+        // zh-CN: 字面量中间的引号是普通字符, 所以 x"name" 是一个键; 被转义的引号不结束双引号键.
+        val text = "{x\"name\": 1, \"a${B}\"main\": 2, it's: 3, \"icon\" /* c */ : \"i\"}"
+        val keys = ProjectConfigFallbackScanner(text).keys()
+        assertEquals(listOf("x\"name\"", "a\"main", "it's", "icon"), keys.map { it.name })
+        assertEquals(listOf("xname", "amain", "its", "icon"), keys.map { it.sanitizedName })
+        assertEquals(listOf(TOP, TOP, TOP, TOP), keys.map { it.label })
+    }
+
+    @Test
+    fun colonsAndCommasInStringValuesAreNotKeys() {
+        val text = """{"slug": "a, version: 2, \"name\": b", 'main': 'm, "icon": 1', "type": "c:/d"}"""
+        val keys = ProjectConfigFallbackScanner(text).keys()
+        assertEquals(listOf("slug", "main", "type"), keys.map { it.name })
+    }
+
+    @Test
+    fun readStringValues() {
+        assertEquals("a${'\t'}b" to 6, readString("\"a${B}tb\","))
+        assertEquals("x" to 3, readString("'x'"))
+        assertEquals("abc" to 3, readString("abc, d"))
+        assertEquals("it's" to 4, readString("it's}"))
+        assertEquals("12.5" to 4, readString("12.5,"))
+        // Keywords as the lenient mode of Gson reads them; null is not a value (Q79).
+        // zh-CN: 关键字按 Gson 宽松模式的读法; null 不算值 (Q79).
+        assertEquals("true" to 4, readString("TRUE"))
+        assertEquals("false" to 5, readString("False}"))
+        assertEquals("nullable" to 8, readString("nullable"))
+        assertEquals(null to -1, readString("null"))
+        assertEquals(null to -1, readString("NULL,"))
+        // A literal followed by a colon is the next key, not a value (T77).
+        // zh-CN: 后跟冒号的字面量是下一个键, 不是值 (T77).
+        assertEquals(null to -1, readString("version : 1"))
+        assertEquals(null to -1, readString("C:${B}a.png"))
+        assertEquals(null to -1, readString("\"abc"))
+        assertEquals(null to -1, readString("{"))
+        assertEquals(null to -1, readString(""))
+    }
+
+    @Test
+    fun readNumberValues() {
+        assertEquals("12" to 4, readNumber("\"12\""))
+        assertEquals("7" to 3, readNumber("'7',"))
+        assertEquals("12" to 2, readNumber("12.5"))
+        assertEquals(null to -1, readNumber("-1"))
+        assertEquals(null to -1, readNumber("x"))
+        // Only ASCII digits (T78).
+        // zh-CN: 只认 ASCII 数字 (T78).
+        assertEquals(null to -1, readNumber("${0x663.toChar()}"))
+    }
+
+    @Test
+    fun readBooleanValues() {
+        assertEquals(true to 4, readBoolean("TRUE"))
+        assertEquals(false to 7, readBoolean("'false'"))
+        assertEquals(true to 6, readBoolean("\"True\","))
+        assertEquals(true to 4, readBoolean("truex"))
+        assertEquals(null to -1, readBoolean("yes"))
+        assertEquals(null to -1, readBoolean(""))
     }
 
     @Test
@@ -312,6 +413,24 @@ class ProjectConfigFallbackScannerTest {
         val items = mutableListOf<String>()
         val end = ProjectConfigFallbackScanner.readStringList(text, from, items)
         return items to end
+    }
+
+    private fun readString(text: String): Pair<String?, Int> {
+        var value: String? = null
+        val end = ProjectConfigFallbackScanner.readStringValue(text, 0) { value = it }
+        return value to end
+    }
+
+    private fun readNumber(text: String): Pair<String?, Int> {
+        var value: String? = null
+        val end = ProjectConfigFallbackScanner.readNumberValue(text, 0) { value = it }
+        return value to end
+    }
+
+    private fun readBoolean(text: String): Pair<Boolean?, Int> {
+        var value: Boolean? = null
+        val end = ProjectConfigFallbackScanner.readBooleanValue(text, 0) { value = it }
+        return value to end
     }
 
     private fun blank(text: String) = " ".repeat(text.length)

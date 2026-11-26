@@ -15,8 +15,8 @@ import java.io.File
 import java.lang.reflect.InvocationTargetException
 
 /**
- * Coverage of the regex fallback parser (`ProjectConfig.tryReadCrucialData`) compared with the Gson path
- * (docs/issues/ROADMAP.md P8.1 and P9.1, decisions D9 - D11 and D13 - D15).
+ * Coverage of the fallback parser (`ProjectConfig.tryReadCrucialData`) compared with the Gson path
+ * (docs/issues/ROADMAP.md P8.1, P9.1 and P15.2, decisions D9 - D11, D13 - D15, D18 and D19).
  *
  * Groups:
  * - g: the 18 top-level aliases that the fallback parser lacked before P8.2 (D9), each read from the same input by Gson and by the fallback,
@@ -34,7 +34,13 @@ import java.lang.reflect.InvocationTargetException
  * - l: single-quoted keys and values, which the fallback parser did not read before P9.2, and brackets or keys inside single-quoted strings (D15);
  *      an apostrophe inside an unquoted literal, an unclosed single quote and single-quoted keys inside a double-quoted string or a comment as the control.
  * - m: combinations of D13, D14 and D15.
- *      Groups j - m compare all fields read by the fallback parser with those read by Gson, and the JSON saved by both paths with the keys sorted
+ * - n: key names written with escapes (D18): top-level keys and aliases, keys in the `launchConfig` and `build` sections, section names
+ *      and single-quoted keys, which the fallback parser compared as written before P15.2; the sections `node`, `bun` and `agent`
+ *      named with escapes, generic words outside the top level and an escaped quote inside a key name as the counter examples.
+ * - o: unquoted keys, string values and section names (D19), read by the literal rules of the lenient mode of Gson, which the fallback parser
+ *      did not read before P15.2; numbers and keywords given to string fields; the sections `node`, `bun` and `agent` named without quotes
+ *      or holding unquoted keys, colons and commas inside string values and a quote inside an unquoted key as the counter examples.
+ *      Groups j - o compare all fields read by the fallback parser with those read by Gson, and the JSON saved by both paths with the keys sorted
  *      (the sections `node`, `bun` and `agent`, which only Gson reads, left out); where the input names a section with an alias,
  *      the saved JSON must keep that name at the top level.
  * - p: performance, about 1 MB of input (a `node` section, an `assets` list, a double-quoted string with escapes and a single-quoted string);
@@ -42,7 +48,7 @@ import java.lang.reflect.InvocationTargetException
  *
  * zh-CN:
  *
- * 正则兜底解析 (`ProjectConfig.tryReadCrucialData`) 与 Gson 路径的对照覆盖 (docs/issues/ROADMAP.md P8.1 与 P9.1, 决定 D9 - D11 与 D13 - D15).
+ * 兜底解析 (`ProjectConfig.tryReadCrucialData`) 与 Gson 路径的对照覆盖 (docs/issues/ROADMAP.md P8.1, P9.1 与 P15.2, 决定 D9 - D11, D13 - D15, D18 与 D19).
  *
  * 分组:
  * - g: P8.2 之前兜底解析缺少的 18 个顶层别名 (D9), 同一输入分别经 Gson 与兜底读取, 字段应相同, 写回时应保留别名.
@@ -57,7 +63,11 @@ import java.lang.reflect.InvocationTargetException
  * - l: 单引号写的键与值 (P9.2 之前兜底不读), 以及单引号字符串里的括号或键 (D15);
  *      未加引号字面量中间的撇号, 没有闭引号的单引号, 双引号字符串或注释里单引号写的键作对照.
  * - m: D13, D14, D15 的组合.
- *      j - m 组比较兜底与 Gson 读到的全部字段, 以及两条路径保存的 JSON (按键排序, 去掉只有 Gson 读取的 `node`, `bun`, `agent` 三段);
+ * - n: 用转义写的键名 (D18): 顶层键与别名, `launchConfig` 段与 `build` 段内的键, 段名, 单引号写的键, P15.2 之前兜底按原文比较;
+ *      用转义写段名的 `node`, `bun`, `agent` 三段, 顶层之外的通用词, 键名里被转义的引号作反例.
+ * - o: 未加引号的键, 字符串值与段名 (D19), 按 Gson 宽松模式的字面量规则读取, P15.2 之前兜底不读; 交给字符串字段的数值与关键字;
+ *      段名未加引号或段内键未加引号的 `node`, `bun`, `agent` 三段, 字符串值里的冒号与逗号, 未加引号的键中间的引号作反例.
+ *      j - o 组比较兜底与 Gson 读到的全部字段, 以及两条路径保存的 JSON (按键排序, 去掉只有 Gson 读取的 `node`, `bun`, `agent` 三段);
  *      输入用别名写段名时, 保存的 JSON 应在顶层保留该写法.
  * - p: 性能, 约 1 MB 的输入 (`node` 段, `assets` 列表, 含转义的双引号字符串, 单引号字符串); 每次读取的耗时写入目标应用的 `files/issue596-p8-perf/`.
  */
@@ -96,7 +106,7 @@ class ProjectConfigFallbackCoverageTest(private val case: Case) {
         when (case.group) {
             "g", "h" -> verifyKeyRoundTrip()
             "i" -> verifySnapshot(readWithFallbackParser(case.input))
-            "j", "k", "l", "m" -> verifyAgainstGson()
+            "j", "k", "l", "m", "n", "o" -> verifyAgainstGson()
             "p" -> verifyPerformance()
             else -> throw IllegalArgumentException("Unknown group: ${case.group}")
         }
@@ -261,7 +271,8 @@ class ProjectConfigFallbackCoverageTest(private val case: Case) {
             } + BUILD_ALIASES.map { (key, canonical, value) ->
                 Case("h", "build-$key", project(BASE + ("build" to "{${q(key)}: $value}")), key = key, canonicalKey = canonical, section = "build")
             }
-            return g + h + counterExamples() + sectionNameCases() + escapeCases() + singleQuoteCases() + combinationCases() + performanceCases()
+            return g + h + counterExamples() + sectionNameCases() + escapeCases() + singleQuoteCases() + combinationCases() +
+                    escapedKeyCases() + unquotedCases() + performanceCases()
         }
 
         private fun counterExamples(): List<Case> {
@@ -580,6 +591,156 @@ class ProjectConfigFallbackCoverageTest(private val case: Case) {
                 Case("m", "unicode-in-single-quoted-icon", """{
                     |$base,
                     |  'icon': 'images/${u("4e2d")}.png'
+                    |}""".trimMargin()),
+            )
+        }
+
+        // Group n (D18): key names written with escapes, compared after unescaping and sanitizing as Gson does (T75).
+        // zh-CN: n 组 (D18): 用转义写的键名, 按 Gson 的方式反转义并清洗后比较 (T75).
+        private fun escapedKeyCases(): List<Case> {
+            val b = BACKSLASH
+            val base = body(BASE)
+            return listOf(
+                Case("n", "escaped-top-level-keys", project(listOf(
+                    "n${u("0061")}me" to q("P15 Escaped"),
+                    "package${u("004e")}ame" to q("org.autojs.test.p15.escaped"),
+                    "versionName" to q("1.5.0"),
+                    "version${u("0043")}ode" to "15",
+                    "m${u("0061")}in" to q("p15.js"),
+                    "${u("0069")}con" to q("images/p15.png"),
+                    "${u("0061")}ssets" to """["assets/p15.js"]""",
+                ))),
+                Case("n", "escaped-alias-keys", project(BASE.filter { it.first != "versionName" && it.first != "main" } + listOf(
+                    "version${u("005f")}name" to q("1.5.1"),
+                    "Main${u("0053")}cript" to q("p15-alias.js"),
+                    "ignored${u("0044")}irs" to """["p15-ignored"]""",
+                ))),
+                Case("n", "escaped-keys-in-launchConfig-and-build", project(BASE + listOf(
+                    "launchConfig" to "{${q("hide${u("005f")}logs")}: true, ${q("sl${u("0075")}g")}: ${q("P15 slug")}, ${q("run${u("004f")}nBoot")}: true}",
+                    "build" to "{${q("${u("0069")}d")}: ${q("p15-build")}, ${q("n${u("0075")}mber")}: 15, ${q("t${u("0069")}me")}: 16}",
+                ))),
+                Case("n", "escaped-section-names", project(BASE + listOf(
+                    "${u("006c")}aunch" to """{"hideLogs": true, "slug": "P15 launch"}""",
+                    "build${u("0049")}nfo" to """{"id": "p15-build", "number": 15, "time": 16}""",
+                )), sections = listOf("launch" to "launchConfig", "buildInfo" to "build")),
+                Case("n", "escaped-single-quoted-keys", """{
+                    |${body(BASE.filter { it.first != "name" && it.first != "packageName" })},
+                    |  'n${u("0061")}me': 'P15 Single Escaped',
+                    |  'package${u("005f")}name': 'org.autojs.test.p15.single',
+                    |  '${u("006c")}aunch': {'hide${u("004c")}ogs': true}
+                    |}""".trimMargin(), sections = listOf("launch" to "launchConfig")),
+                // Counter examples: sections node, bun and agent named with escapes are skipped (D11),
+                // and the generic words and canonical build keys written with escapes count only where they would without (D9 / D10).
+                // zh-CN: 反例: 用转义写段名的 node, bun, agent 三段同样剔除 (D11);
+                // zh-CN: 用转义写的通用词与 build 段规范键, 只在不转义时也会计入的位置计入 (D9 / D10).
+                Case("n", "escaped-node-section-name", """{
+                    |$base,
+                    |  "permissions": ["android.permission.INTERNET"],
+                    |  "n${u("006f")}de": {"backend": "bundled", "permissions": ["fs.read"], "n${u("0061")}me": "node-name"}
+                    |}""".trimMargin()),
+                Case("n", "escaped-bun-and-agent-section-names", """{
+                    |$base,
+                    |  "${u("0042")}UN": {"timeoutMs": 1000, "main": "bun-main.js", "version": "9.9.9"},
+                    |  "Ag${u("0065")}nt": {"id": "p15-agent", "description": "P15 agent", "name": "agent-name"}
+                    |}""".trimMargin()),
+                Case("n", "escaped-generic-words-outside-top-level", """{
+                    |${body(BASE.filter { it.first != "versionName" })},
+                    |  "launchConfig": {"hideLogs": true, "ver${u("0073")}ion": "0.0.0", "${u("0069")}d": "launch-id"},
+                    |  "ver${u("0073")}ion": "9.5.0"
+                    |}""".trimMargin()),
+                // The escaped quote belongs to the key a"name, which is not name (T76).
+                // zh-CN: 被转义的引号属于键 a"name, 它不是 name (T76).
+                Case("n", "escaped-quote-in-key-name", """{
+                    |$base,
+                    |  "a$b"name": "Wrong Name"
+                    |}""".trimMargin()),
+            )
+        }
+
+        // Group o (D19): unquoted keys, string values and section names, read by the literal rules of the lenient mode of Gson (T77).
+        // zh-CN: o 组 (D19): 未加引号的键, 字符串值与段名, 按 Gson 宽松模式的字面量规则读取 (T77).
+        private fun unquotedCases(): List<Case> {
+            val base = body(BASE)
+            return listOf(
+                Case("o", "unquoted-keys-and-values", """{
+                    |  name: P15_Unquoted,
+                    |  packageName: org.autojs.test.p15.unquoted,
+                    |  versionName: 1.5.2,
+                    |  versionCode: 152,
+                    |  main: unquoted.js
+                    |}""".trimMargin()),
+                Case("o", "unquoted-keys-quoted-values", """{
+                    |  name: "P15 Unquoted Keys",
+                    |  package_name: 'org.autojs.test.p15.keys',
+                    |  version_name: "1.5.3",
+                    |  versionCode: 153,
+                    |  mainScript: "keys.js",
+                    |  icon: "images/p15.png",
+                    |  assets: ["assets/a.js", 'assets/b.js'],
+                    |  permissions: ["android.permission.INTERNET"]
+                    |}""".trimMargin()),
+                // Gson gives a number as written and a keyword in lower case to a string field (T77).
+                // zh-CN: Gson 把数值按原文, 把关键字按小写交给字符串字段 (T77).
+                Case("o", "numbers-and-keywords-as-string-values", """{
+                    |  "name": 2026,
+                    |  "packageName": org.autojs.test.p15.numbers,
+                    |  "versionName": 2.0,
+                    |  "versionCode": 2,
+                    |  "main": TRUE,
+                    |  "icon": it's.png
+                    |}""".trimMargin()),
+                Case("o", "unquoted-launchConfig-and-build", """{
+                    |$base,
+                    |  launchConfig: {hide_logs: true, splashVisible: FALSE, runOnBoot: True, slug: P15_slug},
+                    |  build: {id: p15-build, number: 15, time: 16}
+                    |}""".trimMargin()),
+                Case("o", "unquoted-section-aliases", """{
+                    |$base,
+                    |  launch: {hideLogs: true, slug: P15},
+                    |  build_info: {id: p15-build, number: 15}
+                    |}""".trimMargin(), sections = listOf("launch" to "launchConfig", "build_info" to "build")),
+                Case("o", "unquoted-generic-words-at-top-level", """{
+                    |${body(BASE.filter { it.first != "versionName" && it.first != "packageName" })},
+                    |  version: 9.6.0,
+                    |  package: org.autojs.test.p15.generic,
+                    |  signature: 'V2 + V3',
+                    |  ignore: ["p15-ignore"],
+                    |  feature: ["continuation"]
+                    |}""".trimMargin()),
+                // Counter examples: sections node, bun and agent named without quotes are skipped (D11), and so are their keys, quoted or not.
+                // zh-CN: 反例: 段名未加引号的 node, bun, agent 三段同样剔除 (D11), 段内的键无论是否加引号都不计入.
+                Case("o", "unquoted-node-section-name", """{
+                    |$base,
+                    |  "permissions": ["android.permission.INTERNET"],
+                    |  node: {"backend": "bundled", "permissions": ["fs.read"], "name": "node-name"}
+                    |}""".trimMargin()),
+                Case("o", "unquoted-permissions-in-node-section", """{
+                    |$base,
+                    |  permissions: ["android.permission.INTERNET"],
+                    |  "node": {backend: bundled, permissions: ["fs.read"], name: node-name, main: node.js}
+                    |}""".trimMargin()),
+                Case("o", "unquoted-keys-in-bun-and-agent-sections", """{
+                    |$base,
+                    |  bun: {timeoutMs: 1000, main: bun-main.js, version: 9.9.9},
+                    |  agent: {id: p15-agent, description: P15_agent, name: agent-name}
+                    |}""".trimMargin()),
+                Case("o", "unquoted-generic-words-in-launchConfig", """{
+                    |$base,
+                    |  launchConfig: {hideLogs: true, version: 9.9.9, package: org.example.section, id: launch-id}
+                    |}""".trimMargin()),
+                // Colons and commas inside string values belong to the value, they do not make keys (T77).
+                // zh-CN: 字符串值里的冒号与逗号属于该值, 不构成键 (T77).
+                Case("o", "colons-and-commas-in-string-values", """{
+                    |$base,
+                    |  "comment": "x, name: Wrong, main: wrong.js, version: 0.0.0",
+                    |  "note": 'y, packageName: org.wrong, permissions: z',
+                    |  "launchConfig": {"slug": "a: b, hideLogs: false, runOnBoot: true"}
+                    |}""".trimMargin()),
+                // A quote inside an unquoted literal belongs to the literal, so the key is x"name", not name.
+                // zh-CN: 未加引号字面量中间的引号属于该字面量, 所以键是 x"name", 不是 name.
+                Case("o", "quote-inside-unquoted-key", """{
+                    |$base,
+                    |  x"name": "Wrong Name"
                     |}""".trimMargin()),
             )
         }
