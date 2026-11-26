@@ -165,13 +165,13 @@ class PluginAutoWakeDeniedTest {
         assertEquals(listOf(PluginWakePolicy.DENIED_RETRY_DELAY_MS), pauses)
     }
 
-    /** Runs [block] as if [PluginWakePolicy.DENIED_REPEAT_WINDOW_MS] had passed. zh-CN: 如同已过 [PluginWakePolicy.DENIED_REPEAT_WINDOW_MS] 一样运行 [block]. */
+    /** Runs [block] as if [PluginWakePolicy.REPEAT_WINDOW_MS] had passed. zh-CN: 如同已过 [PluginWakePolicy.REPEAT_WINDOW_MS] 一样运行 [block]. */
     private fun <T> laterUserAction(block: () -> T): T {
-        PluginAutoWake.deniedRepeatWindowMs = 0L
+        PluginAutoWake.repeatWindowMs = 0L
         try {
             return block()
         } finally {
-            PluginAutoWake.deniedRepeatWindowMs = PluginWakePolicy.DENIED_REPEAT_WINDOW_MS
+            PluginAutoWake.repeatWindowMs = PluginWakePolicy.REPEAT_WINDOW_MS
         }
     }
 

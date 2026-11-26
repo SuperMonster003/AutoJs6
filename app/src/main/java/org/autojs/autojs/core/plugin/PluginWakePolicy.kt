@@ -52,12 +52,15 @@ class PluginWakePolicy(
         const val DENIED_RETRY_DELAY_MS = 1_000L
 
         /**
-         * How long after a wake that did not help a denied binding (a SecurityException) is not woken again, even when
-         * the user asked for it: one user action may bind several times (the plugin selection discovers the plugins
-         * once more after a failure), and it should wake the plugin once (docs/issues/ROADMAP.md D26).
-         * zh-CN: 唤醒无效后, 被拒 (SecurityException) 的绑定在多长时间内不再唤醒, 即使是用户主动发起的: 一次用户操作可能多次绑定
-         * (插件选择在失败后会重新发现一次插件), 只应唤醒一次 (docs/issues/ROADMAP.md D26).
+         * How long after a wake that did not help the same plugin is not woken again: a denied binding (a
+         * SecurityException) in any scope (docs/issues/ROADMAP.md D26), and a refused binding (`bindService` returned
+         * false) in the [PluginAutoWake.UserRequest] scope, which ignores the backoff (D32). One user action may bind
+         * several times (the plugin selection discovers the plugins once more after a failure), and it should wake the
+         * plugin once; the first wake of a plugin whose wakes helped so far is never held back.
+         * zh-CN: 唤醒无效后, 同一插件在多长时间内不再唤醒: 被拒 (SecurityException) 的绑定在任何模式下 (docs/issues/ROADMAP.md D26),
+         * 被拒绝 (`bindService` 返回 false) 的绑定在不受退避限制的 [PluginAutoWake.UserRequest] 模式下 (D32). 一次用户操作可能多次绑定
+         * (插件选择在失败后会重新发现一次插件), 只应唤醒一次; 此前唤醒都有效的插件, 第一次唤醒从不被拦下.
          */
-        const val DENIED_REPEAT_WINDOW_MS = 5_000L
+        const val REPEAT_WINDOW_MS = 5_000L
     }
 }

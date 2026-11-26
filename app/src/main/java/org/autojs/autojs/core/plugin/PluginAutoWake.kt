@@ -53,10 +53,10 @@ object PluginAutoWake {
 
     private val policy = PluginWakePolicy()
 
-    /** [PluginWakePolicy.DENIED_REPEAT_WINDOW_MS]; tests shorten it. zh-CN: 测试会缩短它. */
+    /** [PluginWakePolicy.REPEAT_WINDOW_MS]; tests shorten it. zh-CN: 测试会缩短它. */
     @VisibleForTesting
     @Volatile
-    internal var deniedRepeatWindowMs = PluginWakePolicy.DENIED_REPEAT_WINDOW_MS
+    internal var repeatWindowMs = PluginWakePolicy.REPEAT_WINDOW_MS
     private val locks = ConcurrentHashMap<String, Mutex>()
     private val blockingLocks = ConcurrentHashMap<String, ReentrantLock>()
 
@@ -89,7 +89,11 @@ object PluginAutoWake {
         companion object Key : CoroutineContext.Key<Scope>
     }
 
-    /** The user asked for the call: wake even a plugin that is not enabled yet. zh-CN: 用户主动发起: 未启用的插件也唤醒. */
+    /**
+     * The user asked for the call: wake even a plugin that is not enabled yet, and despite the backoff, but not again
+     * within [PluginWakePolicy.REPEAT_WINDOW_MS] of a wake that did not help (D32).
+     * zh-CN: 用户主动发起: 未启用的插件也唤醒, 也不受退避限制, 但无效唤醒后的 [PluginWakePolicy.REPEAT_WINDOW_MS] 内不再唤醒 (D32).
+     */
     val UserRequest: CoroutineContext = Scope(Mode.USER_REQUEST)
 
     /**
@@ -171,13 +175,15 @@ object PluginAutoWake {
      * Runs [bind]; when the system refuses the binding (a [PluginBindRefusedException], also as a cause) and the
      * plugin may be woken, wakes it and runs [bind] again after each pause of [PluginWakePolicy.RETRY_DELAYS_MS] until
      * it succeeds. When the binding threw a SecurityException (a [PluginBindDeniedException]) and the plugin is an
-     * official one that may be woken, wakes it and runs [bind] once more (D26); within
-     * [PluginWakePolicy.DENIED_REPEAT_WINDOW_MS] of a wake that did not help it is not woken again in any scope, so that
-     * one user action wakes it once. Concurrent calls for one package share one wake.
+     * official one that may be woken, wakes it and runs [bind] once more (D26). Within [PluginWakePolicy.REPEAT_WINDOW_MS]
+     * of a wake that did not help, a denied binding is not woken again in any scope and a refused one not in the
+     * [UserRequest] scope (D32; [Mode.ON_DEMAND] already backs off), so that one user action wakes the plugin once.
+     * Concurrent calls for one package share one wake.
      * zh-CN: 执行 [bind]; 系统拒绝绑定 ([PluginBindRefusedException], 也可作为原因) 且插件可以唤醒时, 唤醒插件并在
      * [PluginWakePolicy.RETRY_DELAYS_MS] 的每次等待后再次执行 [bind], 直至成功. 绑定抛出 SecurityException ([PluginBindDeniedException])
-     * 且插件是可以唤醒的官方插件时, 唤醒插件并再执行一次 [bind] (D26); 唤醒无效后的 [PluginWakePolicy.DENIED_REPEAT_WINDOW_MS] 内,
-     * 任何模式下都不再唤醒, 使一次用户操作只唤醒一次. 同一包的并发调用共用一次唤醒.
+     * 且插件是可以唤醒的官方插件时, 唤醒插件并再执行一次 [bind] (D26). 唤醒无效后的 [PluginWakePolicy.REPEAT_WINDOW_MS] 内,
+     * 被拒 (SecurityException) 的绑定在任何模式下都不再唤醒, 被拒绝的绑定在 [UserRequest] 模式下不再唤醒 (D32; [Mode.ON_DEMAND] 本来就会退避),
+     * 使一次用户操作只唤醒一次. 同一包的并发调用共用一次唤醒.
      */
     suspend fun <T> retryRefusedBind(
         context: Context,
@@ -214,7 +220,7 @@ object PluginAutoWake {
                         if (again.refusal() == null) throw again
                     }
                 }
-                if ((mode.honorsBackoff && !policy.mayWake(packageName)) || repeatsDeniedWake(packageName, refusal)) throw first
+                if ((mode.honorsBackoff && !policy.mayWake(packageName)) || repeatsIneffectiveWake(packageName, refusal, mode)) throw first
                 if (!wake(waker, packageName, refusal)) throw first
                 var last = first
                 for (delayMs in refusal.retryDelaysMs) {
@@ -362,15 +368,18 @@ object PluginAutoWake {
         else -> (!mode.honorsBackoff || policy.mayWake(packageName)) &&
                 (!mode.needsEligibility || waker.isEligible(packageName, defaultEnabled)) &&
                 (refusal == Refusal.REFUSED || waker.isOfficial(packageName)) &&
-                !repeatsDeniedWake(packageName, refusal)
+                !repeatsIneffectiveWake(packageName, refusal, mode)
     }
 
     /**
-     * A denied binding right after a wake that did not help, within the same user action (D26).
-     * zh-CN: 紧接在无效唤醒之后 (同一次用户操作内) 的被拒绑定 (D26).
+     * A binding right after a wake that did not help, within the same user action: a denied one in any mode (D26), a
+     * refused one in [Mode.USER_REQUEST] (D32), the mode that ignores the backoff. [Mode.REBIND] still wakes on every
+     * refusal, since its caller bounds the attempts of a session the user keeps open.
+     * zh-CN: 紧接在无效唤醒之后 (同一次用户操作内) 的绑定: 被拒 (SecurityException) 的在任何模式下 (D26), 被拒绝的在不受退避限制的
+     * [Mode.USER_REQUEST] 模式下 (D32). [Mode.REBIND] 仍在每次被拒时唤醒, 因为调用方限定了用户保持开启的会话的重绑次数.
      */
-    private fun repeatsDeniedWake(packageName: String, refusal: Refusal): Boolean =
-        refusal == Refusal.DENIED && policy.failedWithin(packageName, deniedRepeatWindowMs)
+    private fun repeatsIneffectiveWake(packageName: String, refusal: Refusal, mode: Mode): Boolean =
+        (refusal == Refusal.DENIED || mode == Mode.USER_REQUEST) && policy.failedWithin(packageName, repeatWindowMs)
 
     private fun wake(waker: Waker, packageName: String, refusal: Refusal): Boolean {
         val started = waker.startWake(packageName)
