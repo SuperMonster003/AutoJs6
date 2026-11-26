@@ -126,6 +126,7 @@
 * `修復` project.json 的 launchConfig 中用 hideLogs, hideSplash, hideLauncher, hideLogShortcut 或 hideSettingsShortcut 寫的選項, 在打包出的應用中與設定相反, 且每儲存一次專案配置 (如打包或在專案配置頁儲存) project.json 中的值就反轉一次 (如 "hideLogs": true 變成 false) 的問題; 已被反轉的值不會自動改回, 請核對一次, 或改用 logsVisible 等寫法 _[`issue #596`](http://issues.autojs6.com/596)_
 * `修復` project.json 存在無法自動修復的格式錯誤時, 用部分鍵名 (如 launchConfig 的 showLogs, 頂層的 version 與 mainScript, build 的 id) 或單引號寫的選項被忽略而按預設值處理, 以及 node, bun 或 agent 中的同名鍵被誤當作專案配置讀取的問題 (參閱 專案文件 > [鍵名與讀取規則](https://docs.autojs6.com/#/projectConfig?id=%e9%94%ae%e5%90%8d%e4%b8%8e%e8%af%bb%e5%8f%96%e8%a7%84%e5%88%99))
 * `修復` project.json 存在無法自動修復的格式錯誤時, 字串中的轉義 (如 `\"`) 未被還原, 以及區段名稱寫作 launch 或 buildInfo 等時儲存後被改為 launchConfig 或 build 的問題
+* `修復` project.json 存在無法自動修復的格式錯誤時, 鍵名或區段名稱用轉義書寫 (如 `"\u006eame"`), 或鍵, 字串值與區段名稱未加引號 (如 `name: My_App`) 的選項被忽略而按預設值處理的問題
 * `修復` 在專案配置頁儲存後, 檔案管理器回到專案的上層目錄時, 該專案資料夾顯示為未知類型的檔案 (問號圖示, 顯示大小, 沒有執行與編輯按鈕) 的問題
 * `修復` 切換 AutoJs6 的介面語言後, 檔案管理器選單中外掛提供的動作 (如 3-Paper PDF 的 "壓縮 PDF") 仍顯示原來語言的名稱 (此前重新啟動 AutoJs6 後才更新), 以及外掛清單在選單開啟期間重新整理 (如剛更新或啟用外掛後立即開啟選單) 時, 點按選單中外掛提供的動作只彈出提示而不執行的問題
 * `修復` project.json 的 permissions 未包含前臺服務權限時, 打包應用在設定頁開啟 "前臺服務" 即崩潰的問題; 現在打包時始終保留 FOREGROUND_SERVICE 與 FOREGROUND_SERVICE_SPECIAL_USE 兩項權限 (打包頁中這兩項固定勾選), 應用缺少這兩項權限時不再開啟前臺服務, 改為提示原因 _[`issue #594`](http://issues.autojs6.com/594)_
