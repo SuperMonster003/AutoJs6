@@ -4,7 +4,7 @@ pulls their result files.
 Usage:
   py -3.12 -I tools/feedback-680/p27_device_check.py SERIAL [--label NAME] [--out DIR]
       [--host-apk APK [--host-abi ABI]] [--plugin-apk APK] [--reinstall] [--fresh] [--grant-storage]
-      [--scripts diagnose,find,inject] [--keep]
+      [--scripts diagnose,find,inject] [--keep] [--container]
 
   --host-apk APK      install this AutoJs6 APK first (adb install -r -d, with --abi ABI when --host-abi is given,
                       e.g. arm64-v8a to install a universal package as the translated ARM variant).
@@ -18,12 +18,17 @@ Usage:
   --scripts LIST      scripts to run, comma separated (default diagnose,find). inject runs p27-inject.js: the ABI
                       selection of the installed AutoJs6 with injected device ABI orders (needs the OpenCV plugin).
   --keep              keep the scripts and result files on the device.
+  --container         the device is a disposable container (redroid, P32.3), treated like an own emulator:
+                      --reinstall is allowed, the host is force-stopped and gets MANAGE_EXTERNAL_STORAGE.
+
+The adb binary is $ADB when set (e.g. the platform-tools adb inside WSL), else adb from PATH.
 
 Prints PASS / FAIL and key values only. The full results go to DIR (default: the current directory) as
 <label>-diagnose.txt, <label>-find-image.txt and <label>-inject.txt. Fails when a result contains the device serial number or the
 Android ID. Nothing on the screen is tapped.
 """
 import argparse
+import os
 import re
 import subprocess
 import sys
@@ -42,10 +47,11 @@ SCRIPTS = {
 SDCARD_DIR = '/sdcard/Download/autojs6-p27'
 FILES_DIR = f'/data/user/0/{PKG}/files/autojs6-p27'
 FALLBACKS = ('/sdcard/Download', f'/sdcard/Android/data/{PKG}/files')
+ADB = os.environ.get('ADB') or 'adb'
 
 
 def adb(serial, *args, check=True, timeout=300, stdin=None):
-    result = subprocess.run(['adb', '-s', serial, *args], capture_output=True, input=stdin, timeout=timeout)
+    result = subprocess.run([ADB, '-s', serial, *args], capture_output=True, input=stdin, timeout=timeout)
     out = (result.stdout or b'').decode('utf-8', 'replace').replace('\r', '')
     if check and result.returncode != 0:
         err = (result.stderr or b'').decode('utf-8', 'replace')
@@ -175,15 +181,16 @@ def main():
     parser.add_argument('--grant-storage', action='store_true')
     parser.add_argument('--scripts', default='diagnose,find')
     parser.add_argument('--keep', action='store_true')
+    parser.add_argument('--container', action='store_true')
     args = parser.parse_args()
     serial = args.serial
-    emulator = serial.startswith('emulator-')
+    emulator = serial.startswith('emulator-') or args.container
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
 
     if args.reinstall:
         if not emulator:
-            raise SystemExit('--reinstall is only allowed on an emulator')
+            raise SystemExit('--reinstall is only allowed on an emulator or with --container')
         for package in (PKG, OPENCV):
             if installed(serial, package):
                 shell(serial, f'pm uninstall {package}')
