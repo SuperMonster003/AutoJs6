@@ -50,7 +50,7 @@ import urllib.request
 HOST = 'org.autojs.autojs6'
 RUN_ACTIVITY = 'org.autojs.autojs.external.open.RunIntentActivity'
 DEVICE_DIR = '/sdcard/Download/aj6-f680-p1'
-CACHE = 'files/plugin_center/autojs6_plugin_index_v11.json'
+CACHE = 'files/plugin_center/autojs6_plugin_index_v12.json'
 BLOCK_FILE = 'files/plugin_center/debug_blocked_index_hosts.txt'
 TMP = '/data/local/tmp/aj6-f680-p1.tmp'
 APK_NAME = 'p1-test.apk'
