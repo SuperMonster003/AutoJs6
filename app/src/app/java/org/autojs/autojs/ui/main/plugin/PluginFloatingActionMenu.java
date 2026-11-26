@@ -85,6 +85,9 @@ public class PluginFloatingActionMenu extends FrameLayout implements View.OnClic
     }
 
     public void expand() {
+        // Set before animating: starting the new animation cancels a running collapse, whose end callback reads it.
+        // zh-CN: 在启动动画之前设置: 新动画会取消进行中的收起动画, 而收起动画的结束回调要读取它.
+        mExpanded = true;
         showOverlay();
         setVisibility(VISIBLE);
         int h = mFabs[0].getHeight();
@@ -92,7 +95,6 @@ public class PluginFloatingActionMenu extends FrameLayout implements View.OnClic
             animateY(mFabContainers[i], -(h + ANIMATION_INTERVAL) * (i + 1), null);
             rotate(mFabs[i]);
         }
-        mExpanded = true;
         mState.onNext(true);
     }
 
@@ -101,7 +103,11 @@ public class PluginFloatingActionMenu extends FrameLayout implements View.OnClic
         animateY(mFabContainers[0], 0, new AnimatorListenerAdapter() {
             @Override
             public void onAnimationEnd(Animator animation) {
-                setVisibility(INVISIBLE);
+                // An expand during the collapse animation cancels it, and the menu it expanded must stay visible.
+                // zh-CN: 收起动画进行中再次展开时, 收起动画被取消, 此时不能把已展开的菜单隐藏.
+                if (!mExpanded) {
+                    setVisibility(INVISIBLE);
+                }
             }
         });
         for (int i = 1; i < mFabContainers.length; i++) {
