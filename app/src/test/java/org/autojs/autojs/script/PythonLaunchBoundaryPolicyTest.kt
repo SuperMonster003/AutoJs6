@@ -1,5 +1,8 @@
 package org.autojs.autojs.script
 
+import org.autojs.autojs.runtime.exception.PackagedAppFeature
+import org.autojs.autojs.runtime.exception.PackagedAppUnavailableException
+import org.autojs.autojs6.BuildConfig
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.fail
@@ -104,12 +107,19 @@ class PythonLaunchBoundaryPolicyTest {
         )
 
         calls.forEach { call ->
-            val failure = expectBoundaryFailure(call)
-            assertEquals(PythonLaunchBoundaryError.RUNTIME_NOT_ACTIVATED, failure.error)
-            assertFalse(failure.message.orEmpty().contains("file.py"))
-            assertFalse(failure.message.orEmpty().contains("path.py"))
-            assertFalse(failure.message.orEmpty().contains("project/main.py"))
-            assertFalse(failure.message.orEmpty().contains("source.py"))
+            val message = if (BuildConfig.isInrt) {
+                // A packaged app has no Python engine at all (inrt-slim P6.12, D40): the "only available in AutoJs6" message.
+                // zh-CN: 打包应用根本没有 Python 引擎 (inrt-slim P6.12, D40): 给出 "只在 AutoJs6 中可用" 的消息.
+                expectPackagedAppUnavailable(call).message
+            } else {
+                val failure = expectBoundaryFailure(call)
+                assertEquals(PythonLaunchBoundaryError.RUNTIME_NOT_ACTIVATED, failure.error)
+                failure.message
+            }
+            assertFalse(message.orEmpty().contains("file.py"))
+            assertFalse(message.orEmpty().contains("path.py"))
+            assertFalse(message.orEmpty().contains("project/main.py"))
+            assertFalse(message.orEmpty().contains("source.py"))
         }
     }
 
@@ -119,13 +129,20 @@ class PythonLaunchBoundaryPolicyTest {
             overriddenFullPath = "original.py"
             originUri = "content://authority/document/without-extension"
         }
-        val originFailure = expectBoundaryFailure {
+        val originLaunch = {
             ScriptLaunchSourceFactory.createSourceLaunch(
                 source = originSource,
                 defaultWorkingDirectory = "default",
             )
+            Unit
         }
-        assertEquals(PythonLaunchBoundaryError.RUNTIME_NOT_ACTIVATED, originFailure.error)
+        if (BuildConfig.isInrt) {
+            // A packaged app has no Python engine at all (inrt-slim P6.12, D40): the "only available in AutoJs6" message.
+            // zh-CN: 打包应用根本没有 Python 引擎 (inrt-slim P6.12, D40): 给出 "只在 AutoJs6 中可用" 的消息.
+            expectPackagedAppUnavailable(originLaunch)
+        } else {
+            assertEquals(PythonLaunchBoundaryError.RUNTIME_NOT_ACTIVATED, expectBoundaryFailure(originLaunch).error)
+        }
 
         val uriSource = AutoFileSource(File("temporary.js")).apply {
             overriddenFullPath = "original.js"
@@ -169,6 +186,17 @@ class PythonLaunchBoundaryPolicyTest {
             block()
             fail("Expected PythonLaunchBoundaryException")
         } catch (failure: PythonLaunchBoundaryException) {
+            return failure
+        }
+        throw AssertionError("unreachable")
+    }
+
+    private fun expectPackagedAppUnavailable(block: () -> Unit): PackagedAppUnavailableException {
+        try {
+            block()
+            fail("Expected PackagedAppUnavailableException")
+        } catch (failure: PackagedAppUnavailableException) {
+            assertEquals(PackagedAppFeature.PYTHON, failure.feature)
             return failure
         }
         throw AssertionError("unreachable")

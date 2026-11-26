@@ -15,7 +15,9 @@ Subcommands:
   clean   -s SERIAL                                       uninstalls the probe app
 
 `run` restarts the app when one case blocks the script thread for --stall seconds (the script records it as `blocked`).
-Output is one line per case: kind (return / resolve / throw / reject / pending / blocked) and the key text.
+Output is one line per case: kind (return / resolve / throw / reject / pending / blocked) and the key text; then one
+`expect` line per case of CONSOLE_EXPECT (P6.23: the console of the packaged app shows the "only available in AutoJs6"
+message of P6.10 for the engines only AutoJs6 has), and `run` exits with 1 when one of them fails.
 
 zh-CN:
 
@@ -23,7 +25,8 @@ docs/inrt-slim/ROADMAP.md P6.21 的设备探针: 无打包通道的插件客户�
 模板插件的相关处理改成打包应用: 去掉模板对签名权限 `org.autojs.permission.PLUGIN` 的定义 (在字符串池里改名为 `...PLUGIX`, 定义与
 使用都不再指向真实权限), 把 `project/` 的工程放进 `assets/project/`, 用一次性密钥签名. 打包应用因此不持有 PLUGIN 权限, 绑定不了要求
 该权限的插件服务; 包名保留模板的 `org.autojs.autojs6.inrt`. `run` 在某个用例阻塞脚本线程 --stall 秒时重启应用 (脚本记为 blocked).
-输出每个用例一行: 结果类型与关键文案.
+输出每个用例一行: 结果类型与关键文案; 之后 CONSOLE_EXPECT 的每个用例一行 `expect` (P6.23: 只有 AutoJs6 才有的引擎, 打包应用的
+控制台显示 P6.10 的 "只在 AutoJs6 中可用" 消息), 其中有失败时 `run` 以 1 退出.
 """
 from __future__ import annotations
 
@@ -44,6 +47,19 @@ PLUGIN = "org.autojs.permission.PLUGIN"
 RENAMED = "org.autojs.permission.PLUGIX"
 SDK = Path(r"E:/.android/sdk")
 JAVA = Path(r"E:/.java/jdk-21.0.1")
+
+# P6.23 (docs/inrt-slim/ROADMAP.md D53): the engines only AutoJs6 has are not in a packaged app, so these cases end with the
+# "only available in AutoJs6" message of P6.10 in the console (logcat), in English or in Simplified Chinese by the language
+# of the device. The errors are asynchronous (the engine is created on the script thread), so the cases themselves stay
+# `pending`.
+# zh-CN: P6.23 (D53): 只有 AutoJs6 才有的引擎不在打包应用中, 这些用例在控制台 (logcat) 以 P6.10 的 "只在 AutoJs6 中可用" 消息结束,
+# 按设备语言为英文或简体中文. 错误是异步的 (引擎在脚本线程上创建), 用例本身仍记为 pending.
+CONSOLE_EXPECT = {
+    "lua.execScriptFile": ("Lua scripts: only available in AutoJs6, not in packaged applications.",
+                           "Lua 脚本: 只在 AutoJs6 中可用, 打包应用不支持."),
+    "quickjs.execScript": ("QuickJS scripts: only available in AutoJs6, not in packaged applications.",
+                           "QuickJS 脚本: 只在 AutoJs6 中可用, 打包应用不支持."),
+}
 
 
 def build_tool(name):
@@ -180,7 +196,13 @@ def run_probe(args):
         print(line(case, item))
     print("summary %s: %d cases, done %s, runs %s, restarts %d" % (args.label, len(result.get("items", {})), result.get("done"),
                                                                  result.get("runs"), restarts))
+    failed = 0
+    for case, texts in CONSOLE_EXPECT.items():
+        found = any(t in log for t in texts)
+        failed += not found
+        print("expect %-27s console %s  %s" % (case, "PASS" if found else "FAIL", texts[0]))
     adb(serial, "shell", "am", "force-stop", PACKAGE)
+    return 1 if failed else 0
 
 
 def plugins(args):
@@ -229,7 +251,7 @@ def main(argv=None):
     if args.cmd == "build":
         build(args)
     elif args.cmd == "run":
-        run_probe(args)
+        return run_probe(args)
     elif args.cmd == "plugins":
         plugins(args)
     elif args.cmd == "compare":

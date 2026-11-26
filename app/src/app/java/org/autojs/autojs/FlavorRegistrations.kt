@@ -13,6 +13,8 @@ import org.autojs.autojs.core.plugin.explorer.output.ExplorerActionOutputCoordin
 import org.autojs.autojs.core.pref.archive.AndroidSettingsAutoBackup
 import org.autojs.autojs.core.pref.data.SettingsDataCapture
 import org.autojs.autojs.engine.compile.CompileSupport
+import org.autojs.autojs.engine.AppHostEngines
+import org.autojs.autojs.engine.HostEngines
 import org.autojs.autojs.external.shortcut.ShortcutBackupRepository
 import org.autojs.autojs.model.explorer.ExplorerRefreshNotifier
 import org.autojs.autojs.model.explorer.Explorers
@@ -33,6 +35,7 @@ object FlavorRegistrations {
     @JvmStatic
     fun install(@Suppress("UNUSED_PARAMETER") application: Application) {
         HostUi.register(AppHostUi)
+        HostEngines.register(AppHostEngines)
         ActivityShortForms.register(HostActivityShortForms)
         ApkBuilder.registerRemoteBuildBackend(RemoteApkBuildBackend)
         CompileSupport.register(HostCompileSupport)

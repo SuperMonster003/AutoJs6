@@ -75,7 +75,6 @@ ui.keystore
 ui.timing
 ui.qrcode
 ui.autojs4
-!ui.autojs4.AutoJs4RuntimePluginUi  # used by Scripts to run AutoJs4 projects. zh-CN: Scripts 运行 AutoJs4 项目时使用
 ui.splash
 ui.floating
 !ui.floating.layoutinspector  # back end of the layout inspection names of app.sendBroadcast (D9, P1.4). zh-CN: app.sendBroadcast 布局分析名字的后端 (D9, P1.4)
@@ -141,7 +140,6 @@ core.plugin.center.wizard.PluginInstallWizardProfileStore
 core.accessibility.codegen  # D23: the generator engine and the model store; only "generate code" (ui.floating.codegen) and the model pages (ui.settings.codegen) use it. zh-CN: D23: 生成引擎与模型存储, 只有 "生成代码" (ui.floating.codegen) 与模型页面 (ui.settings.codegen) 使用
 core.companion.unattended  # Q43
 external.companion.CompanionPackProvider  # Q43
-core.plugin.autojs4.AutoJs4Comparison
 core.plugin.explorer.ExplorerActionRegistry
 core.plugin.explorer.ExplorerActionHostFileInfoLoader
 core.pref.archive.AndroidSettingsEffects
@@ -261,3 +259,26 @@ core.debug.DebugTypeScriptSources  # D39 (P6.13): source maps of debugged TypeSc
 core.ui.preview.UiPreviewScriptRun  # D39 (P6.13): the layout preview of the editor compiles TypeScript; the rest of core.ui.preview stays in main. zh-CN: D39 (P6.13): 编辑器的布局预览要编译 TypeScript; core.ui.preview 的其余部分留在 main
 core.ui.preview.UiPreviewService  # D39 (P6.13)
 core.ui.preview.UiPreviewSession  # D39 (P6.13)
+core.plugin.python  # P6.12 (D40): the Python Runtime engine and client; the main side reaches them through engine.HostEngines. zh-CN: P6.12 (D40): Python Runtime 引擎与客户端; main 经 engine.HostEngines 使用
+!core.plugin.python.PythonExecutionTimeoutPolicy  # Q136: used by the shared launch policies. zh-CN: Q136: 共用的启动策略使用
+!core.plugin.python.PythonExecutionArguments  # Q136: argument names the shared launch factory writes. zh-CN: Q136: 共用的启动工厂写入的参数名
+ui.python
+external.foreground.PythonLongRunningForegroundService
+engine.PythonPluginScriptEngine
+core.plugin.lua  # P6.23 (D53): the Lua, QuickJS and AutoJs4 Runtime engines and clients; script.Lua*Source stay. zh-CN: P6.23 (D53): Lua, QuickJS 与 AutoJs4 Runtime 引擎与客户端; script.Lua*Source 留在 main
+core.plugin.quickjs
+core.plugin.autojs4
+engine.LuaEngineExecutionObserver
+engine.LuaEngineRuntimeBackend
+engine.LuaExecutionArgumentMapper
+engine.LuaHostCapabilityBroker
+engine.LuaHostStorage
+engine.LuaHostUi
+engine.LuaModuleFileReader
+engine.LuaModuleSnapshot
+engine.LuaPluginScriptEngine
+engine.LuaSourceSnapshot
+engine.LuaStoragePrincipal
+engine.QuickJsPluginScriptEngine
+engine.AutoJs4PluginScriptEngine
+script.AutoJs4ScriptSource

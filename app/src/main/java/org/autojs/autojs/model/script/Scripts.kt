@@ -7,9 +7,7 @@ import org.autojs.autojs.AutoJs
 import org.autojs.autojs.app.GlobalAppContext
 import org.autojs.autojs.core.debug.DebugStartRequest
 import org.autojs.autojs.core.plugin.jvm.JvmSourceExplicitRunner
-import org.autojs.autojs.core.plugin.lua.AndroidLuaRuntimeFailureMessages
-import org.autojs.autojs.core.plugin.python.PythonInteractiveInputAuthorization
-import org.autojs.autojs.core.plugin.python.PythonLongRunningExecutionAuthorization
+import org.autojs.autojs.engine.HostEngines
 import org.autojs.autojs.execution.ExecutionConfig
 import org.autojs.autojs.execution.ScriptExecution
 import org.autojs.autojs.execution.SimpleScriptExecutionListener
@@ -18,19 +16,15 @@ import org.autojs.autojs.HostUi
 import org.autojs.autojs.runtime.api.Mime
 import org.autojs.autojs.runtime.exception.ScriptInterruptedException
 import org.autojs.autojs.script.JvmFileSource
-import org.autojs.autojs.script.AutoJs4ScriptSource
 import org.autojs.autojs.script.JavaScriptSource
 import org.autojs.autojs.script.PythonScriptSource
 import org.autojs.autojs.script.ScriptLaunchSourceFactory
 import org.autojs.autojs.script.ScriptSource
-import org.autojs.autojs.ui.autojs4.AutoJs4RuntimePluginUi
 import org.autojs.autojs.ui.jvm.JvmSourcePluginUi
-import org.autojs.autojs.ui.python.PythonRuntimePluginUi
 import org.autojs.autojs.util.IntentUtils
 import org.autojs.autojs.util.IntentUtils.ToastExceptionHolder
 import org.autojs.autojs.util.ViewUtils
 import org.autojs.autojs.util.WorkingDirectoryUtils
-import org.autojs.autojs6.R
 import org.mozilla.javascript.RhinoException
 import java.io.File
 import java.io.FileFilter
@@ -73,7 +67,7 @@ object Scripts {
             } else {
                 globalAppContext.sendBroadcast(
                     newExecutionFinishedIntent()
-                        .putExtra(EXTRA_EXCEPTION_MESSAGE, AndroidLuaRuntimeFailureMessages.resolve(globalAppContext, e))
+                        .putExtra(EXTRA_EXCEPTION_MESSAGE, HostEngines.delegate.failureMessage(globalAppContext, e))
                         .putExtra(EXTRA_EXCEPTION_LINE_NUMBER, line)
                         .putExtra(EXTRA_EXCEPTION_COLUMN_NUMBER, col)
                 )
@@ -143,34 +137,6 @@ object Scripts {
         e.printStackTrace()
         ViewUtils.showToast(context, e.message, true)
         null
-    }
-
-    /**
-     * Explicit "Run with AutoJs4" entry: the file or project folder is executed by the AutoJs4
-     * Runtime plugin through the `autojs4` engine. Never used by the default run paths.
-     *
-     * zh-CN: 显式的 "使用 AutoJs4 运行" 入口: 文件或项目文件夹经 `autojs4` 引擎由 AutoJs4 Runtime 插件
-     * 执行, 默认运行路径不会使用它.
-     */
-    @JvmStatic
-    fun runWithAutoJs4(context: Context, target: File): ScriptExecution? {
-        if (!AutoJs4RuntimePluginUi.ensureAvailableForInteractiveLaunch(context)) {
-            return null
-        }
-        return try {
-            val source = if (target.isDirectory) {
-                AutoJs4ScriptSource.forProject(target)
-                    ?: throw IllegalArgumentException(context.getString(R.string.error_autojs4_project_main_missing))
-            } else {
-                AutoJs4ScriptSource.forFile(target)
-            }
-            val config = ExecutionConfig(workingDirectory = source.workingDirectory)
-            AutoJs.instance.scriptEngineService.execute(source, config)
-        } catch (e: Exception) {
-            e.printStackTrace()
-            ViewUtils.showToast(context, e.message, true)
-            null
-        }
     }
 
     @JvmStatic
@@ -246,22 +212,21 @@ object Scripts {
         ) {
             return null
         }
-        if (
-            launch.engineName == PythonScriptSource.ENGINE &&
-            !PythonRuntimePluginUi.ensureAvailableForInteractiveLaunch(context)
-        ) {
+        if (!HostEngines.delegate.ensureInteractiveLaunch(context, launch.engineName)) {
             return null
         }
-        if (launch.engineName == PythonScriptSource.ENGINE) {
-            authorizeInteractivePythonExecution(config, context)
-        }
+        HostEngines.delegate.authorizeInteractiveExecution(config, context, launch.engineName)
         return executeLaunch(context, launch, config)
     }
 
+    /**
+     * What only a Python run the user started may do (interactive input, long running execution); the app flavor grants it
+     * ([HostEngines]), a packaged app has no Python engine.
+     * zh-CN: 只有用户发起的 Python 运行才能做的事 (交互输入, 长时运行); 由 app 风味授予 ([HostEngines]), 打包应用没有 Python 引擎.
+     */
     @JvmStatic
     fun authorizeInteractivePythonExecution(config: ExecutionConfig, context: Context) {
-        PythonInteractiveInputAuthorization.authorizeForeground(config, context)
-        PythonLongRunningExecutionAuthorization.authorizeForeground(config, context)
+        HostEngines.delegate.authorizeInteractiveExecution(config, context, PythonScriptSource.ENGINE)
     }
 
     @JvmStatic
@@ -326,11 +291,7 @@ object Scripts {
             workingDirectory = workingDirectory,
             defaultWorkingDirectory = file.parent ?: "",
         )
-        if (
-            interactiveContext != null &&
-            launch.engineName == PythonScriptSource.ENGINE &&
-            !PythonRuntimePluginUi.ensureAvailableForInteractiveLaunch(interactiveContext)
-        ) {
+        if (interactiveContext != null && !HostEngines.delegate.ensureInteractiveLaunch(interactiveContext, launch.engineName)) {
             return null
         }
         val source = launch.source.apply {
@@ -345,8 +306,8 @@ object Scripts {
             return null
         }
         val config = launch.createExecutionConfig().apply { nodeLaunchStartedAtMs = launchStartedAt }
-        if (interactiveContext != null && launch.engineName == PythonScriptSource.ENGINE) {
-            authorizeInteractivePythonExecution(config, interactiveContext)
+        if (interactiveContext != null) {
+            HostEngines.delegate.authorizeInteractiveExecution(config, interactiveContext, launch.engineName)
         }
         // Only Rhino scripts are debugged; the others run as usual and the request is not taken (P1.9).
         // zh-CN: 只调试 Rhino 脚本; 其他脚本照常运行, 请求不被取走 (P1.9).

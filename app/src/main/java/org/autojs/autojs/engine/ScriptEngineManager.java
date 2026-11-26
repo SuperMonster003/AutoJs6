@@ -6,6 +6,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import org.autojs.autojs.execution.ScriptExecution;
+import org.autojs.autojs.runtime.exception.PackagedAppUnavailable;
 import org.autojs.autojs.script.ScriptSource;
 import org.autojs.autojs.tool.Supplier;
 
@@ -118,8 +119,14 @@ public class ScriptEngineManager {
     @NonNull
     public ScriptEngine<? extends ScriptSource> createEngineOfSourceOrThrow(ScriptSource source, int id) {
         ScriptEngine<? extends ScriptSource> engine = createEngineOfSource(source, id);
-        if (engine == null)
+        if (engine == null) {
+            // The engines only AutoJs6 has (Python, Lua, QuickJS) are not registered in packaged apps (HostEngines):
+            // the "only available in AutoJs6" message (docs/inrt-slim/ROADMAP.md P6.10, D53) instead of "engine not found".
+            // zh-CN: 只有 AutoJs6 才有的引擎 (Python, Lua, QuickJS) 在打包应用中没有登记 (HostEngines):
+            // 给出 "只在 AutoJs6 中可用" 的消息 (docs/inrt-slim/ROADMAP.md P6.10, D53), 而不是 "找不到引擎".
+            PackagedAppUnavailable.checkEngine(source.getEngineName());
             throw new ScriptEngineFactory.EngineNotFoundException("source: " + source);
+        }
         return engine;
     }
 

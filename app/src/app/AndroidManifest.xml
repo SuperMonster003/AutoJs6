@@ -12,6 +12,20 @@
             <action android:name="org.autojs.plugin.DEBUG_ADAPTER" />
             <category android:name="debug-adapter" />
         </intent>
+        <!-- Python, Lua, QuickJS and AutoJs4 Runtime (inrt-slim P6.12, P6.23): their engines are in the app flavor only. -->
+        <!-- zh-CN: Python, Lua, QuickJS 与 AutoJs4 Runtime (inrt-slim P6.12, P6.23): 其引擎只在 app 风味中. -->
+        <package android:name="io.github.supermonster003.autojs6.plugin.python.runtime" />
+        <intent>
+            <action android:name="org.autojs.plugin.lua.RUNTIME" />
+        </intent>
+        <intent>
+            <action android:name="org.autojs.plugin.quickjs.RUNTIME" />
+            <category android:name="quickjs" />
+        </intent>
+        <intent>
+            <action android:name="org.autojs.plugin.autojs4.RUNTIME" />
+            <category android:name="autojs4-runtime" />
+        </intent>
     </queries>
     <application>
         <provider android:name="org.autojs.autojs.engine.RuntimeAgentProvider"

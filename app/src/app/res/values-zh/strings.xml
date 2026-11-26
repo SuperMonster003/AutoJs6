@@ -229,6 +229,9 @@
     <string name="error_archive_input_selection_empty">请至少选择一个文件或文件夹</string>
     <string name="error_archive_password_incorrect">档案密码不正确. 请重试.</string>
     <string name="error_at_least_one_abi_needs_to_be_selected">需要至少选择一个 ABI</string>
+    <string name="error_autojs4_project_main_missing">项目的 project.json 缺少可运行的 main 入口脚本</string>
+    <string name="error_autojs4_runtime_exited_unexpectedly">AutoJs4 运行时意外退出</string>
+    <string name="error_autojs4_runtime_permission_denied">AutoJs4 Runtime 缺少权限 \"%1$s\", 请在插件设置中授予</string>
     <string name="error_cannot_find_editor_view_from_child_view">无法在子控件 %s 中找到 EditorView</string>
     <string name="error_color_library_file_malformed">文件不是有效的 JSON</string>
     <string name="error_color_library_file_newer_schema">文件的格式版本为 %1$s, 需要更新版本的 AutoJs6</string>
@@ -289,6 +292,10 @@
     <string name="error_invalid_qr_code_content">无效的二维码内容: %1$s</string>
     <string name="error_ip_address_should_not_be_empty">IP 地址不可为空</string>
     <string name="error_ipv6_port_requires_brackets">IPv6 端口必须使用 \"[ipv6]:port\" 格式.</string>
+    <string name="error_lua_runtime_ambiguous">检测到多个兼容且已启用的 Lua 运行时插件. 请在插件中心禁用多余的 Lua 运行时 Provider, 然后重试.</string>
+    <string name="error_lua_runtime_identity_or_bind">Lua 运行时发生变化或无法启动. 请重试; 如问题持续, 请在插件中心更新或重新启用该插件.</string>
+    <string name="error_lua_runtime_incompatible">已安装的 Lua 运行时与当前 AutoJs6 版本或设备不兼容. 请更新 AutoJs6 或 Lua 运行时插件, 然后重试.</string>
+    <string name="error_lua_runtime_unavailable">Lua 运行时不可用. 请在插件中心安装, 启用或授权官方 Lua 运行时插件, 然后重试.</string>
     <string name="error_no_enabled_plugin_for_module_label">\"%1$s\" 没有已启用的插件. 请先启用插件, 然后重试.</string>
     <string name="error_no_saved_server_address">尚未保存服务端地址</string>
     <string name="error_not_a_color_library_file">文件不是 AutoJs6 颜色库文件</string>
@@ -355,6 +362,14 @@
     <string name="media_info_video_format_label">视频</string>
     <string name="mt_color_picker_title">选择颜色</string>
     <string name="no_root_access_for_record">AutoJs6 无 root 权限, 无法录制脚本</string>
+    <string name="python_long_running_notification_channel_description">显示用户启动的 Python 长任务状态与停止操作</string>
+    <string name="python_long_running_notification_channel_name">Python 长任务</string>
+    <string name="python_long_running_notification_preparing" tools:ignore="TypographyEllipsis">正在准备 Python 运行时...</string>
+    <string name="python_long_running_notification_running">正在运行 %1$s</string>
+    <string name="python_long_running_notification_starting" tools:ignore="TypographyEllipsis">正在启动 %1$s...</string>
+    <string name="python_long_running_notification_stop">停止</string>
+    <string name="python_long_running_notification_stopping" tools:ignore="TypographyEllipsis">正在停止 %1$s...</string>
+    <string name="python_long_running_notification_title">Python 项目正在运行</string>
     <string name="settings_transfer_auto_backup">自动备份</string>
     <string name="settings_transfer_auto_backup_change">变更后备份</string>
     <string name="settings_transfer_auto_backup_change_summary">设置停止变化 5 分钟后备份</string>

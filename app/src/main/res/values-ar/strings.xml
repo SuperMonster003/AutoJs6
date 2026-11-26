@@ -136,9 +136,6 @@
     <string name="error_argument_name_for_class_name_and_member_func_name_cannot_be_nullish">لا يمكن أن تكون الوسائط %1$s بالنسبة لـ %2$s#%3$s فارغة</string>
     <string name="error_arguments_cannot_be_empty">لا يمكن أن تكون الوسائط فارغة</string>
     <string name="error_arguments_must_be_empty">يجب أن تكون الوسائط فارغة</string>
-    <string name="error_autojs4_project_main_missing">لا يحتوي project.json الخاص بالمشروع على سكربت main قابل للتشغيل</string>
-    <string name="error_autojs4_runtime_exited_unexpectedly">انتهى تشغيل AutoJs4 بشكل غير متوقع</string>
-    <string name="error_autojs4_runtime_permission_denied">لا تملك AutoJs4 Runtime الإذن \"%1$s\", امنحه من إعدادات الإضافة</string>
     <string name="error_autojs6_version_must_not_be_lower_than_ver">يجب ألا يكون إصدار AutoJs6 أقل من %1$s</string>
     <string name="error_autojs6_version_number_must_not_be_lower_than_num">يجب ألا يكون رقم إصدار AutoJs6 أقل من %1$s</string>
     <string name="error_both_bitmap_and_mat_are_null">كلا النقطات والحصيرة فارغة</string>
@@ -238,10 +235,6 @@
     <string name="error_invalid_time_format_pattern">تنسيق الوقت غير صالح</string>
     <string name="error_local_network_permission_hint">إذن الشبكة المحلية غير مفعل. إذا كانت الوجهة على شبكتك المحلية, فاسمح بالأجهزة القريبة في إعدادات التطبيق أو استدع runtime.requestPermissions([\"access_local_network\"]), وأكمل منح الإذن ثم حاول مجددا. تحقق أيضا من العنوان والخادم وجدار الحماية.</string>
     <string name="error_local_network_permission_required">اسمح بإذن الشبكة المحلية قبل تشغيل خادم LAN.</string>
-    <string name="error_lua_runtime_ambiguous">تم تمكين عدة إضافات متوافقة لـ Lua Runtime. عطّل موفري Lua Runtime الزائدين في مركز الإضافات, ثم أعد المحاولة.</string>
-    <string name="error_lua_runtime_identity_or_bind">تغير Lua Runtime أو تعذر تشغيله. أعد المحاولة; إذا استمرت المشكلة, فحدّث الإضافة أو أعد تمكينها في مركز الإضافات.</string>
-    <string name="error_lua_runtime_incompatible">Lua Runtime المثبت غير متوافق مع إصدار AutoJs6 هذا أو مع الجهاز. حدّث AutoJs6 أو إضافة Lua Runtime, ثم أعد المحاولة.</string>
-    <string name="error_lua_runtime_unavailable">Lua Runtime غير متاح. ثبّت إضافة Lua Runtime الرسمية أو مكّنها أو فوّضها في مركز الإضافات, ثم أعد المحاولة.</string>
     <string name="error_max_listeners_exceeded">تم تجاوز الحد الأقصى لعدد المستمعين: %d</string>
     <string name="error_may_not_have_root_access_to_run_auto_file">قد لا يكون لدى AutoJs6 ملف الجذر لتشغيل ملف \"auto\"</string>
     <string name="error_memory_script_heap_dump_not_allowed">لا تسمح إصدارات release للبرامج النصية بتصدير تفريغ الكومة إلا بعد تفعيل \"السماح للبرامج النصية بتصدير hprof\" في خيارات للمطور > تشخيص الذاكرة</string>
@@ -477,14 +470,6 @@
     <string name="prompt_terminal_plugin_update_required">إصدار ⁨3-Shell Terminal⁩ المثبّت لا يوفر مدخل الطرفية الذي يتوقعه هذا الإصدار من AutoJs6. حدّث الإضافة من مركز الإضافات.</string>
     <string name="prompt_three_stove_agent_launcher_unavailable">صفحة مهام ⁨3-Stove Agent⁩ غير متاحة. تحقق في مركز الإضافات من تفعيل التطبيق وتحديثه.</string>
     <string name="prompt_three_stove_agent_trust">منحت هذه الإضافة إذنا يدويا لكن جهة توقيعها ليست رسمية أو موثوقة. هل تسمح لهذه الجهة باستخدام نماذج AutoJs6 وقدرات الجهاز?</string>
-    <string name="python_long_running_notification_channel_description">حالة مشاريع Python طويلة التشغيل التي بدأها المستخدم وعناصر التحكم في إيقافها</string>
-    <string name="python_long_running_notification_channel_name">مهام Python طويلة التشغيل</string>
-    <string name="python_long_running_notification_preparing" tools:ignore="TypographyEllipsis">جار تحضير بيئة Python...</string>
-    <string name="python_long_running_notification_running">جار تشغيل %1$s</string>
-    <string name="python_long_running_notification_starting" tools:ignore="TypographyEllipsis">جار بدء %1$s...</string>
-    <string name="python_long_running_notification_stop">إيقاف</string>
-    <string name="python_long_running_notification_stopping" tools:ignore="TypographyEllipsis">جار إيقاف %1$s...</string>
-    <string name="python_long_running_notification_title">مشروع Python قيد التشغيل</string>
     <string name="screen_capturer_foreground_notification_channel_name">شاشة كابتوري فريجرونيد خدمة</string>
     <string name="screen_capturer_foreground_notification_text">يتم عرض هذا الإشعار لالتقاط الشاشة</string>
     <string name="screen_capturer_foreground_notification_title">شاشة كابتوري فريجرونيد خدمة</string>
@@ -1158,7 +1143,9 @@
     <string name="text_packaged_app_alternative_typescript_compilation">ترجم TypeScript عند التحزيم: يُترجَم TypeScript الموجود في المشروع إلى JavaScript عند تحزيم التطبيق.</string>
     <string name="text_packaged_app_alternative_zxing">لاستخدام ZXing, ضع ملف jar الأساسي الخاص به (com.google.zxing:core) في المشروع وحمّله باستخدام runtime.loadJar: تُحوَّل ملفات jar الموجودة في المشروع إلى DEX عند تحزيم التطبيق.</string>
     <string name="text_packaged_app_feature_apk_builder">بناء ملفات APK باستخدام ApkBuilder</string>
+    <string name="text_packaged_app_feature_lua">سكربتات Lua</string>
     <string name="text_packaged_app_feature_python">سكربتات Python</string>
+    <string name="text_packaged_app_feature_quickjs">سكربتات QuickJS</string>
     <string name="text_packaged_app_feature_r8_compiler">تحميل ملفات jar باستخدام R8 (runtime.loadJarWithR8, runtime.retraceR8Stack)</string>
     <string name="text_packaged_app_feature_typescript_compilation">ترجمة TypeScript أثناء التشغيل</string>
     <string name="text_password">كلمة المرور</string>

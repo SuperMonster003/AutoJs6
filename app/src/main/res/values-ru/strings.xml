@@ -134,9 +134,6 @@
     <string name="error_argument_name_for_class_name_and_member_func_name_cannot_be_nullish">Аргумент %1$s для %2$s#%3$s не может быть пустым</string>
     <string name="error_arguments_cannot_be_empty">Аргументы не могут быть пустыми</string>
     <string name="error_arguments_must_be_empty">Аргументы должны быть пустыми</string>
-    <string name="error_autojs4_project_main_missing">В project.json проекта нет запускаемого скрипта main</string>
-    <string name="error_autojs4_runtime_exited_unexpectedly">Среда выполнения AutoJs4 неожиданно завершилась</string>
-    <string name="error_autojs4_runtime_permission_denied">У AutoJs4 Runtime нет разрешения \"%1$s\", предоставьте его в настройках плагина</string>
     <string name="error_autojs6_version_must_not_be_lower_than_ver">Версия AutoJs6 не должна быть ниже %1$s</string>
     <string name="error_autojs6_version_number_must_not_be_lower_than_num">Номер версии AutoJs6 не должен быть ниже %1$s</string>
     <string name="error_both_bitmap_and_mat_are_null">И bitmap, и mat являются нулевыми</string>
@@ -236,10 +233,6 @@
     <string name="error_invalid_time_format_pattern">Недопустимый формат времени</string>
     <string name="error_local_network_permission_hint">Разрешение доступа к локальной сети отключено. Если адрес находится в локальной сети, разрешите доступ к устройствам поблизости в настройках приложения или вызовите runtime.requestPermissions([\"access_local_network\"]), предоставьте разрешение и повторите попытку. Также проверьте адрес, сервер и межсетевой экран.</string>
     <string name="error_local_network_permission_required">Предоставьте разрешение доступа к локальной сети перед запуском LAN-сервера.</string>
-    <string name="error_lua_runtime_ambiguous">Включено несколько совместимых плагинов Lua Runtime. Отключите лишние provider-компоненты Lua Runtime в Центре плагинов и повторите попытку.</string>
-    <string name="error_lua_runtime_identity_or_bind">Среда Lua Runtime изменилась или не запустилась. Повторите попытку; если проблема сохраняется, обновите или повторно включите плагин в Центре плагинов.</string>
-    <string name="error_lua_runtime_incompatible">Установленная среда Lua Runtime несовместима с этой версией AutoJs6 или устройством. Обновите AutoJs6 или плагин Lua Runtime и повторите попытку.</string>
-    <string name="error_lua_runtime_unavailable">Среда Lua Runtime недоступна. Установите, включите или авторизуйте официальный плагин Lua Runtime в Центре плагинов и повторите попытку.</string>
     <string name="error_max_listeners_exceeded">Превышено максимальное количество слушателей: %d</string>
     <string name="error_may_not_have_root_access_to_run_auto_file">AutoJs6 может не иметь root-доступа для запуска файла \"auto\"</string>
     <string name="error_memory_script_heap_dump_not_allowed">В release-сборках скрипты не могут экспортировать дамп кучи, пока не включен параметр \"Разрешить скриптам экспорт hprof\" в Параметры разработчика > Диагностика памяти</string>
@@ -475,14 +468,6 @@
     <string name="prompt_terminal_plugin_update_required">Установленный 3-Shell Terminal не предоставляет точку входа терминала, которую ожидает эта сборка AutoJs6. Обновите плагин из центра плагинов.</string>
     <string name="prompt_three_stove_agent_launcher_unavailable">Страница задач 3-Stove Agent недоступна. Проверьте в центре плагинов, включено ли приложение и обновлено ли оно.</string>
     <string name="prompt_three_stove_agent_trust">Вы разрешили этот плагин вручную, но его подпись не является официальной или доверенной. Разрешить этой подписи доступ к моделям и функциям устройства AutoJs6?</string>
-    <string name="python_long_running_notification_channel_description">Состояние и остановка длительных проектов Python, запущенных пользователем</string>
-    <string name="python_long_running_notification_channel_name">Длительные задачи Python</string>
-    <string name="python_long_running_notification_preparing" tools:ignore="TypographyEllipsis">Подготовка среды Python...</string>
-    <string name="python_long_running_notification_running">Выполняется %1$s</string>
-    <string name="python_long_running_notification_starting" tools:ignore="TypographyEllipsis">Запуск %1$s...</string>
-    <string name="python_long_running_notification_stop">Остановить</string>
-    <string name="python_long_running_notification_stopping" tools:ignore="TypographyEllipsis">Остановка %1$s...</string>
-    <string name="python_long_running_notification_title">Проект Python выполняется</string>
     <string name="screen_capturer_foreground_notification_channel_name">Служба захвата экрана на переднем плане</string>
     <string name="screen_capturer_foreground_notification_text">Это уведомление отображается для захвата экрана</string>
     <string name="screen_capturer_foreground_notification_title">Служба захвата экрана на переднем плане</string>
@@ -1156,7 +1141,9 @@
     <string name="text_packaged_app_alternative_typescript_compilation">Компилируйте TypeScript при упаковке: TypeScript проекта компилируется в JavaScript при упаковке приложения.</string>
     <string name="text_packaged_app_alternative_zxing">Чтобы использовать ZXing, поместите его основной jar (com.google.zxing:core) в проект и загрузите его через runtime.loadJar: jar-файлы проекта преобразуются в DEX при упаковке приложения.</string>
     <string name="text_packaged_app_feature_apk_builder">Сборка APK с помощью ApkBuilder</string>
+    <string name="text_packaged_app_feature_lua">Скрипты Lua</string>
     <string name="text_packaged_app_feature_python">Скрипты Python</string>
+    <string name="text_packaged_app_feature_quickjs">Скрипты QuickJS</string>
     <string name="text_packaged_app_feature_r8_compiler">Загрузка jar с помощью R8 (runtime.loadJarWithR8, runtime.retraceR8Stack)</string>
     <string name="text_packaged_app_feature_typescript_compilation">Компиляция TypeScript во время выполнения</string>
     <string name="text_password">Пароль</string>

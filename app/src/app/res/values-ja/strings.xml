@@ -234,6 +234,9 @@
     <string name="error_archive_input_selection_empty">ファイルまたはフォルダーを1つ以上選択してください</string>
     <string name="error_archive_password_incorrect">アーカイブのパスワードが正しくありません. もう一度お試しください.</string>
     <string name="error_at_least_one_abi_needs_to_be_selected">少なくとも 1 つの ABI を選択する必要がある</string>
+    <string name="error_autojs4_project_main_missing">プロジェクトの project.json に実行可能な main スクリプトがありません</string>
+    <string name="error_autojs4_runtime_exited_unexpectedly">AutoJs4 ランタイムが予期せず終了しました</string>
+    <string name="error_autojs4_runtime_permission_denied">AutoJs4 Runtime に権限 \"%1$s\" がありません. プラグイン設定で許可してください</string>
     <string name="error_cannot_find_editor_view_from_child_view">\"%s 子ビューから EditorView を見つけることができません</string>
     <string name="error_color_library_file_malformed">ファイルが有効な JSON ではありません</string>
     <string name="error_color_library_file_newer_schema">ファイルの形式バージョンは %1$s で, より新しいバージョンの AutoJs6 が必要です</string>
@@ -294,6 +297,10 @@
     <string name="error_invalid_qr_code_content">無効な QR コードの内容: %1$s</string>
     <string name="error_ip_address_should_not_be_empty">IP アドレスは空であってはならない</string>
     <string name="error_ipv6_port_requires_brackets">IPv6 のポートは \"[ipv6]:port\" 形式で指定する必要があります.</string>
+    <string name="error_lua_runtime_ambiguous">互換性のある Lua Runtime プラグインが複数有効です. プラグインセンターで余分な Lua Runtime provider を無効にしてから, もう一度お試しください.</string>
+    <string name="error_lua_runtime_identity_or_bind">Lua Runtime が変更されたか, 起動できませんでした. もう一度お試しください; 問題が解決しない場合は, プラグインセンターでプラグインを更新するか再度有効にしてください.</string>
+    <string name="error_lua_runtime_incompatible">インストールされている Lua Runtime は, この AutoJs6 バージョンまたはデバイスと互換性がありません. AutoJs6 または Lua Runtime プラグインを更新してから, もう一度お試しください.</string>
+    <string name="error_lua_runtime_unavailable">Lua Runtime を利用できません. プラグインセンターで公式 Lua Runtime プラグインをインストール, 有効化, または許可してから, もう一度お試しください.</string>
     <string name="error_no_enabled_plugin_for_module_label">\"%1$s\" に有効化されたプラグインがありません. プラグインを有効化してから再試行してください.</string>
     <string name="error_no_saved_server_address">サーバーアドレスが保存されていません</string>
     <string name="error_not_a_color_library_file">ファイルは AutoJs6 のカラーライブラリファイルではありません</string>
@@ -360,6 +367,14 @@
     <string name="media_info_video_format_label">ビデオ</string>
     <string name="mt_color_picker_title">カラーピッカー</string>
     <string name="no_root_access_for_record">AutoJs6 にスクリプトを記録するためのルートアクセス権がない</string>
+    <string name="python_long_running_notification_channel_description">ユーザーが開始した Python の長時間実行プロジェクトの状態表示と停止操作</string>
+    <string name="python_long_running_notification_channel_name">Python の長時間実行タスク</string>
+    <string name="python_long_running_notification_preparing" tools:ignore="TypographyEllipsis">Python ランタイムを準備中...</string>
+    <string name="python_long_running_notification_running">%1$s を実行中</string>
+    <string name="python_long_running_notification_starting" tools:ignore="TypographyEllipsis">%1$s を開始中...</string>
+    <string name="python_long_running_notification_stop">停止</string>
+    <string name="python_long_running_notification_stopping" tools:ignore="TypographyEllipsis">%1$s を停止中...</string>
+    <string name="python_long_running_notification_title">Python プロジェクトを実行中</string>
     <string name="settings_transfer_auto_backup">自動バックアップ</string>
     <string name="settings_transfer_auto_backup_change">変更後のバックアップ</string>
     <string name="settings_transfer_auto_backup_change_summary">設定の変更が止まってから 5 分後にバックアップします</string>

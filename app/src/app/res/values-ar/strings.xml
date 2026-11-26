@@ -235,6 +235,9 @@
     <string name="error_archive_input_selection_empty">حدد ملفا أو مجلدا واحدا على الأقل</string>
     <string name="error_archive_password_incorrect">كلمة مرور الأرشيف غير صحيحة. حاول مرة أخرى.</string>
     <string name="error_at_least_one_abi_needs_to_be_selected">يجب تحديد ABI واحد على الأقل</string>
+    <string name="error_autojs4_project_main_missing">لا يحتوي project.json الخاص بالمشروع على سكربت main قابل للتشغيل</string>
+    <string name="error_autojs4_runtime_exited_unexpectedly">انتهى تشغيل AutoJs4 بشكل غير متوقع</string>
+    <string name="error_autojs4_runtime_permission_denied">لا تملك AutoJs4 Runtime الإذن \"%1$s\", امنحه من إعدادات الإضافة</string>
     <string name="error_cannot_find_editor_view_from_child_view">لا يمكن العثور على EditorView من عرض الطفل: %s</string>
     <string name="error_color_library_file_malformed">الملف ليس JSON صالحا</string>
     <string name="error_color_library_file_newer_schema">يستخدم الملف إصدار التنسيق %1$s ويتطلب إصدارا أحدث من AutoJs6</string>
@@ -295,6 +298,10 @@
     <string name="error_invalid_qr_code_content">محتوى رمز QR غير صالح: %1$s</string>
     <string name="error_ip_address_should_not_be_empty">لا يمكن أن يكون عنوان IP فارغًا</string>
     <string name="error_ipv6_port_requires_brackets">يجب تحديد منفذ IPv6 بصيغة \"[ipv6]:port\".</string>
+    <string name="error_lua_runtime_ambiguous">تم تمكين عدة إضافات متوافقة لـ Lua Runtime. عطّل موفري Lua Runtime الزائدين في مركز الإضافات, ثم أعد المحاولة.</string>
+    <string name="error_lua_runtime_identity_or_bind">تغير Lua Runtime أو تعذر تشغيله. أعد المحاولة; إذا استمرت المشكلة, فحدّث الإضافة أو أعد تمكينها في مركز الإضافات.</string>
+    <string name="error_lua_runtime_incompatible">Lua Runtime المثبت غير متوافق مع إصدار AutoJs6 هذا أو مع الجهاز. حدّث AutoJs6 أو إضافة Lua Runtime, ثم أعد المحاولة.</string>
+    <string name="error_lua_runtime_unavailable">Lua Runtime غير متاح. ثبّت إضافة Lua Runtime الرسمية أو مكّنها أو فوّضها في مركز الإضافات, ثم أعد المحاولة.</string>
     <string name="error_no_enabled_plugin_for_module_label">لا يوجد مكوّن إضافي مفعّل لـ \"%1$s\". يُرجى تفعيل مكوّن إضافي ثم إعادة المحاولة.</string>
     <string name="error_no_saved_server_address">لم يتم حفظ عنوان الخادم</string>
     <string name="error_not_a_color_library_file">الملف ليس ملف مكتبة ألوان AutoJs6</string>
@@ -361,6 +368,14 @@
     <string name="media_info_video_format_label">الفيديو</string>
     <string name="mt_color_picker_title">أداة انتقاء اللون</string>
     <string name="no_root_access_for_record">لا يتمتع AutoJs6 بالوصول إلى الجذر لتسجيل البرنامج النصي</string>
+    <string name="python_long_running_notification_channel_description">حالة مشاريع Python طويلة التشغيل التي بدأها المستخدم وعناصر التحكم في إيقافها</string>
+    <string name="python_long_running_notification_channel_name">مهام Python طويلة التشغيل</string>
+    <string name="python_long_running_notification_preparing" tools:ignore="TypographyEllipsis">جار تحضير بيئة Python...</string>
+    <string name="python_long_running_notification_running">جار تشغيل %1$s</string>
+    <string name="python_long_running_notification_starting" tools:ignore="TypographyEllipsis">جار بدء %1$s...</string>
+    <string name="python_long_running_notification_stop">إيقاف</string>
+    <string name="python_long_running_notification_stopping" tools:ignore="TypographyEllipsis">جار إيقاف %1$s...</string>
+    <string name="python_long_running_notification_title">مشروع Python قيد التشغيل</string>
     <string name="settings_transfer_auto_backup">النسخ الاحتياطي التلقائي</string>
     <string name="settings_transfer_auto_backup_change">نسخ احتياطي بعد التغييرات</string>
     <string name="settings_transfer_auto_backup_change_summary">نسخ احتياطي بعد 5 دقائق من توقف تغيير الإعدادات</string>

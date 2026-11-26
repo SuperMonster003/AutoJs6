@@ -405,7 +405,7 @@ internal class ExplorerPageViewHolder(
                         .setAsWorkingDir(selectedItem.toScriptFile())
                 R.id.action_run_with_autojs4 -> {
                     host.hideHostDialog()
-                    Scripts.runWithAutoJs4(host.context, File(selectedItem.path))
+                    AutoJs4RuntimePluginUi.runWithAutoJs4(host.context, File(selectedItem.path))
                     host.notifyItemOperated(explorerPage)
                 }
                 R.id.action_compare_with_autojs4 -> {

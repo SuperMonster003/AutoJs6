@@ -528,6 +528,14 @@ class MoveListTest(unittest.TestCase):
         self.assertIn("shared test to move: ", out)
         self.assertIn("FixtureUserTest.kt -> app/src/testApp/java  # other.ScreenFixture", out)
 
+    def test_fun_interface_declares_a_class(self):
+        # `fun interface Name` declares Name and no member called "interface", which every test of the same package that
+        # says `interface` would name (P6.23).
+        # zh-CN: `fun interface Name` 声明的是 Name, 不是名为 "interface" 的成员; 否则同包中写了 `interface` 的测试都算用到它 (P6.23).
+        source = "package org.autojs.autojs.engine\n\nfun interface Callback {\n    fun call()\n}\n\nfun helper() = 1\n"
+        _, decls = moves.declarations(Path("Callback.kt"), source)
+        self.assertEqual(sorted(name for name, _, _ in decls), ["Callback", "helper"])
+
 
 class ResOwnerTest(unittest.TestCase):
 

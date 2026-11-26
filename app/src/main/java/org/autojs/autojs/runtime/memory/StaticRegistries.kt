@@ -7,11 +7,8 @@ import org.autojs.autojs.core.image.capture.ScreenCaptureFrames
 import org.autojs.autojs.core.image.capture.ScreenCaptureSessions
 import org.autojs.autojs.core.looper.LooperHelper
 import org.autojs.autojs.core.plugin.bun.BunRuntimePluginClient
-import org.autojs.autojs.core.plugin.lua.LuaRuntimeBinderCallLane
-import org.autojs.autojs.core.plugin.python.PythonLongRunningExecutionRegistry
-import org.autojs.autojs.core.plugin.python.PythonRuntimeExecutionCoordinator
-import org.autojs.autojs.core.plugin.quickjs.QuickJsRuntimePluginClient
 import org.autojs.autojs.core.web.WebSocket
+import org.autojs.autojs.engine.HostEngines
 import org.autojs.autojs.engine.NodeAudioRecordingService
 import org.autojs.autojs.engine.NodeBridgeEngineDispatchService
 import org.autojs.autojs.engine.NodeBridgeUiSessionStore
@@ -81,13 +78,9 @@ object StaticRegistries {
         counts["NodeAudioRecordingService.entries"] = NodeAudioRecordingService.entryCount()
         counts["NodeBridgeEngineDispatchService.registeredExecutions"] = NodeBridgeEngineDispatchService.registeredExecutionCount()
         counts["BunRuntimePluginClient.connectionPool"] = BunRuntimePluginClient.pooledConnectionCount()
-        counts["QuickJsRuntimePluginClient.connectionPool"] = QuickJsRuntimePluginClient.pooledConnectionCount()
-        counts["LuaRuntimeBinderCallLane.inFlight"] = LuaRuntimeBinderCallLane.inFlightCalls()
-        PythonRuntimeExecutionCoordinator.snapshot().let { queue ->
-            counts["PythonRuntimeExecutionCoordinator.active"] = if (queue.active) 1 else 0
-            counts["PythonRuntimeExecutionCoordinator.pending"] = queue.pendingExecutions
-        }
-        counts["PythonLongRunningExecutionRegistry.records"] = PythonLongRunningExecutionRegistry.recordCount()
+        // The QuickJS, Lua and Python Runtime clients are in the app flavor (P6.12, P6.23); it adds their tables.
+        // zh-CN: QuickJS, Lua 与 Python Runtime 的客户端在 app 风味中 (P6.12, P6.23), 由它加入其表.
+        HostEngines.delegate.addBridgeCounts(counts)
         return counts
     }
 }

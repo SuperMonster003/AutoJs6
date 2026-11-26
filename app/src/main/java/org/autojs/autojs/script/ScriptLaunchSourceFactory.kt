@@ -1,6 +1,6 @@
 package org.autojs.autojs.script
 
-import org.autojs.autojs.core.plugin.python.PythonExecutionInputPolicy
+import org.autojs.autojs.core.plugin.python.PythonExecutionArguments
 import org.autojs.autojs.engine.NodeProjectRunner
 import org.autojs.autojs.execution.ExecutionConfig
 import org.autojs.autojs.project.ProjectConfig
@@ -50,11 +50,11 @@ object ScriptLaunchSourceFactory {
                 }
                 projectSource?.let { source ->
                     setArgument(
-                        PythonExecutionInputPolicy.ENTRY_MODE_ARGUMENT,
+                        PythonExecutionArguments.ENTRY_MODE,
                         source.entryMode.executionConfigValue(),
                     )
                     if (stdinSnapshot != null) {
-                        setArgument(PythonExecutionInputPolicy.STDIN_SNAPSHOT_ARGUMENT, stdinSnapshot)
+                        setArgument(PythonExecutionArguments.STDIN_SNAPSHOT, stdinSnapshot)
                     }
                 }
             }

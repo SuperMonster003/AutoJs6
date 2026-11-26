@@ -230,6 +230,9 @@
     <string name="error_archive_input_selection_empty">Select at least one file or folder</string>
     <string name="error_archive_password_incorrect">The archive password is incorrect. Try again.</string>
     <string name="error_at_least_one_abi_needs_to_be_selected">At least one ABI needs to be selected</string>
+    <string name="error_autojs4_project_main_missing">project.json of the project has no runnable main script</string>
+    <string name="error_autojs4_runtime_exited_unexpectedly">AutoJs4 runtime exited unexpectedly</string>
+    <string name="error_autojs4_runtime_permission_denied">AutoJs4 Runtime lacks the permission \"%1$s\", grant it in the plugin settings</string>
     <string name="error_cannot_find_editor_view_from_child_view">Cannot find EditorView from child view: %s</string>
     <string name="error_color_library_file_malformed">The file is not valid JSON</string>
     <string name="error_color_library_file_newer_schema">The file uses format version %1$s and needs a newer version of AutoJs6</string>
@@ -290,6 +293,10 @@
     <string name="error_invalid_qr_code_content">Invalid QR code content: %1$s</string>
     <string name="error_ip_address_should_not_be_empty">IP address can not be empty</string>
     <string name="error_ipv6_port_requires_brackets">IPv6 port must be specified as \"[ipv6]:port\".</string>
+    <string name="error_lua_runtime_ambiguous">Multiple compatible Lua runtime plugins are enabled. Disable extra Lua runtime providers in Plugin Center, then try again.</string>
+    <string name="error_lua_runtime_identity_or_bind">Lua Runtime changed or could not be started. Try again; if the problem persists, update or re-enable the plugin in Plugin Center.</string>
+    <string name="error_lua_runtime_incompatible">The installed Lua Runtime is incompatible with this AutoJs6 version or device. Update AutoJs6 or the Lua Runtime plugin, then try again.</string>
+    <string name="error_lua_runtime_unavailable">Lua Runtime is unavailable. Install, enable, or authorize the official Lua Runtime plugin in Plugin Center, then try again.</string>
     <string name="error_no_enabled_plugin_for_module_label">No enabled plugin for \"%1$s\". Please enable a plugin and try again.</string>
     <string name="error_no_saved_server_address">No server address has been saved</string>
     <string name="error_not_a_color_library_file">The file is not an AutoJs6 color library file</string>
@@ -356,6 +363,14 @@
     <string name="media_info_video_format_label">Video</string>
     <string name="mt_color_picker_title">Color picker</string>
     <string name="no_root_access_for_record">AutoJs6 has no root access to record a script</string>
+    <string name="python_long_running_notification_channel_description">Status and stop controls for user-started long-running Python projects</string>
+    <string name="python_long_running_notification_channel_name">Python long-running tasks</string>
+    <string name="python_long_running_notification_preparing" tools:ignore="TypographyEllipsis">Preparing the Python runtime...</string>
+    <string name="python_long_running_notification_running">Running %1$s</string>
+    <string name="python_long_running_notification_starting" tools:ignore="TypographyEllipsis">Starting %1$s...</string>
+    <string name="python_long_running_notification_stop">Stop</string>
+    <string name="python_long_running_notification_stopping" tools:ignore="TypographyEllipsis">Stopping %1$s...</string>
+    <string name="python_long_running_notification_title">Python project is running</string>
     <string name="settings_transfer_auto_backup">Automatic backup</string>
     <string name="settings_transfer_auto_backup_change">Backup after changes</string>
     <string name="settings_transfer_auto_backup_change_summary">Back up 5 minutes after the settings stop changing</string>

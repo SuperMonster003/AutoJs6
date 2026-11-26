@@ -6,6 +6,8 @@ import com.google.gson.Strictness
 import com.google.gson.stream.JsonReader
 import com.google.gson.stream.JsonToken
 import org.autojs.autojs.core.plugin.python.PythonExecutionTimeoutPolicy
+import org.autojs.autojs.runtime.exception.PackagedAppFeature
+import org.autojs.autojs.runtime.exception.PackagedAppUnavailable
 import org.autojs.plugin.python.runtime.api.PythonEntryMode
 import org.autojs.plugin.python.runtime.api.PythonExecutionMode
 import org.autojs.plugin.python.runtime.api.PythonRuntimeContractException
@@ -97,6 +99,8 @@ object PythonProjectLaunchPolicy {
     @JvmStatic
     fun rejectExecutionUntilWorkspaceSupport(admission: PythonProjectLaunchAdmission) {
         require(admission.projectRoot.isAbsolute) { "Python project admission is not normalized" }
+        // A packaged app has no Python engine at all (P6.12, D40). zh-CN: 打包应用根本没有 Python 引擎 (P6.12, D40).
+        PackagedAppUnavailable.check(PackagedAppFeature.PYTHON)
         throw PythonProjectLaunchException(PythonProjectLaunchError.EXECUTION_NOT_ACTIVATED)
     }
 

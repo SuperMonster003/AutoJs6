@@ -17,6 +17,13 @@
 # zh-CN: P6.9 (D39): 插件 API 存根. offline-docs-api 在 main 为 compileOnly (只用 OfflineDocsPluginContract 的常量).
 org.autojs.plugin.offlinedocs
 org.autojs.plugin.packagearchive
+# P6.23 (D53): the Lua, QuickJS and AutoJs4 Runtime API stubs; quickjs-runtime-api stays compileOnly in main (constants of
+# QuickJsPluginIds / QuickJsPluginActions for the plugin center). python-runtime-api stays in main (Q136).
+# zh-CN: P6.23 (D53): Lua, QuickJS 与 AutoJs4 Runtime API 存根; quickjs-runtime-api 在 main 为 compileOnly (插件中心只用
+# QuickJsPluginIds / QuickJsPluginActions 的常量). python-runtime-api 留在 main (Q136).
+org.autojs.plugin.lua
+org.autojs.plugin.quickjs
+org.autojs.plugin.autojs4
 
 # P6.9 (D43, D44): libraries; a script that names them gets the guidance of PluginJavaPackageCatalog.HOST_ONLY.
 # zh-CN: P6.9 (D43, D44): 库; 脚本引用时得到 PluginJavaPackageCatalog.HOST_ONLY 的指引.

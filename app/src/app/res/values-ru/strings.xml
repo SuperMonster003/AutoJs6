@@ -233,6 +233,9 @@
     <string name="error_archive_input_selection_empty">Выберите хотя бы один файл или папку</string>
     <string name="error_archive_password_incorrect">Неверный пароль архива. Повторите попытку.</string>
     <string name="error_at_least_one_abi_needs_to_be_selected">Необходимо выбрать хотя бы один ПВБ</string>
+    <string name="error_autojs4_project_main_missing">В project.json проекта нет запускаемого скрипта main</string>
+    <string name="error_autojs4_runtime_exited_unexpectedly">Среда выполнения AutoJs4 неожиданно завершилась</string>
+    <string name="error_autojs4_runtime_permission_denied">У AutoJs4 Runtime нет разрешения \"%1$s\", предоставьте его в настройках плагина</string>
     <string name="error_cannot_find_editor_view_from_child_view">Не удается найти EditorView из дочернего представления: %s</string>
     <string name="error_color_library_file_malformed">Файл не является корректным JSON</string>
     <string name="error_color_library_file_newer_schema">Файл использует версию формата %1$s и требует более новой версии AutoJs6</string>
@@ -293,6 +296,10 @@
     <string name="error_invalid_qr_code_content">Недопустимое содержимое QR-кода: %1$s</string>
     <string name="error_ip_address_should_not_be_empty">IP-адрес не может быть пустым</string>
     <string name="error_ipv6_port_requires_brackets">Порт IPv6 должен быть указан в формате \"[ipv6]:port\".</string>
+    <string name="error_lua_runtime_ambiguous">Включено несколько совместимых плагинов Lua Runtime. Отключите лишние provider-компоненты Lua Runtime в Центре плагинов и повторите попытку.</string>
+    <string name="error_lua_runtime_identity_or_bind">Среда Lua Runtime изменилась или не запустилась. Повторите попытку; если проблема сохраняется, обновите или повторно включите плагин в Центре плагинов.</string>
+    <string name="error_lua_runtime_incompatible">Установленная среда Lua Runtime несовместима с этой версией AutoJs6 или устройством. Обновите AutoJs6 или плагин Lua Runtime и повторите попытку.</string>
+    <string name="error_lua_runtime_unavailable">Среда Lua Runtime недоступна. Установите, включите или авторизуйте официальный плагин Lua Runtime в Центре плагинов и повторите попытку.</string>
     <string name="error_no_enabled_plugin_for_module_label">Для \"%1$s\" нет включённого плагина. Включите плагин и повторите попытку.</string>
     <string name="error_no_saved_server_address">Адрес сервера не сохранён</string>
     <string name="error_not_a_color_library_file">Файл не является файлом цветовой библиотеки AutoJs6</string>
@@ -359,6 +366,14 @@
     <string name="media_info_video_format_label">Видео</string>
     <string name="mt_color_picker_title">Выбор цвета</string>
     <string name="no_root_access_for_record">AutoJs6 не имеет root-доступа для записи скрипта</string>
+    <string name="python_long_running_notification_channel_description">Состояние и остановка длительных проектов Python, запущенных пользователем</string>
+    <string name="python_long_running_notification_channel_name">Длительные задачи Python</string>
+    <string name="python_long_running_notification_preparing" tools:ignore="TypographyEllipsis">Подготовка среды Python...</string>
+    <string name="python_long_running_notification_running">Выполняется %1$s</string>
+    <string name="python_long_running_notification_starting" tools:ignore="TypographyEllipsis">Запуск %1$s...</string>
+    <string name="python_long_running_notification_stop">Остановить</string>
+    <string name="python_long_running_notification_stopping" tools:ignore="TypographyEllipsis">Остановка %1$s...</string>
+    <string name="python_long_running_notification_title">Проект Python выполняется</string>
     <string name="settings_transfer_auto_backup">Автоматическое резервное копирование</string>
     <string name="settings_transfer_auto_backup_change">Резервная копия после изменений</string>
     <string name="settings_transfer_auto_backup_change_summary">Резервная копия через 5 минут после последнего изменения настроек</string>

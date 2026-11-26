@@ -25,6 +25,8 @@ import org.autojs.autojs.inrt.autojs.AutoJs
 import org.autojs.autojs.pio.PFiles
 import org.autojs.autojs.pio.UncheckedIOException
 import org.autojs.autojs.project.ProjectConfig
+import org.autojs.autojs.runtime.exception.PackagedAppFeature
+import org.autojs.autojs.runtime.exception.PackagedAppUnavailableException
 import org.autojs.autojs.script.JavaScriptFileSource
 import org.autojs.autojs.script.JavaScriptSource
 import org.autojs.autojs.script.NodeEntryDirective
@@ -111,8 +113,10 @@ open class AssetsProjectLauncher(private val mAssetsProjectDir: String, private 
             if (source.engineName == JavaScriptSource.ENGINE_NODEJS && activity != null) {
                 NodeJsRuntimePluginHost.activatePackagedRuntimeIfNeeded(activity)
             }
-            check(source.engineName != JavaScriptSource.ENGINE_QUICKJS) {
-                "Packaged apps do not support the external QuickJS Runtime plugin."
+            if (source.engineName == JavaScriptSource.ENGINE_QUICKJS) {
+                // The same message as a script that reaches the QuickJS engine (P6.10, P6.23).
+                // zh-CN: 与走到 QuickJS 引擎的脚本相同的消息 (P6.10, P6.23).
+                throw PackagedAppUnavailableException(PackagedAppFeature.QUICKJS)
             }
             if (source.executionMode and JavaScriptSource.EXECUTION_MODE_UI != 0) {
                 config.intentFlags = Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_TASK_ON_HOME

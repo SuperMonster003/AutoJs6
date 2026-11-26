@@ -844,22 +844,22 @@ dependencies /* Unclassified */ {
     // 宿主的文件管理打包它 (见下方的风味依赖块, inrt-slim P6.14, D36).
     compileOnly(project(":plugin-api:explorer-action-api"))
 
-    // Plugin API: Lua Runtime API
-    implementation(project(":plugin-api:lua-runtime-api"))
-
     // Plugin API: Bun Runtime API
     implementation(project(":plugin-api:bun-runtime-api"))
 
-    // Plugin API: QuickJS Runtime API
-    implementation(project(":plugin-api:quickjs-runtime-api"))
-
-    // Plugin API: AutoJs4 Runtime API
-    implementation(project(":plugin-api:autojs4-runtime-api"))
+    // Plugin API: QuickJS Runtime API: the shared code uses only its constants (plugin center), which are inlined; the Lua,
+    // QuickJS and AutoJs4 Runtime clients are in the app flavor (flavored block below).
+    // zh-CN: Plugin API: QuickJS Runtime API: 共用代码只用到它的常量 (插件中心), 编译时内联; Lua, QuickJS 与 AutoJs4 Runtime 的客户端
+    // 在 app 风味中 (见下方的风味依赖块).
+    compileOnly(project(":plugin-api:quickjs-runtime-api"))
 
     // Plugin API: Node.js API
     implementation(project(":plugin-api:nodejs-api"))
 
-    // Plugin API: Python Runtime API
+    // Plugin API: Python Runtime API: the client is in the app flavor (P6.12), but the shared launch policies still use its
+    // enums and validation at run time (PythonProjectLaunchPolicy, PythonExecutionTimeoutPolicy; Q136).
+    // zh-CN: Plugin API: Python Runtime API: 客户端在 app 风味中 (P6.12), 但共用的启动策略运行时仍用到其枚举与校验
+    // (PythonProjectLaunchPolicy, PythonExecutionTimeoutPolicy; Q136).
     implementation(project(":plugin-api:python-runtime-api"))
 
     // Plugin API: APK Builder Template API. The main source set uses only its constants; the plugin client is in the app flavor,
@@ -1512,6 +1512,14 @@ dependencies /* Flavored (after the android block, which creates the flavor conf
     "appImplementation"(project(":plugin-api:typescript-api"))
     "appImplementation"(project(":plugin-api:dex-compiler-api"))
     "appImplementation"(project(":libs:r8-compiler-api-0_2_0"))
+
+    // Plugin API stubs of the script engines only AutoJs6 has (D40, D53; P6.12, P6.23): their clients are in the app flavor, and
+    // a packaged app that reaches one of these engines gets the "only available in AutoJs6" message (P6.10).
+    // zh-CN: 只有 AutoJs6 才有的脚本引擎的插件 API 存根 (D40, D53; P6.12, P6.23): 客户端在 app 风味中, 打包应用走到这些引擎时
+    // 得到 "只在 AutoJs6 中可用" 的消息 (P6.10).
+    "appImplementation"(project(":plugin-api:lua-runtime-api"))
+    "appImplementation"(project(":plugin-api:quickjs-runtime-api"))
+    "appImplementation"(project(":plugin-api:autojs4-runtime-api"))
 
 }
 

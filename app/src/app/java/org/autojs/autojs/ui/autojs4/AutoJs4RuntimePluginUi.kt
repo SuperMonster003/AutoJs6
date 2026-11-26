@@ -4,14 +4,20 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import com.afollestad.materialdialogs.MaterialDialog
+import org.autojs.autojs.AutoJs
 import org.autojs.autojs.core.plugin.center.PluginCenterActivity
 import org.autojs.autojs.core.plugin.center.PluginEnableStore
 import org.autojs.autojs.core.plugin.center.PluginIndexSource
 import org.autojs.autojs.core.plugin.center.PluginTrustManager
+import org.autojs.autojs.execution.ExecutionConfig
+import org.autojs.autojs.execution.ScriptExecution
+import org.autojs.autojs.script.AutoJs4ScriptSource
+import org.autojs.autojs.util.ViewUtils
 import org.autojs.autojs.util.DialogUtils.widgetThemeColor
 import org.autojs.autojs6.R
 import org.autojs.plugin.autojs4.runtime.api.AutoJs4PluginActions
 import org.autojs.plugin.autojs4.runtime.api.AutoJs4RuntimeContract
+import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -77,6 +83,35 @@ object AutoJs4RuntimePluginUi {
         if (availability == Availability.READY) return true
         showUnavailableDialog(context, availability)
         return false
+    }
+
+    /**
+     * Explicit "Run with AutoJs4" entry: the file or project folder is executed by the AutoJs4
+     * Runtime plugin through the `autojs4` engine. Never used by the default run paths.
+     * Moved here from `Scripts` with the engine (docs/inrt-slim/ROADMAP.md P6.23): every caller is in the app flavor.
+     *
+     * zh-CN: 显式的 "使用 AutoJs4 运行" 入口: 文件或项目文件夹经 `autojs4` 引擎由 AutoJs4 Runtime 插件
+     * 执行, 默认运行路径不会使用它. 随引擎从 `Scripts` 移到这里 (docs/inrt-slim/ROADMAP.md P6.23): 调用方都在 app 风味中.
+     */
+    @JvmStatic
+    fun runWithAutoJs4(context: Context, target: File): ScriptExecution? {
+        if (!ensureAvailableForInteractiveLaunch(context)) {
+            return null
+        }
+        return try {
+            val source = if (target.isDirectory) {
+                AutoJs4ScriptSource.forProject(target)
+                    ?: throw IllegalArgumentException(context.getString(R.string.error_autojs4_project_main_missing))
+            } else {
+                AutoJs4ScriptSource.forFile(target)
+            }
+            val config = ExecutionConfig(workingDirectory = source.workingDirectory)
+            AutoJs.instance.scriptEngineService.execute(source, config)
+        } catch (e: Exception) {
+            e.printStackTrace()
+            ViewUtils.showToast(context, e.message, true)
+            null
+        }
     }
 
     @JvmStatic

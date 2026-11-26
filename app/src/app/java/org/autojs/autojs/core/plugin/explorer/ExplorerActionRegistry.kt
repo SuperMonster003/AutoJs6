@@ -30,7 +30,6 @@ import org.autojs.autojs.core.plugin.explorer.archive.ExplorerArchiveVolumeSourc
 import org.autojs.autojs.core.plugin.explorer.archive.archiveOpenInteractionForServiceError
 import org.autojs.autojs.core.plugin.autojs4.AutoJs4Comparison
 import org.autojs.autojs.core.plugin.xlsx.XlsxOdsSupport
-import org.autojs.autojs.model.script.Scripts
 import org.autojs.autojs.runtime.api.Mime
 import org.autojs.autojs.ui.autojs4.AutoJs4RuntimePluginUi
 import org.autojs.autojs.ui.explorer.ExplorerPdfSearchableUi
@@ -380,7 +379,7 @@ internal object ExplorerActionRegistry : ExplorerPluginActionProvider {
         val file = File(items.single().path)
         when (action.descriptor.id) {
             ExplorerActionHostEngineIds.AUTOJS4_RUN -> {
-                Scripts.runWithAutoJs4(context, file)
+                AutoJs4RuntimePluginUi.runWithAutoJs4(context, file)
             }
             ExplorerActionHostEngineIds.AUTOJS4_COMPARE -> AutoJs4Comparison.start(context, file)
             ExplorerActionHostEngineIds.PDF_MAKE_SEARCHABLE -> ExplorerPdfSearchableUi.show(context, file)

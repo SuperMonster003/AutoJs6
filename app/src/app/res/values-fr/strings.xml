@@ -233,6 +233,9 @@
     <string name="error_archive_input_selection_empty">Sélectionnez au moins un fichier ou dossier</string>
     <string name="error_archive_password_incorrect">Le mot de passe de l\'archive est incorrect. Réessayez.</string>
     <string name="error_at_least_one_abi_needs_to_be_selected">Au moins un ABI doit être sélectionné</string>
+    <string name="error_autojs4_project_main_missing">Le project.json du projet ne contient aucun script main exécutable</string>
+    <string name="error_autojs4_runtime_exited_unexpectedly">Le runtime AutoJs4 s\'est arrêté de façon inattendue</string>
+    <string name="error_autojs4_runtime_permission_denied">AutoJs4 Runtime n\'a pas la permission \"%1$s\", accordez-la dans les paramètres du plugin</string>
     <string name="error_cannot_find_editor_view_from_child_view">Impossible de trouver l\'EditorView depuis la vue enfant : %s</string>
     <string name="error_color_library_file_malformed">Le fichier n\'est pas un JSON valide</string>
     <string name="error_color_library_file_newer_schema">Le fichier utilise la version de format %1$s et nécessite une version plus récente d\'AutoJs6</string>
@@ -293,6 +296,10 @@
     <string name="error_invalid_qr_code_content">Contenu du code QR non valide : %1$s</string>
     <string name="error_ip_address_should_not_be_empty">L\'adresse IP ne peut pas être vide</string>
     <string name="error_ipv6_port_requires_brackets">Le port IPv6 doit être spécifié au format \"[ipv6]:port\".</string>
+    <string name="error_lua_runtime_ambiguous">Plusieurs plugins Lua Runtime compatibles sont activés. Désactivez les providers Lua Runtime supplémentaires dans le Centre des plugins, puis réessayez.</string>
+    <string name="error_lua_runtime_identity_or_bind">Lua Runtime a changé ou n\'a pas pu démarrer. Réessayez; si le problème persiste, mettez à jour ou réactivez le plugin dans le Centre des plugins.</string>
+    <string name="error_lua_runtime_incompatible">Le Lua Runtime installé est incompatible avec cette version d\'AutoJs6 ou cet appareil. Mettez à jour AutoJs6 ou le plugin Lua Runtime, puis réessayez.</string>
+    <string name="error_lua_runtime_unavailable">Lua Runtime n\'est pas disponible. Installez, activez ou autorisez le plugin Lua Runtime officiel dans le Centre des plugins, puis réessayez.</string>
     <string name="error_no_enabled_plugin_for_module_label">Aucun plugin activé pour \"%1$s\". Veuillez activer un plugin et réessayer.</string>
     <string name="error_no_saved_server_address">Aucune adresse de serveur n\'a été enregistrée</string>
     <string name="error_not_a_color_library_file">Le fichier n\'est pas un fichier de bibliothèque de couleurs AutoJs6</string>
@@ -359,6 +366,14 @@
     <string name="media_info_video_format_label">Vidéo</string>
     <string name="mt_color_picker_title">Sélecteur de couleur</string>
     <string name="no_root_access_for_record">AutoJs6 n\'a pas d\'accès root pour enregistrer un script.</string>
+    <string name="python_long_running_notification_channel_description">État et commandes d\'arrêt des projets Python de longue durée lancés par l\'utilisateur</string>
+    <string name="python_long_running_notification_channel_name">Tâches Python de longue durée</string>
+    <string name="python_long_running_notification_preparing" tools:ignore="TypographyEllipsis">Préparation de l\'environnement Python...</string>
+    <string name="python_long_running_notification_running">Exécution de %1$s</string>
+    <string name="python_long_running_notification_starting" tools:ignore="TypographyEllipsis">Démarrage de %1$s...</string>
+    <string name="python_long_running_notification_stop">Arrêter</string>
+    <string name="python_long_running_notification_stopping" tools:ignore="TypographyEllipsis">Arrêt de %1$s...</string>
+    <string name="python_long_running_notification_title">Le projet Python est en cours</string>
     <string name="settings_transfer_auto_backup">Sauvegarde automatique</string>
     <string name="settings_transfer_auto_backup_change">Sauvegarde après modification</string>
     <string name="settings_transfer_auto_backup_change_summary">Sauvegarde 5 minutes après la dernière modification des paramètres</string>

@@ -9,7 +9,6 @@ import org.autojs.autojs.core.debug.DebugCore;
 import org.autojs.autojs.core.plugin.guide.MissingPluginGuide;
 import org.autojs.autojs.core.plugin.javapackage.PluginJavaPackageMessages;
 import org.autojs.autojs.core.plugin.jvm.JvmSourceUserFacingException;
-import org.autojs.autojs.core.plugin.lua.AndroidLuaRuntimeFailureMessages;
 import org.autojs.autojs.engine.compile.CompileSupport;
 import org.autojs.autojs.execution.ExecutionConfig;
 import org.autojs.autojs.leakcanary.LeakCanarySetup;
@@ -120,7 +119,7 @@ public class ScriptEngineService {
                 onFinish(execution);
                 String message = null;
                 if (!ScriptInterruptedException.causedByInterrupt(e)) {
-                    message = AndroidLuaRuntimeFailureMessages.resolve(getLanguageContext(), e);
+                    message = HostEngines.getDelegate().failureMessage(getLanguageContext(), e);
                     if (e instanceof ScriptCompilationException compilationException) {
                         message = compilationException.getMessage();
                         mGlobalConsole.error(compilationException.getConsoleMessage());

@@ -235,6 +235,9 @@
     <string name="error_archive_input_selection_empty">파일 또는 폴더를 하나 이상 선택하세요</string>
     <string name="error_archive_password_incorrect">압축 파일 비밀번호가 올바르지 않습니다. 다시 시도하세요.</string>
     <string name="error_at_least_one_abi_needs_to_be_selected">하나 이상의 ABI 를 선택해야 합니다.</string>
+    <string name="error_autojs4_project_main_missing">프로젝트의 project.json에 실행할 수 있는 main 스크립트가 없습니다</string>
+    <string name="error_autojs4_runtime_exited_unexpectedly">AutoJs4 런타임이 예기치 않게 종료되었습니다</string>
+    <string name="error_autojs4_runtime_permission_denied">AutoJs4 Runtime에 \"%1$s\" 권한이 없습니다. 플러그인 설정에서 허용하세요</string>
     <string name="error_cannot_find_editor_view_from_child_view">Child View: %s 에서 EditorView 를 찾을 수 없습니다</string>
     <string name="error_color_library_file_malformed">파일이 올바른 JSON이 아닙니다</string>
     <string name="error_color_library_file_newer_schema">파일 형식 버전이 %1$s이며 더 새로운 버전의 AutoJs6이 필요합니다</string>
@@ -295,6 +298,10 @@
     <string name="error_invalid_qr_code_content">잘못된 QR 코드 내용: %1$s</string>
     <string name="error_ip_address_should_not_be_empty">IP 주소는 비워둘 수 없습니다</string>
     <string name="error_ipv6_port_requires_brackets">IPv6 포트는 \"[ipv6]:port\" 형식으로 지정해야 합니다.</string>
+    <string name="error_lua_runtime_ambiguous">호환되는 Lua Runtime 플러그인이 여러 개 활성화되어 있습니다. 플러그인 센터에서 불필요한 Lua Runtime provider를 비활성화한 후 다시 시도하세요.</string>
+    <string name="error_lua_runtime_identity_or_bind">Lua Runtime이 변경되었거나 시작되지 않았습니다. 다시 시도하세요; 문제가 계속되면 플러그인 센터에서 플러그인을 업데이트하거나 다시 활성화하세요.</string>
+    <string name="error_lua_runtime_incompatible">설치된 Lua Runtime이 현재 AutoJs6 버전 또는 기기와 호환되지 않습니다. AutoJs6 또는 Lua Runtime 플러그인을 업데이트한 후 다시 시도하세요.</string>
+    <string name="error_lua_runtime_unavailable">Lua Runtime을 사용할 수 없습니다. 플러그인 센터에서 공식 Lua Runtime 플러그인을 설치, 활성화 또는 승인한 후 다시 시도하세요.</string>
     <string name="error_no_enabled_plugin_for_module_label">\"%1$s\"에 활성화된 플러그인이 없습니다. 플러그인을 활성화한 후 다시 시도해 주세요.</string>
     <string name="error_no_saved_server_address">저장된 서버 주소가 없습니다</string>
     <string name="error_not_a_color_library_file">파일이 AutoJs6 색상 라이브러리 파일이 아닙니다</string>
@@ -361,6 +368,14 @@
     <string name="media_info_video_format_label">비디오</string>
     <string name="mt_color_picker_title">색상 선택기</string>
     <string name="no_root_access_for_record">AutoJs6 에는 스크립트를 기록 할 루트 액세스가 없습니다</string>
+    <string name="python_long_running_notification_channel_description">사용자가 시작한 Python 장기 실행 프로젝트의 상태 및 중지 제어</string>
+    <string name="python_long_running_notification_channel_name">Python 장기 실행 작업</string>
+    <string name="python_long_running_notification_preparing" tools:ignore="TypographyEllipsis">Python 런타임 준비 중...</string>
+    <string name="python_long_running_notification_running">%1$s 실행 중</string>
+    <string name="python_long_running_notification_starting" tools:ignore="TypographyEllipsis">%1$s 시작 중...</string>
+    <string name="python_long_running_notification_stop">중지</string>
+    <string name="python_long_running_notification_stopping" tools:ignore="TypographyEllipsis">%1$s 중지 중...</string>
+    <string name="python_long_running_notification_title">Python 프로젝트 실행 중</string>
     <string name="settings_transfer_auto_backup">자동 백업</string>
     <string name="settings_transfer_auto_backup_change">변경 후 백업</string>
     <string name="settings_transfer_auto_backup_change_summary">설정 변경이 멈추고 5분 후에 백업합니다</string>

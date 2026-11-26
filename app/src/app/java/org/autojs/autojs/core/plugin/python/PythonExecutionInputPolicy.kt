@@ -14,10 +14,10 @@ internal object PythonExecutionInputPolicy {
      * Optional [ExecutionConfig] argument. A [ByteArray] is transported verbatim; a
      * [CharSequence] is snapshotted as strict UTF-8. No other value type is accepted.
      */
-    const val STDIN_SNAPSHOT_ARGUMENT = "autojs6.python.stdinSnapshot"
+    const val STDIN_SNAPSHOT_ARGUMENT = PythonExecutionArguments.STDIN_SNAPSHOT
 
     /** Optional [ExecutionConfig] argument. Missing means the backward-compatible file mode. */
-    const val ENTRY_MODE_ARGUMENT = "autojs6.python.entryMode"
+    const val ENTRY_MODE_ARGUMENT = PythonExecutionArguments.ENTRY_MODE
 
     fun resolveEntryMode(config: ExecutionConfig?): PythonEntryMode {
         if (config == null || !config.arguments.containsKey(ENTRY_MODE_ARGUMENT)) return PythonEntryMode.FILE

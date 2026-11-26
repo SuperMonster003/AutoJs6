@@ -134,9 +134,6 @@
     <string name="error_argument_name_for_class_name_and_member_func_name_cannot_be_nullish">El argumento %1$s para %2$s#%3$s no puede ser nulo</string>
     <string name="error_arguments_cannot_be_empty">Los argumentos no pueden estar vacíos</string>
     <string name="error_arguments_must_be_empty">Los argumentos deben estar vacíos</string>
-    <string name="error_autojs4_project_main_missing">El project.json del proyecto no tiene un script main ejecutable</string>
-    <string name="error_autojs4_runtime_exited_unexpectedly">El runtime de AutoJs4 se cerró de forma inesperada</string>
-    <string name="error_autojs4_runtime_permission_denied">AutoJs4 Runtime no tiene el permiso \"%1$s\", concédelo en los ajustes del complemento</string>
     <string name="error_autojs6_version_must_not_be_lower_than_ver">La versión de AutoJs6 no debe ser inferior a %1$s</string>
     <string name="error_autojs6_version_number_must_not_be_lower_than_num">El número de versión de AutoJs6 no debe ser inferior a %1$s</string>
     <string name="error_both_bitmap_and_mat_are_null">Tanto el mapa de bits como el tapete son nulos</string>
@@ -236,10 +233,6 @@
     <string name="error_invalid_time_format_pattern">Formato de hora no válido</string>
     <string name="error_local_network_permission_hint">El permiso de red local está desactivado. Si el destino está en tu red local, permite los dispositivos cercanos en los ajustes de la aplicación o llama a runtime.requestPermissions([\"access_local_network\"]), concede el permiso e inténtalo de nuevo. Comprueba también la dirección, el servidor y el cortafuegos.</string>
     <string name="error_local_network_permission_required">Concede el permiso de red local antes de iniciar el servidor LAN.</string>
-    <string name="error_lua_runtime_ambiguous">Hay varios plugins de Lua Runtime compatibles habilitados. Deshabilita los providers adicionales de Lua Runtime en el Centro de plugins y vuelve a intentarlo.</string>
-    <string name="error_lua_runtime_identity_or_bind">Lua Runtime ha cambiado o no se pudo iniciar. Vuelve a intentarlo; si el problema persiste, actualiza o vuelve a habilitar el plugin en el Centro de plugins.</string>
-    <string name="error_lua_runtime_incompatible">El Lua Runtime instalado no es compatible con esta versión de AutoJs6 o con el dispositivo. Actualiza AutoJs6 o el plugin Lua Runtime y vuelve a intentarlo.</string>
-    <string name="error_lua_runtime_unavailable">Lua Runtime no está disponible. Instala, habilita o autoriza el plugin oficial Lua Runtime en el Centro de plugins y vuelve a intentarlo.</string>
     <string name="error_max_listeners_exceeded">Se superó el número máximo de receptores: %d</string>
     <string name="error_may_not_have_root_access_to_run_auto_file">AutoJs6 puede no tener acceso a la raíz para ejecutar el archivo \"auto</string>
     <string name="error_memory_script_heap_dump_not_allowed">Las compilaciones release no permiten que los scripts exporten volcados del heap a menos que se active \"Permitir que los scripts exporten hprof\" en Opciones del desarrollador > Diagnóstico de memoria</string>
@@ -475,14 +468,6 @@
     <string name="prompt_terminal_plugin_update_required">El 3-Shell Terminal instalado no ofrece la entrada de terminal que espera esta versión de AutoJs6. Actualice el complemento desde el centro de complementos.</string>
     <string name="prompt_three_stove_agent_launcher_unavailable">La página de tareas de 3-Stove Agent no está disponible. Comprueba en el centro de complementos si la aplicación está habilitada y actualizada.</string>
     <string name="prompt_three_stove_agent_trust">Autorizaste este complemento manualmente, pero su firmante no es oficial ni de confianza. Permitir que este firmante use los modelos y funciones del dispositivo de AutoJs6?</string>
-    <string name="python_long_running_notification_channel_description">Estado y controles de parada de proyectos de Python de larga duración iniciados por el usuario</string>
-    <string name="python_long_running_notification_channel_name">Tareas de Python de larga duración</string>
-    <string name="python_long_running_notification_preparing" tools:ignore="TypographyEllipsis">Preparando el entorno de Python...</string>
-    <string name="python_long_running_notification_running">Ejecutando %1$s</string>
-    <string name="python_long_running_notification_starting" tools:ignore="TypographyEllipsis">Iniciando %1$s...</string>
-    <string name="python_long_running_notification_stop">Detener</string>
-    <string name="python_long_running_notification_stopping" tools:ignore="TypographyEllipsis">Deteniendo %1$s...</string>
-    <string name="python_long_running_notification_title">El proyecto de Python está en ejecución</string>
     <string name="screen_capturer_foreground_notification_channel_name">Servicio de primer plano del capturador de pantalla</string>
     <string name="screen_capturer_foreground_notification_text">Se está mostrando esta notificación para capturar la pantalla</string>
     <string name="screen_capturer_foreground_notification_title">Servicio de captura de pantalla en primer plano</string>
@@ -1156,7 +1141,9 @@
     <string name="text_packaged_app_alternative_typescript_compilation">Compile TypeScript al empaquetar: el TypeScript del proyecto se compila a JavaScript al empaquetar la aplicación.</string>
     <string name="text_packaged_app_alternative_zxing">Para usar ZXing, coloque su jar principal (com.google.zxing:core) en el proyecto y cárguelo con runtime.loadJar: los jar del proyecto se convierten a DEX al empaquetar la aplicación.</string>
     <string name="text_packaged_app_feature_apk_builder">La construcción de APK con ApkBuilder</string>
+    <string name="text_packaged_app_feature_lua">Los scripts de Lua</string>
     <string name="text_packaged_app_feature_python">Los scripts de Python</string>
+    <string name="text_packaged_app_feature_quickjs">Los scripts de QuickJS</string>
     <string name="text_packaged_app_feature_r8_compiler">La carga de jar con R8 (runtime.loadJarWithR8, runtime.retraceR8Stack)</string>
     <string name="text_packaged_app_feature_typescript_compilation">La compilación de TypeScript en tiempo de ejecución</string>
     <string name="text_password">Contraseña</string>

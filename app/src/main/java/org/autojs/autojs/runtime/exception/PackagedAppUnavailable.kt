@@ -2,6 +2,9 @@ package org.autojs.autojs.runtime.exception
 
 import androidx.annotation.StringRes
 import org.autojs.autojs.app.GlobalAppContext
+import org.autojs.autojs.script.JavaScriptSource
+import org.autojs.autojs.script.LuaScriptSource
+import org.autojs.autojs.script.PythonScriptSource
 import org.autojs.autojs6.BuildConfig
 import org.autojs.autojs6.R
 import java.util.Locale
@@ -19,20 +22,27 @@ class PackagedAppText(@StringRes val res: Int, val english: String)
 
 /**
  * A script feature that AutoJs6 has and its packaged apps do not, because its code is in the app flavor only
- * (docs/inrt-slim/ROADMAP.md D49): [title] names it in the message, [alternative] is the suggestion that follows, if any.
+ * (docs/inrt-slim/ROADMAP.md D49): [title] names it in the message, [alternative] is the suggestion that follows, if any;
+ * [engine] is the name of its script engine when the feature is one (D53), which only the app flavor registers.
  *
  * To add one: the strings `text_packaged_app_feature_<key>` (and `text_packaged_app_alternative_<key>` for a suggestion) in
  * `src/main/res/values*` `strings.xml`, all 11 language directories; an entry here with their default English text; and a
  * call of [PackagedAppUnavailable.check] (or a throw of [PackagedAppUnavailableException]) where a packaged app reaches the
- * feature. `PackagedAppUnavailableTest` checks every entry.
+ * feature (for an engine, [engine] is enough: [PackagedAppUnavailable.checkEngine] runs where no engine has the name).
+ * `PackagedAppUnavailableTest` checks every entry.
  *
  * zh-CN: AutoJs6 有而打包应用没有的脚本功能, 原因是其代码只在 app 风味中 (docs/inrt-slim/ROADMAP.md D49): [title] 是消息中的功能名,
- * [alternative] 是其后的替代建议 (可无).
+ * [alternative] 是其后的替代建议 (可无); 功能是一种脚本引擎时 [engine] 为其引擎名 (D53), 只有 app 风味登记该引擎.
  * 新增一项: 在 `src/main/res/values*` 的 `strings.xml` 加字符串 `text_packaged_app_feature_<key>` (有建议时再加
  * `text_packaged_app_alternative_<key>`), 11 个语言目录写全; 在这里加一项并写明其默认英文文本; 在打包应用走到该功能的地方调用
- * [PackagedAppUnavailable.check] (或抛出 [PackagedAppUnavailableException]). 每一项都由 PackagedAppUnavailableTest 检查.
+ * [PackagedAppUnavailable.check] (或抛出 [PackagedAppUnavailableException]); 引擎只需写明 [engine], 找不到该名称的引擎时
+ * [PackagedAppUnavailable.checkEngine] 会处理. 每一项都由 PackagedAppUnavailableTest 检查.
  */
-enum class PackagedAppFeature(val title: PackagedAppText, val alternative: PackagedAppText? = null) {
+enum class PackagedAppFeature(
+    val title: PackagedAppText,
+    val alternative: PackagedAppText? = null,
+    val engine: String? = null,
+) {
 
     /**
      * The build methods of the script class `ApkBuilder` (P6.11, D38): the template plugin's build service needs a
@@ -45,10 +55,23 @@ enum class PackagedAppFeature(val title: PackagedAppText, val alternative: Packa
     ),
 
     /**
-     * Running Python scripts (P6.12, D40).
-     * zh-CN: 运行 Python 脚本 (P6.12, D40).
+     * Running Python scripts (P6.12, D40): `.py` files and Python projects; the Python Runtime engine is in the app flavor.
+     * zh-CN: 运行 Python 脚本 (P6.12, D40): `.py` 文件与 Python 项目; Python Runtime 引擎在 app 风味中.
      */
-    PYTHON(PackagedAppText(R.string.text_packaged_app_feature_python, "Python scripts")),
+    PYTHON(PackagedAppText(R.string.text_packaged_app_feature_python, "Python scripts"), engine = PythonScriptSource.ENGINE),
+
+    /**
+     * Running Lua scripts (P6.23, D53): `.lua` files; the Lua Runtime engine is in the app flavor.
+     * zh-CN: 运行 Lua 脚本 (P6.23, D53): `.lua` 文件; Lua Runtime 引擎在 app 风味中.
+     */
+    LUA(PackagedAppText(R.string.text_packaged_app_feature_lua, "Lua scripts"), engine = LuaScriptSource.ENGINE),
+
+    /**
+     * Running JavaScript with the QuickJS Runtime plugin (P6.23, D53): the `"quickjs"` directive and projects whose engine is
+     * QuickJS; the QuickJS Runtime engine is in the app flavor.
+     * zh-CN: 用 QuickJS Runtime 插件运行 JavaScript (P6.23, D53): `"quickjs"` 指令与引擎为 QuickJS 的项目; QuickJS Runtime 引擎在 app 风味中.
+     */
+    QUICKJS(PackagedAppText(R.string.text_packaged_app_feature_quickjs, "QuickJS scripts"), engine = JavaScriptSource.ENGINE_QUICKJS),
 
     /**
      * Compiling TypeScript when a script runs (P6.13, D39): the TypeScript compiler plugin client is in the app flavor only;
@@ -133,6 +156,19 @@ object PackagedAppUnavailable {
     @JvmOverloads
     fun check(feature: PackagedAppFeature, packaged: Boolean = BuildConfig.isInrt) {
         if (packaged) throw PackagedAppUnavailableException(feature)
+    }
+
+    /**
+     * [check] for the feature whose script engine is [engineName] ([PackagedAppFeature.engine]); does nothing for the other
+     * engines. Called where no engine of that name is registered (`ScriptEngineManager.createEngineOfSourceOrThrow`).
+     * zh-CN: 对脚本引擎为 [engineName] 的功能 ([PackagedAppFeature.engine]) 执行 [check]; 其他引擎什么也不做. 在没有登记该名称的引擎时调用
+     * (`ScriptEngineManager.createEngineOfSourceOrThrow`).
+     */
+    @JvmStatic
+    @JvmOverloads
+    fun checkEngine(engineName: String?, packaged: Boolean = BuildConfig.isInrt) {
+        engineName ?: return
+        PackagedAppFeature.entries.firstOrNull { it.engine == engineName }?.let { check(it, packaged) }
     }
 
     private fun androidText(@StringRes res: Int): String? = try {

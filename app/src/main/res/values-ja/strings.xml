@@ -135,9 +135,6 @@
     <string name="error_argument_name_for_class_name_and_member_func_name_cannot_be_nullish">%2$s#%3$s の引数 %1$s を null 値にはできません</string>
     <string name="error_arguments_cannot_be_empty">引数を空にできません</string>
     <string name="error_arguments_must_be_empty">引数は空でなければなりません</string>
-    <string name="error_autojs4_project_main_missing">プロジェクトの project.json に実行可能な main スクリプトがありません</string>
-    <string name="error_autojs4_runtime_exited_unexpectedly">AutoJs4 ランタイムが予期せず終了しました</string>
-    <string name="error_autojs4_runtime_permission_denied">AutoJs4 Runtime に権限 \"%1$s\" がありません. プラグイン設定で許可してください</string>
     <string name="error_autojs6_version_must_not_be_lower_than_ver">AutoJs6 のバージョンは %1$s 未満であってはなりません</string>
     <string name="error_autojs6_version_number_must_not_be_lower_than_num">AutoJs6 のバージョン番号は %1$s 未満であってはなりません</string>
     <string name="error_both_bitmap_and_mat_are_null">ビットマップとマットの両方が null です</string>
@@ -237,10 +234,6 @@
     <string name="error_invalid_time_format_pattern">時刻の形式が無効です</string>
     <string name="error_local_network_permission_hint">ローカルネットワーク権限が無効です. 接続先がローカルネットワーク上にある場合は, アプリ設定で付近のデバイスを許可するか runtime.requestPermissions([\"access_local_network\"]) を呼び出し, 許可後に再試行してください. アドレス, サーバー, ファイアウォールも確認してください.</string>
     <string name="error_local_network_permission_required">LAN サーバーを起動する前にローカルネットワーク権限を許可してください.</string>
-    <string name="error_lua_runtime_ambiguous">互換性のある Lua Runtime プラグインが複数有効です. プラグインセンターで余分な Lua Runtime provider を無効にしてから, もう一度お試しください.</string>
-    <string name="error_lua_runtime_identity_or_bind">Lua Runtime が変更されたか, 起動できませんでした. もう一度お試しください; 問題が解決しない場合は, プラグインセンターでプラグインを更新するか再度有効にしてください.</string>
-    <string name="error_lua_runtime_incompatible">インストールされている Lua Runtime は, この AutoJs6 バージョンまたはデバイスと互換性がありません. AutoJs6 または Lua Runtime プラグインを更新してから, もう一度お試しください.</string>
-    <string name="error_lua_runtime_unavailable">Lua Runtime を利用できません. プラグインセンターで公式 Lua Runtime プラグインをインストール, 有効化, または許可してから, もう一度お試しください.</string>
     <string name="error_max_listeners_exceeded">リスナーの最大数を超えています: %d</string>
     <string name="error_may_not_have_root_access_to_run_auto_file">AutoJs6 は \"auto\" ファイルを実行するためのルートアクセス権を持っていない可能性があります</string>
     <string name="error_memory_script_heap_dump_not_allowed">release ビルドではスクリプトからヒープダンプをエクスポートできません. デベロッパーオプション > メモリ診断 で \"スクリプトによる hprof のエクスポートを許可\" をオンにしてください</string>
@@ -476,14 +469,6 @@
     <string name="prompt_terminal_plugin_update_required">インストール済みの 3-Shell Terminal は, この AutoJs6 ビルドが必要とするターミナル入口を提供していません. プラグインセンターからプラグインを更新してください.</string>
     <string name="prompt_three_stove_agent_launcher_unavailable">3-Stove Agent のタスク画面を開けません. プラグインセンターでアプリが有効か, 更新が必要かを確認してください.</string>
     <string name="prompt_three_stove_agent_trust">このプラグインは手動で許可されていますが, 署名者は公式または信頼済みではありません. この署名者に AutoJs6 のモデルと端末機能の使用を許可しますか?</string>
-    <string name="python_long_running_notification_channel_description">ユーザーが開始した Python の長時間実行プロジェクトの状態表示と停止操作</string>
-    <string name="python_long_running_notification_channel_name">Python の長時間実行タスク</string>
-    <string name="python_long_running_notification_preparing" tools:ignore="TypographyEllipsis">Python ランタイムを準備中...</string>
-    <string name="python_long_running_notification_running">%1$s を実行中</string>
-    <string name="python_long_running_notification_starting" tools:ignore="TypographyEllipsis">%1$s を開始中...</string>
-    <string name="python_long_running_notification_stop">停止</string>
-    <string name="python_long_running_notification_stopping" tools:ignore="TypographyEllipsis">%1$s を停止中...</string>
-    <string name="python_long_running_notification_title">Python プロジェクトを実行中</string>
     <string name="screen_capturer_foreground_notification_channel_name">スクリーンキャプチャーのフォアグラウンドサービス</string>
     <string name="screen_capturer_foreground_notification_text">画面のキャプチャを行うため, この通知が表示される</string>
     <string name="screen_capturer_foreground_notification_title">スクリーンキャプチャーのフォアグラウンドサービス</string>
@@ -1157,7 +1142,9 @@
     <string name="text_packaged_app_alternative_typescript_compilation">TypeScript はパッケージ化の際にコンパイルしてください. プロジェクト内の TypeScript はパッケージ化の際に JavaScript にコンパイルされます.</string>
     <string name="text_packaged_app_alternative_zxing">ZXing を使うには, コア jar (com.google.zxing:core) をプロジェクトに入れて runtime.loadJar で読み込んでください. プロジェクト内の jar はパッケージ化の際に DEX に変換されます.</string>
     <string name="text_packaged_app_feature_apk_builder">ApkBuilder による APK のビルド</string>
+    <string name="text_packaged_app_feature_lua">Lua スクリプト</string>
     <string name="text_packaged_app_feature_python">Python スクリプト</string>
+    <string name="text_packaged_app_feature_quickjs">QuickJS スクリプト</string>
     <string name="text_packaged_app_feature_r8_compiler">R8 による jar の読み込み (runtime.loadJarWithR8, runtime.retraceR8Stack)</string>
     <string name="text_packaged_app_feature_typescript_compilation">実行時の TypeScript のコンパイル</string>
     <string name="text_password">パスワード</string>

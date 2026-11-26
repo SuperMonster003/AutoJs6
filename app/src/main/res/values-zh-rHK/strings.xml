@@ -131,9 +131,6 @@
     <string name="error_argument_name_for_class_name_and_member_func_name_cannot_be_nullish">參數 %1$s 對於 %2$s#%3$s 不可為 nullish</string>
     <string name="error_arguments_cannot_be_empty">參數列表不可為空</string>
     <string name="error_arguments_must_be_empty">參數列表需為空</string>
-    <string name="error_autojs4_project_main_missing">專案的 project.json 缺少可執行的 main 入口腳本</string>
-    <string name="error_autojs4_runtime_exited_unexpectedly">AutoJs4 執行時意外退出</string>
-    <string name="error_autojs4_runtime_permission_denied">AutoJs4 Runtime 缺少權限 \"%1$s\", 請在插件設定中授予</string>
     <string name="error_autojs6_version_must_not_be_lower_than_ver">AutoJs6 應用版本需不低於 %1$s</string>
     <string name="error_autojs6_version_number_must_not_be_lower_than_num">AutoJs6 應用版本號需不低於 %1$s</string>
     <string name="error_both_bitmap_and_mat_are_null">Bitmap 與 Mat 不能同時為 null</string>
@@ -233,10 +230,6 @@
     <string name="error_invalid_time_format_pattern">無效的時間格式</string>
     <string name="error_local_network_permission_hint">本地網絡權限未開啟. 如果目標位於區域網絡, 請在應用程式設定中允許附近的裝置, 或呼叫 runtime.requestPermissions([\"access_local_network\"]), 完成授權後重試. 同時檢查地址, 伺服器與防火牆.</string>
     <string name="error_local_network_permission_required">請先允許本地網絡權限, 再啟動區域網絡伺服器.</string>
-    <string name="error_lua_runtime_ambiguous">檢測到多個兼容且已啓用的 Lua 運行時插件. 請在插件中心禁用多餘的 Lua 運行時 Provider, 然後重試.</string>
-    <string name="error_lua_runtime_identity_or_bind">Lua 運行時發生變化或無法啓動. 請重試; 如問題持續, 請在插件中心更新或重新啓用該插件.</string>
-    <string name="error_lua_runtime_incompatible">已安裝的 Lua 運行時與當前 AutoJs6 版本或設備不兼容. 請更新 AutoJs6 或 Lua 運行時插件, 然後重試.</string>
-    <string name="error_lua_runtime_unavailable">Lua 運行時不可用. 請在插件中心安裝, 啓用或授權官方 Lua 運行時插件, 然後重試.</string>
     <string name="error_max_listeners_exceeded">超出最大監聽器數量限制: %d</string>
     <string name="error_may_not_have_root_access_to_run_auto_file">AutoJs6 可能因缺少 Root 權限而無法運行 \"auto\" 文件</string>
     <string name="error_memory_script_heap_dump_not_allowed">release 版本中腳本不能匯出堆轉儲, 需先在 開發者選項 > 記憶體診斷 中開啟 \"允許腳本匯出 hprof\"</string>
@@ -472,14 +465,6 @@
     <string name="prompt_terminal_plugin_update_required">已安裝的 3-Shell Terminal 未提供此 AutoJs6 建置所需的終端入口. 請從外掛程式中心更新外掛程式.</string>
     <string name="prompt_three_stove_agent_launcher_unavailable">無法開啟 3-Stove Agent 任務頁. 請在插件中心檢查應用程式是否啟用及是否需要更新.</string>
     <string name="prompt_three_stove_agent_trust">你已手動授權此插件, 但其簽署者不在官方或受信任清單中. 是否允許此簽署者使用 AutoJs6 的模型與裝置功能?</string>
-    <string name="python_long_running_notification_channel_description">使用者啟動的 Python 長時間執行專案的狀態與停止控制</string>
-    <string name="python_long_running_notification_channel_name">Python 長時間執行任務</string>
-    <string name="python_long_running_notification_preparing" tools:ignore="TypographyEllipsis">正在準備 Python 執行環境...</string>
-    <string name="python_long_running_notification_running">正在執行 %1$s</string>
-    <string name="python_long_running_notification_starting" tools:ignore="TypographyEllipsis">正在啟動 %1$s...</string>
-    <string name="python_long_running_notification_stop">停止</string>
-    <string name="python_long_running_notification_stopping" tools:ignore="TypographyEllipsis">正在停止 %1$s...</string>
-    <string name="python_long_running_notification_title">Python 專案正在執行</string>
     <string name="screen_capturer_foreground_notification_channel_name">屏幕捕獲器前台服務</string>
     <string name="screen_capturer_foreground_notification_text">此通知用於捕獲屏幕截圖</string>
     <string name="screen_capturer_foreground_notification_title">屏幕捕獲器前台服務</string>
@@ -1153,7 +1138,9 @@
     <string name="text_packaged_app_alternative_typescript_compilation">TS 請在打包時編譯: 項目內的 TypeScript 會在打包時編譯為 JavaScript.</string>
     <string name="text_packaged_app_alternative_zxing">如需使用 ZXing, 請把它的核心 jar (com.google.zxing:core) 放進項目, 用 runtime.loadJar 載入: 項目內的 jar 會在打包時轉換為 DEX.</string>
     <string name="text_packaged_app_feature_apk_builder">用 ApkBuilder 構建 APK</string>
+    <string name="text_packaged_app_feature_lua">Lua 腳本</string>
     <string name="text_packaged_app_feature_python">Python 腳本</string>
+    <string name="text_packaged_app_feature_quickjs">QuickJS 腳本</string>
     <string name="text_packaged_app_feature_r8_compiler">用 R8 載入 jar (runtime.loadJarWithR8, runtime.retraceR8Stack)</string>
     <string name="text_packaged_app_feature_typescript_compilation">運行時編譯 TypeScript</string>
     <string name="text_password">密碼</string>

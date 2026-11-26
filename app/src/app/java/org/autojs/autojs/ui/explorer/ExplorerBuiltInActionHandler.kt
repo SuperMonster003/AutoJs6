@@ -125,7 +125,7 @@ internal class ExplorerBuiltInActionHandler(
             R.id.action_run_with_autojs4 -> {
                 val selected = host.selectedItem ?: return false
                 host.hideHostDialog()
-                Scripts.runWithAutoJs4(host.context, File(selected.path))
+                AutoJs4RuntimePluginUi.runWithAutoJs4(host.context, File(selected.path))
                 host.notifyItemOperated()
             }
             R.id.action_compare_with_autojs4 -> {
