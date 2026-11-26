@@ -113,7 +113,8 @@
 * `修復` 3-Stove Agent 在連接完成前斷開, 瀏覽壓縮檔時在載入完成前返回, 或中止打包應用時, 插件隨後才打開的會話不會關閉, 宿主與該插件的連接一直不釋放的問題
 * `修復` 3-Stove Agent 插件設定的腳本目錄不符合要求 (如目錄不存在, 不在共用儲存空間中, 或是工作目錄的上級目錄) 時, 首次連接只提示 15 秒超時而不說明原因, 只有在已連接狀態下修改目錄才提示目錄未獲接受的問題; 現在收到連接請求時即校驗目錄並把原因回覆給插件, 全局日誌寫出目錄要求; 把工作目錄本身填作腳本目錄不再被拒絕 _[`issue #589`](http://issues.autojs6.com/589)_
 * `修復` 調用插件的操作恰在插件完成連接時被取消 (如停止腳本), 宿主與該插件的連接此後不會在空閒時斷開的問題
-* `修復` 打包應用時 APK Builder 插件進程被系統暫停 (如後台凍結) 後, 打包對話框一直停在當前步驟 (如 "正在創建未簽名 APK") 且沒有任何提示, 12 分鐘後才失敗的問題; 現在打包期間插件進程隨打包頁面保持前台優先級, 某一步驟 90 秒無進度時對話框顯示當前步驟與已等待的時間, 並提示檢查權限與系統的後台限制
+* `修復` 打包應用時 APK Builder 插件進程被系統暫停 (如後台凍結) 後, 打包對話框一直停在當前步驟 (如 "正在創建未簽名 APK") 且沒有任何提示, 12 分鐘後才失敗的問題; 現在打包期間插件進程隨打包頁面保持前台優先級, 某一步驟 90 秒無進度時對話框顯示當前步驟與已等待的時間, 並提示檢查權限與系統的後台限制; 簽名等耗時較長的步驟進行期間, 對話框持續顯示本步驟的已用時間與已寫入的大小, 正常進行時不顯示無進度提示 (需要 APK Builder Template 插件 1.3.0 及以上)
+* `修復` 打包應用時在簽名步驟取消後, 日誌寫出 ClosedByInterruptException 錯誤並按打包失敗處理, 而不是顯示已取消的問題; 現在取消立即中斷簽名並刪除未完成的輸出, 顯示為已取消, 之後可以立即再次打包 (需要 APK Builder Template 插件 1.3.0 及以上)
 * `修復` 代碼編輯器使用 Ace 引擎時, 引擎響應緩慢會導致保存或運行的仍是修改前文本的問題 (現在引擎長時間無響應時提示 "編輯器引擎未響應" 並取消本次保存或運行)
 * `修復` AutoJs6 運行期間更新或重新安裝 Ace Editor 插件後, 代碼編輯器每次開啟文件都會加載兩次 Ace 引擎, 編輯器使用深色主題而系統未開啟夜間模式時還會閃現白屏的問題 (此前重啟 AutoJs6 後才恢復正常)
 * `修復` Android 7.x 上代碼編輯器使用 JsDroidEditor 引擎時點按文本區不彈出軟鍵盤的問題 (包括退出編輯器後再次進入的情況)
@@ -155,7 +156,7 @@
 * `優化` 項目主腳本不在項目根目錄時 (如 project.json 的 main 為 /src/main.js), 主腳本中以相對路徑 require 的模塊先在項目根目錄下查找, 找不到時再到主腳本所在目錄下查找, 都找不到時錯誤信息列出這兩個目錄
 * `優化` currentPackage / currentActivity 的無障礙模式跟隨系統窗口列表的焦點變化: 焦點切回此前記錄過的窗口 (如返回桌面, 從最近任務返回應用, 關閉對話框回到頁面) 時隨即恢復該窗口的包名與 Activity, 不再等待其補發窗口事件; 首次出現的窗口先給出包名, Activity 待其窗口事件到達後補全 (參閲 項目文檔 > [前台應用的判定](https://docs.autojs6.com/#/automator?id=%e5%89%8d%e5%8f%b0%e5%ba%94%e7%94%a8%e7%9a%84%e5%88%a4%e5%ae%9a-foreground-app)) _[`issue #585`](http://issues.autojs6.com/585)_
 * `優化` auto.registerEvent 的監聽器中調用 currentPackage / currentActivity 時, 結果已包含觸發該監聽器的窗口事件 (此前為上一條事件的結果) _[`issue #585`](http://issues.autojs6.com/585)_
-* `優化` app.launch / launchPackage / launchApp 啓動失敗或可能被系統攔截時在控制台輸出警告, 說明原因 (未安裝, 當前應用看不到該應用, 沒有啓動入口, 啓動被系統拒絕, 從後台啓動可能被攔截) 與處理辦法, 返回值不變; 打包頁 QUERY_ALL_PACKAGES 權限的說明補充用途 (需要操作沒有桌面圖標的應用時勾選) (參閲 項目文檔 > [啓動失敗或界面未打開](https://docs.autojs6.com/#/app?id=%e5%90%af%e5%8a%a8%e5%a4%b1%e8%b4%a5%e6%88%96%e7%95%8c%e9%9d%a2%e6%9c%aa%e6%89%93%e5%bc%80-launch-failures))
+* `優化` app.launch / launchPackage / launchApp 啓動失敗或可能被系統攔截時在控制台輸出警告, 說明原因 (未安裝, 當前應用看不到該應用, 沒有啓動入口, 啓動被系統拒絕, 從後台啓動可能被攔截) 與處理辦法, 返回值不變; 從後台啓動時逐項寫明缺少的權限 ("顯示在其他應用上層", MIUI / HyperOS 的 "後台彈出界面") 與在系統設置中的授予位置, 打包應用沒有聲明 SYSTEM_ALERT_WINDOW 時提示在打包頁勾選後重新打包; 打包頁 QUERY_ALL_PACKAGES 權限的說明補充用途 (需要操作沒有桌面圖標的應用時勾選), SYSTEM_ALERT_WINDOW 權限的說明補充 "腳本要從後台啓動其他應用時需要這項權限" (參閲 項目文檔 > [啓動失敗或界面未打開](https://docs.autojs6.com/#/app?id=%e5%90%af%e5%8a%a8%e5%a4%b1%e8%b4%a5%e6%88%96%e7%95%8c%e9%9d%a2%e6%9c%aa%e6%89%93%e5%bc%80-launch-failures))
 * `優化` http 模塊的 client.proxy 除 java.net.Proxy 對象外還接受 "host:port", "socks5://host:port", "direct" 等字符串及 { host, port, type } 對象, 設為 null 時恢復跟隨系統代理; 請求選項增加僅對當前請求生效的 proxy, 不改變 client 中保存的代理; 代理取值有誤時請求不會發出, 報錯列出可用寫法 (參閲 項目文檔 > [HttpRequestBuilderOptions](https://docs.autojs6.com/#/httpRequestBuilderOptionsType?id=p-proxy))
 * `優化` gallery.convert 的 targetBytes 選項可用於 PNG 輸出 (此前 format 為 "png" 時報錯); 輸出為 PNG 時指定 quality 或 targetBytes 得到有損壓縮的 PNG, 均未指定時仍為無損 (需要 3-Maple Image 3.5.0 或以上版本, 更早版本的插件忽略 PNG 的 quality 並拒絕 targetBytes)
 * `優化` 插件中心與插件安裝精靈獲取插件列表時, 若無法連接 raw.githubusercontent.com 則改從 jsDelivr 鏡像獲取; 所有來源都失敗時保留上次獲取的插件列表, 並列出每個來源的錯誤

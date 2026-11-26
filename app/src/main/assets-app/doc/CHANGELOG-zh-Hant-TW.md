@@ -113,7 +113,8 @@
 * `修復` 3-Stove Agent 在連線完成前斷開, 瀏覽壓縮檔時在載入完成前返回, 或中止打包應用時, 外掛隨後才開啟的工作階段不會關閉, 宿主與該外掛的連線一直不釋放的問題
 * `修復` 3-Stove Agent 外掛設定的指令碼目錄不符合要求 (如目錄不存在, 不在共用儲存空間中, 或是工作目錄的上層目錄) 時, 首次連線只提示 15 秒逾時而不說明原因, 只有在已連線狀態下修改目錄才提示目錄未獲接受的問題; 現在收到連線請求時即檢查目錄並把原因回覆給外掛, 全域日誌寫出目錄要求; 把工作目錄本身填作指令碼目錄不再被拒絕 _[`issue #589`](http://issues.autojs6.com/589)_
 * `修復` 呼叫外掛的操作恰在外掛完成連線時被取消 (如停止指令碼), 宿主與該外掛的連線此後不會在閒置時斷開的問題
-* `修復` 打包應用時 APK Builder 外掛處理程序被系統暫停 (如背景凍結) 後, 打包對話方塊一直停在目前步驟 (如 "正在建立未簽名 APK") 且沒有任何提示, 12 分鐘後才失敗的問題; 現在打包期間外掛處理程序隨打包頁面保持前景優先順序, 某一步驟 90 秒沒有進度時對話方塊顯示目前步驟與已等待的時間, 並提示檢查權限與系統的背景限制
+* `修復` 打包應用時 APK Builder 外掛處理程序被系統暫停 (如背景凍結) 後, 打包對話方塊一直停在目前步驟 (如 "正在建立未簽名 APK") 且沒有任何提示, 12 分鐘後才失敗的問題; 現在打包期間外掛處理程序隨打包頁面保持前景優先順序, 某一步驟 90 秒沒有進度時對話方塊顯示目前步驟與已等待的時間, 並提示檢查權限與系統的背景限制; 簽名等耗時較長的步驟進行期間, 對話方塊持續顯示本步驟的已用時間與已寫入的大小, 正常進行時不顯示沒有進度的提示 (需要 APK Builder Template 外掛 1.3.0 以上版本)
+* `修復` 打包應用時在簽名步驟取消後, 日誌寫出 ClosedByInterruptException 錯誤並按打包失敗處理, 而不是顯示已取消的問題; 現在取消會立即中斷簽名並刪除未完成的輸出, 顯示為已取消, 之後可以立即再次打包 (需要 APK Builder Template 外掛 1.3.0 以上版本)
 * `修復` 程式碼編輯器使用 Ace 引擎時, 引擎回應緩慢會導致儲存或執行的仍是修改前文字的問題 (現在引擎長時間無回應時提示 "編輯器引擎未回應" 並取消本次儲存或執行)
 * `修復` AutoJs6 執行期間更新或重新安裝 Ace Editor 外掛後, 程式碼編輯器每次開啟檔案都會載入兩次 Ace 引擎, 編輯器使用深色主題而系統未開啟夜間模式時還會閃現白色畫面的問題 (此前重新啟動 AutoJs6 後才恢復正常)
 * `修復` Android 7.x 上程式碼編輯器使用 JsDroidEditor 引擎時點按文字區不彈出軟鍵盤的問題 (包括退出編輯器後再次進入的情況)
@@ -155,7 +156,7 @@
 * `最佳化` 專案主指令碼不在專案根目錄時 (如 project.json 的 main 為 /src/main.js), 主指令碼中以相對路徑 require 的模組先在專案根目錄下尋找, 找不到時再到主指令碼所在目錄下尋找, 都找不到時錯誤訊息列出這兩個目錄
 * `最佳化` currentPackage / currentActivity 的無障礙模式跟隨系統視窗清單的焦點變化: 焦點切回先前記錄過的視窗 (如返回桌面, 從最近任務返回應用程式, 關閉對話方塊回到頁面) 時隨即恢復該視窗的套件名稱與 Activity, 不再等待其補發視窗事件; 首次出現的視窗先給出套件名稱, Activity 待其視窗事件到達後補齊 (參閱 專案文件 > [前景應用程式的判定](https://docs.autojs6.com/#/automator?id=%e5%89%8d%e5%8f%b0%e5%ba%94%e7%94%a8%e7%9a%84%e5%88%a4%e5%ae%9a-foreground-app)) _[`issue #585`](http://issues.autojs6.com/585)_
 * `最佳化` auto.registerEvent 的監聽器中呼叫 currentPackage / currentActivity 時, 結果已包含觸發該監聽器的視窗事件 (先前為上一筆事件的結果) _[`issue #585`](http://issues.autojs6.com/585)_
-* `最佳化` app.launch / launchPackage / launchApp 啟動失敗或可能被系統攔截時在主控台輸出警告, 說明原因 (未安裝, 目前應用看不到該應用, 沒有啟動入口, 啟動被系統拒絕, 從背景啟動可能被攔截) 與處理方法, 傳回值不變; 打包頁 QUERY_ALL_PACKAGES 權限的說明補充用途 (需要操作沒有桌面圖示的應用時勾選) (參閱 專案文件 > [啟動失敗或介面未開啟](https://docs.autojs6.com/#/app?id=%e5%90%af%e5%8a%a8%e5%a4%b1%e8%b4%a5%e6%88%96%e7%95%8c%e9%9d%a2%e6%9c%aa%e6%89%93%e5%bc%80-launch-failures))
+* `最佳化` app.launch / launchPackage / launchApp 啟動失敗或可能被系統攔截時在主控台輸出警告, 說明原因 (未安裝, 目前應用看不到該應用, 沒有啟動入口, 啟動被系統拒絕, 從背景啟動可能被攔截) 與處理方法, 傳回值不變; 從背景啟動時逐項寫明缺少的權限 ("顯示在其他應用上層", MIUI / HyperOS 的 "背景彈出介面") 與在系統設定中的授予位置, 打包應用沒有宣告 SYSTEM_ALERT_WINDOW 時提示在打包頁勾選後重新打包; 打包頁 QUERY_ALL_PACKAGES 權限的說明補充用途 (需要操作沒有桌面圖示的應用時勾選), SYSTEM_ALERT_WINDOW 權限的說明補充 "指令碼要從背景啟動其他應用時需要這項權限" (參閱 專案文件 > [啟動失敗或介面未開啟](https://docs.autojs6.com/#/app?id=%e5%90%af%e5%8a%a8%e5%a4%b1%e8%b4%a5%e6%88%96%e7%95%8c%e9%9d%a2%e6%9c%aa%e6%89%93%e5%bc%80-launch-failures))
 * `最佳化` http 模組的 client.proxy 除 java.net.Proxy 物件外還接受 "host:port", "socks5://host:port", "direct" 等字串及 { host, port, type } 物件, 設為 null 時恢復跟隨系統代理; 請求選項增加僅對目前請求生效的 proxy, 不改變 client 中儲存的代理; 代理取值有誤時請求不會送出, 錯誤訊息列出可用寫法 (參閱 專案文件 > [HttpRequestBuilderOptions](https://docs.autojs6.com/#/httpRequestBuilderOptionsType?id=p-proxy))
 * `最佳化` gallery.convert 的 targetBytes 選項可用於 PNG 輸出 (此前 format 為 "png" 時回報錯誤); 輸出為 PNG 時指定 quality 或 targetBytes 會得到有損壓縮的 PNG, 兩者皆未指定時仍為無損 (需要 3-Maple Image 3.5.0 以上版本, 更早版本的外掛會忽略 PNG 的 quality 並拒絕 targetBytes)
 * `最佳化` 外掛中心與外掛安裝精靈取得外掛清單時, 若無法連線 raw.githubusercontent.com 則改從 jsDelivr 鏡像取得; 所有來源都失敗時保留上次取得的外掛清單, 並列出每個來源的錯誤
