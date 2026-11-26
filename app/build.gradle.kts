@@ -840,8 +840,11 @@ dependencies /* Unclassified */ {
     // Plugin API: Editor API
     implementation(project(":plugin-api:editor-api"))
 
-    // Plugin API: Explorer Action API
-    implementation(project(":plugin-api:explorer-action-api"))
+    // Plugin API: Explorer Action API: the shared code uses only its constants (ExplorerActionPluginActions, ExplorerActionPluginIds),
+    // which are inlined; the file manager of the host packs it (flavored block below, inrt-slim P6.14, D36).
+    // zh-CN: Plugin API: Explorer Action API: 共用代码只用到它的常量 (ExplorerActionPluginActions, ExplorerActionPluginIds), 编译时内联;
+    // 宿主的文件管理打包它 (见下方的风味依赖块, inrt-slim P6.14, D36).
+    compileOnly(project(":plugin-api:explorer-action-api"))
 
     // Plugin API: Lua Runtime API
     implementation(project(":plugin-api:lua-runtime-api"))
@@ -993,6 +996,9 @@ dependencies /* Test */ {
     // The constants of Offline Docs API for the shared tests of core.plugin.docs (the main source set compiles against it only).
     // zh-CN: core.plugin.docs 的共用测试用到的 Offline Docs API 常量 (main 源集只在编译时引用它).
     testImplementation(project(":plugin-api:offline-docs-api"))
+    // The Explorer Action API for the shared tests of the plugin center and of the explorer code left in main (compileOnly there).
+    // zh-CN: 插件中心与留在 main 的文件管理代码的共用测试用到的 Explorer Action API (main 源集只在编译时引用它).
+    testImplementation(project(":plugin-api:explorer-action-api"))
     androidTestImplementation(libs.bcpkix.jdk15on)
     androidTestImplementation(libs.test.runner)
     androidTestImplementation(libs.test.ext.junit)
@@ -1484,6 +1490,9 @@ dependencies /* Flavored (after the android block, which creates the flavor conf
     // Offline Docs API 在 main 源集中为 compileOnly (只用到常量).
     "appImplementation"(project(":plugin-api:package-archive-parser"))
     "appImplementation"(project(":plugin-api:offline-docs-api"))
+    // Explorer Action API (the file manager, inrt-slim P6.14, D36); compileOnly in the main source set (constants only).
+    // zh-CN: Explorer Action API (文件管理, inrt-slim P6.14, D36); main 源集中为 compileOnly (只用到常量).
+    "appImplementation"(project(":plugin-api:explorer-action-api"))
 
 }
 

@@ -1,10 +1,19 @@
 package org.autojs.autojs
 
 import android.app.Application
+import android.content.Context
+import android.util.Log
+import org.autojs.autojs.core.plugin.AidlPluginHost
+import org.autojs.autojs.core.plugin.center.PluginCenterServiceHosts
+import org.autojs.autojs.core.plugin.explorer.ExplorerActionPluginHost
+import org.autojs.autojs.core.plugin.explorer.output.ExplorerActionOutputCoordinator
 import org.autojs.autojs.core.pref.data.SettingsDataCapture
 import org.autojs.autojs.external.shortcut.ShortcutBackupRepository
+import org.autojs.autojs.model.explorer.ExplorerRefreshNotifier
+import org.autojs.autojs.model.explorer.Explorers
 import org.autojs.autojs.runtime.api.ActivityShortForms
 import org.autojs.autojs.runtime.api.HostActivityShortForms
+import org.autojs.plugin.common.api.PluginInfo
 
 /**
  * Start-up registrations of the app flavor (docs/inrt-slim/ROADMAP.md S2): the shared source set defines the registration
@@ -26,6 +35,31 @@ object FlavorRegistrations {
             // zh-CN: 页面先与已固定的快捷方式核对, 这需要设备已解锁.
             runCatching { repository.reconcile() }.getOrElse { repository.read() }
         }
+        // The file manager (inrt-slim P6.14, D36). zh-CN: 文件管理器 (inrt-slim P6.14, D36).
+        ExplorerRefreshNotifier.register { Explorers.workspace().refreshAll() }
+        PluginCenterServiceHosts.register(ExplorerActionPluginHost.ACTION_EXPLORER_ACTION, ExplorerActionServiceHost)
+    }
+
+    /**
+     * The start-up maintenance of the host, run by [App] in the main process once the application is set up.
+     * zh-CN: 宿主的启动维护, 由 [App] 在应用初始化完成后于主进程中运行.
+     */
+    @JvmStatic
+    fun scheduleMaintenance(application: Application) {
+        runCatching { ExplorerActionOutputCoordinator.recover(application) }
+            .onFailure { Log.w(TAG, "Failed to recover Explorer Action output transactions.", it) }
+    }
+
+    private const val TAG = "FlavorRegistrations"
+
+    private object ExplorerActionServiceHost : PluginCenterServiceHosts.Host {
+
+        override suspend fun discover(context: Context, packageName: String?): List<AidlPluginHost.Discovered> =
+            ExplorerActionPluginHost.discover(context, packageName)
+
+        override suspend fun probe(context: Context, packageName: String): PluginInfo =
+            ExplorerActionPluginHost.probe(context, packageName)
+
     }
 
 }

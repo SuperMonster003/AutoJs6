@@ -397,8 +397,6 @@
     <string name="format_file_downloaded" formatted="true">تم تنزيل الملف إلى %s</string>
     <string name="go_to_accessibility_settings"><![CDATA[[إعدادات -> خدمات إمكانية الوصول -> AutoJs6 (يُمكَِن)]]></string>
     <string name="hint_apk_builder_template_patch_compatible_host">تم إنشاء Runtime Kit الخاص بـ APK Builder لرمز versionCode %1$d لمضيف AutoJs6, ويعلن أن المضيف الحالي %2$d متوافق ضمن النطاق %3$d-%4$d. يمكن متابعة إنشاء الحزمة, لكن تحقّق من APK الناتج.</string>
-    <string name="hint_loop_delay">تأخير قبل الحلقة</string>
-    <string name="hint_loop_times">0 للحلقة اللانهائية</string>
     <string name="hint_ocr_default_engine_and_switching">يفحص اختيار OCR التلقائي الإضافات المفعلة بالترتيب ML Kit OCR, Paddle OCR, Rapid OCR. استخدم ocr.mode أو ocr.tap() لاختيار محرك, أو عين auto إلى ocr.mode لاستعادة الاختيار التلقائي.</string>
     <string name="hint_plugin_process_failed_to_start">تعذر بدء عملية المكون الإضافي بشكل موثوق. حدّث المكون الإضافي أو أعد تثبيته; وإذا استمرت المشكلة, فاتصل بمطور المكون الإضافي.</string>
     <string name="hint_plugin_requires_higher_host_version_with_required_and_current">يتطلب المكون الإضافي الحالي إصدارا أعلى من بيئة المضيف AutoJs6 (versionCode المطلوب: %1$d, versionCode الحالي: %2$d). يجب ترقية AutoJs6.</string>
@@ -854,14 +852,6 @@
     <string name="text_explorer_columns_summary_auto">تلقائي (عمودي %1$d, أفقي %2$d)</string>
     <string name="text_explorer_columns_summary_auto_value">تلقائي (%1$d)</string>
     <string name="text_explorer_customize_menu">تخصيص عناصر القائمة</string>
-    <string name="text_explorer_privileged_no_space">لا توجد مساحة خالية كافية في وحدة التخزين الوجهة.</string>
-    <string name="text_explorer_privileged_read_only_storage">نظام الملفات هذا للقراءة فقط ولا يمكن تعديله.</string>
-    <string name="text_explorer_stream_access_lost">توقفت قراءة الملف لعدم توفر الوصول بصلاحيات مرتفعة أو الاتصال به. أعد منح الإذن وافتح الملف مجددا</string>
-    <string name="text_explorer_stream_changed">تغير الملف أو تمت إزالة وحدة التخزين الخاصة به. افتحه مجددا</string>
-    <string name="text_explorer_stream_copy_cancelled">تم إلغاء النسخ المؤقت</string>
-    <string name="text_explorer_stream_expired">انتهت صلاحية رابط الملف. افتح الملف مجددا من مدير الملفات</string>
-    <string name="text_explorer_stream_read_only">يسمح هذا الرابط بالقراءة فقط</string>
-    <string name="text_explorer_stream_unsupported">لا يستطيع هذا الجهاز توفير قراءة عند الطلب مع الانتقال داخل الملف. يمكن استخدام نسخة مؤقتة بدلا من ذلك</string>
     <string name="text_export">تصدير</string>
     <string name="text_export_all">تصدير الكل</string>
     <string name="text_export_as_file">تصدير كملف</string>
@@ -1111,9 +1101,6 @@
     <string name="text_login_succeed">نجح تسجيل الدخول</string>
     <string name="text_logout">تسجيل خروج</string>
     <string name="text_long_press_to_select_multiple_attributes">اضغط مطولا على سمة لتحديد عدة سمات ونسخها كمحدد واحد</string>
-    <string name="text_loop_delay">تأخير حلقة (ثانية)</string>
-    <string name="text_loop_interval">فاصل الحلقة (ثانية)</string>
-    <string name="text_loop_times">عدد مرات التكرار</string>
     <string name="text_lower_than">أقل من</string>
     <string name="text_malfunctioning">خلل</string>
     <string name="text_manage_a11y_service">إدارة خدمة إمكانية الوصول</string>
@@ -1178,7 +1165,6 @@
     <string name="text_notification">تنبيه</string>
     <string name="text_notification_service_disabled">خدمة الإخطار لا تعمل</string>
     <string name="text_num_of_log_entries_exceeds_limit_for_sending">عدد إدخالات السجل %d يتجاوز حد الإرسال</string>
-    <string name="text_number_format_error">تنسيق رقم غير صالح</string>
     <string name="text_ok">موافق</string>
     <string name="text_only_latest_few_items_will_be_sent">سيتم إرسال أحدث %d من العناصر فقط</string>
     <string name="text_open">فتح</string>
@@ -1384,23 +1370,6 @@
     <string name="text_preparing_workspace">جارٍ تحضير مساحة العمل</string>
     <string name="text_preset_dialog_content">محتوى مربع الحوار المعين مسبقاً</string>
     <string name="text_preset_dialog_title">عنوان مربع الحوار المعين مسبقاً</string>
-    <string name="text_privileged_backup_changed_warning">تم تعديل هذه النسخة الاحتياطية بعد الحفظ. راجع محتواها قبل استعادتها أو حذفها</string>
-    <string name="text_privileged_backup_cleanup_failed">تم الحفظ, لكن تعذر تنظيف بعض النسخ القديمة. أعد المحاولة من نسخ التحرير المميز الاحتياطية.</string>
-    <string name="text_privileged_backup_operation_failed">لم تكتمل عملية النسخ الاحتياطي. تحقق من الملف الأصلي والنسخ الاحتياطية المحفوظة.\n\n%1$s</string>
-    <string name="text_privileged_backup_status_available">متاحة للاستعادة</string>
-    <string name="text_privileged_backup_status_busy">قيد الاستخدام</string>
-    <string name="text_privileged_backup_status_changed">تغيرت النسخة الاحتياطية. راجعها أولا</string>
-    <string name="text_privileged_backup_status_missing">النسخة الاحتياطية لم تعد موجودة</string>
-    <string name="text_privileged_backup_status_recovery">بيانات استرداد. يتم الاحتفاظ بها تلقائيا</string>
-    <string name="text_privileged_backup_status_unavailable">غير متاحة. تحقق من الإذن</string>
-    <string name="text_privileged_backup_summary">تمت معالجة %1$d, والاحتفاظ بـ %2$d, وفشل %3$d</string>
-    <string name="text_privileged_edit_backup">تم الحفظ إلى الملف الأصلي. تم الاحتفاظ بإصدار سابق في:\n%1$s</string>
-    <string name="text_privileged_edit_conflict">تم تغيير الملف الأصلي أو نقله أو استبداله بواسطة برنامج آخر. تم الاحتفاظ بتعديلاتك. احفظ نسخة منفصلة أو أعد فتح الأصل للمقارنة قبل الحفظ.</string>
-    <string name="text_privileged_edit_failed">تعذر حفظ الملف الأصلي. تم الاحتفاظ بتعديلاتك.\n\n%1$s</string>
-    <string name="text_privileged_edit_permission">تعذرت الكتابة إلى الملف الأصلي بسبب عدم كفاية الصلاحيات أو انتهاء الإذن. تم الاحتفاظ بتعديلاتك. جدد الإذن أو اختر طريقة وصول أخرى, ثم احفظ مجددا.</string>
-    <string name="text_privileged_edit_recovery">ملفات الاسترداد:\n%1$s</string>
-    <string name="text_privileged_edit_unknown">تعذر تأكيد نتيجة الحفظ. تم الاحتفاظ بتعديلاتك وملفات الاسترداد. عند الحفظ التالي, سيتم التحقق من الملف الأصلي قبل أي كتابة أخرى.</string>
-    <string name="text_privileged_edit_unsupported">لا يدعم هذا الملف أو نظام الملفات استبدالا آمنا يحافظ على خصائصه. تم الاحتفاظ بتعديلاتك. استخدم حفظ باسم للاحتفاظ بنسخة منفصلة.</string>
     <string name="text_process_exit_history">سجل خروج العمليات</string>
     <string name="text_process_exit_history_anr">التطبيق لا يستجيب</string>
     <string name="text_process_exit_history_crash">تعطل التطبيق</string>

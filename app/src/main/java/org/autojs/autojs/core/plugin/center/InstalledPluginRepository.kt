@@ -36,7 +36,7 @@ import org.autojs.plugin.pdf.api.PdfActions
 import org.autojs.autojs.core.plugin.mediastudio.MediaStudioPluginHost
 import org.autojs.plugin.mediastudio.api.MediaStudioPluginActions
 import org.autojs.autojs.core.plugin.terminal.TerminalPluginHost
-import org.autojs.autojs.core.plugin.explorer.ExplorerActionPluginHost
+import org.autojs.plugin.explorer.api.ExplorerActionPluginActions
 import org.autojs.autojs.core.plugin.installer.InstallerPluginHost
 import org.autojs.autojs.core.plugin.mail.MailPluginHost
 import org.autojs.autojs.core.plugin.agent.ThreeStoveAgentPluginHost
@@ -234,9 +234,10 @@ class InstalledPluginRepository {
         MediainfoPluginHost.ACTION_MEDIAINFO -> MediainfoPluginHost.discover(context, packageName).map {
             Discovery(it.serviceInfo, it.pluginInfo, it.error, isOcrService = false, isBarcodeService = false, serviceAction = MediainfoPluginHost.ACTION_MEDIAINFO)
         }
-        ExplorerActionPluginHost.ACTION_EXPLORER_ACTION -> ExplorerActionPluginHost.discover(context, packageName).map {
-            Discovery(it.serviceInfo, it.pluginInfo, it.error, isOcrService = false, isBarcodeService = false, serviceAction = ExplorerActionPluginHost.ACTION_EXPLORER_ACTION)
-        }
+        // The host is an app flavor class since inrt-slim P6.14 (D36); a packaged application registers none. zh-CN: 该宿主自 inrt-slim P6.14 (D36) 起属于 app 风味; 打包应用不登记.
+        ExplorerActionPluginActions.EXPLORER_ACTION -> PluginCenterServiceHosts[ExplorerActionPluginActions.EXPLORER_ACTION]?.discover(context, packageName)?.map {
+            Discovery(it.serviceInfo, it.pluginInfo, it.error, isOcrService = false, isBarcodeService = false, serviceAction = ExplorerActionPluginActions.EXPLORER_ACTION)
+        } ?: listOf(preferred)
         ScreenColorPickerPluginHost.ACTION_SCREEN_COLOR_PICKER -> {
             if (packageName != ScreenColorPickerContract.DEFAULT_PACKAGE_NAME) {
                 listOf(preferred.copy(error = IllegalArgumentException("Unsupported Screen Color Picker package: $packageName")))
@@ -312,7 +313,7 @@ class InstalledPluginRepository {
             ServiceQuery(PinyinPluginHost.ACTION_PINYIN),
             ServiceQuery(Pinyin4jPluginHost.ACTION_PINYIN4J),
             ServiceQuery(MediainfoPluginHost.ACTION_MEDIAINFO),
-            ServiceQuery(ExplorerActionPluginHost.ACTION_EXPLORER_ACTION),
+            ServiceQuery(ExplorerActionPluginActions.EXPLORER_ACTION),
             ServiceQuery(
                 action = ScreenColorPickerPluginHost.ACTION_SCREEN_COLOR_PICKER,
                 category = ScreenColorPickerContract.SERVICE_CATEGORY,

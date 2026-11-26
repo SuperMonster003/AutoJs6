@@ -30,7 +30,6 @@ import org.autojs.autojs.core.plugin.camera.CameraPluginHost
 import org.autojs.autojs.core.plugin.pdf.PdfPluginHost
 import org.autojs.autojs.core.plugin.mediastudio.MediaStudioPluginHost
 import org.autojs.autojs.core.plugin.terminal.TerminalPluginHost
-import org.autojs.autojs.core.plugin.explorer.ExplorerActionPluginHost
 import org.autojs.autojs.core.plugin.installer.InstallerPluginHost
 import org.autojs.autojs.core.plugin.mail.MailPluginHost
 import org.autojs.autojs.core.plugin.agent.ThreeStoveAgentPluginHost
@@ -60,6 +59,7 @@ import org.autojs.plugin.quickjs.runtime.api.QuickJsPluginIds
 import org.autojs.plugin.batchrename.api.BatchRenamePluginIds
 import org.autojs.plugin.epub.api.EpubIds
 import org.autojs.plugin.terminal.api.TerminalIds
+import org.autojs.plugin.explorer.api.ExplorerActionPluginActions
 import org.autojs.plugin.explorer.api.ExplorerActionPluginIds
 import org.autojs.plugin.imagequant.api.ImageQuantPluginContract
 import org.autojs.plugin.installer.api.InstallerIds
@@ -1304,7 +1304,7 @@ class PluginCenterViewModel : ViewModel() {
             "pinyin" to PinyinPluginHost.ACTION_PINYIN,
             "pinyin4j" to Pinyin4jPluginHost.ACTION_PINYIN4J,
             "mediainfo" to MediainfoPluginHost.ACTION_MEDIAINFO,
-            ExplorerActionPluginIds.ENGINE to ExplorerActionPluginHost.ACTION_EXPLORER_ACTION,
+            ExplorerActionPluginIds.ENGINE to ExplorerActionPluginActions.EXPLORER_ACTION,
             ImageQuantPluginContract.ENGINE to ImageQuantPluginContract.ACTION_RUNTIME,
             OfflineDocsPluginContract.ENGINE to OfflineDocsPluginContract.ACTION,
             OpenCvPluginContract.ENGINE to OpenCvPluginContract.ACTION_RUNTIME,

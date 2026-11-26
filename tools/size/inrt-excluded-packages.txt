@@ -31,3 +31,8 @@ com.jaredrummler.android.animatedsvgview
 # P6.17 (D45): Material Date Time Picker (modules/material-date-time-picker, the date and time pickers of the timed task settings).
 # zh-CN: P6.17 (D45): Material Date Time Picker (modules/material-date-time-picker, 定时任务设置页的日期与时间选择器).
 com.wdullaer.materialdatetimepicker
+
+# P6.14 (D36): the Explorer Action API stub of the file manager; compileOnly in main (constants of ExplorerActionPluginActions
+# and ExplorerActionPluginIds only).
+# zh-CN: P6.14 (D36): 文件管理的 Explorer Action API 存根; main 中为 compileOnly (只用 ExplorerActionPluginActions 与 ExplorerActionPluginIds 的常量).
+org.autojs.plugin.explorer.api

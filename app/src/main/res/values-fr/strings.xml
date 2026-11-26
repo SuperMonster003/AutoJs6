@@ -395,8 +395,6 @@
     <string name="format_file_downloaded" formatted="true">Fichier téléchargé sur %s</string>
     <string name="go_to_accessibility_settings"><![CDATA[[Ouvrir] Paramètres -> Services d\'accessibilité -> AutoJs6 [Activer]]]></string>
     <string name="hint_apk_builder_template_patch_compatible_host">Ce Runtime Kit APK Builder a été créé pour le versionCode d\'hôte AutoJs6 %1$d et déclare l\'hôte actuel %2$d compatible dans l\'intervalle %3$d-%4$d. L\'empaquetage peut continuer, mais vérifiez l\'APK généré.</string>
-    <string name="hint_loop_delay">Délai avant boucle</string>
-    <string name="hint_loop_times">0 pour une boucle infinie</string>
     <string name="hint_ocr_default_engine_and_switching">La sélection automatique OCR examine les plugins activés dans cet ordre: ML Kit OCR, Paddle OCR, Rapid OCR. Utilisez ocr.mode ou ocr.tap() pour choisir un moteur, ou affectez auto à ocr.mode pour rétablir la sélection automatique.</string>
     <string name="hint_plugin_process_failed_to_start">Le processus du plugin n\'a pas pu démarrer de manière fiable. Mettez à jour ou réinstallez le plugin; si le problème persiste, contactez le développeur du plugin.</string>
     <string name="hint_plugin_requires_higher_host_version_with_required_and_current">Le plugin actuel nécessite une version plus élevée de l\'environnement hôte AutoJs6 (versionCode requis: %1$d, versionCode actuel: %2$d). Une mise à niveau d\'AutoJs6 est nécessaire.</string>
@@ -852,14 +850,6 @@
     <string name="text_explorer_columns_summary_auto">Auto (portrait %1$d, paysage %2$d)</string>
     <string name="text_explorer_columns_summary_auto_value">auto (%1$d)</string>
     <string name="text_explorer_customize_menu">Personnaliser les éléments du menu</string>
-    <string name="text_explorer_privileged_no_space">L\'espace libre à destination est insuffisant.</string>
-    <string name="text_explorer_privileged_read_only_storage">Ce système de fichiers est en lecture seule et ne peut pas être modifié.</string>
-    <string name="text_explorer_stream_access_lost">La lecture du fichier s\'est arrêtée, car l\'accès privilégié ou sa connexion est indisponible. Rétablissez l\'accès et ouvrez à nouveau le fichier</string>
-    <string name="text_explorer_stream_changed">Le fichier a changé ou son support de stockage a été retiré. Ouvrez-le à nouveau</string>
-    <string name="text_explorer_stream_copy_cancelled">Copie temporaire annulée</string>
-    <string name="text_explorer_stream_expired">Le lien du fichier a expiré. Ouvrez-le à nouveau depuis le gestionnaire de fichiers</string>
-    <string name="text_explorer_stream_read_only">Ce lien est en lecture seule</string>
-    <string name="text_explorer_stream_unsupported">Cet appareil ne peut pas fournir une lecture à la demande avec déplacement dans le fichier. Une copie temporaire peut être utilisée à la place</string>
     <string name="text_export">Export</string>
     <string name="text_export_all">Tout exporter</string>
     <string name="text_export_as_file">Exporter en fichier</string>
@@ -1109,9 +1099,6 @@
     <string name="text_login_succeed">Login réussi</string>
     <string name="text_logout">Déconnexion</string>
     <string name="text_long_press_to_select_multiple_attributes">Appuyez longuement sur un attribut pour en sélectionner plusieurs et les copier comme un seul sélecteur</string>
-    <string name="text_loop_delay">Délai de boucle (sec)</string>
-    <string name="text_loop_interval">Intervalle de boucle (sec)</string>
-    <string name="text_loop_times">Nombre de répétitions</string>
     <string name="text_lower_than">Inférieure à</string>
     <string name="text_malfunctioning">Dysfonctionnement</string>
     <string name="text_manage_a11y_service">Gestion du service d\'accessibilité</string>
@@ -1176,7 +1163,6 @@
     <string name="text_notification">Notification</string>
     <string name="text_notification_service_disabled">Le service de notification ne fonctionne pas</string>
     <string name="text_num_of_log_entries_exceeds_limit_for_sending">Le nombre d\'entrées de journal %d dépasse la limite d\'envoi</string>
-    <string name="text_number_format_error">Format numérique invalide</string>
     <string name="text_ok">OK</string>
     <string name="text_only_latest_few_items_will_be_sent">Seuls les derniers %d éléments seront envoyés</string>
     <string name="text_open">Ouvrir</string>
@@ -1382,23 +1368,6 @@
     <string name="text_preparing_workspace">Préparation de l\'espace de travail</string>
     <string name="text_preset_dialog_content">Contenu de la boîte de dialogue prédéfinie</string>
     <string name="text_preset_dialog_title">Titre de la boîte de dialogue prédéfini</string>
-    <string name="text_privileged_backup_changed_warning">Cette sauvegarde a été modifiée après son enregistrement. Vérifiez son contenu avant de la restaurer ou de la supprimer</string>
-    <string name="text_privileged_backup_cleanup_failed">Enregistré, mais certaines anciennes sauvegardes n\'ont pas pu être nettoyées. Réessayez depuis Sauvegardes de modification privilégiée.</string>
-    <string name="text_privileged_backup_operation_failed">L\'opération de sauvegarde n\'a pas été terminée. Vérifiez le fichier original et les sauvegardes conservées.\n\n%1$s</string>
-    <string name="text_privileged_backup_status_available">Disponible</string>
-    <string name="text_privileged_backup_status_busy">En cours d\'utilisation</string>
-    <string name="text_privileged_backup_status_changed">Sauvegarde modifiée. Vérifiez-la d\'abord</string>
-    <string name="text_privileged_backup_status_missing">La sauvegarde n\'existe plus</string>
-    <string name="text_privileged_backup_status_recovery">Données de récupération. Conservation automatique</string>
-    <string name="text_privileged_backup_status_unavailable">Indisponible. Vérifiez l\'autorisation</string>
-    <string name="text_privileged_backup_summary">%1$d traités, %2$d conservés, %3$d en échec</string>
-    <string name="text_privileged_edit_backup">Enregistré dans le fichier original. Une version précédente est conservée à cet emplacement:\n%1$s</string>
-    <string name="text_privileged_edit_conflict">Le fichier original a été modifié, déplacé ou remplacé par un autre programme. Vos modifications ont été conservées. Enregistrez une copie distincte ou rouvrez l\'original pour le comparer avant d\'enregistrer.</string>
-    <string name="text_privileged_edit_failed">Le fichier original n\'a pas pu être enregistré. Vos modifications ont été conservées.\n\n%1$s</string>
-    <string name="text_privileged_edit_permission">Impossible d\'écrire dans le fichier original, car les droits sont insuffisants ou l\'autorisation n\'est plus disponible. Vos modifications ont été conservées. Renouvelez l\'autorisation ou choisissez une autre méthode d\'accès, puis enregistrez à nouveau.</string>
-    <string name="text_privileged_edit_recovery">Fichiers de récupération:\n%1$s</string>
-    <string name="text_privileged_edit_unknown">Le résultat de l\'enregistrement n\'a pas pu être confirmé. Vos modifications et les fichiers de récupération ont été conservés. Au prochain enregistrement, l\'original sera vérifié avant toute nouvelle écriture.</string>
-    <string name="text_privileged_edit_unsupported">Ce fichier ou système de fichiers ne permet pas un remplacement sûr conservant ses attributs. Vos modifications ont été conservées. Utilisez Enregistrer sous pour conserver une copie distincte.</string>
     <string name="text_process_exit_history">Historique des arrêts de processus</string>
     <string name="text_process_exit_history_anr">Application sans réponse</string>
     <string name="text_process_exit_history_crash">Plantage de l’application</string>

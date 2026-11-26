@@ -390,8 +390,6 @@
     <string name="format_file_downloaded" formatted="true">File downloaded to %s</string>
     <string name="go_to_accessibility_settings"><![CDATA[[Go to] Settings -> Accessibility Services -> AutoJs6 [Enable]]]></string>
     <string name="hint_apk_builder_template_patch_compatible_host">This APK Builder Runtime Kit was built for AutoJs6 host versionCode %1$d and declares the current host %2$d compatible within %3$d-%4$d. Packaging may continue, but verify the generated APK.</string>
-    <string name="hint_loop_delay">Delay before loop</string>
-    <string name="hint_loop_times">0 for infinite loop</string>
     <string name="hint_ocr_default_engine_and_switching">Automatic OCR selection checks enabled plugins in this order: ML Kit OCR, Paddle OCR, Rapid OCR. Use ocr.mode or ocr.tap() to select an engine, or assign auto to ocr.mode to restore automatic selection.</string>
     <string name="hint_plugin_process_failed_to_start">The plugin process could not start reliably. Update or reinstall the plugin; if the problem persists, contact the plugin developer.</string>
     <string name="hint_plugin_requires_higher_host_version_with_required_and_current">Current plugin requires a higher version of the AutoJs6 host environment (required versionCode: %1$d, current versionCode: %2$d), AutoJs6 upgrade needed.</string>
@@ -848,14 +846,6 @@
     <string name="text_explorer_columns_summary_auto">Auto (portrait %1$d, landscape %2$d)</string>
     <string name="text_explorer_columns_summary_auto_value">auto (%1$d)</string>
     <string name="text_explorer_customize_menu">Customize menu items</string>
-    <string name="text_explorer_privileged_no_space">The destination does not have enough free space.</string>
-    <string name="text_explorer_privileged_read_only_storage">This filesystem is read only and cannot be modified.</string>
-    <string name="text_explorer_stream_access_lost">File reading stopped because privileged access or its connection is unavailable. Restore access and open the file again</string>
-    <string name="text_explorer_stream_changed">The file changed or its storage was removed. Open it again</string>
-    <string name="text_explorer_stream_copy_cancelled">Temporary copy cancelled</string>
-    <string name="text_explorer_stream_expired">The file link expired. Open the file again from the file manager</string>
-    <string name="text_explorer_stream_read_only">This link is read only</string>
-    <string name="text_explorer_stream_unsupported">This device cannot provide seekable on-demand access. A temporary copy can be used instead</string>
     <string name="text_export">Export</string>
     <string name="text_export_all">Export all</string>
     <string name="text_export_as_file">Export as file</string>
@@ -1105,9 +1095,6 @@
     <string name="text_login_succeed">Login succeeded</string>
     <string name="text_logout">Logout</string>
     <string name="text_long_press_to_select_multiple_attributes">Long press an attribute to select several and copy them as one selector</string>
-    <string name="text_loop_delay">Loop delay (sec)</string>
-    <string name="text_loop_interval">Loop interval (sec)</string>
-    <string name="text_loop_times">Loop times</string>
     <string name="text_lower_than">Lower than</string>
     <string name="text_malfunctioning">Malfunctioning</string>
     <string name="text_manage_a11y_service">Manage accessibility service</string>
@@ -1172,7 +1159,6 @@
     <string name="text_notification">Notification</string>
     <string name="text_notification_service_disabled">Notification service is not working</string>
     <string name="text_num_of_log_entries_exceeds_limit_for_sending">Number of log entries %d exceeds the limit for sending</string>
-    <string name="text_number_format_error">Invalid number format</string>
     <string name="text_ok">OK</string>
     <string name="text_only_latest_few_items_will_be_sent">Only latest %d items will be sent</string>
     <string name="text_open">Open</string>
@@ -1378,23 +1364,6 @@
     <string name="text_preparing_workspace">Preparing workspace</string>
     <string name="text_preset_dialog_content">Preset dialog content</string>
     <string name="text_preset_dialog_title">Preset dialog title</string>
-    <string name="text_privileged_backup_changed_warning">This backup was modified after saving. Review its contents before restoring or deleting it</string>
-    <string name="text_privileged_backup_cleanup_failed">Saved, but some older backups could not be cleaned. Retry from Privileged edit backups.</string>
-    <string name="text_privileged_backup_operation_failed">The backup operation did not complete. Check the original file and any preserved backups.\n\n%1$s</string>
-    <string name="text_privileged_backup_status_available">Available</string>
-    <string name="text_privileged_backup_status_busy">In use</string>
-    <string name="text_privileged_backup_status_changed">Backup changed. Review it first</string>
-    <string name="text_privileged_backup_status_missing">Backup no longer exists</string>
-    <string name="text_privileged_backup_status_recovery">Recovery data. Kept automatically</string>
-    <string name="text_privileged_backup_status_unavailable">Unavailable. Check authorization</string>
-    <string name="text_privileged_backup_summary">Processed %1$d, kept %2$d, failed %3$d</string>
-    <string name="text_privileged_edit_backup">Saved to the original file. A previous version is kept at:\n%1$s</string>
-    <string name="text_privileged_edit_conflict">The original file was changed, moved, or replaced by another program. Your edits have been kept. Save a separate copy or reopen the original to compare before saving.</string>
-    <string name="text_privileged_edit_failed">The original file could not be saved. Your edits have been kept.\n\n%1$s</string>
-    <string name="text_privileged_edit_permission">The original file could not be written because access is insufficient or authorization is no longer available. Your edits have been kept. Renew authorization or choose another access method, then save again.</string>
-    <string name="text_privileged_edit_recovery">Recovery files:\n%1$s</string>
-    <string name="text_privileged_edit_unknown">The save result could not be confirmed. Your edits and recovery files have been kept. On the next save, the original will be checked before any further write.</string>
-    <string name="text_privileged_edit_unsupported">This file or filesystem does not support a safe replacement that preserves its attributes. Your edits have been kept. Use Save as to keep a separate copy.</string>
     <string name="text_process_exit_history">Process exit history</string>
     <string name="text_process_exit_history_anr">App not responding</string>
     <string name="text_process_exit_history_crash">App crash</string>

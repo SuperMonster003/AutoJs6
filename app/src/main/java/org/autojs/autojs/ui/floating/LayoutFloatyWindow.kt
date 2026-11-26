@@ -19,7 +19,7 @@ import org.autojs.autojs.core.accessibility.WindowInfo.Companion.WindowInfoDataS
 import org.autojs.autojs.core.accessibility.WindowInfo.Companion.WindowInfoOrderDataItem
 import org.autojs.autojs.core.accessibility.WindowInfo.Companion.WindowInfoRootNodeDataItem
 import org.autojs.autojs.core.accessibility.WindowInfo.Companion.parseWindowType
-import org.autojs.autojs.model.explorer.Explorers
+import org.autojs.autojs.model.explorer.ExplorerRefreshNotifier
 import org.autojs.autojs.ui.enhancedfloaty.FloatyService
 import org.autojs.autojs.ui.floating.layoutinspector.LayoutBoundsFloatyWindow
 import org.autojs.autojs.ui.floating.layoutinspector.LayoutBoundsView
@@ -193,7 +193,7 @@ abstract class LayoutFloatyWindow(
             val result = runCatching { LayoutSnapshotFiles.save(root) }
             mMainHandler.post {
                 result.onSuccess { file ->
-                    Explorers.workspace().refreshAll()
+                    ExplorerRefreshNotifier.refreshWorkspace()
                     ViewUtils.showToast(mServiceContext, mServiceContext.getString(R.string.text_layout_saved_to, file.path), true)
                 }.onFailure { e ->
                     e.printStackTrace()

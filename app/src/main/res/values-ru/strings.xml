@@ -395,8 +395,6 @@
     <string name="format_file_downloaded" formatted="true">Файл загружен на %s</string>
     <string name="go_to_accessibility_settings"><![CDATA[[Перейти к] Настройки -> Службы доступности -> AutoJs6 [Включить]]]></string>
     <string name="hint_apk_builder_template_patch_compatible_host">Этот Runtime Kit APK Builder создан для versionCode хоста AutoJs6 %1$d и объявляет текущий хост %2$d совместимым в диапазоне %3$d-%4$d. Сборку пакета можно продолжить, но проверьте созданный APK.</string>
-    <string name="hint_loop_delay">Задержка перед циклом</string>
-    <string name="hint_loop_times">0 для бесконечного цикла</string>
     <string name="hint_ocr_default_engine_and_switching">Автовыбор OCR проверяет включенные плагины в порядке ML Kit OCR, Paddle OCR, Rapid OCR. Укажите движок через ocr.mode или ocr.tap(), либо присвойте ocr.mode значение auto для возврата к автовыбору.</string>
     <string name="hint_plugin_process_failed_to_start">Не удалось стабильно запустить процесс плагина. Обновите или переустановите плагин; если проблема не исчезнет, обратитесь к разработчику плагина.</string>
     <string name="hint_plugin_requires_higher_host_version_with_required_and_current">Текущий плагин требует более новой версии хост-среды AutoJs6 (требуемый versionCode: %1$d, текущий versionCode: %2$d). Необходимо обновить AutoJs6.</string>
@@ -852,14 +850,6 @@
     <string name="text_explorer_columns_summary_auto">Авто (книжная %1$d, альбомная %2$d)</string>
     <string name="text_explorer_columns_summary_auto_value">авто (%1$d)</string>
     <string name="text_explorer_customize_menu">Настроить пункты меню</string>
-    <string name="text_explorer_privileged_no_space">В целевом хранилище недостаточно свободного места.</string>
-    <string name="text_explorer_privileged_read_only_storage">Эта файловая система доступна только для чтения, изменения невозможны.</string>
-    <string name="text_explorer_stream_access_lost">Чтение остановлено, поскольку повышенные права или соединение недоступны. Восстановите доступ и откройте файл снова</string>
-    <string name="text_explorer_stream_changed">Файл изменился или его накопитель извлечён. Откройте файл снова</string>
-    <string name="text_explorer_stream_copy_cancelled">Временное копирование отменено</string>
-    <string name="text_explorer_stream_expired">Ссылка на файл истекла. Откройте файл повторно из файлового менеджера</string>
-    <string name="text_explorer_stream_read_only">Эта ссылка доступна только для чтения</string>
-    <string name="text_explorer_stream_unsupported">Устройство не поддерживает чтение по запросу с переходом по файлу. Вместо этого можно использовать временную копию</string>
     <string name="text_export">Экспорт</string>
     <string name="text_export_all">Экспортировать все</string>
     <string name="text_export_as_file">Экспорт в файл</string>
@@ -1109,9 +1099,6 @@
     <string name="text_login_succeed">Вход выполнен успешно</string>
     <string name="text_logout">Выход из системы</string>
     <string name="text_long_press_to_select_multiple_attributes">Долгое нажатие на атрибут позволяет выбрать несколько и скопировать их как один селектор</string>
-    <string name="text_loop_delay">Задержка цикла (сек)</string>
-    <string name="text_loop_interval">Интервал между циклами (сек)</string>
-    <string name="text_loop_times">Количество повторений</string>
     <string name="text_lower_than">Меньше, чем</string>
     <string name="text_malfunctioning">Неисправность</string>
     <string name="text_manage_a11y_service">Управление службой доступности</string>
@@ -1176,7 +1163,6 @@
     <string name="text_notification">Уведомление</string>
     <string name="text_notification_service_disabled">Служба уведомлений не работает</string>
     <string name="text_num_of_log_entries_exceeds_limit_for_sending">Количество записей журнала %d превышает лимит для отправки</string>
-    <string name="text_number_format_error">Неверный числовой формат</string>
     <string name="text_ok">OK</string>
     <string name="text_only_latest_few_items_will_be_sent">Будут отправлены только последние %d элементов</string>
     <string name="text_open">Открыть</string>
@@ -1382,23 +1368,6 @@
     <string name="text_preparing_workspace">Подготовка рабочей области</string>
     <string name="text_preset_dialog_content">Содержимое предустановленного диалога</string>
     <string name="text_preset_dialog_title">Предустановленный заголовок диалога</string>
-    <string name="text_privileged_backup_changed_warning">Эта копия была изменена после сохранения. Проверьте содержимое перед восстановлением или удалением</string>
-    <string name="text_privileged_backup_cleanup_failed">Сохранено, но некоторые старые копии не удалось очистить. Повторите попытку в разделе Резервные копии привилегированных правок.</string>
-    <string name="text_privileged_backup_operation_failed">Операция с резервной копией не завершена. Проверьте исходный файл и сохранённые резервные копии.\n\n%1$s</string>
-    <string name="text_privileged_backup_status_available">Можно восстановить</string>
-    <string name="text_privileged_backup_status_busy">Используется</string>
-    <string name="text_privileged_backup_status_changed">Копия изменена. Сначала проверьте её</string>
-    <string name="text_privileged_backup_status_missing">Копия больше не существует</string>
-    <string name="text_privileged_backup_status_recovery">Данные восстановления. Сохраняются автоматически</string>
-    <string name="text_privileged_backup_status_unavailable">Недоступно. Проверьте разрешение</string>
-    <string name="text_privileged_backup_summary">Обработано %1$d, сохранено %2$d, ошибок %3$d</string>
-    <string name="text_privileged_edit_backup">Изменения записаны в исходный файл. Предыдущая версия сохранена по адресу:\n%1$s</string>
-    <string name="text_privileged_edit_conflict">Исходный файл изменён, перемещён или заменён другой программой. Ваши изменения сохранены. Сохраните отдельную копию или повторно откройте оригинал для сравнения перед сохранением.</string>
-    <string name="text_privileged_edit_failed">Не удалось сохранить исходный файл. Ваши изменения сохранены.\n\n%1$s</string>
-    <string name="text_privileged_edit_permission">Не удалось записать исходный файл: недостаточно прав или разрешение больше недоступно. Ваши изменения сохранены. Предоставьте разрешение повторно или выберите другой способ доступа, затем сохраните ещё раз.</string>
-    <string name="text_privileged_edit_recovery">Файлы восстановления:\n%1$s</string>
-    <string name="text_privileged_edit_unknown">Не удалось подтвердить результат сохранения. Ваши изменения и файлы восстановления сохранены. При следующем сохранении исходный файл будет проверен перед новой записью.</string>
-    <string name="text_privileged_edit_unsupported">Этот файл или файловая система не поддерживает безопасную замену с сохранением атрибутов. Ваши изменения сохранены. Используйте Сохранить как для сохранения отдельной копии.</string>
     <string name="text_process_exit_history">История завершений процессов</string>
     <string name="text_process_exit_history_anr">Приложение не отвечает</string>
     <string name="text_process_exit_history_crash">Сбой приложения</string>

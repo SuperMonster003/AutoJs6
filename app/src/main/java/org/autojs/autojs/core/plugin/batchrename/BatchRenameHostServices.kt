@@ -5,7 +5,7 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import org.autojs.autojs.core.pref.keys.ExplorerKeys
-import org.autojs.autojs.model.explorer.Explorers
+import org.autojs.autojs.model.explorer.ExplorerRefreshNotifier
 import org.autojs.autojs.storage.history.HistoryRepository
 import org.autojs.autojs.storage.history.TrashRepository
 import org.autojs.autojs.util.DialogUtils
@@ -73,7 +73,7 @@ internal class AndroidBatchRenameEnvironment(private val context: Context) : Bat
     }
 
     override fun notifyChanged(directories: Collection<File>) {
-        val refresh = Runnable { Explorers.workspace().refreshAll() }
+        val refresh = Runnable { ExplorerRefreshNotifier.refreshWorkspace() }
         if (Looper.myLooper() == Looper.getMainLooper()) refresh.run() else Handler(Looper.getMainLooper()).post(refresh)
     }
 

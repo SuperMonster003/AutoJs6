@@ -82,10 +82,10 @@ class ExplorerArchiveUserMessageTest {
     @Test
     fun theThreeParseSitesReadTheKeyWithoutAVersionGate() {
         // Working copies may use CRLF (core.autocrlf). zh-CN: 工作副本可能是 CRLF 换行 (core.autocrlf).
-        val host = File("src/main/java/org/autojs/autojs/core/plugin/explorer/ExplorerActionPluginHost.kt").readText().replace("\r\n", "\n")
+        val host = File("src/app/java/org/autojs/autojs/core/plugin/explorer/ExplorerActionPluginHost.kt").readText().replace("\r\n", "\n")
         assertTrue(host.contains("userMessage = ExplorerArchiveUserMessage.sanitize(\n"))
         assertTrue(host.contains("result.getString(ExplorerArchiveOpenKeys.ERROR_USER_MESSAGE)"))
-        val connection = File("src/main/java/org/autojs/autojs/core/plugin/explorer/archive/ExplorerArchiveSessionConnection.kt").readText()
+        val connection = File("src/app/java/org/autojs/autojs/core/plugin/explorer/archive/ExplorerArchiveSessionConnection.kt").readText()
             .replace("\r\n", "\n")
         assertTrue(connection.contains("userMessageOf(bundle, ExplorerArchiveMutationKeys.ERROR_USER_MESSAGE)"))
         assertTrue(connection.contains("userMessageOf(bundle, ExplorerArchiveOperationKeys.ERROR_USER_MESSAGE)"))

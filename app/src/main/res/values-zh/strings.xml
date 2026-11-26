@@ -391,8 +391,6 @@
     <string name="format_file_downloaded" formatted="true">文件已下载至 %s</string>
     <string name="go_to_accessibility_settings"><![CDATA[[打开] 系统设置 -> 无障碍服务 -> AutoJs6 [启用]]]></string>
     <string name="hint_apk_builder_template_patch_compatible_host">此 APK 构建器 Runtime Kit 为 AutoJs6 宿主 versionCode %1$d 构建, 并声明当前宿主 %2$d 位于兼容区间 %3$d-%4$d. 可继续打包, 但应验证生成的 APK.</string>
-    <string name="hint_loop_delay">开始循环前的延迟</string>
-    <string name="hint_loop_times">0 表示无限循环</string>
     <string name="hint_ocr_default_engine_and_switching">OCR 自动选择按 ML Kit OCR, Paddle OCR, Rapid OCR 的顺序检查已启用的插件. 可通过 ocr.mode 或 ocr.tap() 指定引擎, 或将 ocr.mode 设为 auto 以恢复自动选择.</string>
     <string name="hint_plugin_process_failed_to_start">插件进程无法稳定启动. 请更新或重新安装插件; 如问题持续, 请联系插件开发者.</string>
     <string name="hint_plugin_requires_higher_host_version_with_required_and_current">当前插件需要更高版本的 AutoJs6 宿主环境 (要求 versionCode: %1$d, 当前 versionCode: %2$d), 需要升级 AutoJs6.</string>
@@ -849,14 +847,6 @@
     <string name="text_explorer_columns_summary_auto">自动 (竖 %1$d, 横 %2$d)</string>
     <string name="text_explorer_columns_summary_auto_value">自动 (%1$d)</string>
     <string name="text_explorer_customize_menu">自定义菜单项</string>
-    <string name="text_explorer_privileged_no_space">目标存储可用空间不足.</string>
-    <string name="text_explorer_privileged_read_only_storage">此文件系统为只读, 无法修改.</string>
-    <string name="text_explorer_stream_access_lost">文件读取已中断, 高权限连接或授权不可用. 请重新授权后再次打开</string>
-    <string name="text_explorer_stream_changed">读取期间文件发生变化或存储被移除. 请重新打开文件</string>
-    <string name="text_explorer_stream_copy_cancelled">已取消临时复制</string>
-    <string name="text_explorer_stream_expired">打开链接已失效, 请回到文件管理器重新打开</string>
-    <string name="text_explorer_stream_read_only">此链接只允许读取</string>
-    <string name="text_explorer_stream_unsupported">当前设备无法提供支持跳转的按需读取, 可改用临时副本打开</string>
     <string name="text_export">导出</string>
     <string name="text_export_all">导出全部</string>
     <string name="text_export_as_file">导出为文件</string>
@@ -1106,9 +1096,6 @@
     <string name="text_login_succeed">登录成功</string>
     <string name="text_logout">退出登录</string>
     <string name="text_long_press_to_select_multiple_attributes">长按属性可多选并合并复制为一个选择器</string>
-    <string name="text_loop_delay">延迟执行 (秒)</string>
-    <string name="text_loop_interval">循环间隔 (秒)</string>
-    <string name="text_loop_times">循环次数</string>
     <string name="text_lower_than">低于</string>
     <string name="text_malfunctioning">功能故障</string>
     <string name="text_manage_a11y_service">管理无障碍服务</string>
@@ -1173,7 +1160,6 @@
     <string name="text_notification">通知</string>
     <string name="text_notification_service_disabled">通知服务未运行</string>
     <string name="text_num_of_log_entries_exceeds_limit_for_sending">当前日志总条目数 %d 超出可发送限制</string>
-    <string name="text_number_format_error">数字格式无效</string>
     <string name="text_ok">确定</string>
     <string name="text_only_latest_few_items_will_be_sent">仅最新的 %d 个条目将被发送</string>
     <string name="text_open">打开</string>
@@ -1379,23 +1365,6 @@
     <string name="text_preparing_workspace">正在准备工作区</string>
     <string name="text_preset_dialog_content">预设对话框内容</string>
     <string name="text_preset_dialog_title">预设对话框标题</string>
-    <string name="text_privileged_backup_changed_warning">此备份在保存后又被修改. 恢复或清理前请先查看其内容</string>
-    <string name="text_privileged_backup_cleanup_failed">文件已保存, 但部分旧备份暂时无法清理. 可在特权编辑备份中重试.</string>
-    <string name="text_privileged_backup_operation_failed">备份操作未完成. 请检查原文件与保留的备份.\n\n%1$s</string>
-    <string name="text_privileged_backup_status_available">可恢复</string>
-    <string name="text_privileged_backup_status_busy">正在使用</string>
-    <string name="text_privileged_backup_status_changed">备份内容已变化, 请先查看</string>
-    <string name="text_privileged_backup_status_missing">备份已不存在</string>
-    <string name="text_privileged_backup_status_recovery">恢复资料, 不自动清理</string>
-    <string name="text_privileged_backup_status_unavailable">无法访问, 请检查授权</string>
-    <string name="text_privileged_backup_summary">已处理 %1$d 项, 保留 %2$d 项, 失败 %3$d 项</string>
-    <string name="text_privileged_edit_backup">已保存到原文件. 先前版本保留在:\n%1$s</string>
-    <string name="text_privileged_edit_conflict">原文件已被其他程序修改, 移动或替换. 当前编辑内容已保留. 请另存副本, 或重新打开原文件对比后再保存.</string>
-    <string name="text_privileged_edit_failed">无法保存原文件. 当前编辑内容已保留.\n\n%1$s</string>
-    <string name="text_privileged_edit_permission">无法写入原文件, 权限不足或授权已失效. 当前编辑内容已保留. 请重新授权或更换访问方式后再次保存.</string>
-    <string name="text_privileged_edit_recovery">恢复文件:\n%1$s</string>
-    <string name="text_privileged_edit_unknown">无法确认本次保存结果. 当前编辑内容和恢复文件已保留. 下次保存时会先核对原文件.</string>
-    <string name="text_privileged_edit_unsupported">此文件或文件系统不支持保留原有属性的安全替换. 当前编辑内容已保留, 请另存为副本.</string>
     <string name="text_process_exit_history">进程退出记录</string>
     <string name="text_process_exit_history_anr">应用无响应</string>
     <string name="text_process_exit_history_crash">应用崩溃</string>

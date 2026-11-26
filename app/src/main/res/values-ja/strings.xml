@@ -396,8 +396,6 @@
     <string name="format_file_downloaded" formatted="true">ファイルは %s にダウンロードされました</string>
     <string name="go_to_accessibility_settings"><![CDATA[設定 -> アクセシビリティサービス -> AutoJs6 [を有効にする]]></string>
     <string name="hint_apk_builder_template_patch_compatible_host">この APK Builder Runtime Kit は AutoJs6 ホスト versionCode %1$d 用に構築され, 現在のホスト %2$d が互換範囲 %3$d-%4$d 内にあると宣言しています. パッケージ化は続行できますが, 生成された APK を検証してください.</string>
-    <string name="hint_loop_delay">ループ前の遅延時間</string>
-    <string name="hint_loop_times">無限ループの場合は 0</string>
     <string name="hint_ocr_default_engine_and_switching">OCR の自動選択は ML Kit OCR, Paddle OCR, Rapid OCR の順に有効なプラグインを確認します. ocr.mode または ocr.tap() でエンジンを指定し, ocr.mode に auto を設定すると自動選択に戻ります.</string>
     <string name="hint_plugin_process_failed_to_start">プラグインプロセスを安定して起動できません. プラグインを更新または再インストールしてください. 問題が続く場合は, プラグイン開発者に連絡してください.</string>
     <string name="hint_plugin_requires_higher_host_version_with_required_and_current">現在のプラグインには, より新しいバージョンの AutoJs6 ホスト環境が必要です (必要な versionCode: %1$d, 現在の versionCode: %2$d). AutoJs6 をアップグレードしてください.</string>
@@ -853,14 +851,6 @@
     <string name="text_explorer_columns_summary_auto">自動 (縦 %1$d, 横 %2$d)</string>
     <string name="text_explorer_columns_summary_auto_value">自動 (%1$d)</string>
     <string name="text_explorer_customize_menu">メニュー項目のカスタマイズ</string>
-    <string name="text_explorer_privileged_no_space">宛先のストレージに十分な空き容量がありません.</string>
-    <string name="text_explorer_privileged_read_only_storage">このファイルシステムは読み取り専用のため変更できません.</string>
-    <string name="text_explorer_stream_access_lost">特権アクセスまたはその接続が利用できなくなったため, ファイルの読み取りを停止しました. 再度権限を付与してから開き直してください</string>
-    <string name="text_explorer_stream_changed">ファイルが変更されたか, ストレージが取り外されました. ファイルを開き直してください</string>
-    <string name="text_explorer_stream_copy_cancelled">一時コピーをキャンセルしました</string>
-    <string name="text_explorer_stream_expired">ファイルリンクの有効期限が切れました. ファイルマネージャーから開き直してください</string>
-    <string name="text_explorer_stream_read_only">このリンクは読み取り専用です</string>
-    <string name="text_explorer_stream_unsupported">この端末ではシーク可能なオンデマンド読み取りを利用できません. 代わりに一時コピーで開けます</string>
     <string name="text_export">エクスポート</string>
     <string name="text_export_all">全てエクスポート</string>
     <string name="text_export_as_file">ファイルにエクスポート</string>
@@ -1110,9 +1100,6 @@
     <string name="text_login_succeed">ログインに成功しました</string>
     <string name="text_logout">ログアウト</string>
     <string name="text_long_press_to_select_multiple_attributes">属性を長押しすると複数選択して 1 つのセレクタとしてコピーできます</string>
-    <string name="text_loop_delay">ループ遅延時間 (秒)</string>
-    <string name="text_loop_interval">ループ間隔 (秒)</string>
-    <string name="text_loop_times">ループ回数</string>
     <string name="text_lower_than">より低い</string>
     <string name="text_malfunctioning">機能不全</string>
     <string name="text_manage_a11y_service">アクセシビリティサービスを管理する</string>
@@ -1177,7 +1164,6 @@
     <string name="text_notification">通知</string>
     <string name="text_notification_service_disabled">通知サービスが機能していない</string>
     <string name="text_num_of_log_entries_exceeds_limit_for_sending">ログエントリ数 %d が送信制限を超えました</string>
-    <string name="text_number_format_error">数値形式が無効です</string>
     <string name="text_ok">OK</string>
     <string name="text_only_latest_few_items_will_be_sent">最新の %d 個の項目のみが送信されます</string>
     <string name="text_open">開く</string>
@@ -1383,23 +1369,6 @@
     <string name="text_preparing_workspace">ワークスペースを準備中</string>
     <string name="text_preset_dialog_content">プリセットダイアログの内容</string>
     <string name="text_preset_dialog_title">プリセットダイアログのタイトル</string>
-    <string name="text_privileged_backup_changed_warning">このバックアップは保存後に変更されています. 復元や削除の前に内容を確認してください</string>
-    <string name="text_privileged_backup_cleanup_failed">保存しましたが, 一部の古いバックアップを整理できませんでした. 特権編集のバックアップから再試行してください.</string>
-    <string name="text_privileged_backup_operation_failed">バックアップ操作が完了しませんでした. 元のファイルと保持されたバックアップを確認してください.\n\n%1$s</string>
-    <string name="text_privileged_backup_status_available">復元可能</string>
-    <string name="text_privileged_backup_status_busy">使用中</string>
-    <string name="text_privileged_backup_status_changed">バックアップが変更されています. 先に確認してください</string>
-    <string name="text_privileged_backup_status_missing">バックアップは存在しません</string>
-    <string name="text_privileged_backup_status_recovery">復元用データ. 自動的に保持</string>
-    <string name="text_privileged_backup_status_unavailable">アクセス不可. 権限を確認してください</string>
-    <string name="text_privileged_backup_summary">処理済み %1$d 件, 保持 %2$d 件, 失敗 %3$d 件</string>
-    <string name="text_privileged_edit_backup">元のファイルに保存しました. 以前のバージョンは次の場所に保持されています:\n%1$s</string>
-    <string name="text_privileged_edit_conflict">元のファイルが他のプログラムによって変更, 移動または置換されました. 編集内容は保持されています. 別のコピーとして保存するか, 元のファイルを開き直して比較してから保存してください.</string>
-    <string name="text_privileged_edit_failed">元のファイルを保存できませんでした. 編集内容は保持されています.\n\n%1$s</string>
-    <string name="text_privileged_edit_permission">権限が不足しているか利用できなくなったため, 元のファイルに書き込めませんでした. 編集内容は保持されています. 権限を再度付与するか別のアクセス方法を選択してから, もう一度保存してください.</string>
-    <string name="text_privileged_edit_recovery">復元用ファイル:\n%1$s</string>
-    <string name="text_privileged_edit_unknown">保存結果を確認できませんでした. 編集内容と復元用ファイルは保持されています. 次回の保存時は, 書き込む前に元のファイルを確認します.</string>
-    <string name="text_privileged_edit_unsupported">このファイルまたはファイルシステムでは, 属性を保持した安全な置換ができません. 編集内容は保持されています. 名前を付けて保存で別のコピーを保存してください.</string>
     <string name="text_process_exit_history">プロセス終了履歴</string>
     <string name="text_process_exit_history_anr">アプリが応答していません</string>
     <string name="text_process_exit_history_crash">アプリのクラッシュ</string>

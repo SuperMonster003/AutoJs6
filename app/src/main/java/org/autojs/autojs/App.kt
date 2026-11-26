@@ -24,7 +24,6 @@ import kotlinx.coroutines.runBlocking
 import org.autojs.autojs.app.GlobalAppContext
 import org.autojs.autojs.core.accessibility.companion.AccessibilityCompanionSync
 import org.autojs.autojs.core.plugin.terminal.TerminalLegacyCleanup
-import org.autojs.autojs.core.plugin.explorer.output.ExplorerActionOutputCoordinator
 import org.autojs.autojs.core.plugin.opencv.OpenCvPluginHost
 import org.autojs.autojs.core.plugin.typescript.TypeScriptCompilerStartupPrewarm
 import org.autojs.autojs.core.pref.archive.AndroidSettingsAutoBackup
@@ -393,8 +392,7 @@ class App : Application(), WorkManagerConfiguration.Provider {
 
     private fun scheduleMaintenanceWork() {
         if (getProcessNameCompat() == applicationInfo.processName) {
-            runCatching { ExplorerActionOutputCoordinator.recover(this) }
-                .onFailure { Log.w(TAG, "Failed to recover Explorer Action output transactions.", it) }
+            FlavorRegistrations.scheduleMaintenance(this)
             runCatching { TerminalLegacyCleanup.schedule(this) }
                 .onFailure { Log.w(TAG, "Failed to schedule the legacy terminal cleanup.", it) }
             if (!AbstractAutoJs.isInrt) {

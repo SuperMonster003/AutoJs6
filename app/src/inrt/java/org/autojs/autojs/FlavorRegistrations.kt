@@ -14,4 +14,8 @@ object FlavorRegistrations {
     @JvmStatic
     fun install(@Suppress("UNUSED_PARAMETER") application: Application) = Unit
 
+    /** A packaged application has none of the host's start-up maintenance. zh-CN: 打包应用没有宿主的启动维护. */
+    @JvmStatic
+    fun scheduleMaintenance(@Suppress("UNUSED_PARAMETER") application: Application) = Unit
+
 }

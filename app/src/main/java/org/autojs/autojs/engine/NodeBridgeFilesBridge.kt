@@ -4,7 +4,7 @@ import android.content.Context
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
-import org.autojs.autojs.model.explorer.Explorers
+import org.autojs.autojs.model.explorer.ExplorerRefreshNotifier
 import org.autojs.autojs.util.WorkingDirectoryUtils
 import org.json.JSONArray
 import org.json.JSONObject
@@ -263,7 +263,7 @@ internal class NodeBridgeFilesBridge(
     }
 
     private fun notifyWorkspaceChanged() {
-        val notify = Runnable { runCatching { Explorers.workspace().refreshAll() } }
+        val notify = Runnable { runCatching { ExplorerRefreshNotifier.refreshWorkspace() } }
         if (Looper.myLooper() == Looper.getMainLooper()) notify.run() else mainHandler.post(notify)
     }
 

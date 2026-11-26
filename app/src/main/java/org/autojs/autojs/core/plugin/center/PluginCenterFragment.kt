@@ -52,7 +52,7 @@ import org.autojs.autojs.core.plugin.epub.EpubPluginHost
 import org.autojs.autojs.core.plugin.pdf.PdfPluginHost
 import org.autojs.autojs.core.plugin.terminal.TerminalPluginHost
 import org.autojs.autojs.core.plugin.terminal.ThreeShellTerminalOfficialPlugin
-import org.autojs.autojs.core.plugin.explorer.ExplorerActionPluginHost
+import org.autojs.plugin.explorer.api.ExplorerActionPluginActions
 import org.autojs.autojs.core.plugin.gallery.GalleryPluginHost
 import org.autojs.autojs.core.plugin.mail.MailPluginHost
 import org.autojs.autojs.core.plugin.agent.ThreeStoveAgentPluginHost
@@ -1625,7 +1625,7 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
             PinyinPluginHost.ACTION_PINYIN -> PinyinPluginHost.probe(contextRef, item.packageName)
             Pinyin4jPluginHost.ACTION_PINYIN4J -> Pinyin4jPluginHost.probe(contextRef, item.packageName)
             MediainfoPluginHost.ACTION_MEDIAINFO -> MediainfoPluginHost.probe(contextRef, item.packageName)
-            ExplorerActionPluginHost.ACTION_EXPLORER_ACTION -> ExplorerActionPluginHost.probe(contextRef, item.packageName)
+            ExplorerActionPluginActions.EXPLORER_ACTION -> PluginCenterServiceHosts.probe(action, contextRef, item.packageName)
             ScreenColorPickerPluginHost.ACTION_SCREEN_COLOR_PICKER -> ScreenColorPickerPluginHost.probe(contextRef, item.packageName)
             McpServerPluginHost.ACTION_MCP_SERVER -> McpServerPluginHost.probe(contextRef, item.packageName)
             ThreeStoveAgentActions.SERVICE_ACTION -> ThreeStoveAgentPluginHost.probeMetadata(contextRef, item.packageName)

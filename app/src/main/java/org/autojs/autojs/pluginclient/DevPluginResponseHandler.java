@@ -16,7 +16,7 @@ import org.autojs.autojs.AutoJs;
 import org.autojs.autojs.engine.ScriptEngine;
 import org.autojs.autojs.execution.ScriptExecution;
 import org.autojs.autojs.io.Zip;
-import org.autojs.autojs.model.explorer.Explorers;
+import org.autojs.autojs.model.explorer.ExplorerRefreshNotifier;
 import org.autojs.autojs.model.script.Scripts;
 import org.autojs.autojs.pio.PFiles;
 import org.autojs.autojs.project.ProjectLauncher;
@@ -372,7 +372,7 @@ public class DevPluginResponseHandler implements Handler {
                 .subscribe(
                         dest -> {
                             ViewUtils.showToast(mContext, mContext.getString(R.string.text_remote_project_saved_to_local_storage_successfully), true);
-                            Explorers.workspace().refreshAll();
+                            ExplorerRefreshNotifier.refreshWorkspace();
                         },
                         err -> {
                             var msg = mContext.getString(R.string.text_failed_to_save_remote_project_to_local_storage);
