@@ -1,0 +1,11 @@
+const r1 = /ab+c/gi;
+const r2 = /[/]/;
+const r3 = /\/\*.*?\*\//g;
+const r4 = /(?<year>\d{4})-(?<month>\d{2})/u;
+const r5 = /\p{Script=Han}+/u;
+const a = 10, b = 2, g = 1;
+const div = a / b / g;
+const mixed = [1, 2].map(n => n / 2).filter(n => /1/.test(String(n)));
+const s = 'a/b'.replace(/\//g, '-');
+if (/^\s*$/.test('  ')) console.log('blank');
+const after = (1) / 2 / /x/.source.length;
