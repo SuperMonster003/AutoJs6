@@ -1,0 +1,915 @@
+{
+ "schema": 1,
+ "item": "inrt-slim P6.20 second step size summary",
+ "base": {
+  "host": "7ecb10dac",
+  "versionName": "6.8.1",
+  "versionBuild": 6642,
+  "build": "local BUILD_GATE_LOCAL=1 :app:generateRuntimeKit in an isolated clone (Runtime Kit v6.8.1+6642)",
+  "templatePlugin": "1.3.0 (4785cae, export copy, Kit replaced, not pushed)"
+ },
+ "templates": {
+  "inrt-v6.8.1-arm64-v8a.apk": 21888393,
+  "inrt-v6.8.1-universal.apk": 23108143,
+  "inrt-v6.8.1-armeabi-v7a.apk": 21834745,
+  "inrt-v6.8.1-x86_64.apk": 21904171,
+  "inrt-v6.8.1-x86.apk": 21907817
+ },
+ "totals": {
+  "baseline": {
+   "host": "7b2a899a4",
+   "universal": 40481800,
+   "arm64-v8a": 39262046
+  },
+  "p5": {
+   "host": "ccc1decb0",
+   "universal": 28980836,
+   "arm64-v8a": 27761090
+  },
+  "p6_20": {
+   "host": "7ecb10dac",
+   "universal": 23108143,
+   "arm64-v8a": 21888393
+  },
+  "first_step_universal": -11500964,
+  "second_step_universal": -5872693,
+  "second_step_from_p6_9_start_universal": -5886221,
+  "p6_9_start_universal": 28994364,
+  "other_commits_p5_to_p6_9_start": 13528,
+  "all_universal": -17373657,
+  "all_arm64": -17373653
+ },
+ "second_step_cards": [
+  {
+   "item": "P6.9 + P6.10",
+   "before": 28994364,
+   "after": 28340861,
+   "delta": -653503,
+   "predicted": -668971,
+   "note": "E1 of p6-eval section 9; 97.7%",
+   "evidence": "p6.9-p6.10-20261121.md"
+  },
+  {
+   "item": "P6.14",
+   "before": null,
+   "after": null,
+   "delta": -349024,
+   "predicted": -334410,
+   "note": "+4.4%",
+   "evidence": "p6.14-p6.17-20261126.md"
+  },
+  {
+   "item": "P6.17a",
+   "before": null,
+   "after": null,
+   "delta": -117921,
+   "predicted": -52422,
+   "note": "prediction counted DEX only; the rest is library resources",
+   "evidence": "p6.14-p6.17-20261126.md"
+  },
+  {
+   "item": "P6.17b",
+   "before": null,
+   "after": null,
+   "delta": -22844,
+   "predicted": -19865,
+   "note": "",
+   "evidence": "p6.14-p6.17-20261126.md"
+  },
+  {
+   "item": "P6.17c",
+   "before": null,
+   "after": null,
+   "delta": -33188,
+   "predicted": -49326,
+   "note": "",
+   "evidence": "p6.14-p6.17-20261126.md"
+  },
+  {
+   "item": "P6.11",
+   "before": 28354317,
+   "after": 28032659,
+   "delta": -321658,
+   "predicted": -288544,
+   "note": "+11%; measured alone on b47ebe5a4",
+   "evidence": "p6.11-p6.13-20261126.md"
+  },
+  {
+   "item": "P6.13",
+   "before": null,
+   "after": null,
+   "delta": -607104,
+   "predicted": -697981,
+   "note": "P6.11 + P6.13 total -928,762 minus P6.11; JVM part deferred to P6.27 (D58)",
+   "evidence": "p6.11-p6.13-20261126.md"
+  },
+  {
+   "item": "P6.12 + P6.23",
+   "before": 28354325,
+   "after": 28023661,
+   "delta": -330664,
+   "predicted": -317000,
+   "note": "384,419 minus the python stub kept in main (Q136 / D57, about 67.4 KB); 104%",
+   "evidence": "p6.12-p6.23-20261126.md"
+  },
+  {
+   "item": "P6.24",
+   "before": 26586996,
+   "after": 26611568,
+   "delta": 24572,
+   "predicted": null,
+   "note": "mechanism only (placeholder table), no prediction",
+   "evidence": "p6.24-20261126.md"
+  },
+  {
+   "item": "P6.27",
+   "before": 26586988,
+   "after": 26383593,
+   "delta": -203395,
+   "predicted": -178226,
+   "note": "114%",
+   "evidence": "p6.27-20261126.md"
+  },
+  {
+   "item": "P6.15 + P6.16 + P6.22",
+   "before": 26420193,
+   "after": 24840795,
+   "delta": -1579398,
+   "predicted": -1421152,
+   "note": "1,108,211 + 207,655 + 105,286; 111%",
+   "evidence": "p6.15-p6.16-p6.22-20261126.md"
+  },
+  {
+   "item": "P6.25",
+   "before": 24900773,
+   "after": 24228594,
+   "delta": -672179,
+   "predicted": -636856,
+   "note": "105.5%",
+   "evidence": "p6.25-20261127.md"
+  },
+  {
+   "item": "P6.18",
+   "before": 24902573,
+   "after": 24380452,
+   "delta": -522121,
+   "predicted": -485126,
+   "note": "P6.8 estimate 278 KB; card recomputed 485,126 defined bytes",
+   "evidence": "p6.18-20261127.md"
+  },
+  {
+   "item": "P6.26",
+   "before": 23724925,
+   "after": 23258067,
+   "delta": -466858,
+   "predicted": -573369,
+   "note": "prediction was a ceiling; 81.4%",
+   "evidence": "p6.26-20261127.md"
+  },
+  {
+   "item": "P6.19",
+   "before": 23258863,
+   "after": 23108139,
+   "delta": -150724,
+   "predicted": -139000,
+   "note": "+8.4%",
+   "evidence": "p6.19-20261127.md"
+  }
+ ],
+ "second_step_card_sum": -6006009,
+ "second_step_other_commits": 119788,
+ "groups_arm64": {
+  "baseline": {
+   "dex": [
+    10,
+    27297396
+   ],
+   "resources.arsc": 5310152,
+   "new_api_database.ser": 3068142,
+   "res": [
+    3021,
+    2150675
+   ],
+   "lib/arm64-v8a": 411853,
+   "manifest": 16086,
+   "entries": 3801
+  },
+  "p5": {
+   "dex": [
+    8,
+    21405363
+   ],
+   "resources.arsc": 3173428,
+   "new_api_database.ser": 0,
+   "res": [
+    2690,
+    1784694
+   ],
+   "lib/arm64-v8a": 411849,
+   "manifest": 11220,
+   "entries": 3465
+  },
+  "p6_20": {
+   "dex": [
+    7,
+    16578441
+   ],
+   "resources.arsc": 2362128,
+   "new_api_database.ser": 0,
+   "res": [
+    2512,
+    1582417
+   ],
+   "lib/arm64-v8a": 411851,
+   "manifest": 10334,
+   "entries": 3260
+  },
+  "dex_defined": {
+   "baseline": [
+    405861,
+    41668218
+   ],
+   "p5": [
+    305556,
+    31461799
+   ],
+   "p6_20": [
+    245841,
+    24591256
+   ]
+  },
+  "org.autojs.autojs_defined_bytes": {
+   "baseline": 17325509,
+   "p5": 14256720,
+   "p6_20": 9401920
+  },
+  "arsc_host_languages_trimmable": {
+   "baseline": 3475267,
+   "p5": 1752709,
+   "p6_20": 1121486
+  },
+  "arsc_default": {
+   "baseline": 897238,
+   "p5": 776943,
+   "p6_20": 710372
+  },
+  "dex_compressed_per_defined_byte": 0.674
+ },
+ "manifest": {
+  "baseline": 136,
+  "p1": 50,
+  "p6_20": 49,
+  "outside_allowlist": 0,
+  "allowed_not_declared": [
+   "com.journeyapps.barcodescanner.CaptureActivity"
+  ]
+ },
+ "reachability": {
+  "baseline_p0_2": {
+   "classes": 5412,
+   "kib": 86444,
+   "listed": 1561,
+   "listed_kib": 27962,
+   "reachable": 1436,
+   "unreachable": 125
+  },
+  "p6_20": {
+   "classes": 2932,
+   "kib": 44362,
+   "listed": 179,
+   "listed_kib": 2433,
+   "reachable": 173,
+   "reachable_kib": 2285,
+   "unreachable": 6,
+   "unreachable_kib": 148,
+   "unreachable_classes": [
+    "storage.history.HistoryDao_Impl",
+    "storage.history.HistoryDatabase_Impl",
+    "theme.app.ColorHistoryDao_Impl",
+    "theme.app.ColorHistoryDatabase_Impl",
+    "theme.app.PaletteHistoryDao_Impl",
+    "model.explorer.PrivilegedAccessMode"
+   ]
+  }
+ },
+ "residue_defined_bytes_arm64": {
+  "ui.edit": {
+   "group": "host-ui",
+   "classes": 12,
+   "bytes": 34971,
+   "top": [
+    [
+     "org.autojs.autojs.ui.edit.editor.encoding.EditorEncodingDetector",
+     11196
+    ],
+    [
+     "org.autojs.autojs.ui.edit.editor.ace.AceEditorLspPreferences",
+     10162
+    ],
+    [
+     "org.autojs.autojs.ui.edit.editor.engine.EditorEnginePreferences",
+     2903
+    ],
+    [
+     "org.autojs.autojs.ui.edit.editor.engine.EditorEngineSelectionPolicy",
+     2468
+    ],
+    [
+     "org.autojs.autojs.ui.edit.editor.encoding.EditorEncodingCodec",
+     2199
+    ],
+    [
+     "org.autojs.autojs.ui.edit.editor.ace.AceEditorFont",
+     1655
+    ],
+    [
+     "org.autojs.autojs.ui.edit.editor.encoding.EditorEncodingDetection",
+     1189
+    ],
+    [
+     "org.autojs.autojs.ui.edit.editor.engine.EditorEngineType",
+     825
+    ]
+   ]
+  },
+  "ui.main": {
+   "group": "host-ui",
+   "classes": 10,
+   "bytes": 13802,
+   "top": [
+    [
+     "org.autojs.autojs.ui.main.drawer.CommandBasedPermissionItemHelper",
+     5486
+    ],
+    [
+     "org.autojs.autojs.ui.main.drawer.SocketItemHelper",
+     1691
+    ],
+    [
+     "org.autojs.autojs.ui.main.drawer.PermissionItemHelper",
+     1608
+    ],
+    [
+     "org.autojs.autojs.ui.main.drawer.ShowableItemHelper",
+     1466
+    ],
+    [
+     "org.autojs.autojs.ui.main.drawer.ServiceItemHelper",
+     1466
+    ],
+    [
+     "org.autojs.autojs.ui.main.drawer.DrawerMenuItemHelper",
+     1023
+    ],
+    [
+     "org.autojs.autojs.ui.main.drawer.IPermissionItem",
+     774
+    ],
+    [
+     "org.autojs.autojs.ui.main.drawer.IPermissionRootItem",
+     96
+    ]
+   ]
+  },
+  "ui.explorer": {
+   "group": "host-ui",
+   "classes": 2,
+   "bytes": 5761,
+   "top": [
+    [
+     "org.autojs.autojs.ui.explorer.ExplorerMenuCustomization",
+     5016
+    ],
+    [
+     "org.autojs.autojs.ui.explorer.ExplorerMenuIds",
+     745
+    ]
+   ]
+  },
+  "ui.settings": {
+   "group": "host-ui",
+   "classes": 1,
+   "bytes": 609,
+   "top": [
+    [
+     "org.autojs.autojs.ui.settings.memory.MemoryDiagnosticsEntry",
+     609
+    ]
+   ]
+  },
+  "ui.floating": {
+   "group": "host-ui",
+   "classes": 25,
+   "bytes": 91557,
+   "top": [
+    [
+     "org.autojs.autojs.ui.floating.layoutinspector.search.FilterProfileDialog",
+     15016
+    ],
+    [
+     "org.autojs.autojs.ui.floating.layoutinspector.search.InspectorSearchBar",
+     13158
+    ],
+    [
+     "org.autojs.autojs.ui.floating.layoutinspector.LayoutBoundsFloatyWindow",
+     6817
+    ],
+    [
+     "org.autojs.autojs.ui.floating.layoutinspector.LayoutHierarchyView",
+     6757
+    ],
+    [
+     "org.autojs.autojs.ui.floating.layoutinspector.search.InspectorSearchSession",
+     6632
+    ],
+    [
+     "org.autojs.autojs.ui.floating.layoutinspector.NodeInfoView",
+     6440
+    ],
+    [
+     "org.autojs.autojs.ui.floating.LayoutFloatyWindow",
+     6114
+    ],
+    [
+     "org.autojs.autojs.ui.floating.layoutinspector.LayoutHierarchyFloatyWindow",
+     5640
+    ]
+   ]
+  },
+  "external.shortcut": {
+   "group": "host-ui",
+   "classes": 3,
+   "bytes": 9177,
+   "top": [
+    [
+     "org.autojs.autojs.external.shortcut.ShortcutBackupArchive",
+     4594
+    ],
+    [
+     "org.autojs.autojs.external.shortcut.ShortcutBackupEntry",
+     3426
+    ],
+    [
+     "org.autojs.autojs.external.shortcut.ShortcutBackupState",
+     1157
+    ]
+   ]
+  },
+  "theme.app": {
+   "group": "host-ui",
+   "classes": 9,
+   "bytes": 41906,
+   "top": [
+    [
+     "org.autojs.autojs.theme.app.ColorEntities",
+     12441
+    ],
+    [
+     "org.autojs.autojs.theme.app.IntelligentSummaryFormatter",
+     8128
+    ],
+    [
+     "org.autojs.autojs.theme.app.ColorHistoryDao_Impl",
+     6539
+    ],
+    [
+     "org.autojs.autojs.theme.app.ColorHistoryDatabase_Impl",
+     5188
+    ],
+    [
+     "org.autojs.autojs.theme.app.PaletteHistoryDao_Impl",
+     4678
+    ],
+    [
+     "org.autojs.autojs.theme.app.ScriptThemeChanges",
+     1322
+    ],
+    [
+     "org.autojs.autojs.theme.app.ColorHistoryDao",
+     1273
+    ],
+    [
+     "org.autojs.autojs.theme.app.ColorHistoryDatabase",
+     1203
+    ]
+   ]
+  },
+  "core.plugin.center": {
+   "group": "host-logic",
+   "classes": 31,
+   "bytes": 68474,
+   "top": [
+    [
+     "org.autojs.autojs.core.plugin.center.PluginInfoServiceHost",
+     9242
+    ],
+    [
+     "org.autojs.autojs.core.plugin.center.PluginAbiUtils",
+     8094
+    ],
+    [
+     "org.autojs.autojs.core.plugin.center.InstalledPluginMetadataStore",
+     6274
+    ],
+    [
+     "org.autojs.autojs.core.plugin.center.PluginLocalNetworkPermission",
+     4025
+    ],
+    [
+     "org.autojs.autojs.core.plugin.center.PluginIndexRelease",
+     3586
+    ],
+    [
+     "org.autojs.autojs.core.plugin.center.PluginVariantPriorityStore",
+     3529
+    ],
+    [
+     "org.autojs.autojs.core.plugin.center.PluginTrustManager",
+     3445
+    ],
+    [
+     "org.autojs.autojs.core.plugin.center.wizard.PluginInstallWizardCatalog",
+     3337
+    ]
+   ]
+  },
+  "core.plugin.typescript": {
+   "group": "host-logic",
+   "classes": 1,
+   "bytes": 1323,
+   "top": [
+    [
+     "org.autojs.autojs.core.plugin.typescript.TypeScriptPreparation",
+     1323
+    ]
+   ]
+  },
+  "core.plugin.dex": {
+   "group": "host-logic",
+   "classes": 20,
+   "bytes": 22574,
+   "top": [
+    [
+     "org.autojs.autojs.core.plugin.dex.DexCompilerLocalInputSetFreezer",
+     5945
+    ],
+    [
+     "org.autojs.autojs.core.plugin.dex.DexCompilerRuntimeAndroidTestInstrumentation",
+     2425
+    ],
+    [
+     "org.autojs.autojs.core.plugin.dex.DexCompilerClasspathDecisionRunner",
+     2414
+    ],
+    [
+     "org.autojs.autojs.core.plugin.dex.DexCompilerRuntimeDecision",
+     2239
+    ],
+    [
+     "org.autojs.autojs.core.plugin.dex.DexCompilerExperimentalFailure",
+     1044
+    ],
+    [
+     "org.autojs.autojs.core.plugin.dex.DexCompilerLocalD8Plan",
+     999
+    ],
+    [
+     "org.autojs.autojs.core.plugin.dex.DexCompilerRuntimeAndroidTestProbe",
+     955
+    ],
+    [
+     "org.autojs.autojs.core.plugin.dex.DexCompilerLocalD8PlanKt",
+     839
+    ]
+   ]
+  },
+  "model.explorer": {
+   "group": "host-logic",
+   "classes": 19,
+   "bytes": 89978,
+   "top": [
+    [
+     "org.autojs.autojs.model.explorer.PrivilegedFileSaveEngine",
+     21868
+    ],
+    [
+     "org.autojs.autojs.model.explorer.PrivilegedFileEngine",
+     20205
+    ],
+    [
+     "org.autojs.autojs.model.explorer.PrivilegedFileBackupEngine",
+     16589
+    ],
+    [
+     "org.autojs.autojs.model.explorer.ExplorerFavoriteList",
+     7750
+    ],
+    [
+     "org.autojs.autojs.model.explorer.ExplorerRecentList",
+     6326
+    ],
+    [
+     "org.autojs.autojs.model.explorer.PrivilegedExplorerProcess",
+     3803
+    ],
+    [
+     "org.autojs.autojs.model.explorer.PrivilegedExplorerDirectoryService",
+     3128
+    ],
+    [
+     "org.autojs.autojs.model.explorer.PrivilegedExplorerProtocol",
+     2080
+    ]
+   ]
+  },
+  "storage": {
+   "group": "host-logic",
+   "classes": 41,
+   "bytes": 94120,
+   "top": [
+    [
+     "org.autojs.autojs.storage.history.HistoryDao_Impl",
+     19268
+    ],
+    [
+     "org.autojs.autojs.storage.database.RoomDowngrade",
+     9526
+    ],
+    [
+     "org.autojs.autojs.storage.history.TrashRepository",
+     8964
+    ],
+    [
+     "org.autojs.autojs.storage.history.HistoryRepository",
+     7474
+    ],
+    [
+     "org.autojs.autojs.storage.database.DatabaseRecovery",
+     5748
+    ],
+    [
+     "org.autojs.autojs.storage.database.Database",
+     4397
+    ],
+    [
+     "org.autojs.autojs.storage.history.HistoryEntities",
+     4193
+    ],
+    [
+     "org.autojs.autojs.storage.file.EmergencyDraftDirectoryGuard",
+     3444
+    ]
+   ]
+  },
+  "apkbuilder": {
+   "group": "host-logic",
+   "classes": 8,
+   "bytes": 24668,
+   "top": [
+    [
+     "org.autojs.autojs.apkbuilder.ApkBuilder",
+     12450
+    ],
+    [
+     "org.autojs.autojs.apkbuilder.ApkBuildLibrary",
+     5476
+    ],
+    [
+     "org.autojs.autojs.apkbuilder.ApkBuildLibraryCatalog",
+     1641
+    ],
+    [
+     "org.autojs.autojs.apkbuilder.ApkPluginLibraryVariant",
+     1606
+    ],
+    [
+     "org.autojs.autojs.apkbuilder.keystore.KeyStore",
+     1329
+    ],
+    [
+     "org.autojs.autojs.apkbuilder.ApkPluginLibrary",
+     1081
+    ],
+    [
+     "org.autojs.autojs.apkbuilder.ManifestEditor",
+     680
+    ],
+    [
+     "org.autojs.autojs.apkbuilder.ApkBuilderKt",
+     405
+    ]
+   ]
+  }
+ },
+ "residue_extras": {
+  "python stub (D57)": {
+   "classes": 54,
+   "bytes": 99237,
+   "top": [
+    [
+     "org.autojs.plugin.python.runtime.api.PythonRuntimeValidation",
+     20262
+    ],
+    [
+     "org.autojs.plugin.python.runtime.api.PythonRuntimeCodec",
+     18579
+    ],
+    [
+     "org.autojs.plugin.python.runtime.api.PythonExecutionSessionPolicy",
+     7577
+    ],
+    [
+     "org.autojs.plugin.python.runtime.api.PythonRuntimeResourceLimits",
+     4355
+    ],
+    [
+     "org.autojs.plugin.python.runtime.api.StrictJsonParser",
+     2664
+    ],
+    [
+     "org.autojs.plugin.python.runtime.api.IPythonExecutionCallback",
+     2299
+    ]
+   ]
+  },
+  "core.plugin.python (Q136)": {
+   "classes": 2,
+   "bytes": 686,
+   "top": [
+    [
+     "org.autojs.autojs.core.plugin.python.PythonExecutionTimeoutPolicy",
+     496
+    ],
+    [
+     "org.autojs.autojs.core.plugin.python.PythonExecutionArguments",
+     190
+    ]
+   ]
+  },
+  "core.debug (D48)": {
+   "classes": 4,
+   "bytes": 3926,
+   "top": [
+    [
+     "org.autojs.autojs.core.debug.DebugHooks",
+     3693
+    ],
+    [
+     "org.autojs.autojs.core.debug.ScriptDebuggee",
+     113
+    ],
+    [
+     "org.autojs.autojs.core.debug.ScriptDebugRequest",
+     60
+    ],
+    [
+     "org.autojs.autojs.core.debug.ScriptDebugTarget",
+     60
+    ]
+   ]
+  },
+  "ui.floating.layoutinspector (D9)": {
+   "classes": 20,
+   "bytes": 83155,
+   "top": [
+    [
+     "org.autojs.autojs.ui.floating.layoutinspector.search.FilterProfileDialog",
+     15016
+    ],
+    [
+     "org.autojs.autojs.ui.floating.layoutinspector.search.InspectorSearchBar",
+     13158
+    ],
+    [
+     "org.autojs.autojs.ui.floating.layoutinspector.LayoutBoundsFloatyWindow",
+     6817
+    ],
+    [
+     "org.autojs.autojs.ui.floating.layoutinspector.LayoutHierarchyView",
+     6757
+    ],
+    [
+     "org.autojs.autojs.ui.floating.layoutinspector.search.InspectorSearchSession",
+     6632
+    ],
+    [
+     "org.autojs.autojs.ui.floating.layoutinspector.NodeInfoView",
+     6440
+    ]
+   ]
+  },
+  "storage.history cleanup (D61)": {
+   "classes": 4,
+   "bytes": 4595,
+   "top": [
+    [
+     "org.autojs.autojs.storage.history.HistoryCleanup",
+     3002
+    ],
+    [
+     "org.autojs.autojs.storage.history.HistoryCleanupScheduler",
+     751
+    ],
+    [
+     "org.autojs.autojs.storage.history.TrashPartialCleanupWorker",
+     545
+    ],
+    [
+     "org.autojs.autojs.storage.history.HistoryCleanupWorker",
+     297
+    ]
+   ]
+  }
+ },
+ "residue_total_defined_bytes": 498920,
+ "samples": {
+  "AVD_API_33 x86_64 (emulator-5842)": {
+   "default": {
+    "smoke": 22328055,
+    "minimal": 22085815
+   },
+   "services-off": {
+    "smoke": 22328055,
+    "minimal": 22085815
+   },
+   "zh-en": {
+    "smoke": 21324536,
+    "minimal": 21078199
+   },
+   "dex": {
+    "smoke": 29062235,
+    "minimal": 28819997
+   },
+   "minimal": {
+    "smoke": 21230329,
+    "minimal": 20983991
+   },
+   "texts": {
+    "build": "PASS minimal build: status 0, 22085817 bytes, org.autojs.autojs6.inrtslim.storage, abis ['x86_64'], built in 32 s",
+    "storageBytes": 22085817,
+    "exit": 0,
+    "verdicts": [
+     "PASS zh-CN settings: 22 texts",
+     "PASS zh-CN log: 2 texts, 1 Latin only (inrt-slim minimal)",
+     "PASS zh-CN storage: 4 texts",
+     "PASS en settings: 22 texts",
+     "PASS en log: 2 texts",
+     "PASS en storage: 4 texts",
+     "PASS ar settings: 22 texts",
+     "PASS ar log: 2 texts, 1 Latin only (inrt-slim minimal)",
+     "PASS ar storage: 4 texts",
+     "PASS packaged app texts: 9 / 9 pages and languages"
+    ]
+   }
+  },
+  "XQ-AT72 arm64-v8a (QV710AF65F)": {
+   "default": {
+    "smoke": 22311690,
+    "minimal": 22069452
+   },
+   "services-off": {
+    "smoke": 22311692,
+    "minimal": 22069449
+   },
+   "zh-en": {
+    "smoke": 21308170,
+    "minimal": 21061836
+   },
+   "dex": {
+    "smoke": 29045869,
+    "minimal": 28803629
+   },
+   "minimal": {
+    "smoke": 21213961,
+    "minimal": 20971724
+   },
+   "texts": {
+    "build": "PASS minimal build: status 0, 22069452 bytes, org.autojs.autojs6.inrtslim.storage, abis ['arm64-v8a'], built in 11 s",
+    "storageBytes": 22069452,
+    "exit": 0,
+    "verdicts": [
+     "PASS zh-CN settings: 22 texts",
+     "PASS zh-CN log: 2 texts, 1 Latin only (inrt-slim minimal)",
+     "PASS zh-CN storage: 4 texts",
+     "PASS en settings: 22 texts",
+     "PASS en log: 2 texts",
+     "PASS en storage: 4 texts",
+     "PASS ar settings: 22 texts",
+     "PASS ar log: 2 texts, 1 Latin only (inrt-slim minimal)",
+     "PASS ar storage: 4 texts",
+     "PASS packaged app texts: 9 / 9 pages and languages"
+    ]
+   }
+  },
+  "AVD_API_37.1_16K x86_64 (emulator-5852), typescript variant": {
+   "typescript": 22090323
+  },
+  "P5.2 XQ-AT72 minimal (p5.2-matrix-20261120.md)": {
+   "default": 27953484,
+   "services-off": 27953482,
+   "zh-en": 26376525,
+   "dex": 34687663,
+   "minimal": 26224972
+  }
+ }
+}
