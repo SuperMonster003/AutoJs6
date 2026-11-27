@@ -19,6 +19,8 @@ import java.io.Closeable
 import java.io.File
 import java.util.UUID
 import java.util.concurrent.Executors
+import org.autojs.autojs.runtime.api.ai.AiAgentCodedFailure
+import org.autojs.autojs.runtime.api.ai.AiAgentContractValues
 
 /** Runtime-owned handles observe the existing Agent registry; the plugin still owns execution. */
 internal class RuntimeAgentBridge(
@@ -303,12 +305,12 @@ internal class RuntimeAgentBridge(
         private fun errorValue(error: Throwable): Map<String, String> = buildMap {
             put("name", "AgentError")
             put("code", when (error) {
-                is ThreeStoveAgentControlException -> error.code
+                is AiAgentCodedFailure -> error.code
                 is SecurityException -> "PERMISSION_DENIED"
-                else -> error.message?.takeIf { it in org.autojs.plugin.three.stove.agent.api.ThreeStoveAgentContract.ERROR_CODES } ?: "INVALID_REQUEST"
+                else -> error.message?.takeIf { it in AiAgentContractValues.ERROR_CODES } ?: AiAgentContractValues.ERROR_INVALID_REQUEST
             })
             put("message", error.message ?: "Agent request failed")
-            (error as? ThreeStoveAgentControlException)?.hint?.let { put("hint", it) }
+            (error as? AiAgentCodedFailure)?.hint?.let { put("hint", it) }
         }
         private fun failed(request: NodeBridgeRequest, error: Throwable): NodeBridgeResponse {
             val value = errorValue(error)

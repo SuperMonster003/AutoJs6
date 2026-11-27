@@ -17,6 +17,8 @@ import org.autojs.autojs.runtime.api.modules.ai.AiSessionNativeObject
 import org.autojs.autojs.runtime.api.modules.ai.AiStream
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
+import org.autojs.autojs.runtime.api.modules.ai.AiAgentBackend
+import org.autojs.autojs.runtime.api.modules.ai.AiAgentPlugin
 
 data class AiRequestInput(
     val messages: JsonArray,
@@ -113,8 +115,8 @@ class AiService private constructor(
     )
 
     private val closed = AtomicBoolean(false)
-    private val agentDelegate = lazy { AiAgentService(scriptRuntime) }
-    internal val agent: AiAgentService get() = agentDelegate.value
+    private val agentDelegate = lazy<AiAgentBackend> { AiAgentPlugin(scriptRuntime) }
+    internal val agent: AiAgentBackend get() = agentDelegate.value
     private val activePluginSessions = ConcurrentHashMap.newKeySet<AiSessionNativeObject>()
     private val pluginAskRuntimeDelegate = lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
         pluginAskRuntimeFactory()

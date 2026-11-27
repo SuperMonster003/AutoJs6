@@ -87,8 +87,8 @@ internal object AiAgentArguments {
     fun filter(value: JsonObject): JsonObject {
         closed(value, setOf("state", "preset", "since", "until", "limit"))
         value["state"]?.let { raw ->
-            val states = if (raw.isJsonArray) strings(raw, "state", C.RUN_STATES.size) else listOf(string(raw))
-            require(states.isNotEmpty() && C.RUN_STATES.containsAll(states)) { "Invalid run state" }
+            val states = if (raw.isJsonArray) strings(raw, "state", AiAgentContractValues.RUN_STATES.size) else listOf(string(raw))
+            require(states.isNotEmpty() && AiAgentContractValues.RUN_STATES.containsAll(states)) { "Invalid run state" }
         }
         value["preset"]?.let { text(string(it), "preset", 256) }
         for (name in listOf("since", "until")) value[name]?.let { integer(it, name, 0, 9_007_199_254_740_991) }

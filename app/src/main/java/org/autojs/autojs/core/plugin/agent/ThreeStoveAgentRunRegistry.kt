@@ -15,6 +15,7 @@ import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import org.autojs.autojs.runtime.api.ai.AiAgentCodedFailure
 
 /** Host-process callback ownership lets detached runs outlive individual script runtimes. */
 internal class ThreeStoveAgentRunRegistry(private val controller: ThreeStoveAgentLinkController, private val pluginUid: () -> Int) {
@@ -176,4 +177,4 @@ internal class ThreeStoveAgentRunRegistry(private val controller: ThreeStoveAgen
     }
 }
 
-internal class ThreeStoveAgentControlException(val code: String, val hint: String? = null) : IllegalStateException(code)
+internal class ThreeStoveAgentControlException(override val code: String, override val hint: String? = null) : IllegalStateException(code), AiAgentCodedFailure
