@@ -1,5 +1,5 @@
 """Device check of the favorites and the recent items of the path menu (docs/explorer/ROADMAP.md P3.1 - P3.5, T5 - T8,
-appendix B Q1 / Q3 / Q7).
+appendix B Q1 / Q3 / Q7; their second-level pages since D17 / T19 - T21, the favorite button since multi-column D5).
 
     py -3.12 -I tools/explorer/device_path_menu_check.py SERIAL [--apk PATH] [--package org.autojs.autojs6]
         [--wipe-working-dir] [--shots DIR] [--skip-floating]
@@ -15,22 +15,26 @@ Steps (each prints PASS / FAIL with the key values only):
   1. fresh state: clear the app data, grant all files access, notifications and the overlay with commands, create
      Scripts/p3check with the directories d01 - d12 and the file sample.js;
   2. launch, wait for the welcome prompt of the fresh install and tap its "Close" (located in `dumpsys activity top`;
-     uiautomator gets no idle state while it shows), open p3check, then each of d01 - d12 and go back: the stored
-     recent items keep 10 directories, p3check first,
-     the working directory and d01 - d03 not among them;
-  3. the panel shows the Favorites hint and 5 recent rows with "Show all (10)" (screenshot p3-<api>-panel.png);
-  4. favorites: "Add to favorites" of the path row for p3check and in the row menu of d05 and sample.js (the menu of a
-     favorite then says "Remove from favorites"); rename through the long-press menu of a panel row; the favorite
-     sample.js opens the editor like a click on its row and is recorded as a recent file; move up and remove through
-     the long-press menu (screenshot p3-<api>-panel-favorites.png);
-  5. a removed directory leaves the recent items when the panel opens again;
+     uiautomator gets no idle state while it shows), open p3check and d01: "Record folders" is off by default, so no
+     directory is recorded, and the Recent page (the panel's "Recent" button) shows the empty hint; its menu turns
+     "Record folders" on; then each of d01 - d12 is opened and left: the stored recent items keep 10 directories,
+     p3check first, the working directory and d01 - d03 not among them;
+  3. the Recent page has its title and the newest folders first (screenshot p3-<api>-recent.png); its "Back" returns
+     to the home page of the panel;
+  4. favorites: the panel's "Add current directory to favorites" button for p3check (it then says "Remove current
+     directory from favorites") and "Add to favorites" in the row menus of d05 and sample.js (the menu of a favorite
+     then says "Remove from favorites"); the Favorites page lists the three; a tap on sample.js asks what to do (the
+     tap action is "Ask" by default), "Open file" opens the editor and records it as a recent file; swiping d05 toward
+     the end pins it (a note, first in the stored list and on the page; screenshot p3-<api>-favorites.png); swiping
+     sample.js toward the start removes it, "Undo" puts it back, and a second swipe removes it for good;
+  5. a removed directory leaves the recent items when the panel opens again, on the Recent page too;
   6. "Move to" of sample.js opens the file chooser; browsing d06 in it (screenshot p3-<api>-file-chooser.png) and
      cancelling with its Cancel button (BACK does not close it) changes no recent item;
   7. More expands and shows the privileged edit backups row with its summary and the "not authorized" reason
      (screenshot p3-<api>-panel-more.png); More > "File explorer settings" opens the settings scrolled to the file
      explorer category (screenshot p3-<api>-settings-focus.png, taken about 0.9 s after the tap while the rows of the
-     category flash), the switch "Record recent items" is turned off there: the Recent section is hidden and the stored
-     items are kept; the switch is then turned on again through the same row, and the Recent section shows again;
+     category flash), the switch "Record recent items" is turned off there: the Recent page lists nothing and says
+     why, the stored items are kept; the switch is then turned on again through the same row, and the page lists them;
   8. the floating button's script list (an ExplorerView of the floating menu) records d07 when it is browsed
      (skipped with --skip-floating): the floating button is turned on with the switch of the drawer, the app goes to
      the home screen, and the button is located as the app's small visible APPLICATION_OVERLAY window in
@@ -291,6 +295,17 @@ def panel_shown(nodes):
 
 
 def open_panel(serial):
+    """Opens the panel at its home page; the nodes of the panel, or [] when it did not open. The panel stays open while
+    the settings it links to are shown, and a dump then lists the panel only (no path bar): an open panel is taken as
+    it is, a second-level page left first."""
+    nodes = dump(serial)
+    if panel_shown(nodes):
+        back = find(nodes, rid="explorer_shortcut_back")
+        if back is None:
+            return nodes
+        tap(serial, back)
+        if wait_node(serial, timeout=8, rid="explorer_menu_favorites") is not None:
+            return dump(serial)
     node = wait_node(serial, rid="explorer_path_more")
     if node is None:
         return []
@@ -305,7 +320,10 @@ def open_panel(serial):
 
 
 def close_panel(serial):
-    if panel_shown(dump(serial)):
+    """Closes the panel; BACK may first leave a second-level page."""
+    for _ in range(3):
+        if not panel_shown(dump(serial)):
+            return
         key(serial, "KEYCODE_BACK")
 
 
@@ -346,12 +364,38 @@ def enter(serial, name):
     return False
 
 
+def covered(node, cover):
+    """Whether the center of [node] lies within the bounds of [cover]."""
+    x, y = node.center
+    left, top, right, bottom = cover.bounds
+    return left <= x <= right and top <= y <= bottom
+
+
 def row_menu(serial, name, action, tap_action=True):
     """Taps the options button of the list row [name], then [action] in its menu (or only looks for it)."""
     row = reveal(serial, text=name, rid="name", area=LIST)
     if row is None:
         return False
-    more = [n for n in dump(serial) if n.id == "more" and n.bounds[1] <= row.center[1] <= n.bounds[3]]
+    more = []
+    for _ in range(3):
+        nodes = dump(serial)
+        row = find(nodes, text=name, rid="name") or row
+        more = [n for n in nodes if n.id == "more" and n.bounds[1] <= row.center[1] <= n.bounds[3]]
+        fab = find(nodes, rid="fab")
+        if not more or fab is None or not covered(more[0], fab):
+            break
+        # The options button of the last row lies under the floating button, which then opens its own menu. The button
+        # hides only while the list scrolls toward its end (ScrollAwareFABBehavior), and a list at its end does not
+        # scroll that way: move it back a little first, then forward to the end again.
+        box = find(nodes, rid=LIST)
+        if box is None:
+            break
+        left, top, right, bottom = box.bounds
+        x, height = (left + right) // 2, bottom - top
+        shell(serial, f"input swipe {x} {top + height // 3} {x} {top + height // 2} 400")
+        time.sleep(0.8)
+        shell(serial, f"input swipe {x} {top + height * 2 // 3} {x} {top + height // 6} 400")
+        time.sleep(1.2)
     if not more:
         return False
     tap(serial, more[0])
@@ -367,6 +411,100 @@ def panel_tap(serial, text, long=False):
         return False
     tap(serial, node, long)
     return True
+
+
+def stored_bool(serial, package, name):
+    """A switch of the explorer as stored (debug builds only: run-as); false while it was never written."""
+    xml = shell(serial, f"run-as {package} sh -c 'cat shared_prefs/*.xml'")
+    match = re.search(r'<boolean name="key_\$_explorer_' + name + r'" value="(\w+)"', xml)
+    return bool(match) and match.group(1) == "true"
+
+
+def same_name(text, name):
+    """Whether the row text [text] names [name]: rows of scripts may leave out the extension."""
+    return text == name or text == name.rsplit(".", 1)[0]
+
+
+def open_page(serial, rid):
+    """Opens the panel and the second-level page of the navigation button [rid] (explorer_menu_favorites or
+    explorer_menu_recent); the nodes of the page, or [] when it did not open."""
+    nodes = open_panel(serial)
+    button = find(nodes, rid=rid)
+    if button is None:
+        return []
+    tap(serial, button)
+    deadline = time.monotonic() + 10
+    while time.monotonic() < deadline:
+        nodes = dump(serial)
+        if find(nodes, rid="explorer_shortcut_title"):
+            return nodes
+        time.sleep(1)
+    return []
+
+
+def page_rows(nodes):
+    """The names of the rows the page shows, top to bottom (".js" left out)."""
+    box = find(nodes, rid="explorer_shortcut_list")
+    if box is None:
+        return []
+    left, top, right, bottom = box.bounds
+    names = [n for n in nodes if n.id == "name" and n.text and left <= n.center[0] <= right and top <= n.center[1] <= bottom]
+    return [n.text.removesuffix(".js") for n in sorted(names, key=lambda n: n.center[1])]
+
+
+def page_row(serial, name):
+    nodes = dump(serial)
+    box = find(nodes, rid="explorer_shortcut_list")
+    if box is None:
+        return None, None
+    left, top, right, bottom = box.bounds
+    row = next((n for n in nodes if n.id == "name" and same_name(n.text, name)
+                and left <= n.center[0] <= right and top <= n.center[1] <= bottom), None)
+    return row, box
+
+
+def page_tap(serial, name):
+    row, _ = page_row(serial, name)
+    if row is None:
+        return False
+    tap(serial, row)
+    return True
+
+
+def swipe_row(serial, name, toward_end):
+    """Swipes the row [name] of the page across most of its width, toward the end (pin) or the start (remove); the
+    screen is left-to-right (English). Both ends keep 12 % of the width from the edges of the list: with gesture
+    navigation a swipe that starts within about 24dp of the edge of the screen is the system back gesture, which
+    closed the panel instead of removing the row."""
+    row, box = page_row(serial, name)
+    if row is None:
+        return False
+    left, _, right, _ = box.bounds
+    width = right - left
+    start, end = left + width * 12 // 100, right - width * 12 // 100
+    if not toward_end:
+        start, end = end, start
+    shell(serial, f"input swipe {start} {row.center[1]} {end} {row.center[1]} 300")
+    time.sleep(1.2)
+    return True
+
+
+def page_overflow(serial, item):
+    """Taps [item] in the overflow menu of the page."""
+    button = wait_node(serial, timeout=8, rid="explorer_shortcut_overflow")
+    if button is None:
+        return False
+    tap(serial, button)
+    return tap_text(serial, item, timeout=8)
+
+
+def page_back(serial):
+    """Taps "Back" of the page and waits for the home page of the panel."""
+    button = find(dump(serial), rid="explorer_shortcut_back")
+    if button is None:
+        return False
+    tap(serial, button)
+    return wait_node(serial, timeout=8, rid="explorer_menu_favorites") is not None
 
 
 def main():
@@ -408,11 +546,21 @@ def main():
           + f" && echo 'toast(1)' > '{check}/sample.js'")
     report("fresh state", cleared == "Success" and shell(serial, f"ls '{check}' | wc -l") == "13", f"pm clear={cleared}")
 
-    # 2. Recent directories: p3check, then d01 - d12 and back each time.
+    # 2. Recent folders: off by default (only files are recorded), turned on through the menu of the Recent page, then
+    #    p3check, d01 - d12 and back each time.
     launch(serial, package)
     time.sleep(3)
     welcome_closed = dismiss_welcome(serial)
     entered = enter(serial, "p3check")
+    if enter(serial, "d01"):
+        key(serial, "KEYCODE_BACK")
+    off_by_default = not stored_bool(serial, package, "recent_records_directories") and recent_paths(serial, package) == []
+    nodes = open_page(serial, "explorer_menu_recent")
+    empty_hint = find(nodes, rid="explorer_shortcut_empty", text=text_of("text_explorer_recent_empty_hint")) is not None
+    switched_on = page_overflow(serial, text_of("text_explorer_recent_records_directories")) and stored_bool(serial, package, "recent_records_directories")
+    close_panel(serial)
+    report("recent folders off by default, on through the page menu", entered and off_by_default and empty_hint and switched_on,
+           f"welcome closed={welcome_closed}, nothing recorded while off={off_by_default}, empty hint={empty_hint}, switched on={switched_on}")
     walked = 0
     for name in dirs:
         if enter(serial, name):
@@ -422,92 +570,113 @@ def main():
             break
     recent = short(recent_paths(serial, package), scripts)
     expected = ["p3check"] + [f"p3check/{d}" for d in reversed(dirs[3:])]
-    report("recent keeps 10 directories", entered and walked == 12 and recent == expected,
-           f"welcome closed={welcome_closed}, walked={walked}, stored={len(recent)}: {', '.join(recent[:3])} ... {', '.join(recent[-2:])}")
+    report("recent keeps 10 directories", walked == 12 and recent == expected,
+           f"walked={walked}, stored={len(recent)}: {', '.join(recent[:3])} ... {', '.join(recent[-2:])}")
 
-    # 3. Panel layout (appendix A): Favorites with the hint, Recent with 5 rows and "Show all (10)", then More.
-    nodes = open_panel(serial)
-    texts = [n.text for n in nodes]
-    favorites_header = find(nodes, text=text_of("text_explorer_favorites"))
-    recent_header = find(nodes, text=text_of("text_explorer_recent"))
-    hint = text_of("text_explorer_favorites_empty_hint") in texts
-    show_all = text_of("text_explorer_recent_show_all", 10) in texts
-    rows = [t for t in texts if t == "p3check" or re.fullmatch(r"d\d\d", t)]
-    ordered = favorites_header is not None and recent_header is not None and favorites_header.center[1] < recent_header.center[1]
-    screenshot(serial, args.shots, f"p3-api{api}-panel.png")
-    more = reveal(serial, text=text_of("text_explorer_more"))
-    report("panel layout", ordered and hint and show_all and rows == ["p3check", "d12", "d11", "d10", "d09"] and more is not None,
-           f"favorites before recent={ordered}, hint={hint}, recent rows={rows}, show all (10)={show_all}, more={more is not None}")
+    # 3. The Recent page: its title and the newest folders first; "Back" returns to the home page of the panel.
+    nodes = open_page(serial, "explorer_menu_recent")
+    title = find(nodes, rid="explorer_shortcut_title")
+    rows = page_rows(nodes)
+    screenshot(serial, args.shots, f"p3-api{api}-recent.png")
+    went_back = page_back(serial)
+    report("recent page", title is not None and title.text == text_of("text_explorer_recent") and rows[:5] == ["p3check", "d12", "d11", "d10", "d09"] and went_back,
+           f"title={title.text if title else None}, rows={rows[:5]}, back to the home page={went_back}")
     close_panel(serial)
 
-    # 4. Favorites: add (path row, row menus), the menu toggle, rename, open a file favorite, move up, remove.
+    # 4. Favorites: the button of the panel and the row menus add, the menus then say remove; the Favorites page lists
+    #    them, a tap on a file asks and opens it, swiping toward the end pins, toward the start removes (with undo).
     nodes = open_panel(serial)
-    action = find(nodes, rid="explorer_menu_favorite")
-    added = action is not None and action.desc == text_of("text_add_to_favorites")
+    action = find(nodes, rid="explorer_menu_add_favorite")
+    added = action is not None and action.desc == text_of("text_explorer_favorite_current")
     if added:
         tap(serial, action)
-        action = find(dump(serial), rid="explorer_menu_favorite")
-        added = action is not None and action.desc == text_of("text_remove_from_favorites")
+        action = find(dump(serial), rid="explorer_menu_add_favorite")
+        added = action is not None and action.desc == text_of("text_explorer_unfavorite_current")
     close_panel(serial)
     added_d05 = row_menu(serial, "d05", text_of("text_add_to_favorites"))
     added_file = row_menu(serial, "sample.js", text_of("text_add_to_favorites"))
     favorites = short([p for p, _ in favorite_entries(serial, package)], scripts)
-    report("favorites added", added and added_d05 and added_file and favorites == ["p3check", "p3check/d05", "p3check/sample.js"],
-           f"path row={added}, d05 menu={added_d05}, sample.js menu={added_file}, stored={favorites}")
+    report("favorites added", added and added_d05 and added_file and sorted(favorites) == ["p3check", "p3check/d05", "p3check/sample.js"],
+           f"panel button={added}, d05 menu={added_d05}, sample.js menu={added_file}, stored={favorites}")
     toggles = row_menu(serial, "d05", text_of("text_remove_from_favorites"), tap_action=False)
     key(serial, "KEYCODE_BACK")
     report("menu of a favorite says remove", toggles)
 
-    open_panel(serial)
-    renamed = False
-    if panel_tap(serial, "d05", long=True) and tap_text(serial, text_of("text_rename")):
-        time.sleep(1)
-        edit = next((n for n in dump(serial) if n.text == "d05" and "EditText" in n.cls), None)
-        if edit:
-            tap(serial, edit)
-            shell(serial, "input keyevent KEYCODE_MOVE_END")
-            for _ in range(8):
-                shell(serial, "input keyevent KEYCODE_DEL")
-            shell(serial, "input text Renamed")
-            time.sleep(0.8)
-            confirm = text_of("dialog_button_confirm")
-            renamed = tap_text(serial, confirm, timeout=5) or tap_text(serial, confirm.upper(), timeout=5)
-    names = [name for _, name in favorite_entries(serial, package)]
-    report("favorite renamed", renamed and names == ["p3check", "Renamed", "sample.js"], f"names={names}")
-
-    open_panel(serial)
-    opened = panel_tap(serial, "sample.js")
+    nodes = open_page(serial, "explorer_menu_favorites")
+    rows = page_rows(nodes)
+    listed = sorted(rows) == ["d05", "p3check", "sample"]
+    asked = page_tap(serial, "sample.js")
+    question = wait_node(serial, timeout=8, text=text_of("text_explorer_click_action_ask_hint")) is not None
+    opened = question and tap_text(serial, text_of("text_explorer_click_action_open_file"), timeout=5)
     time.sleep(2.5)
     top = shell(serial, "dumpsys activity activities | grep -m1 topResumedActivity")
     files = short(recent_paths(serial, package, directories=False), scripts)
     activity = top.rpartition("/")[2].split()[0].split("}")[0] if "/" in top else top
-    report("file favorite opens like a click on the row", opened and "EditActivity" in top and files == ["p3check/sample.js"],
-           f"top={activity}, recent files={files}")
+    report("favorites page lists them, a file asks and opens", listed and asked and opened and "EditActivity" in top and files == ["p3check/sample.js"],
+           f"rows={rows}, asked={question}, top={activity}, recent files={files}")
     for _ in range(3):
         if "MainActivity" in shell(serial, "dumpsys activity activities | grep -m1 topResumedActivity"):
             break
         key(serial, "KEYCODE_BACK")
 
-    open_panel(serial)
-    moved = panel_tap(serial, "sample.js", long=True) and tap_text(serial, text_of("text_explorer_favorite_move_up"))
+    open_page(serial, "explorer_menu_favorites")
+    pinned = swipe_row(serial, "d05", toward_end=True)
+    pinned_note = wait_node(serial, timeout=5, text=text_of("text_explorer_shortcut_pinned", "d05")) is not None
+    entries = stored(serial, package, "favorites")
+    first = short([entries[0].get("path")], scripts)[0] if entries else None
+    rows = page_rows(dump(serial))
+    report("swipe toward the end pins", pinned and pinned_note and first == "p3check/d05" and bool(entries[0].get("pinned")) and rows[:1] == ["d05"],
+           f"note={pinned_note}, stored first={first} pinned={bool(entries and entries[0].get('pinned'))}, rows={rows}")
+    screenshot(serial, args.shots, f"p3-api{api}-favorites.png")
+    # The note of the pin lies over the last row of the short page for 5 s, and a swipe there dismisses the note instead
+    # of removing the row: wait until it has gone (a dump comes back empty while it slides).
+    pinned_text = text_of("text_explorer_shortcut_pinned", "d05")
+    deadline = time.monotonic() + 10
+    while time.monotonic() < deadline:
+        nodes = dump(serial)
+        if nodes and find(nodes, text=pinned_text) is None:
+            break
+        time.sleep(0.5)
+    removed = swipe_row(serial, "sample.js", toward_end=False)
+    # The note offers "Undo" for 5 s and a dump takes 1 - 3 s on a busy emulator: "Undo" is tapped from the dump that
+    # shows the note, which also shows the page without the row, and the stored list is read afterwards.
+    note_text = text_of("text_explorer_shortcut_removed", "sample.js")
+    undo_texts = {text_of("text_undo"), text_of("text_undo").upper()}
+    removed_note = undone = gone = False
+    deadline = time.monotonic() + 5
+    while time.monotonic() < deadline:
+        nodes = dump(serial)
+        if find(nodes, text=note_text) is not None:
+            removed_note = True
+            gone = "sample" not in page_rows(nodes)
+            action = next((n for n in nodes if n.text in undo_texts), None)
+            if action is not None:
+                tap(serial, action)
+                undone = True
+            break
+        time.sleep(0.3)
+    after_undo = len(favorite_entries(serial, package))
+    removed_again = swipe_row(serial, "sample.js", toward_end=False)
+    time.sleep(6)
     order = short([p for p, _ in favorite_entries(serial, package)], scripts)
-    report("favorite moved up", moved and order == ["p3check", "p3check/sample.js", "p3check/d05"], f"stored={order}")
-    if not panel_shown(dump(serial)):
-        open_panel(serial)
-    screenshot(serial, args.shots, f"p3-api{api}-panel-favorites.png")
-    removed = panel_tap(serial, "sample.js", long=True) and tap_text(serial, text_of("text_remove_from_favorites"))
-    order = short([p for p, _ in favorite_entries(serial, package)], scripts)
-    report("favorite removed", removed and order == ["p3check", "p3check/d05"], f"stored={order}")
+    report("swipe toward the start removes, undo puts it back", removed and removed_note and gone and undone and after_undo == 3
+           and removed_again and order == ["p3check/d05", "p3check"],
+           f"note={removed_note}, row gone={gone}, undo={undone} -> stored {after_undo} -> {order}")
     close_panel(serial)
 
     # 5. A removed directory leaves the recent items when the panel opens.
     shell(serial, f"rm -rf '{check}/d12'")
-    nodes = open_panel(serial)
-    time.sleep(2)
-    recent = short(recent_paths(serial, package), scripts)
-    shown = [n.text for n in dump(serial) if re.fullmatch(r"d\d\d", n.text)]
-    report("removed directory pruned", "p3check/d12" not in recent and len(recent) == 9 and "d12" not in shown,
-           f"stored={len(recent)}, rows={shown}")
+    open_page(serial, "explorer_menu_recent")
+    deadline = time.monotonic() + 8
+    recent, rows = [], []
+    while time.monotonic() < deadline:
+        recent = short(recent_paths(serial, package), scripts)
+        rows = page_rows(dump(serial))
+        if "p3check/d12" not in recent and "d12" not in rows and "d11" in rows:
+            break
+        time.sleep(1)
+    report("removed directory pruned", "p3check/d12" not in recent and len(recent) == 9 and "d12" not in rows and "p3check" in rows and "d11" in rows,
+           f"stored={len(recent)}, rows={rows[:5]}")
     close_panel(serial)
 
     # 6. The file chooser ("Move to") records nothing.
@@ -535,9 +704,10 @@ def main():
            and shell(serial, f"ls '{check}/sample.js'") != "",
            f"chooser={chooser}, browsed d06={browsed}, cancelled={closed}, stored {len(before)} -> {len(after)}")
 
-    # 7. More: the privileged backups row (P3.6), the settings link (Q1) and the switch (Q7).
+    # 7. More: the privileged backups row (P3.6), the settings link (Q1) and the switch (Q7): while it is off the Recent
+    #    page shows why and lists nothing, and the stored items are kept.
     open_panel(serial)
-    expanded = panel_tap(serial, text_of("text_explorer_more"))
+    expanded = find(dump(serial), text=text_of("text_privileged_backups")) is not None or panel_tap(serial, text_of("text_explorer_more"))
     backups = reveal(serial, text=text_of("text_privileged_backups"))
     nodes = dump(serial)
     reason = find(nodes, text=text_of("text_privileged_backups_unavailable"), contains=True)
@@ -560,18 +730,20 @@ def main():
            f"opened={opened}, switch shown without scrolling={title is not None}")
     switched = title is not None and (tap(serial, title) or True)
     key(serial, "KEYCODE_BACK")
-    nodes = open_panel(serial)
-    hidden = find(nodes, text=text_of("text_explorer_recent")) is None and reveal(serial, text=text_of("text_explorer_recent"), attempts=2) is None
+    nodes = open_page(serial, "explorer_menu_recent")
+    disabled_hint = find(nodes, rid="explorer_shortcut_empty", text=text_of("text_explorer_recent_disabled_hint")) is not None
+    hidden = page_rows(nodes) == []
     kept = len(recent_paths(serial, package)) == 9
-    report("switch off hides Recent and keeps the items", switched and hidden and kept, f"hidden={hidden}, kept={kept}")
+    report("switch off: the Recent page says why, the items are kept", switched and disabled_hint and hidden and kept,
+           f"hint={disabled_hint}, no rows={hidden}, kept={kept}")
+    page_back(serial)
     settings_row = reveal(serial, text=text_of("text_explorer_file_manager_settings"))
     if settings_row:
         tap(serial, settings_row)
         tap_text(serial, switch_title)
         key(serial, "KEYCODE_BACK")
-    nodes = open_panel(serial)
-    report("switch on shows Recent again", find(nodes, text=text_of("text_explorer_recent")) is not None
-           or reveal(serial, text=text_of("text_explorer_recent")) is not None)
+    rows = page_rows(open_page(serial, "explorer_menu_recent"))
+    report("switch on lists the recent items again", "p3check" in rows, f"rows={rows[:4]}")
     close_panel(serial)
 
     # 8. The floating script list records.
