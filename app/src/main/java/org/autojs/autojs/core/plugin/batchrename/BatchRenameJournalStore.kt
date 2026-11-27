@@ -6,6 +6,7 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import java.io.File
 import java.security.SecureRandom
+import org.autojs.autojs.runtime.api.modules.files.BatchRenameJournalLimits
 
 /**
  * Where a rename batch came from. zh-CN: 改名批次的来源.
@@ -227,15 +228,13 @@ class BatchRenameJournalStore(
         private const val TAG = "BatchRenameJournal"
         private const val FORMAT = 1
 
-        /** Batches kept for scripts and for each plugin by default (Explorer Action `MAX_RENAME_BATCH_RESULTS`). */
-        const val MAX_BATCHES = 20
+        /** Batches kept for scripts and for each plugin by default ([BatchRenameJournalLimits.MAX_BATCHES], P6.26). */
+        const val MAX_BATCHES = BatchRenameJournalLimits.MAX_BATCHES
 
         /** Retention choices of the rename history page (plugin roadmap D39). zh-CN: 重命名历史页面可选的保留批数. */
-        val RETENTION_CHOICES: List<Int> = listOf(20, 50, 100)
+        val RETENTION_CHOICES: List<Int> get() = BatchRenameJournalLimits.RETENTION_CHOICES
 
-        private val BATCH_ID = Regex("b_[0-9a-f]{32}")
-
-        fun isValidBatchId(batchId: String?): Boolean = batchId != null && BATCH_ID.matches(batchId)
+        fun isValidBatchId(batchId: String?): Boolean = BatchRenameJournalLimits.isValidBatchId(batchId)
 
         internal fun encode(record: BatchRenameJournalRecord): JsonObject = JsonObject().apply {
             addProperty("format", FORMAT)

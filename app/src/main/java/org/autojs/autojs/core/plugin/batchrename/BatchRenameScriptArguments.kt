@@ -5,6 +5,9 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonPrimitive
 import java.time.Instant
 import java.time.format.DateTimeParseException
+import org.autojs.autojs.runtime.api.modules.files.BatchRenameHistoryArguments
+import org.autojs.autojs.runtime.api.modules.files.BatchRenameScriptCodes
+import org.autojs.autojs.runtime.api.modules.files.batchRenameFailure
 import org.autojs.plugin.batchrename.api.BatchRenameLimits
 import org.autojs.plugin.batchrename.api.BatchRenameOptionKeys
 import org.autojs.plugin.batchrename.api.BatchRenamePresetKeys
@@ -374,48 +377,27 @@ object BatchRenameScriptArguments {
         return choice(json, BatchRenameOptionKeys.ON_CONFLICT)
     }
 
+    // The history checks are shared with the packaged app part of `files.batchRename` (docs/inrt-slim/ROADMAP.md P6.26).
+    // zh-CN: 历史参数检查与 `files.batchRename` 的打包应用部分共用 (docs/inrt-slim/ROADMAP.md P6.26).
+
     /** `undo(result | batchId)`: the batch ID. zh-CN: `undo(result | batchId)` 中的批次 ID. */
-    fun batchId(value: JsonElement?): String {
-        val element = (value as? JsonObject)?.get("batchId") ?: value
-        val text = (element as? JsonPrimitive)?.takeIf { it.isString }?.asString
-        return text?.takeIf(BatchRenameJournalStore::isValidBatchId)
-            ?: batchRenameFailure(BatchRenameScriptCodes.UNDO_UNAVAILABLE, "undo needs a batch ID or the result of apply, got $value")
-    }
+    fun batchId(value: JsonElement?): String = BatchRenameHistoryArguments.batchId(value)
 
     /**
      * `deleteHistory(result | batchId)`: the batch ID; an ID that is not one is `INVALID_OPTIONS`.
      * zh-CN: `deleteHistory(result | batchId)` 中的批次 ID; 格式不对时为 `INVALID_OPTIONS`.
      */
-    fun historyBatchId(value: JsonElement?): String {
-        val element = (value as? JsonObject)?.get("batchId") ?: value
-        val text = (element as? JsonPrimitive)?.takeIf { it.isString }?.asString
-        return text?.takeIf(BatchRenameJournalStore::isValidBatchId)
-            ?: invalidOptions("deleteHistory needs a batch ID or the result of apply, got $value")
-    }
+    fun historyBatchId(value: JsonElement?): String = BatchRenameHistoryArguments.historyBatchId(value)
 
     /**
      * `clearHistory({ source })`: `script`, `explorer` (the file manager) or null for every source.
      * zh-CN: `clearHistory({ source })`: `script`, `explorer` (文件管理器), 或表示全部来源的 null.
      */
-    fun historySource(value: JsonElement?): BatchRenameSource? {
-        val json = value?.takeUnless { it.isJsonNull }?.let {
-            it as? JsonObject ?: invalidOptions("clearHistory options must be an object")
-        } ?: return null
-        val element = json.get("source")?.takeUnless { it.isJsonNull } ?: return null
-        val text = (element as? JsonPrimitive)?.takeIf { it.isString }?.asString
-        return BatchRenameSource.entries.firstOrNull { it.value == text }
-            ?: invalidOptions("source must be one of ${BatchRenameSource.entries.joinToString { "\"${it.value}\"" }}, got $element")
-    }
+    fun historySource(value: JsonElement?): BatchRenameSource? =
+        BatchRenameHistoryArguments.historySource(value)?.let { text -> BatchRenameSource.entries.first { it.value == text } }
 
     /** `history(limit?)`: 1 to [maxLimit], all of them when omitted. zh-CN: `history(limit?)`: 1 到 [maxLimit], 省略时为全部. */
-    fun historyLimit(value: JsonElement?, maxLimit: Int): Int {
-        if (value == null || value.isJsonNull) return maxLimit
-        val number = (value as? JsonPrimitive)?.takeIf { it.isNumber }?.asDouble
-        if (number == null || number != Math.floor(number) || number < 0) {
-            invalidOptions("history limit must be a non-negative integer, got $value")
-        }
-        return number.coerceAtMost(maxLimit.toDouble()).toInt()
-    }
+    fun historyLimit(value: JsonElement?, maxLimit: Int): Int = BatchRenameHistoryArguments.historyLimit(value, maxLimit)
 
     private fun boolean(json: JsonObject, key: String): Boolean {
         val element = json.get(key)?.takeUnless { it.isJsonNull } ?: return BOOLEAN_OPTIONS.getValue(key)

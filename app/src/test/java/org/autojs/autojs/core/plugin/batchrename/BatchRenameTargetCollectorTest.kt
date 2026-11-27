@@ -1,5 +1,7 @@
 package org.autojs.autojs.core.plugin.batchrename
 
+import org.autojs.autojs.runtime.api.modules.files.BatchRenameScriptCodes
+import org.autojs.autojs.runtime.api.modules.files.BatchRenameScriptException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail

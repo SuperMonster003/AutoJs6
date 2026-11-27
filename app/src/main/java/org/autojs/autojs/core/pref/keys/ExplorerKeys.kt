@@ -1,6 +1,5 @@
 package org.autojs.autojs.core.pref.keys
 
-import org.autojs.autojs.core.plugin.batchrename.BatchRenameJournalStore
 import org.autojs.autojs.core.pref.DeploymentKind
 import org.autojs.autojs.core.pref.PrefKey
 import org.autojs.autojs.core.pref.RegisteredName
@@ -13,6 +12,7 @@ import org.autojs.autojs.core.pref.SettingsJson
 import org.autojs.autojs.model.explorer.ExplorerFavoriteList
 import org.autojs.autojs.model.explorer.ExplorerRecentList
 import org.autojs.autojs.model.explorer.ExplorerShortcutClickAction
+import org.autojs.autojs.runtime.api.modules.files.BatchRenameJournalLimits
 import org.autojs.autojs.ui.explorer.ExplorerMenuCustomization
 import org.autojs.autojs.ui.widget.MultiColumnPolicy
 import org.autojs.autojs.ui.widget.MultiColumnStore
@@ -116,9 +116,9 @@ object ExplorerKeys : SettingsDomain {
     @JvmField
     val EXPLORER_FILE_DEFAULT_PREFIX = SettingKey.Int(R.string.key_explorer_file_default_prefix, EXPLORER, SettingDefault.of(0))
 
-    /** Batches of rename history kept for scripts and for each plugin, one of `BatchRenameJournalStore.RETENTION_CHOICES`. */
+    /** Batches of rename history kept for scripts and for each plugin, one of `BatchRenameJournalLimits.RETENTION_CHOICES`. */
     @JvmField
-    val BATCH_RENAME_HISTORY_RETENTION = SettingKey.Int(R.string.key_batch_rename_history_retention, EXPLORER, SettingDefault.of(BatchRenameJournalStore.MAX_BATCHES))
+    val BATCH_RENAME_HISTORY_RETENTION = SettingKey.Int(R.string.key_batch_rename_history_retention, EXPLORER, SettingDefault.of(BatchRenameJournalLimits.MAX_BATCHES))
 
     // The sort order of the file manager, named by the class `ExplorerItemManager.SortConfig` (P4.2, appendix C Q18);
     // sort types are the `ExplorerItemManager.SORT_TYPE_*` values (0x10 = by name).
@@ -409,11 +409,11 @@ object ExplorerKeys : SettingsDomain {
      */
     @JvmStatic
     fun batchRenameHistoryRetention(): Int = BATCH_RENAME_HISTORY_RETENTION.get()
-        .takeIf { it in BatchRenameJournalStore.RETENTION_CHOICES } ?: BatchRenameJournalStore.MAX_BATCHES
+        .takeIf { it in BatchRenameJournalLimits.RETENTION_CHOICES } ?: BatchRenameJournalLimits.MAX_BATCHES
 
     @JvmStatic
     fun setBatchRenameHistoryRetention(value: Int) {
-        require(value in BatchRenameJournalStore.RETENTION_CHOICES) { "Unsupported retention $value" }
+        require(value in BatchRenameJournalLimits.RETENTION_CHOICES) { "Unsupported retention $value" }
         BATCH_RENAME_HISTORY_RETENTION.set(value)
     }
 

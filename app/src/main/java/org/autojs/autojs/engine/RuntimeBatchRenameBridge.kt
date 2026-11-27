@@ -5,10 +5,10 @@ import org.autojs.autojs.core.plugin.batchrename.BatchRenameHostServices
 import org.autojs.autojs.core.plugin.batchrename.BatchRenamePluginHost
 import org.autojs.autojs.core.plugin.batchrename.BatchRenameRegExp
 import org.autojs.autojs.core.plugin.batchrename.BatchRenameScriptArguments
-import org.autojs.autojs.core.plugin.batchrename.BatchRenameScriptCodes
-import org.autojs.autojs.core.plugin.batchrename.BatchRenameScriptException
 import org.autojs.autojs.core.plugin.batchrename.BatchRenameScriptProgress
 import org.autojs.autojs.core.plugin.batchrename.BatchRenameScriptService
+import org.autojs.autojs.runtime.api.modules.files.BatchRenameScriptCodes
+import org.autojs.autojs.runtime.api.modules.files.BatchRenameScriptException
 import org.json.JSONArray
 import java.io.Closeable
 import java.io.File

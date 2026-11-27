@@ -10,6 +10,8 @@ import org.autojs.autojs.core.plugin.AidlPluginHost
 import org.autojs.autojs.core.plugin.center.PluginEnableStore
 import org.autojs.autojs.core.plugin.center.PluginTrustManager
 import org.autojs.autojs.core.plugin.guide.MissingPluginGuide
+import org.autojs.autojs.runtime.api.modules.files.BatchRenameScriptCodes
+import org.autojs.autojs.runtime.api.modules.files.BatchRenameScriptException
 import org.autojs.plugin.batchrename.api.BatchRenameCapabilityKeys
 import org.autojs.plugin.batchrename.api.BatchRenameContract
 import org.autojs.plugin.batchrename.api.BatchRenameLimits

@@ -1,7 +1,5 @@
 package org.autojs.autojs.runtime.api.modules.files
 
-import org.autojs.autojs.core.plugin.batchrename.BatchRenameScriptCodes
-import org.autojs.autojs.core.plugin.batchrename.BatchRenameScriptException
 import org.autojs.autojs.runtime.ScriptRuntime
 import org.autojs.autojs.runtime.exception.WrappedIllegalArgumentException
 import org.autojs.autojs.util.RhinoUtils

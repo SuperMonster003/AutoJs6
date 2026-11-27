@@ -1,5 +1,7 @@
 package org.autojs.autojs.core.plugin.batchrename
 
+import org.autojs.autojs.runtime.api.modules.files.BatchRenameScriptCodes
+import org.autojs.autojs.runtime.api.modules.files.batchRenameFailure
 import org.autojs.plugin.batchrename.api.BatchRenameLimits
 import java.io.File
 import java.io.IOException

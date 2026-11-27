@@ -1,5 +1,9 @@
 package org.autojs.autojs.core.plugin.batchrename
 
+import org.autojs.autojs.runtime.api.modules.files.BatchRenameHistoryArguments
+import org.autojs.autojs.runtime.api.modules.files.BatchRenameScriptCodes
+import org.autojs.autojs.runtime.api.modules.files.BatchRenameScriptException
+import org.autojs.autojs.runtime.api.modules.files.batchRenameFailure
 import org.autojs.plugin.batchrename.api.BatchRenameOptionKeys
 import org.autojs.plugin.batchrename.api.BatchRenameValues
 import kotlinx.coroutines.Dispatchers
@@ -193,7 +197,7 @@ class BatchRenameScriptService(
     fun undo(batchId: String): Map<String, Any?> {
         val executor = executor()
         val stored = executor.journal.load(batchId)
-            ?: batchRenameFailure(BatchRenameScriptCodes.UNDO_UNAVAILABLE, "no rename batch $batchId is kept (the journal keeps the newest batches of each source)")
+            ?: throw BatchRenameHistoryArguments.notKept(batchId)
         if (!stored.undoable) batchRenameFailure(BatchRenameScriptCodes.UNDO_UNAVAILABLE, "rename batch $batchId has nothing left to undo")
         var before: BatchRenameJournalRecord? = null
         val after = try {

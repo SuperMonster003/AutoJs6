@@ -1,10 +1,13 @@
-package org.autojs.autojs.core.plugin.batchrename
-
-import org.autojs.plugin.batchrename.api.BatchRenameErrorCodes
+package org.autojs.autojs.runtime.api.modules.files
 
 /**
- * Error codes of the `files.batchRename` script API (plugin roadmap D27); scripts read them as `error.code`.
- * zh-CN: `files.batchRename` 脚本 API 的错误码 (插件路线图 D27); 脚本以 `error.code` 读取.
+ * Error codes of the `files.batchRename` script API (plugin roadmap D27); scripts read them as `error.code`. They are
+ * here, with [BatchRenameScriptException], so that the packaged app part of the module needs no Batch Rename plugin type
+ * (docs/inrt-slim/ROADMAP.md P6.26, D55); the script code of an error code the plugin answered is `fromPluginErrorCode`
+ * next to the plugin Bundles. A packaged app adds `PACKAGED_APP_UNAVAILABLE` (`PackagedAppUnavailable.CODE`).
+ * zh-CN: `files.batchRename` 脚本 API 的错误码 (插件路线图 D27); 脚本以 `error.code` 读取. 它们与 [BatchRenameScriptException] 放在这里,
+ * 是为了让模块的打包应用部分不需要 Batch Rename 插件类型 (docs/inrt-slim/ROADMAP.md P6.26, D55); 插件应答的错误码对应的脚本错误码见插件 Bundle
+ * 旁的 `fromPluginErrorCode`. 打包应用另有 `PACKAGED_APP_UNAVAILABLE` (`PackagedAppUnavailable.CODE`).
  */
 object BatchRenameScriptCodes {
     /** No Batch Rename plugin is installed. zh-CN: 未安装 Batch Rename 插件. */
@@ -29,14 +32,6 @@ object BatchRenameScriptCodes {
 
     /** A failure of the host or the plugin that the script cannot fix. zh-CN: 脚本无法处理的宿主或插件内部失败. */
     const val INTERNAL = "INTERNAL"
-
-    /** The script code of an error code the plugin answered. zh-CN: 插件应答的错误码对应的脚本错误码. */
-    fun fromPluginErrorCode(code: String?): String = when (code) {
-        BatchRenameErrorCodes.INVALID_OPTIONS -> INVALID_OPTIONS
-        BatchRenameErrorCodes.LIMIT_EXCEEDED -> LIMIT_EXCEEDED
-        BatchRenameErrorCodes.UNSUPPORTED_CONTRACT_VERSION -> PLUGIN_INCOMPATIBLE
-        else -> INTERNAL
-    }
 }
 
 /**

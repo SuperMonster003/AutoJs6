@@ -2,7 +2,10 @@ package org.autojs.autojs.core.plugin.batchrename
 
 import android.os.Bundle
 import androidx.core.os.BundleCompat
+import org.autojs.autojs.runtime.api.modules.files.BatchRenameScriptCodes
+import org.autojs.autojs.runtime.api.modules.files.BatchRenameScriptException
 import org.autojs.plugin.batchrename.api.BatchRenameContract
+import org.autojs.plugin.batchrename.api.BatchRenameErrorCodes
 import org.autojs.plugin.batchrename.api.BatchRenameItemKeys
 import org.autojs.plugin.batchrename.api.BatchRenameParentKeys
 import org.autojs.plugin.batchrename.api.BatchRenamePresetKeys
@@ -124,4 +127,17 @@ internal object BatchRenameBundles {
             )
         }
     }
+}
+
+/**
+ * The script code of an error code the plugin answered; here rather than in [BatchRenameScriptCodes], which stays in
+ * main without plugin types (docs/inrt-slim/ROADMAP.md P6.26, D55).
+ * zh-CN: 插件应答的错误码对应的脚本错误码; 放在这里而不是 [BatchRenameScriptCodes] 中, 后者留在 main 且不含插件类型
+ * (docs/inrt-slim/ROADMAP.md P6.26, D55).
+ */
+internal fun BatchRenameScriptCodes.fromPluginErrorCode(code: String?): String = when (code) {
+    BatchRenameErrorCodes.INVALID_OPTIONS -> BatchRenameScriptCodes.INVALID_OPTIONS
+    BatchRenameErrorCodes.LIMIT_EXCEEDED -> BatchRenameScriptCodes.LIMIT_EXCEEDED
+    BatchRenameErrorCodes.UNSUPPORTED_CONTRACT_VERSION -> BatchRenameScriptCodes.PLUGIN_INCOMPATIBLE
+    else -> BatchRenameScriptCodes.INTERNAL
 }

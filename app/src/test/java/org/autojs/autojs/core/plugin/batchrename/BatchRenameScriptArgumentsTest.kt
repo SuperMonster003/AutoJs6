@@ -1,6 +1,8 @@
 package org.autojs.autojs.core.plugin.batchrename
 
 import com.google.gson.JsonParser
+import org.autojs.autojs.runtime.api.modules.files.BatchRenameScriptCodes
+import org.autojs.autojs.runtime.api.modules.files.BatchRenameScriptException
 import org.autojs.plugin.batchrename.api.BatchRenameOptionKeys
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

@@ -1,8 +1,6 @@
 package org.autojs.autojs.runtime.api.modules.files
 
 import com.google.gson.JsonElement
-import com.google.gson.JsonParser
-import com.google.gson.JsonPrimitive
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -12,8 +10,6 @@ import org.autojs.autojs.core.plugin.batchrename.BatchRenameHostServices
 import org.autojs.autojs.core.plugin.batchrename.BatchRenamePluginHost
 import org.autojs.autojs.core.plugin.batchrename.BatchRenameRegExp
 import org.autojs.autojs.core.plugin.batchrename.BatchRenameScriptArguments
-import org.autojs.autojs.core.plugin.batchrename.BatchRenameScriptCodes
-import org.autojs.autojs.core.plugin.batchrename.BatchRenameScriptException
 import org.autojs.autojs.core.plugin.batchrename.BatchRenameScriptProgress
 import org.autojs.autojs.core.plugin.batchrename.BatchRenameScriptService
 import org.autojs.autojs.rhino.ArgumentGuards
@@ -25,18 +21,15 @@ import org.autojs.autojs.runtime.api.modules.ScriptAsyncDispatcher
 import org.autojs.autojs.runtime.api.modules.toJsPromise
 import org.autojs.autojs.runtime.exception.ScriptInterruptedException
 import org.autojs.autojs.util.RhinoUtils
-import org.autojs.autojs.util.RhinoUtils.js_json_stringify
 import org.mozilla.javascript.Context
 import org.mozilla.javascript.Function
 import org.mozilla.javascript.NativeArray
 import org.mozilla.javascript.Scriptable
 import org.mozilla.javascript.ScriptableObject
-import org.mozilla.javascript.Undefined
 import org.mozilla.javascript.regexp.NativeRegExp
 import java.io.File
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.coroutines.ContinuationInterceptor
-import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * `files.batchRename` (plugin roadmap P3.2, D2, D9, appendix B): the callable `files.batchRename(paths, options)`
@@ -44,7 +37,8 @@ import kotlin.coroutines.cancellation.CancellationException
  * (plugin roadmap D36), `preview` (D37), the `Async` forms of `plan`, `apply`, `undo`, `presets`, `importPresets` and
  * `preview`, and the `BatchRenameError` constructor. `$files.batchRename` is the same object. The Batch Rename
  * plugin computes the names; the host enumerates the targets and performs, journals and undoes the renames
- * ([BatchRenameScriptService]). Only the Rhino conversion happens here.
+ * ([BatchRenameScriptService]). Only the Rhino conversion happens here. It is the [BatchRenameBackend] of AutoJs6;
+ * packaged apps use [PackagedAppBatchRename] (docs/inrt-slim/ROADMAP.md P6.26, D55).
  *
  * The synchronous forms block the script thread with the script's job (stopping the script cancels the wait) and run
  * the renames and the `onProgress` callbacks on that thread. The `Async` forms run in the script's coroutine scope and
@@ -55,12 +49,15 @@ import kotlin.coroutines.cancellation.CancellationException
  * 以及 `plan`, `apply`, `undo`, `history`, `isAvailable`, `presets`, `importPresets` (插件路线图 D36), `preview` (D37), `plan` /
  * `apply` / `undo` / `presets` / `importPresets` / `preview` 的 `Async` 形态与 `BatchRenameError` 构造器.
  * `$files.batchRename` 为同一对象. 名称由 Batch Rename 插件计算; 宿主负责枚举目标, 执行, 记录与撤销改名 ([BatchRenameScriptService]).
- * 这里只做 Rhino 转换. 同步形态以脚本的 Job 阻塞脚本线程 (停止脚本即取消等待), 改名与 `onProgress` 回调都在该线程上运行. `Async`
+ * 这里只做 Rhino 转换, 是 AutoJs6 中的 [BatchRenameBackend]; 打包应用使用 [PackagedAppBatchRename] (docs/inrt-slim/ROADMAP.md P6.26, D55).
+ * 同步形态以脚本的 Job 阻塞脚本线程 (停止脚本即取消等待), 改名与 `onProgress` 回调都在该线程上运行. `Async`
  * 形态在脚本的协程作用域里运行, 进度与结果在脚本线程上送达. 抛出异常的 `onProgress` 不会中断批次: 批次完成并记入日志后, 调用再抛出
  * (或拒绝) 该回调的错误.
  */
 @Suppress("unused", "UNUSED_PARAMETER")
-class BatchRename(private val scriptRuntime: ScriptRuntime) : ArgumentGuards() {
+class BatchRename(private val scriptRuntime: ScriptRuntime) : ArgumentGuards(), BatchRenameBackend {
+
+    private val calls = BatchRenameCalls(scriptRuntime)
 
     private val service by lazy {
         val context = ScriptRuntime.applicationContext
@@ -72,7 +69,7 @@ class BatchRename(private val scriptRuntime: ScriptRuntime) : ArgumentGuards() {
     }
 
     /** `files.batchRename(paths, options)`: `apply(plan(paths, options), { onProgress })`. */
-    fun invoke(vararg args: Any?): Any? = guarded {
+    override fun invoke(vararg args: Any?): Any? = guarded {
         ensureArgumentsLength(args, 2) { (paths, options) ->
             val planWork = planWork(paths, options)
             val progress = progressOf(options)
@@ -86,7 +83,7 @@ class BatchRename(private val scriptRuntime: ScriptRuntime) : ArgumentGuards() {
     }
 
     @RhinoRuntimeFunctionInterface
-    fun plan(runtime: ScriptRuntime, args: Array<out Any?>): Any? = guarded {
+    override fun plan(runtime: ScriptRuntime, args: Array<out Any?>): Any? = guarded {
         ensureArgumentsLength(args, 2) { (paths, options) ->
             val work = planWork(paths, options)
             sync { work() }
@@ -94,7 +91,7 @@ class BatchRename(private val scriptRuntime: ScriptRuntime) : ArgumentGuards() {
     }
 
     @RhinoRuntimeFunctionInterface
-    fun planAsync(runtime: ScriptRuntime, args: Array<out Any?>): Any = guarded {
+    override fun planAsync(runtime: ScriptRuntime, args: Array<out Any?>): Any = guarded {
         ensureArgumentsLength(args, 2) { (paths, options) ->
             async {
                 val work = planWork(paths, options)
@@ -105,7 +102,7 @@ class BatchRename(private val scriptRuntime: ScriptRuntime) : ArgumentGuards() {
     }
 
     @RhinoRuntimeFunctionInterface
-    fun applyPlan(runtime: ScriptRuntime, args: Array<out Any?>): Any? = guarded {
+    override fun applyPlan(runtime: ScriptRuntime, args: Array<out Any?>): Any? = guarded {
         ensureArgumentsLengthInRange(args, 1..2) { a ->
             val work = applyWork(a[0], a.getOrNull(1))
             sync { callback -> work(callback) }
@@ -113,14 +110,14 @@ class BatchRename(private val scriptRuntime: ScriptRuntime) : ArgumentGuards() {
     }
 
     @RhinoRuntimeFunctionInterface
-    fun applyAsync(runtime: ScriptRuntime, args: Array<out Any?>): Any = guarded {
+    override fun applyAsync(runtime: ScriptRuntime, args: Array<out Any?>): Any = guarded {
         ensureArgumentsLengthInRange(args, 1..2) { a ->
             async { applyWork(a[0], a.getOrNull(1)) }
         }
     }
 
     @RhinoRuntimeFunctionInterface
-    fun undo(runtime: ScriptRuntime, args: Array<out Any?>): Any? = guarded {
+    override fun undo(runtime: ScriptRuntime, args: Array<out Any?>): Any? = guarded {
         ensureArgumentsOnlyOne(args) { target ->
             val batchId = BatchRenameScriptArguments.batchId(json(target))
             sync { service.undo(batchId) }
@@ -128,7 +125,7 @@ class BatchRename(private val scriptRuntime: ScriptRuntime) : ArgumentGuards() {
     }
 
     @RhinoRuntimeFunctionInterface
-    fun undoAsync(runtime: ScriptRuntime, args: Array<out Any?>): Any = guarded {
+    override fun undoAsync(runtime: ScriptRuntime, args: Array<out Any?>): Any = guarded {
         ensureArgumentsOnlyOne(args) { target ->
             async {
                 val batchId = BatchRenameScriptArguments.batchId(json(target))
@@ -139,7 +136,7 @@ class BatchRename(private val scriptRuntime: ScriptRuntime) : ArgumentGuards() {
     }
 
     @RhinoRuntimeFunctionInterface
-    fun history(runtime: ScriptRuntime, args: Array<out Any?>): Any? = guarded {
+    override fun history(runtime: ScriptRuntime, args: Array<out Any?>): Any? = guarded {
         ensureArgumentsAtMost(args, 1) { a ->
             val limit = BatchRenameScriptArguments.historyLimit(json(a.getOrNull(0)), Int.MAX_VALUE)
             sync { service.history(limit) }
@@ -152,7 +149,7 @@ class BatchRename(private val scriptRuntime: ScriptRuntime) : ArgumentGuards() {
      * zh-CN: `preview(nameOrItems, options)`: 选项作用于不必存在的名称的结果 (插件路线图 D37); 传入数组则返回数组.
      */
     @RhinoRuntimeFunctionInterface
-    fun preview(runtime: ScriptRuntime, args: Array<out Any?>): Any? = guarded {
+    override fun preview(runtime: ScriptRuntime, args: Array<out Any?>): Any? = guarded {
         ensureArgumentsLength(args, 2) { (items, options) ->
             val work = previewWork(items, options)
             sync { work() }
@@ -160,7 +157,7 @@ class BatchRename(private val scriptRuntime: ScriptRuntime) : ArgumentGuards() {
     }
 
     @RhinoRuntimeFunctionInterface
-    fun previewAsync(runtime: ScriptRuntime, args: Array<out Any?>): Any = guarded {
+    override fun previewAsync(runtime: ScriptRuntime, args: Array<out Any?>): Any = guarded {
         ensureArgumentsLength(args, 2) { (items, options) ->
             async {
                 val work = previewWork(items, options)
@@ -172,14 +169,14 @@ class BatchRename(private val scriptRuntime: ScriptRuntime) : ArgumentGuards() {
 
     /** `presets()`: `{ name, options }` of every preset the plugin keeps. zh-CN: `presets()`: 插件保存的每个预设的 `{ name, options }`. */
     @RhinoRuntimeFunctionInterface
-    fun presets(runtime: ScriptRuntime, args: Array<out Any?>): Any? = guarded {
+    override fun presets(runtime: ScriptRuntime, args: Array<out Any?>): Any? = guarded {
         ensureArgumentsIsEmpty(args) {
             sync { presetsView() }
         }
     }
 
     @RhinoRuntimeFunctionInterface
-    fun presetsAsync(runtime: ScriptRuntime, args: Array<out Any?>): Any = guarded {
+    override fun presetsAsync(runtime: ScriptRuntime, args: Array<out Any?>): Any = guarded {
         ensureArgumentsIsEmpty(args) {
             async {
                 val run: suspend (ProgressBinder) -> Any? = { presetsView() }
@@ -194,7 +191,7 @@ class BatchRename(private val scriptRuntime: ScriptRuntime) : ArgumentGuards() {
      * zh-CN: `importPresets(json, { onConflict })`: 导出格式的 JSON 字符串或对象; 返回 `{ imported, skipped, rejected }`.
      */
     @RhinoRuntimeFunctionInterface
-    fun importPresets(runtime: ScriptRuntime, args: Array<out Any?>): Any? = guarded {
+    override fun importPresets(runtime: ScriptRuntime, args: Array<out Any?>): Any? = guarded {
         ensureArgumentsLengthInRange(args, 1..2) { a ->
             val work = importWork(a[0], a.getOrNull(1))
             sync { work() }
@@ -202,7 +199,7 @@ class BatchRename(private val scriptRuntime: ScriptRuntime) : ArgumentGuards() {
     }
 
     @RhinoRuntimeFunctionInterface
-    fun importPresetsAsync(runtime: ScriptRuntime, args: Array<out Any?>): Any = guarded {
+    override fun importPresetsAsync(runtime: ScriptRuntime, args: Array<out Any?>): Any = guarded {
         ensureArgumentsLengthInRange(args, 1..2) { a ->
             async {
                 val work = importWork(a[0], a.getOrNull(1))
@@ -214,7 +211,7 @@ class BatchRename(private val scriptRuntime: ScriptRuntime) : ArgumentGuards() {
 
     /** `deleteHistory(result | batchId)` (plugin roadmap D39). zh-CN: 删除一个批次的历史 (插件路线图 D39). */
     @RhinoRuntimeFunctionInterface
-    fun deleteHistory(runtime: ScriptRuntime, args: Array<out Any?>): Any? = guarded {
+    override fun deleteHistory(runtime: ScriptRuntime, args: Array<out Any?>): Any? = guarded {
         ensureArgumentsOnlyOne(args) { target ->
             val batchId = BatchRenameScriptArguments.historyBatchId(json(target))
             sync { service.deleteHistory(batchId) }
@@ -223,7 +220,7 @@ class BatchRename(private val scriptRuntime: ScriptRuntime) : ArgumentGuards() {
 
     /** `clearHistory({ source })` (plugin roadmap D39). zh-CN: 清空全部或某个来源的历史 (插件路线图 D39). */
     @RhinoRuntimeFunctionInterface
-    fun clearHistory(runtime: ScriptRuntime, args: Array<out Any?>): Any? = guarded {
+    override fun clearHistory(runtime: ScriptRuntime, args: Array<out Any?>): Any? = guarded {
         ensureArgumentsAtMost(args, 1) { a ->
             val source = BatchRenameScriptArguments.historySource(json(a.getOrNull(0)))
             sync { service.clearHistory(source) }
@@ -232,7 +229,7 @@ class BatchRename(private val scriptRuntime: ScriptRuntime) : ArgumentGuards() {
 
     /** Whether a compatible, enabled plugin answers right now; never throws. zh-CN: 当前是否有兼容且启用的插件应答; 从不抛出. */
     @RhinoRuntimeFunctionInterface
-    fun isAvailable(runtime: ScriptRuntime, args: Array<out Any?>): Any? = guarded {
+    override fun isAvailable(runtime: ScriptRuntime, args: Array<out Any?>): Any? = guarded {
         ensureArgumentsIsEmpty(args) {
             sync { BatchRenamePluginHost.isAvailable(ScriptRuntime.applicationContext) }
         }
@@ -395,32 +392,11 @@ class BatchRename(private val scriptRuntime: ScriptRuntime) : ArgumentGuards() {
         return adapter.toJsPromise(scriptRuntime)
     }
 
-    /** Failures leave as `BatchRenameError`; stopping the script stays an interruption. */
-    private fun <T> guarded(block: () -> T): T = try {
-        block()
-    } catch (t: Throwable) {
-        when {
-            ScriptInterruptedException.causedByInterrupt(t) -> throw t
-            t is CancellationException -> throw ScriptInterruptedException(t)
-            else -> BatchRenameJsErrors.throwInto(scriptRuntime, t)
-        }
-    }
+    /** Failures leave as `BatchRenameError`; stopping the script stays an interruption ([BatchRenameCalls.guarded]). */
+    private fun <T> guarded(block: () -> T): T = calls.guarded(block)
 
-    /** A script argument as a JSON tree, like `JSON.stringify` sees it; `undefined` and null become null. */
-    private fun json(value: Any?): JsonElement? = when (value) {
-        null, is Undefined -> null
-        is CharSequence -> JsonPrimitive(value.toString())
-        is Number -> JsonPrimitive(value)
-        is Boolean -> JsonPrimitive(value)
-        is Scriptable -> {
-            val serialized = js_json_stringify(value)
-            if (serialized is Undefined) {
-                throw BatchRenameScriptException(BatchRenameScriptCodes.INVALID_OPTIONS, "argument must be JSON-compatible, got ${value.jsBrief()}")
-            }
-            JsonParser.parseString(Context.toString(serialized))
-        }
-        else -> throw BatchRenameScriptException(BatchRenameScriptCodes.INVALID_OPTIONS, "unsupported argument ${value.jsBrief()}")
-    }
+    /** A script argument as a JSON tree, like `JSON.stringify` sees it ([BatchRenameCalls.json]). */
+    private fun json(value: Any?): JsonElement? = BatchRenameCalls.json(value)
 
     private companion object {
         val PASS_THROUGH = setOf(
