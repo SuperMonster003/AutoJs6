@@ -33,15 +33,11 @@ internal class RuntimeBatchRenameBridge(private val context: Context, private va
         )
     }
 
-    override val operations = setOf("isAvailable", "plan", "preview", "apply", "undo", "history", "presets", "importPresets", "deleteHistory", "clearHistory")
+    override val operations = PackagedAppBatchRenameBridge.OPERATIONS
 
     override fun newSession() = Closeable {}
 
-    override fun errorOf(error: Throwable): Pair<String, String> = when (error) {
-        is BatchRenameScriptException -> error.code to error.message.orEmpty()
-        is IllegalArgumentException, is org.json.JSONException -> BatchRenameScriptCodes.INVALID_OPTIONS to (error.message ?: "Invalid batch rename arguments")
-        else -> BatchRenameScriptCodes.INTERNAL to (error.message ?: error.toString())
-    }
+    override fun errorOf(error: Throwable): Pair<String, String> = PackagedAppBatchRenameBridge.errorOfBatchRename(error)
 
     override suspend fun invoke(client: Client, id: String, method: String, args: JSONArray): Any? = when (method) {
         "isAvailable" -> BatchRenamePluginHost.isAvailable(context)
