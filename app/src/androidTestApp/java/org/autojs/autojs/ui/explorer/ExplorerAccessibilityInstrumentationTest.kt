@@ -140,7 +140,10 @@ class ExplorerAccessibilityInstrumentationTest {
 
         val directory = inflater.inflate(R.layout.explorer_directory, null, false)
         measureAndLayoutWrapHeight(directory, specification.widthDp, 96, context)
-        assertSizes(context, directory, 52F, 20F, R.id.more)
+        // The more button of folder rows is the 36dp button of the file rows (59d6dad3b), so the more buttons of folders,
+        // files and the path bar line up.
+        // zh-CN: 文件夹行的更多按钮与文件行同为 36dp 按钮 (59d6dad3b), 使文件夹, 文件与路径栏的更多按钮对齐.
+        assertSizes(context, directory, 36F, 36F, R.id.more)
 
         val category = inflater.inflate(R.layout.explorer_category, null, false)
         category.findViewById<View>(R.id.title_container).contentDescription = "Folders [2]"
