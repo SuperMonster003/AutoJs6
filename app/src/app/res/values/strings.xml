@@ -2177,6 +2177,7 @@
     <string name="text_plugin_third_party">Third-party</string>
     <string name="text_plugin_trusted">Trusted</string>
     <string name="text_plugin_update_all">Update all</string>
+    <string name="text_plugin_update_all_abi_fallback_summary">These plugins have no package for their chosen ABI in the new version, so the automatic one is used this time: %1$s</string>
     <string name="text_plugin_update_all_all_updated">All selected plugins are updated (%1$d)</string>
     <string name="text_plugin_update_all_confirm_in_system_installer">Confirm the update in the system installer. The next plugin starts automatically afterwards</string>
     <string name="text_plugin_update_all_incompatible_group">May be incompatible with this device (%1$d)</string>

@@ -2184,6 +2184,7 @@
     <string name="text_plugin_third_party">서드파티</string>
     <string name="text_plugin_trusted">신뢰됨</string>
     <string name="text_plugin_update_all">모두 업데이트</string>
+    <string name="text_plugin_update_all_abi_fallback_summary">다음 플러그인은 선택한 ABI의 패키지가 새 버전에 없어 이번에는 자동으로 선택한 패키지를 사용합니다: %1$s</string>
     <string name="text_plugin_update_all_all_updated">선택한 플러그인을 모두 업데이트했습니다 (%1$d)</string>
     <string name="text_plugin_update_all_confirm_in_system_installer">시스템 설치 화면에서 업데이트를 확인하세요. 완료되면 다음 플러그인이 자동으로 시작됩니다</string>
     <string name="text_plugin_update_all_incompatible_group">이 기기와 호환되지 않을 수 있음 (%1$d)</string>

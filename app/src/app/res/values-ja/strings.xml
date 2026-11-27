@@ -2183,6 +2183,7 @@
     <string name="text_plugin_third_party">サードパーティ</string>
     <string name="text_plugin_trusted">信頼済み</string>
     <string name="text_plugin_update_all">すべて更新</string>
+    <string name="text_plugin_update_all_abi_fallback_summary">次のプラグインは選択した ABI のパッケージが新しいバージョンにないため, 今回は自動で選んだパッケージを使います: %1$s</string>
     <string name="text_plugin_update_all_all_updated">選択したプラグインをすべて更新しました (%1$d)</string>
     <string name="text_plugin_update_all_confirm_in_system_installer">システムのインストーラーで更新を確認してください. 完了後に次のプラグインが自動的に始まります</string>
     <string name="text_plugin_update_all_incompatible_group">このデバイスと互換性がない可能性あり (%1$d)</string>
