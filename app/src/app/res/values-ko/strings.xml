@@ -1674,7 +1674,7 @@
     <string name="text_failed_to_download">다운로드하지 못했습니다</string>
     <string name="text_failed_to_enable_a11y_service">접근성 서비스를 활성화하지 못했습니다</string>
     <string name="text_failed_to_export_color_libraries">색상 라이브러리를 내보내지 못했습니다</string>
-    <string name="text_failed_to_format">포맷 실패</string>
+    <string name="text_failed_to_format_with_reason">포맷 실패: %s</string>
     <string name="text_failed_to_import">가져 오지 못했습니다</string>
     <string name="text_failed_to_install">설치 실패</string>
     <string name="text_failed_to_locate">찾을 수 없음</string>
@@ -1721,6 +1721,10 @@
     <string name="text_folder_colon_value">폴더: %1$s</string>
     <string name="text_follows_derived_colors">%1$s (파생 색상 따르기)</string>
     <string name="text_force_stop">강제 정지</string>
+    <string name="text_format_failure_engine_error">포맷터를 실행할 수 없습니다 (%s)</string>
+    <string name="text_format_failure_nested_too_deep">코드 중첩이 너무 깊습니다</string>
+    <string name="text_format_failure_out_of_memory">메모리가 부족합니다, 파일이 너무 클 수 있습니다</string>
+    <string name="text_format_failure_output_invalid">포맷 결과의 %d번째 줄에 구문 오류가 생깁니다</string>
     <string name="text_formatting_completed">포맷 완료</string>
     <string name="text_from_color_history">기록에서</string>
     <string name="text_from_color_library">색상 라이브러리에서</string>

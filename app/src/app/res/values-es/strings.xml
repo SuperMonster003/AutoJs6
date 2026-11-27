@@ -1672,7 +1672,7 @@
     <string name="text_failed_to_download">Fallo en la descarga</string>
     <string name="text_failed_to_enable_a11y_service">No se pudo activar el servicio de accesibilidad</string>
     <string name="text_failed_to_export_color_libraries">No se pudieron exportar las bibliotecas de colores</string>
-    <string name="text_failed_to_format">Error de formato</string>
+    <string name="text_failed_to_format_with_reason">Error de formato: %s</string>
     <string name="text_failed_to_import">Fallo en la importación</string>
     <string name="text_failed_to_install">Error al instalar</string>
     <string name="text_failed_to_locate">No se pudo localizar</string>
@@ -1719,6 +1719,10 @@
     <string name="text_folder_colon_value">Carpeta: %1$s</string>
     <string name="text_follows_derived_colors">%1$s (sigue los colores derivados)</string>
     <string name="text_force_stop">Forzar parada</string>
+    <string name="text_format_failure_engine_error">no se pudo ejecutar el formateador (%s)</string>
+    <string name="text_format_failure_nested_too_deep">el código está anidado demasiado profundamente</string>
+    <string name="text_format_failure_out_of_memory">memoria insuficiente, puede que el archivo sea demasiado grande</string>
+    <string name="text_format_failure_output_invalid">el resultado tendría un error de sintaxis en la línea %d</string>
     <string name="text_formatting_completed">Formateo completado</string>
     <string name="text_from_color_history">Desde el historial</string>
     <string name="text_from_color_library">Desde una biblioteca de colores</string>

@@ -12,6 +12,7 @@ import org.autojs.autojs.core.plugin.editor.AceEditorPluginHost
 import org.autojs.autojs.core.plugin.typescript.TypeScriptEditorProjectSnapshotProvider
 import org.autojs.autojs.core.pref.keys.EditorKeys
 import org.autojs.autojs.model.autocomplete.AutoCompletion
+import org.autojs.autojs.ui.edit.editor.EditorFormatFailures
 import org.autojs.autojs.ui.edit.editor.ace.diagnostics.AceDiagnostics
 import org.autojs.autojs.ui.edit.editor.ace.diagnostics.AceDiagnosticsSnapshot
 import org.autojs.autojs.ui.edit.editor.ace.health.AceFailure
@@ -301,6 +302,19 @@ class AceScriptEditorEngine private constructor(
 
         override fun onUserTouchInTextArea() {
             this@AceScriptEditorEngine.onUserTouchInTextArea?.invoke()
+        }
+
+        override fun onError(message: String, detail: String?) {
+            // A formatter error is reported the same way as in the built-in editor (feedback-680 P33.3).
+            // zh-CN: 格式化错误与内置编辑器一样报告.
+            if (!message.startsWith(EditorFormatFailures.ACE_BEAUTIFY_ERROR_PREFIX)) {
+                return
+            }
+            mainHandler.post {
+                if (!destroyed) {
+                    EditorFormatFailures.reportAceError(editorView.context, message, detail)
+                }
+            }
         }
 
         override fun onFailure(failure: EditorPluginFailure) {

@@ -1668,7 +1668,7 @@
     <string name="text_failed_to_download">下载失败</string>
     <string name="text_failed_to_enable_a11y_service">启用无障碍服务失败</string>
     <string name="text_failed_to_export_color_libraries">导出颜色库失败</string>
-    <string name="text_failed_to_format">格式化失败</string>
+    <string name="text_failed_to_format_with_reason">格式化失败: %s</string>
     <string name="text_failed_to_import">导入失败</string>
     <string name="text_failed_to_install">安装失败</string>
     <string name="text_failed_to_locate">定位失败</string>
@@ -1715,6 +1715,10 @@
     <string name="text_folder_colon_value">文件夹: %1$s</string>
     <string name="text_follows_derived_colors">%1$s (跟随派生配色)</string>
     <string name="text_force_stop">强制停止</string>
+    <string name="text_format_failure_engine_error">格式化器无法运行 (%s)</string>
+    <string name="text_format_failure_nested_too_deep">代码嵌套过深</string>
+    <string name="text_format_failure_out_of_memory">内存不足, 文件可能过大</string>
+    <string name="text_format_failure_output_invalid">格式化结果第 %d 行会出现语法错误</string>
     <string name="text_formatting_completed">格式化已完成</string>
     <string name="text_from_color_history">从历史记录</string>
     <string name="text_from_color_library">从颜色库</string>

@@ -693,9 +693,10 @@ class CodeEditor : HVScrollView {
             }
 
             override fun onException(e: Exception) {
+                // The text and the cursor are left as they were (feedback-680 P33.2).
+                // zh-CN: 文本与光标保持原样.
                 setProgress(false)
-                showToast(context, R.string.text_failed_to_format, true)
-                e.printStackTrace()
+                EditorFormatFailures.report(context, e)
             }
         })
     }

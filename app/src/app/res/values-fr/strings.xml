@@ -1672,7 +1672,7 @@
     <string name="text_failed_to_download">Échec du téléchargement</string>
     <string name="text_failed_to_enable_a11y_service">Impossible d\'activer le service d\'accessibilité</string>
     <string name="text_failed_to_export_color_libraries">Échec de l\'exportation des bibliothèques de couleurs</string>
-    <string name="text_failed_to_format">Échec du formatage</string>
+    <string name="text_failed_to_format_with_reason">Échec du formatage: %s</string>
     <string name="text_failed_to_import">Échec de l\'importation</string>
     <string name="text_failed_to_install">Échec de l\'installation</string>
     <string name="text_failed_to_locate">Échec de la localisation</string>
@@ -1719,6 +1719,10 @@
     <string name="text_folder_colon_value">Dossier: %1$s</string>
     <string name="text_follows_derived_colors">%1$s (suit les couleurs dérivées)</string>
     <string name="text_force_stop">Forcer l\'arrêt</string>
+    <string name="text_format_failure_engine_error">le formateur n\'a pas pu s\'exécuter (%s)</string>
+    <string name="text_format_failure_nested_too_deep">le code est trop profondément imbriqué</string>
+    <string name="text_format_failure_out_of_memory">mémoire insuffisante, le fichier est peut-être trop volumineux</string>
+    <string name="text_format_failure_output_invalid">le résultat contiendrait une erreur de syntaxe à la ligne %d</string>
     <string name="text_formatting_completed">Formatage terminé</string>
     <string name="text_from_color_history">Depuis l\'historique</string>
     <string name="text_from_color_library">Depuis une bibliothèque de couleurs</string>

@@ -1667,7 +1667,7 @@
     <string name="text_failed_to_download">Failed to download</string>
     <string name="text_failed_to_enable_a11y_service">Failed to enable accessibility service</string>
     <string name="text_failed_to_export_color_libraries">Failed to export color libraries</string>
-    <string name="text_failed_to_format">Failed to format</string>
+    <string name="text_failed_to_format_with_reason">Failed to format: %s</string>
     <string name="text_failed_to_import">Failed to import</string>
     <string name="text_failed_to_install">Failed to install</string>
     <string name="text_failed_to_locate">Failed to locate</string>
@@ -1714,6 +1714,10 @@
     <string name="text_folder_colon_value">Folder: %1$s</string>
     <string name="text_follows_derived_colors">%1$s (follows Derived colors)</string>
     <string name="text_force_stop">Force stop</string>
+    <string name="text_format_failure_engine_error">the formatter could not run (%s)</string>
+    <string name="text_format_failure_nested_too_deep">the code is nested too deeply</string>
+    <string name="text_format_failure_out_of_memory">not enough memory, the file may be too large</string>
+    <string name="text_format_failure_output_invalid">the result would have a syntax error at line %d</string>
     <string name="text_formatting_completed">Formatting completed</string>
     <string name="text_from_color_history">From history</string>
     <string name="text_from_color_library">From a color library</string>

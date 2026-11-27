@@ -1673,7 +1673,7 @@
     <string name="text_failed_to_download">ダウンロードの失敗</string>
     <string name="text_failed_to_enable_a11y_service">アクセシビリティサービスの有効化に失敗しました</string>
     <string name="text_failed_to_export_color_libraries">カラーライブラリのエクスポートに失敗しました</string>
-    <string name="text_failed_to_format">フォーマット失敗</string>
+    <string name="text_failed_to_format_with_reason">フォーマット失敗: %s</string>
     <string name="text_failed_to_import">インポートに失敗しました</string>
     <string name="text_failed_to_install">インストールに失敗</string>
     <string name="text_failed_to_locate">見つかりませんでした</string>
@@ -1720,6 +1720,10 @@
     <string name="text_folder_colon_value">フォルダー: %1$s</string>
     <string name="text_follows_derived_colors">%1$s (派生カラーに従う)</string>
     <string name="text_force_stop">強制停止</string>
+    <string name="text_format_failure_engine_error">フォーマッタを実行できません (%s)</string>
+    <string name="text_format_failure_nested_too_deep">コードのネストが深すぎます</string>
+    <string name="text_format_failure_out_of_memory">メモリが不足しています, ファイルが大きすぎる可能性があります</string>
+    <string name="text_format_failure_output_invalid">フォーマット結果の %d 行目に構文エラーが生じます</string>
     <string name="text_formatting_completed">フォーマット完了</string>
     <string name="text_from_color_history">履歴から</string>
     <string name="text_from_color_library">カラーライブラリから</string>

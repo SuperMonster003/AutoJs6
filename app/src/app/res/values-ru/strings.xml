@@ -1672,7 +1672,7 @@
     <string name="text_failed_to_download">Не удалось загрузить</string>
     <string name="text_failed_to_enable_a11y_service">Не удалось включить службу специальных возможностей</string>
     <string name="text_failed_to_export_color_libraries">Не удалось экспортировать цветовые библиотеки</string>
-    <string name="text_failed_to_format">Не удалось отформатировать</string>
+    <string name="text_failed_to_format_with_reason">Не удалось отформатировать: %s</string>
     <string name="text_failed_to_import">Не удалось импортировать</string>
     <string name="text_failed_to_install">Не удалось установить</string>
     <string name="text_failed_to_locate">Не удалось найти</string>
@@ -1719,6 +1719,10 @@
     <string name="text_folder_colon_value">Папка: %1$s</string>
     <string name="text_follows_derived_colors">%1$s (по производным цветам)</string>
     <string name="text_force_stop">Принудительная остановка</string>
+    <string name="text_format_failure_engine_error">не удалось запустить форматировщик (%s)</string>
+    <string name="text_format_failure_nested_too_deep">слишком глубокая вложенность кода</string>
+    <string name="text_format_failure_out_of_memory">недостаточно памяти, возможно, файл слишком большой</string>
+    <string name="text_format_failure_output_invalid">в результате будет синтаксическая ошибка в строке %d</string>
     <string name="text_formatting_completed">Форматирование завершено</string>
     <string name="text_from_color_history">Из истории</string>
     <string name="text_from_color_library">Из цветовой библиотеки</string>

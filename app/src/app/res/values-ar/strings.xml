@@ -1674,7 +1674,7 @@
     <string name="text_failed_to_download">فشل في التحميل</string>
     <string name="text_failed_to_enable_a11y_service">فشل تفعيل خدمة إمكانية الوصول</string>
     <string name="text_failed_to_export_color_libraries">فشل تصدير مكتبات الألوان</string>
-    <string name="text_failed_to_format">فشل التنسيق</string>
+    <string name="text_failed_to_format_with_reason">فشل التنسيق: %s</string>
     <string name="text_failed_to_import">فشل في الاستيراد</string>
     <string name="text_failed_to_install">فشل التثبيت</string>
     <string name="text_failed_to_locate">فشل في تحديد الموقع</string>
@@ -1721,6 +1721,10 @@
     <string name="text_folder_colon_value">المجلد: %1$s</string>
     <string name="text_follows_derived_colors">%1$s (يتبع الألوان المشتقة)</string>
     <string name="text_force_stop">توقف إجباري</string>
+    <string name="text_format_failure_engine_error">تعذر تشغيل أداة التنسيق (%s)</string>
+    <string name="text_format_failure_nested_too_deep">التداخل في الشيفرة عميق جدا</string>
+    <string name="text_format_failure_out_of_memory">الذاكرة غير كافية, قد يكون الملف كبيرا جدا</string>
+    <string name="text_format_failure_output_invalid">ستحتوي النتيجة على خطأ في بناء الجملة في السطر %d</string>
     <string name="text_formatting_completed">اكتمل التنسيق</string>
     <string name="text_from_color_history">من السجل</string>
     <string name="text_from_color_library">من مكتبة ألوان</string>

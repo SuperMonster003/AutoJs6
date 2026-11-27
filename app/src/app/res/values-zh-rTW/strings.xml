@@ -1669,7 +1669,7 @@
     <string name="text_failed_to_download">下載失敗</string>
     <string name="text_failed_to_enable_a11y_service">啟用無障礙服務失敗</string>
     <string name="text_failed_to_export_color_libraries">匯出顏色庫失敗</string>
-    <string name="text_failed_to_format">格式化失敗</string>
+    <string name="text_failed_to_format_with_reason">格式化失敗: %s</string>
     <string name="text_failed_to_import">匯入失敗</string>
     <string name="text_failed_to_install">安裝失敗</string>
     <string name="text_failed_to_locate">定位失敗</string>
@@ -1716,6 +1716,10 @@
     <string name="text_folder_colon_value">資料夾: %1$s</string>
     <string name="text_follows_derived_colors">%1$s (跟隨衍生配色)</string>
     <string name="text_force_stop">強制停止</string>
+    <string name="text_format_failure_engine_error">格式化器無法執行 (%s)</string>
+    <string name="text_format_failure_nested_too_deep">程式碼巢狀層次過深</string>
+    <string name="text_format_failure_out_of_memory">記憶體不足, 檔案可能過大</string>
+    <string name="text_format_failure_output_invalid">格式化結果第 %d 行會出現語法錯誤</string>
     <string name="text_formatting_completed">格式化已完成</string>
     <string name="text_from_color_history">從歷史記錄</string>
     <string name="text_from_color_library">從顏色庫</string>
