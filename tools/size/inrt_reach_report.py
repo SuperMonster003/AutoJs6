@@ -65,6 +65,10 @@ import subprocess
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import inrt_gate_hints as hints  # noqa: E402
+
 PREFIX = "org.autojs.autojs."
 BINDING = "org.autojs.autojs6.databinding."
 KIB = 1024.0
@@ -406,6 +410,7 @@ def main(argv=None):
     for name, cut in report["cuts"].items():
         print("cut %-16s %3d packages, %5d classes, referrers %d (kept %d, binding %d, listed %d)" % (
             name, cut["packages"], cut["classes"], cut["referrers"], cut["keptReferrers"], cut["bindingReferrers"], cut["listedReferrers"]))
+    status = 0
     if args.assert_no_refs:
         gate_groups = [g.strip() for g in args.assert_groups.split(",")] if args.assert_groups else None
         gate = Model(size, edges, load_packages(args.assert_no_refs, gate_groups))
@@ -416,8 +421,10 @@ def main(argv=None):
             print("FAIL no-refs gate (%s): %d referrer classes outside the list" % (args.assert_no_refs, len(refs)))
             for a, bs in sorted(refs.items())[:200]:
                 print("  %s -> %s" % (short(a), ", ".join(sorted(short(b) for b in bs))))
-            return 1
-        print("PASS no-refs gate (%s): no class outside the list references it" % args.assert_no_refs)
+            hints.show("reach-refs")
+            status = 1
+        else:
+            print("PASS no-refs gate (%s): no class outside the list references it" % args.assert_no_refs)
     if args.assert_no_package_refs:
         packages = load_full_packages(args.assert_no_package_refs)
         if args.package_deps:
@@ -433,9 +440,12 @@ def main(argv=None):
             print("FAIL no-package-refs gate (%s): %d classes reference the excluded packages" % (args.assert_no_package_refs, len(refs)))
             for a, bs in sorted(refs.items())[:200]:
                 print("  %s -> %s" % (short(a), ", ".join(sorted(bs))))
-            return 1
-        print("PASS no-package-refs gate (%s): no class references the %d excluded packages" % (args.assert_no_package_refs, len(packages)))
-    return 0
+            hints.show("reach-packages")
+            status = 1
+        else:
+            print("PASS no-package-refs gate (%s): no class references the %d excluded packages" % (
+                args.assert_no_package_refs, len(packages)))
+    return status
 
 
 if __name__ == "__main__":

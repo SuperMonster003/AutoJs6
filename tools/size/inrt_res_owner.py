@@ -53,6 +53,10 @@ import xml.etree.ElementTree as ET
 from collections import defaultdict
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import inrt_gate_hints as hints  # noqa: E402
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 
@@ -549,6 +553,10 @@ def main(argv=None):
         for kind, name in move:
             print("resource only the app flavor needs in the shared source sets: %s/%s" % (kind, name))
         print("gate: %d references to app-only resources from the shared side, %d movable candidates" % (len(broken), len(move)))
+        if move:
+            hints.show("res-move")
+        if broken:
+            hints.show("res-broken")
         return 1 if broken or move else 0
     tree = args.tree
     if tree is None:

@@ -53,6 +53,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
+import inrt_gate_hints as hints  # noqa: E402
 import inrt_res_owner as res  # noqa: E402
 
 ROOT = HERE.parent.parent
@@ -584,6 +585,10 @@ def main(argv=None):
         for kind, name in move:
             print("string resource only the app flavor needs in the shared source sets: %s/%s" % (kind, name))
         print("check: %d string resources to move, %d references to app-only resources from the shared side" % (len(move), len(broken)))
+        if move:
+            hints.show("string-move")
+        if broken:
+            hints.show("string-broken")
         return 1 if move or broken else 0
     if args.out:
         Path(args.out).write_text(text, encoding="utf-8", newline="\n")

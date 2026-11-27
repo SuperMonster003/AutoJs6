@@ -21,7 +21,10 @@ cluster).
 `inrt_reach_report.py --assert-no-refs`): the move list has to be empty. It exits with status 1 when a file of `main`,
 `debug` or `release` belongs to the list or a shared test source names a declaration of the app flavor source sets or of
 their test source sets (it would not compile for inrt), status 2 when a file mixes both sides of the list, and prints
-them.
+them. Since P7.1 it also reports a source of `main`, `debug`, `release` or the inrt flavor sets that names a declaration
+only the app flavor source sets declare (status 1): the app flavor builds, the inrt flavor does not. A simple name counts
+from the same package only when the file neither imports another declaration of that name nor declares it itself and uses
+it unqualified; Java files count classes only. After the findings it prints how to fix them (tools/size/inrt_gate_hints.py).
 
 zh-CN: P4.3 的搬迁清单 (docs/inrt-slim/ROADMAP.md): 宿主界面簇名单让哪些源文件移出共用源集, 以及哪些共用测试源文件随之搬迁.
 `main`, `debug`, `release` 的源文件在其顶层声明属于名单时搬迁 (匹配方式同 tools/size/inrt_reach_report.py: 最长条目优先, `!条目`
@@ -33,7 +36,9 @@ FILE 比较 (不含文件头), 不同时退出码为 1 (其他主题一直在改
 
 `--gate` 是 P4.3 之后 "簇内代码不得回到共用源集" 的检查 (与 `inrt_reach_report.py --assert-no-refs` 一起): 搬迁清单必须为空.
 `main`, `debug`, `release` 中有文件属于名单, 或共用测试源文件用到 app 风味源集或其测试源集的声明 (在 inrt 编译不过) 时退出码为 1,
-同一文件的声明分属名单内外时为 2, 并输出这些文件.
+同一文件的声明分属名单内外时为 2, 并输出这些文件. P7.1 起还报出 `main`, `debug`, `release` 与 inrt 风味源集中用到只有 app 风味源集声明的
+类或函数的源文件 (退出码 1): app 风味能构建, inrt 风味编译不过. 同一个包里的简单名只在该文件没有 import 另一个同名声明, 自己也没有声明它,
+并且以不带限定的写法用到时才算; Java 文件只看类. 列出问题之后打印改法 (tools/size/inrt_gate_hints.py).
 
 Created by Claude (Opus 5.5) on Nov 19, 2026.
 """
@@ -48,6 +53,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
+import inrt_gate_hints as hints  # noqa: E402
 import inrt_reach_report as reach  # noqa: E402
 
 ROOT = HERE.parent.parent
@@ -99,6 +105,13 @@ def declarations(path: Path, text: str):
 def build(list_path: Path, src: Path):
     """(files of the list in the shared source sets with their target, mixed files, shared tests to move with them).
     zh-CN: (共用源集中属于名单的文件及目标源集, 声明分属两边的文件, 需随之搬迁的共用测试)."""
+    moved, mixed, tests, _ = scan(list_path, src)
+    return moved, mixed, tests
+
+
+def scan(list_path: Path, src: Path):
+    """[build] and the host-only declarations of the app flavor source sets: {simple name: {(package, fqn, is class)}}.
+    zh-CN: [build] 的结果, 加上 app 风味源集中的宿主专用声明 {简单名: {(包, 完整限定名, 是否为类)}}."""
     model = reach.Model({}, {}, reach.load_packages(list_path))
     moved, mixed, names = [], [], {}
     for source_set, target in SOURCE_SETS.items():
@@ -123,13 +136,18 @@ def build(list_path: Path, src: Path):
         for path in sources(src, source_set):
             package, decls = declarations(path, path.read_text(encoding="utf-8", errors="replace"))
             both.update(package + "." + name for name, _, _ in decls)
-    test_names = {}
+    test_names, app_names = {}, {}
     for source_set in APP_SETS + tuple(TEST_SETS.values()):
         target = names if source_set in APP_SETS else test_names.setdefault(family(source_set), {})
         for path in sources(src, source_set):
             package, decls = declarations(path, path.read_text(encoding="utf-8", errors="replace"))
-            add_names(target, package, [decl for decl in decls if package + "." + decl[0] not in both])
-    return moved, mixed, tests_naming(src, names, test_names)
+            host_only = [decl for decl in decls if package + "." + decl[0] not in both]
+            add_names(target, package, host_only)
+            if source_set in APP_SETS:
+                for name, jvm, private in host_only:
+                    if not private:
+                        app_names.setdefault(name, set()).add((package, package + "." + name, jvm == package + "." + name))
+    return moved, mixed, tests_naming(src, names, test_names), app_names
 
 
 def sources(src: Path, source_set: str):
@@ -195,10 +213,66 @@ def naming(entry, names):
 
 
 def gate(list_path: Path, src: Path):
-    """(files of the list in the shared source sets, mixed files, shared tests naming declarations of the app flavor sets):
-    after P4.3 all three are empty.
-    zh-CN: (共用源集中属于名单的文件, 声明分属两边的文件, 用到 app 风味源集声明的共用测试): P4.3 之后三者都为空."""
-    return build(list_path, src)
+    """(files of the list in the shared source sets, mixed files, shared tests naming declarations of the app flavor sets,
+    shared sources naming them): after P4.3 the first three are empty, after P7.1 all four.
+    zh-CN: (共用源集中属于名单的文件, 声明分属两边的文件, 用到 app 风味源集声明的共用测试, 用到它们的共用源文件): P4.3 之后前三者为空,
+    P7.1 之后四者都为空."""
+    moved, mixed, tests, app_names = scan(list_path, src)
+    return moved, mixed, tests, shared_sources_naming(src, app_names)
+
+
+IMPORT_OR_PACKAGE = re.compile(r"^\s*(?:import|package)\s[^\n]*", re.M)
+
+
+def shared_sources_naming(src: Path, app_names):
+    """[(path, used)] of the sources of `main`, `debug`, `release` and the inrt flavor sets that name a declaration only the
+    app flavor source sets declare (by import, by its fully qualified name, or unqualified from the same package).
+    zh-CN: `main`, `debug`, `release` 与 inrt 风味源集中用到只有 app 风味源集声明的类或函数的源文件 [(路径, 用到的声明)]
+    (import, 完整限定名, 或在同一个包里不带限定地使用)."""
+    result = []
+    for source_set in tuple(SOURCE_SETS) + INRT_SETS:
+        for path in sources(src, source_set):
+            used = source_naming(path, path.read_text(encoding="utf-8", errors="replace"), app_names)
+            if used:
+                result.append((path, sorted(used)))
+    return result
+
+
+def source_naming(path: Path, text: str, app_names):
+    package, decls = declarations(path, text)
+    imports = IMPORT_LINE.findall(text)
+    explicit = {name for name, star in imports if not star}
+    wildcard = {name for name, star in imports if star}
+    imported_simple = {name.rsplit(".", 1)[-1] for name in explicit}
+    body = COMMENT.sub(" ", text)
+    code = IMPORT_OR_PACKAGE.sub(" ", body)
+    tokens = set(IDENTIFIER.findall(code)) | imported_simple
+    own = {name for name, _, _ in decls}
+    java = path.suffix == ".java"
+    used = set()
+    for name in tokens & app_names.keys():
+        for decl_package, fqn, is_class in app_names[name]:
+            if java and not is_class:
+                continue
+            if fqn in explicit or fqn in code:
+                used.add(fqn[len(PREFIX):])
+            elif decl_package == package or decl_package in wildcard:
+                # An import of another declaration with this name, a declaration of the file itself (nested ones
+                # included) and qualified uses only (`Outer.Name`) resolve elsewhere.
+                # zh-CN: import 了另一个同名声明, 文件自己声明了它 (含嵌套声明), 或只带限定地使用 (`Outer.Name`) 时, 指的是别的声明.
+                if name in imported_simple or name in own or declares(code, name) or not unqualified(code, name):
+                    continue
+                used.add(fqn[len(PREFIX):])
+    return used
+
+
+def declares(code: str, name: str) -> bool:
+    return re.search(r"\b(?:class|interface|object|enum|typealias|record|fun|val|var)\s+(?:<[^>]*>\s*)?%s\b" % re.escape(name),
+                     code) is not None
+
+
+def unqualified(code: str, name: str) -> bool:
+    return re.search(r"(?<![\w.$])%s\b" % re.escape(name), code) is not None
 
 
 def manifest_lines(src: Path, moved):
@@ -273,7 +347,7 @@ def main(argv=None):
         except (OSError, subprocess.CalledProcessError):
             tree = None
     if args.gate:
-        moved, mixed, tests = gate(list_path, src)
+        moved, mixed, tests, naming_sources = gate(list_path, src)
         for path in mixed:
             print("mixed: %s (declarations on both sides of the list)" % rel(path))
         for path, target in moved:
@@ -281,9 +355,15 @@ def main(argv=None):
         for path, target, used in tests:
             print("shared test to move: %s -> app/src/%s/java  # %s" % (
                 rel(path), target, ", ".join(used[:NAMES_SHOWN]) + (" ..." if len(used) > NAMES_SHOWN else "")))
-        print("gate: %d sources of the list in the shared source sets, %d shared tests to move to the app flavor test sets, %d mixed" % (
-            len(moved), len(tests), len(mixed)))
-        return 2 if mixed else 1 if moved or tests else 0
+        for path, used in naming_sources:
+            print("shared source naming the app flavor: %s  # %s" % (
+                rel(path), ", ".join(used[:NAMES_SHOWN]) + (" ..." if len(used) > NAMES_SHOWN else "")))
+        print("gate: %d sources of the list in the shared source sets, %d shared tests to move to the app flavor test sets, "
+              "%d mixed, %d shared sources naming the app flavor" % (len(moved), len(tests), len(mixed), len(naming_sources)))
+        for key, found in (("mixed", mixed), ("list-source", moved), ("shared-test", tests), ("shared-source", naming_sources)):
+            if found:
+                hints.show(key)
+        return 2 if mixed else 1 if moved or tests or naming_sources else 0
     moved, mixed, tests = build(list_path, src)
     if mixed:
         for path in mixed:

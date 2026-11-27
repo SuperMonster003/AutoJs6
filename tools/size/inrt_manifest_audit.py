@@ -44,6 +44,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import apk_size_report  # noqa: E402
+import inrt_gate_hints as hints  # noqa: E402
 
 A = "{http://schemas.android.com/apk/res/android}"
 KINDS = ("activity", "activity-alias", "service", "receiver", "provider")
@@ -308,8 +309,16 @@ def main(argv=None):
             ", ".join("%s %d" % kv for kv in report["extrasByRef"].items()) or "-", len(report["unexpectedActions"])))
         for failure in report["failures"]:
             print("  " + failure)
+        for row in report["extras"]:
+            print("  outside the allowlist: %s %s (exported %s%s%s)" % (
+                row["kind"], row["name"], row["exported"], ", process " + row["process"] if row["process"] else "",
+                ", known surplus " + row["ref"] if row["ref"] else ""))
+        for row in report["unexpectedActions"]:
+            print("  actions the allowlist does not allow: %s %s: %s" % (row["kind"], row["name"], ", ".join(row["unexpectedActions"])))
         if args.suggest:
             print("\n".join(suggest(report)))
+        if report["failures"]:
+            hints.show("manifest")
         status = 1 if report["failures"] else 0
     if args.json:
         Path(args.json).write_text(json.dumps(document, ensure_ascii=False, indent=1, default=sorted) + "\n", encoding="utf-8", newline="\n")

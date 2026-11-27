@@ -11,7 +11,11 @@ code, ViewBinding, XML, assets, reflection and shared tests, the closure over wh
 --apply, --gate and --overrides) and the P4.5 string owners of inrt_string_owner.py (a synthetic values tree: references
 from code, other strings, string arrays, samples, uses by name, shared layouts and tests, the closure over what stays,
 --check, --apply with sorted insertion, whole-file moves and the staging that leaves uncommitted edits of others alone,
-and --overrides).
+and --overrides), and the P7.1 additions: the --gate check of shared code naming the app flavor (import, fully
+qualified name, same package; names that resolve elsewhere), the fix hints of every gate (bilingual, ASCII punctuation),
+inrt_size_gate.py (a synthetic APK: resource names from resources.arsc, the APK Signing Block left out, --update, pass,
+fail with the growth tables, shrink note, DEX rows) and inrt_gates.py (documentation-only paths, `affected` on a temporary
+repository).
 
 zh-CN: inrt-slim 体积工具的自测. 覆盖可达性报告 (合成的 jdeps 输出, 以及找到 JDK 时用 javac + jdeps 端到端), 清单审计
 (审计, 条件声明, --compare), inrt_size_baseline.py 的 resources.arsc 按语言解析 (含默认与法语配置的合成表), 以及
@@ -19,12 +23,15 @@ inrt_move_list.py 的 P4.3 搬迁清单 (合成源码树: 搬迁的源文件, �
 --gate 与声明分属两边的文件), 以及 inrt_res_owner.py 的 P4.4 资源归属 (合成资源树: 代码, ViewBinding, XML, assets, 反射与
 共用测试的引用, 留下资源的闭包, @+id 声明, --check, --apply, --gate 与 --overrides), 以及 inrt_string_owner.py 的 P4.5 字符串归属
 (合成 values 树: 代码, 其他字符串, 字符串数组, 示例, 按名字取, 共用布局与测试的引用, 留下字符串的闭包, --check, 按名字有序插入的
---apply, 整个文件搬迁, 不暂存他人未提交改动的暂存方式, 以及 --overrides).
+--apply, 整个文件搬迁, 不暂存他人未提交改动的暂存方式, 以及 --overrides), 以及 P7.1 新增的部分: --gate 对共用代码用到 app 风味声明的检查 (import, 完整
+限定名, 同一个包; 指向别处的同名者), 每道门禁的改法说明 (中英两段, ASCII 标点), inrt_size_gate.py (合成 APK: 从 resources.arsc 取资源名,
+不计 APK 签名块, --update, 通过, 带增长表的失败, 变小时的提示, DEX 行), inrt_gates.py (只有文档的路径, 在临时仓库上运行 `affected`).
 """
 from __future__ import annotations
 
 import contextlib
 import io
+import json
 import os
 import shutil
 import struct
@@ -33,16 +40,20 @@ import sys
 import tempfile
 import unittest
 import xml.etree.ElementTree as ET
+import zipfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
+import inrt_gate_hints as hints  # noqa: E402
+import inrt_gates as gates  # noqa: E402
 import inrt_manifest_audit as audit  # noqa: E402
 import inrt_move_list as moves  # noqa: E402
 import inrt_reach_report as reach  # noqa: E402
 import inrt_res_owner as owner  # noqa: E402
 import inrt_size_baseline as baseline  # noqa: E402
+import inrt_size_gate as size_gate  # noqa: E402
 import inrt_string_owner as strings  # noqa: E402
 
 P = "org.autojs.autojs."
@@ -903,6 +914,245 @@ class StringOwnerTest(unittest.TestCase):
         status, out = self.generate("--overrides", str(merger))
         self.assertEqual(status, 0, out)
         self.assertEqual(out.strip().splitlines(), ["string/text_host  # overrides lib:widgets:1.0"])
+
+
+class SharedSourceNamingTest(unittest.TestCase):
+    """P7.1: shared code naming a declaration only the app flavor declares (the inrt flavor would not compile).
+    zh-CN: P7.1: 共用代码用到只有 app 风味声明的类或函数 (inrt 风味编译不过)."""
+
+    PACKAGE = "java/org/autojs/autojs/"
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        self.src = self.root / "src"
+        self.list = self.root / "list.txt"
+        self.list.write_text("[ui]\nui.main\n", encoding="utf-8")
+        self.write("app/%score/HostCore.kt", "package org.autojs.autojs.core\n\nclass HostCore\n\nfun hostHelper() = 1\n")
+        self.write("app/%sFlavorRegistrations.kt", "package org.autojs.autojs\n\nobject FlavorRegistrations\n")
+        self.write("inrt/%sFlavorRegistrations.kt", "package org.autojs.autojs\n\nobject FlavorRegistrations\n")
+        self.write("main/%sruntime/Clean.kt", "package org.autojs.autojs.runtime\n\nimport org.autojs.autojs.FlavorRegistrations\n\n"
+                                              "object Clean { val r = FlavorRegistrations }\n")
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def write(self, name, text):
+        path = self.src / (name % self.PACKAGE)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+    def gate(self):
+        return quiet(moves.main, ["--list", str(self.list), "--src", str(self.src), "--tree", "test", "--gate"])
+
+    def test_counted_references(self):
+        status, out = self.gate()
+        self.assertEqual(status, 0, out)
+        self.assertIn("0 shared sources naming the app flavor", out)
+        self.assertNotIn("how to fix", out)
+        cases = {
+            "main/%sruntime/ByImport.kt": "package org.autojs.autojs.runtime\n\nimport org.autojs.autojs.core.HostCore\n\n"
+                                          "object ByImport { val c = HostCore() }\n",
+            "debug/%sruntime/ByName.kt": "package org.autojs.autojs.runtime\n\nobject ByName { val c = org.autojs.autojs.core.HostCore() }\n",
+            "main/%score/SamePackage.kt": "package org.autojs.autojs.core\n\nobject SamePackage { val v = hostHelper() }\n",
+            "inrt/%score/InrtSide.java": "package org.autojs.autojs.core;\n\npublic class InrtSide { HostCore core; }\n",
+        }
+        for name, text in cases.items():
+            self.write(name, text)
+        status, out = self.gate()
+        self.assertEqual(status, 1, out)
+        found = {Path(line.split("  # ")[0].split(": ", 1)[1]).name: line.split("  # ")[1]
+                 for line in out.splitlines() if line.startswith("shared source naming the app flavor: ")}
+        self.assertEqual(found, {"ByImport.kt": "core.HostCore", "ByName.kt": "core.HostCore", "SamePackage.kt": "core.hostHelper",
+                                 "InrtSide.java": "core.HostCore"})
+        self.assertIn("4 shared sources naming the app flavor", out)
+        self.assertIn("how to fix: Shared code", out)
+        self.assertIn("FlavorRegistrations.kt", out)
+        self.assertIn("zh-CN 改法: 共用代码", out)
+
+    def test_names_resolving_elsewhere(self):
+        cases = {
+            # Another class of that name imported, a nested declaration of the file itself, qualified use only, a string
+            # and a comment, a Java file with a Kotlin top-level function name.
+            # zh-CN: import 了另一个同名类, 文件自己的嵌套声明, 只带限定的用法, 字符串与注释, Java 文件里与 Kotlin 顶层函数同名.
+            "main/%score/Imported.kt": "package org.autojs.autojs.core\n\nimport android.other.HostCore\n\nobject Imported { val c = HostCore() }\n",
+            "main/%score/Nested.java": "package org.autojs.autojs.core;\n\npublic class Nested {\n    interface HostCore {}\n    HostCore c;\n}\n",
+            "main/%score/Qualified.kt": "package org.autojs.autojs.core\n\nobject Qualified { val c = Outer.HostCore }\n",
+            "main/%score/Text.kt": "package org.autojs.autojs.core\n\n// HostCore\nobject Text { val s = \"HostCore\" }\n",
+            "main/%score/JavaHelper.java": "package org.autojs.autojs.core;\n\npublic class JavaHelper { int hostHelper() { return 0; } }\n",
+        }
+        for name, text in cases.items():
+            self.write(name, text)
+        status, out = self.gate()
+        self.assertEqual(status, 0, out)
+
+
+class GateHintsTest(unittest.TestCase):
+
+    def test_every_hint_is_bilingual_with_ascii_punctuation(self):
+        for key, (english, chinese) in hints.HINTS.items():
+            self.assertTrue(english and chinese, key)
+            self.assertTrue(english.isascii(), key)
+            full_width = [ch for ch in chinese if ch in "\uff0c\u3002\uff1a\uff1b\uff08\uff09\u201c\u201d\u3001\uff01\uff1f"]
+            self.assertEqual(full_width, [], key)
+            self.assertIn("how to fix: ", hints.text(key))
+            self.assertIn("zh-CN 改法: ", hints.text(key))
+
+
+def apk_table(files):
+    """A resources.arsc whose package has type and key pools: [files] is [(type name, key name, res/ path)]."""
+    paths = [path for _, _, path in files]
+    types = sorted({kind for kind, _, _ in files})
+    keys = [key for _, key, _ in files]
+    pool = string_pool(paths)
+    type_pool, key_pool = string_pool(types), string_pool(keys)
+    chunks = b""
+    for type_index, kind in enumerate(types):
+        rows = [(index, files[index]) for index in range(len(files)) if files[index][0] == kind]
+        offsets, entries = [], b""
+        for index, _ in rows:
+            offsets.append(len(entries))
+            entries += struct.pack("<HHI", 8, 0, index) + struct.pack("<HBBI", 8, 0, 0x03, index)
+        start = 84 + 4 * len(rows)
+        config = bytearray(64)
+        struct.pack_into("<I", config, 0, 64)
+        chunks += struct.pack("<HHIBBHII", 0x0201, 84, start + len(entries), type_index + 1, 0, 0, len(rows), start) \
+            + bytes(config) + struct.pack("<%dI" % len(rows), *offsets) + entries
+    header = 288
+    body = type_pool + key_pool + chunks
+    package = struct.pack("<HHII", 0x0200, header, header + len(body), 0x7F) + b"\0" * 256 \
+        + struct.pack("<IIIII", header, 0, header + len(type_pool), 0, 0) + body
+    return struct.pack("<HHII", 0x0002, 12, 12 + len(pool) + len(package), 1) + pool + package
+
+
+def signed(data: bytes) -> bytes:
+    """[data] (a zip) with an APK Signing Block of 4,096 bytes before its central directory."""
+    eocd = data.rfind(b"PK\x05\x06")
+    central = struct.unpack_from("<I", data, eocd + 16)[0]
+    pairs = b"\0" * (4096 - 8 - 8 - 16)
+    size = len(pairs) + 8 + 16
+    block = struct.pack("<Q", size) + pairs + struct.pack("<Q", size) + b"APK Sig Block 42"
+    patched = bytearray(data[:central] + block + data[central:])
+    struct.pack_into("<I", patched, eocd + len(block) + 16, central + len(block))
+    return bytes(patched)
+
+
+class SizeGateTest(unittest.TestCase):
+
+    FILES = [("drawable", "icon", "res/a.png"), ("layout", "main", "res/b.xml")]
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        self.budget = self.root / "budget.json"
+        self.apk = self.root / "inrt-v1.0-universal.apk"
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def build(self, dex=b"dex" * 1000, extra=None, sign=False):
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, "w") as archive:
+            archive.writestr(zipfile.ZipInfo("resources.arsc"), apk_table(self.FILES), compress_type=zipfile.ZIP_STORED)
+            archive.writestr("classes.dex", dex, compress_type=zipfile.ZIP_STORED)
+            archive.writestr("res/a.png", os.urandom(3000), compress_type=zipfile.ZIP_STORED)
+            archive.writestr("res/b.xml", b"<x/>" * 100, compress_type=zipfile.ZIP_DEFLATED)
+            for name, data in (extra or {}).items():
+                archive.writestr(name, data, compress_type=zipfile.ZIP_STORED)
+        data = buffer.getvalue()
+        self.apk.write_bytes(signed(data) if sign else data)
+        return len(data)
+
+    def gate(self, *extra):
+        return quiet(size_gate.main, ["--apk", str(self.apk), "--budget", str(self.budget), "--no-dex"] + list(extra))
+
+    def test_names_types_and_signing_block(self):
+        unsigned = self.build(sign=True)
+        self.assertEqual(size_gate.signing_block_bytes(self.apk), 4096)
+        self.assertEqual(self.apk.stat().st_size, unsigned + 4096)
+        self.assertEqual(size_gate.res_files(self.apk), {"res/a.png": ("drawable", "icon"), "res/b.xml": ("layout", "main")})
+        measured = size_gate.measure(self.apk, None, False)
+        self.assertEqual(measured["measuredBytes"], unsigned)
+        self.assertEqual(set(measured["resTypes"]), {"drawable", "layout"})
+
+    def test_update_pass_fail_and_shrink(self):
+        self.build(sign=True)
+        self.assertEqual(self.gate()[0], 2)  # no budget yet
+        status, out = self.gate("--update", "--source", "test base")
+        self.assertEqual(status, 0, out)
+        document = json.loads(self.budget.read_text(encoding="utf-8"))
+        self.assertEqual(document["limitBytes"], 102400)
+        self.assertEqual(document["baseline"]["source"], "test base")
+        # The unsigned build of CI measures like the signed local one.
+        # zh-CN: CI 不签名的构建与本机签名的构建计量相同.
+        self.build(sign=False)
+        status, out = self.gate()
+        self.assertEqual(status, 0, out)
+        self.assertIn("PASS size gate", out)
+        self.assertIn("+0 (+0.00%), limit +102,400", out)
+        document["limitBytes"] = 1000
+        self.budget.write_text(json.dumps(document), encoding="utf-8")
+        self.build(extra={"res/c.png": os.urandom(5000), "assets/big.bin": os.urandom(3000)})
+        status, out = self.gate()
+        self.assertEqual(status, 1, out)
+        self.assertIn("FAIL size gate", out)
+        self.assertIn("zip groups (compressed bytes):", out)
+        self.assertIn("assets/(root files)", out)
+        self.assertIn("res/ files by resource type", out)
+        self.assertIn("(not in the table)", out)
+        self.assertIn("how to fix: The packaged app template grew", out)
+        self.build(dex=b"d")
+        status, out = self.gate()
+        self.assertEqual(status, 0, out)
+        self.assertIn("lock the gain in with --update", out)
+
+    def test_dex_rows(self):
+        before = {"org": 10000, "org.a": 6000, "org.a.b": 6000, "com": 100}
+        after = {"org": 30000, "org.a": 25000, "org.a.b": 25500, "com": 100, "io": 4000, "io.new": 4000}
+        rows = size_gate.specific_rows(before, after)
+        self.assertEqual(rows, [("org.a.b", 19500), ("io.new", 4000)])
+        # A new subtree shows as its topmost new package.
+        # zh-CN: 新出现的整棵包只列最上层的新包.
+        after.update({"io.new.x": 2500, "io.new.y": 1500})
+        self.assertEqual(size_gate.specific_rows(before, after), [("org.a.b", 19500), ("io.new", 4000)])
+
+
+class GatesRunnerTest(unittest.TestCase):
+
+    def test_documentation_only(self):
+        for path in ("docs/inrt-slim/ROADMAP.md", ".changelog/lang_en.json", ".readme/README-en.md", "AGENTS.md",
+                     ".github/workflows/android.yml"):
+            self.assertTrue(gates.documentation_only(path), path)
+        for path in ("app/src/main/assets/doc/x.md", "app/build.gradle.kts", "tools/size/inrt-host-ui-cluster.txt",
+                     "gradle/libs.versions.toml", "plugin-api/x/build.gradle.kts"):
+            self.assertFalse(gates.documentation_only(path), path)
+
+    def test_affected(self):
+        if shutil.which("git") is None:
+            self.skipTest("git not found")
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name)
+
+            def git(*args):
+                subprocess.run(["git", "-C", str(root), "-c", "user.name=t", "-c", "user.email=t@t", *args], check=True,
+                               capture_output=True)
+
+            git("init", "-q")
+            (root / "README.md").write_text("a\n", encoding="utf-8")
+            git("add", ".")
+            git("commit", "-qm", "base")
+            base = subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+            (root / "docs").mkdir()
+            (root / "docs" / "note.md").write_text("b\n", encoding="utf-8")
+            git("add", ".")
+            git("commit", "-qm", "docs")
+            self.assertEqual(quiet(gates.affected, base, root)[0], gates.NOT_AFFECTED)
+            (root / "app").mkdir()
+            (root / "app" / "x.kt").write_text("c\n", encoding="utf-8")  # untracked counts as well
+            status, out = quiet(gates.affected, base, root)
+            self.assertEqual(status, 0, out)
+            self.assertIn("app/x.kt", out)
+            self.assertEqual(quiet(gates.affected, "no-such-revision", root)[0], 0)
 
 
 if __name__ == "__main__":
