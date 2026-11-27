@@ -29,6 +29,7 @@ import org.autojs.autojs.core.plugin.explorer.ResolvedExplorerAction
 import org.autojs.autojs.core.accessibility.LayoutSnapshotFiles
 import org.autojs.autojs.core.plugin.explorer.archive.ArchiveExplorerFileItem
 import org.autojs.autojs.core.plugin.explorer.archive.ArchiveExplorerItem
+import org.autojs.autojs.core.plugin.installer.PackageInstallRouter
 import org.autojs.autojs.model.explorer.ExplorerItem
 import org.autojs.autojs.model.explorer.PrivilegedExplorerItem
 import org.autojs.autojs.model.explorer.WorkspaceFileProvider
@@ -740,7 +741,7 @@ internal class ExplorerItemViewHolder(
         host.hideHostDialog()
         when {
             mExplorerItem.isInstallable -> {
-                mExplorerItem.install(host.explorerView)
+                PackageInstallRouter.install(host.explorerView.context, File(mExplorerItem.path))
                 host.notifyItemOperated(mExplorerItem)
             }
             else -> {

@@ -10,7 +10,7 @@ class RuntimePluginFamilyGrantTest {
             Triple(Grants.THEME_CONTROL, NodeBridgePermissionManifest.THEME, RuntimeThemeBridge.METHODS),
             Triple(Grants.GALLERY_CONTROL, NodeBridgePermissionManifest.GALLERY, RuntimeOperationClients.METHODS),
             Triple(Grants.BATCHRENAME_CONTROL, NodeBridgePermissionManifest.BATCH_RENAME, RuntimeOperationClients.METHODS),
-            Triple(Grants.CAMERA_CONTROL, NodeBridgePermissionManifest.CAMERA, RuntimeCameraBridge.methods),
+            Triple(Grants.CAMERA_CONTROL, NodeBridgePermissionManifest.CAMERA, NodeBridgePluginModules.CAMERA_METHODS),
         )
         for ((grant, module, methods) in routes) {
             assertEquals(listOf(module), BunAutomationBridge.nodeCapabilities(listOf(grant)))

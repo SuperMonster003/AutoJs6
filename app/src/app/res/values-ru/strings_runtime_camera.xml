@@ -1,5 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="error_camera_busy">Камера используется: %1$s. Закройте ее там и повторите попытку.</string>
+    <string name="error_camera_busy_no_holder">Камера используется другим приложением или скриптом. Закройте ее там и повторите попытку.</string>
+    <string name="error_camera_disabled">Сейчас камеру нельзя использовать (нет доступа в фоновом режиме, ограничение политики устройства или переключатель конфиденциальности камеры).</string>
+    <string name="error_camera_host_version_too_low">Плагину камеры \"3-Prism Camera\" нужна более новая версия AutoJs6. Обновите AutoJs6 и повторите попытку.</string>
+    <string name="error_camera_internal">В плагине камеры произошла внутренняя ошибка.</string>
+    <string name="error_camera_invalid_argument">Недопустимый аргумент камеры.</string>
+    <string name="error_camera_limit_exceeded">Запрос к камере превышает ограничение.</string>
+    <string name="error_camera_permission_denied">У плагина камеры \"3-Prism Camera\" нет разрешения на камеру. Вызовите camera.requestPermission() или предоставьте разрешение в системных настройках.</string>
+    <string name="error_camera_plugin_disabled">Плагин камеры \"3-Prism Camera\" отключен. Включите плагин в AutoJs6 > Центр плагинов.</string>
+    <string name="error_camera_plugin_not_installed">Плагин камеры \"3-Prism Camera\" не установлен. Установите плагин и повторите попытку.</string>
+    <string name="error_camera_session_closed">Сеанс камеры закрыт.</string>
+    <string name="error_camera_timeout">Плагин камеры не ответил вовремя.</string>
+    <string name="error_camera_ui_requires_foreground">Чтобы открыть видоискатель или страницу разрешений плагина камеры, AutoJs6 должен быть на переднем плане.</string>
+    <string name="error_camera_unavailable">Камера недоступна (нет подходящей камеры или камера отключена).</string>
+    <string name="error_camera_unsupported">Плагин камеры или эта камера не поддерживает эту функцию.</string>
     <string name="summary_bun_camera_control_grant">Разрешить сеансы камеры, кадры, съемку и видоискатель через плагин камеры.</string>
     <string name="text_bun_camera_control_grant">Камера Bun</string>
+    <string name="text_camera_holder_plugin_ui">видоискатель плагина камеры</string>
 </resources>

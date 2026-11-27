@@ -23,6 +23,7 @@
     <string name="apk_info_exception_obb_not_deployed">OBB: %1$d (لا يتم نشرها تلقائيا)</string>
     <string name="apk_info_file_size">حجم الملف</string>
     <string name="apk_info_format">التنسيق</string>
+    <string name="apk_info_installation_aab">AAB هو تنسيق نشر. حوّله إلى ملفات APK ووقّعها بالمفتاح الأصلي قبل التثبيت.</string>
     <string name="apk_info_installation_incompatible">لا تتوفر مجموعة APK متوافقة لهذا الجهاز</string>
     <string name="apk_info_installation_invalid">بيانات الحزمة غير مكتملة أو غير صالحة</string>
     <string name="apk_info_installed_version">مثبت</string>
@@ -348,9 +349,11 @@
     <string name="error_failed_to_save_project_config">تعذّر حفظ إعدادات المشروع</string>
     <string name="error_file_contains_unaccepted_decoding_replacements">تم منع الحفظ لأن وحدات بايت المصدر غير الصالحة قد استبدلت. افتح ترميز الملف واستخدم إعادة التحميل أو التحويل بشكل صريح.</string>
     <string name="error_file_state_unknown_reload_required">حالة الملف الأصلي غير معروفة. أعد تحميل الملف قبل المتابعة.</string>
+    <string name="error_gallery_plugin_unavailable">ملحق ⁨3-Maple Image⁩ غير متاح. ثبته أو مكّنه أو حدّثه في مركز الملحقات ثم أعد المحاولة.</string>
     <string name="error_get_github_latest_release">لا يمكن الحصول على أحدث إصدار من GitHub</string>
     <string name="error_illegal_url_argument" formatted="false">يجب أن يبدأ عنوان URL ببروتوكول مثل \"https://\" وهكذا دواليك</string>
     <string name="error_input_fields_check_failed">فشل فحص حقول الإدخال</string>
+    <string name="error_installer_plugin_required_for_package_format">لا يمكن تثبيت الحزم بتنسيق %1$s إلا عبر الإضافة %2$s. ثبّتها أو مكّنها في مركز الإضافات.</string>
     <string name="error_invalid_color">لون غير صالح</string>
     <string name="error_invalid_github_repo">مستودع جيثب غير صالح: %s</string>
     <string name="error_invalid_ip_address">عنوان إب غير صالح</string>
@@ -365,6 +368,7 @@
     <string name="error_lua_runtime_identity_or_bind">تغير Lua Runtime أو تعذر تشغيله. أعد المحاولة; إذا استمرت المشكلة, فحدّث الإضافة أو أعد تمكينها في مركز الإضافات.</string>
     <string name="error_lua_runtime_incompatible">Lua Runtime المثبت غير متوافق مع إصدار AutoJs6 هذا أو مع الجهاز. حدّث AutoJs6 أو إضافة Lua Runtime, ثم أعد المحاولة.</string>
     <string name="error_lua_runtime_unavailable">Lua Runtime غير متاح. ثبّت إضافة Lua Runtime الرسمية أو مكّنها أو فوّضها في مركز الإضافات, ثم أعد المحاولة.</string>
+    <string name="error_no_applications_available_for_installing_this_file">لا توجد تطبيقات متاحة لتثبيت هذا الملف</string>
     <string name="error_no_available_url_provided_for_current_plugin">لم يتم توفير عنوان URL متاح للملحق الحالي</string>
     <string name="error_no_enabled_plugin_for_module_label">لا يوجد مكوّن إضافي مفعّل لـ \"%1$s\". يُرجى تفعيل مكوّن إضافي ثم إعادة المحاولة.</string>
     <string name="error_no_saved_server_address">لم يتم حفظ عنوان الخادم</string>
@@ -413,6 +417,7 @@
     <string name="hint_m3u_player_plugin_unavailable">لم يتم العثور على مشغل متاح لقائمة M3U هذه. اختر 3-Amber أو 3-Terra لتثبيته أو تفعيله أو منحه الإذن في مركز المكونات الإضافية. الأولوية لـ 3-Amber.</string>
     <string name="hint_pc_server_address_supported_formats">يتم دعم IPv4 و IPv6 وأسماء النطاقات.</string>
     <string name="hint_plugin_process_failed_to_start">تعذر بدء عملية المكون الإضافي بشكل موثوق. حدّث المكون الإضافي أو أعد تثبيته; وإذا استمرت المشكلة, فاتصل بمطور المكون الإضافي.</string>
+    <string name="hint_plugin_upgrade_required_due_to_protocol_mismatch">بروتوكول المكون الإضافي غير متوافق مع إصدار AutoJs6 الحالي. يجب ترقية إصدار المكون الإضافي.</string>
     <string name="hint_try_clicking_the_activate_button_to_activate_the_plugin">جرّب الضغط على زر \"تفعيل\" لتفعيل الإضافة مرة واحدة.\nإذا نجح التفعيل، فسيتم تشغيل الزر تلقائيا خلال فترة زمنية معينة.</string>
     <string name="image_info_modified_label">تاريخ التعديل</string>
     <string name="image_info_orientation_label">الاتجاه</string>
@@ -505,6 +510,11 @@
     <string name="prompt_plugin_mount_occupied_by_plugin">الهدف \"%1$s\" مشغول بالفعل بواسطة الإضافة \"%2$s\" (%3$s). يرجى تعطيل الربط التلقائي لتلك الإضافة أولا، أو تغيير هدف الربط الحالي.</string>
     <string name="prompt_plugin_native_page_alignment">المكتبات الأصلية في الملحق %1$s غير محاذاة لصفحات 16 KB. قد لا يعمل الملحق على هذا الجهاز. قم بترقيته قبل الاستخدام. هل تريد المتابعة رغم ذلك?</string>
     <string name="prompt_plugin_requires_higher_host_version_before_install">يتطلب المكون الإضافي %1$s إصدارا أعلى من AutoJs6 (versionCode المطلوب: %2$d, versionCode الحالي: %3$d). بعد التثبيت لا يمكن تمكينه حتى تتم ترقية AutoJs6.\n\nهل تريد التثبيت رغم ذلك?</string>
+    <string name="prompt_terminal_plugin_application_disabled">قام Android بتعطيل ⁨3-Shell Terminal⁩. فعّل التطبيق من إعدادات تطبيقات النظام ثم أعد المحاولة.</string>
+    <string name="prompt_terminal_plugin_enable_required">⁨3-Shell Terminal⁩ معطّل أو غير مصرّح به في مركز الإضافات. فعّله وصرّح به قبل استخدام الطرفية.</string>
+    <string name="prompt_terminal_plugin_install_required">ثبّت ⁨3-Shell Terminal⁩ من مركز الإضافات لاستخدام الطرفية. تم نقل الطرفية المدمجة إلى هذه الإضافة.</string>
+    <string name="prompt_terminal_plugin_requires_host">يتطلب ⁨3-Shell Terminal⁩ الإصدار %1$d من AutoJs6 أو أحدث. حدّث AutoJs6 أو ثبّت إصدارًا متوافقًا من الإضافة من مركز الإضافات.</string>
+    <string name="prompt_terminal_plugin_update_required">إصدار ⁨3-Shell Terminal⁩ المثبّت لا يوفر مدخل الطرفية الذي يتوقعه هذا الإصدار من AutoJs6. حدّث الإضافة من مركز الإضافات.</string>
     <string name="prompt_three_stove_agent_launcher_unavailable">صفحة مهام ⁨3-Stove Agent⁩ غير متاحة. تحقق في مركز الإضافات من تفعيل التطبيق وتحديثه.</string>
     <string name="prompt_three_stove_agent_trust">منحت هذه الإضافة إذنا يدويا لكن جهة توقيعها ليست رسمية أو موثوقة. هل تسمح لهذه الجهة باستخدام نماذج AutoJs6 وقدرات الجهاز?</string>
     <string name="python_long_running_notification_channel_description">حالة مشاريع Python طويلة التشغيل التي بدأها المستخدم وعناصر التحكم في إيقافها</string>
@@ -1786,6 +1796,16 @@
     <string name="text_inspect_layout">فحص التصميم</string>
     <string name="text_inspect_layout_bounds">فحص حدود التصميم</string>
     <string name="text_inspect_layout_hierarchy">فحص التسلسل الهرمي للتخطيط</string>
+    <string name="text_install">تثبيت</string>
+    <string name="text_install_failure_abi_mismatch">الحزمة لا تدعم معمارية المعالج (ABI) لهذا الجهاز.</string>
+    <string name="text_install_failure_blocked">تم حظر التثبيت بواسطة سياسة الجهاز أو قيود المستخدم.</string>
+    <string name="text_install_failure_incompatible">الحزمة غير متوافقة مع هذا الجهاز.</string>
+    <string name="text_install_failure_insufficient_storage">مساحة التخزين غير كافية.</string>
+    <string name="text_install_failure_invalid_package">الحزمة غير صالحة أو تالفة.</string>
+    <string name="text_install_failure_sdk_too_low">تتطلب الحزمة إصدارًا أحدث من Android.</string>
+    <string name="text_install_failure_signature_mismatch">التوقيع مختلف عن الإصدار المثبت. قم بإلغاء تثبيت الإصدار المثبت أولًا (إلغاء التثبيت يمحو بياناته).</string>
+    <string name="text_install_failure_user_cancelled">تم إلغاء التثبيت.</string>
+    <string name="text_install_failure_version_downgrade">إصدار الحزمة أقدم من الإصدار المثبت.</string>
     <string name="text_install_from_local_file">التثبيت من \"ملف محلي\"</string>
     <string name="text_install_from_official_plugin_library">التثبيت من \"مكتبة الإضافات الرسمية\"</string>
     <string name="text_install_from_third_party_plugin_library">التثبيت من \"مكتبة إضافات الطرف الثالث\"</string>
@@ -2218,6 +2238,7 @@
     <string name="text_plugin_install_wizard_index_unavailable">تعذر تحميل فهرس الإضافات: %1$s</string>
     <string name="text_plugin_install_wizard_index_unavailable_hosts_tried">تعذر تحميل فهرس الإضافات. النطاقات التي تمت تجربتها:\n%1$s</string>
     <string name="text_plugin_install_wizard_install_not_confirmed">لم يتم تأكيد التثبيت</string>
+    <string name="text_plugin_install_wizard_install_not_started">لم يبدأ المثبّت</string>
     <string name="text_plugin_install_wizard_install_with_count">تثبيت (%1$d)</string>
     <string name="text_plugin_install_wizard_installing_plugins">جارٍ تثبيت الإضافات</string>
     <string name="text_plugin_install_wizard_installing_with_progress">جارٍ التثبيت (%1$d/%2$d)</string>
@@ -2644,10 +2665,12 @@
     <string name="text_system_settings">إعدادات النظام</string>
     <string name="text_tailor_made_developer">مطور مصممة خصيصا</string>
     <string name="text_task">مهمة</string>
+    <string name="text_terminal">الطرفية</string>
     <string name="text_terminal_new_session">جلسة جديدة</string>
     <string name="text_terminal_plugin_disabled">إضافة ⁨3-Shell Terminal⁩ معطّلة أو غير مصرّح بها</string>
     <string name="text_terminal_plugin_incompatible">إضافة ⁨3-Shell Terminal⁩ غير متوافقة</string>
     <string name="text_terminal_plugin_required">إضافة ⁨3-Shell Terminal⁩ مطلوبة</string>
+    <string name="text_terminal_plugin_unavailable">إضافة ⁨3-Shell Terminal⁩ غير متاحة</string>
     <string name="text_terminal_running_sessions">قيد التشغيل\u0020\u0020[ الجلسات: %1$d ]</string>
     <string name="text_text_size">حجم الخط</string>
     <string name="text_the_following_solutions_can_be_referred_to">ويمكن الرجوع إلى الحلول التالية</string>

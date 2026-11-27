@@ -77,3 +77,15 @@ org.autojs.plugin.downloadkit
 # zh-CN: P6.22 (D52): MCP Server 与 Screen Color Picker 插件宿主的 API 存根 (MCP Server API 在 main 中为 compileOnly).
 org.autojs.plugin.mcp.server
 org.autojs.plugin.screencolorpicker
+
+# P6.25 (D63): the API stubs of the camera, gallery, terminal, yolo, installer and plugins.tools modules (3-Prism Camera,
+# 3-Maple Image, 3-Shell Terminal, YOLO, 3-Setup Installer, the self-described plugin tools); yolo-api stays compileOnly in
+# main (the constant YoloContract.ENGINE_ID for the plugin center).
+# zh-CN: P6.25 (D63): camera, gallery, terminal, yolo, installer 与 plugins.tools 模块的 API 存根 (3-Prism Camera, 3-Maple Image,
+# 3-Shell Terminal, YOLO, 3-Setup Installer, 插件自描述工具); yolo-api 在 main 中为 compileOnly (插件中心只用常量 YoloContract.ENGINE_ID).
+org.autojs.plugin.camera.api
+org.autojs.plugin.gallery.api
+org.autojs.plugin.terminal.api
+org.autojs.plugin.yolo.api
+org.autojs.plugin.installer.api
+org.autojs.plugin.tool.api

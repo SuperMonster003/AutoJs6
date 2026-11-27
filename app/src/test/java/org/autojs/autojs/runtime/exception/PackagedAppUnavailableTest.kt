@@ -52,6 +52,18 @@ class PackagedAppUnavailableTest {
     }
 
     @Test
+    fun theBunWireCarriesTheCodeInTheMessage() {
+        // inrt-slim D65, P6.25: the Bun host bridge has a fixed set of codes. zh-CN: Bun 宿主桥的错误码集合是固定的.
+        val message = "camera.open: only available in AutoJs6, not in packaged applications."
+        assertEquals("PACKAGED_APP_UNAVAILABLE: $message", PackagedAppUnavailable.carriedInMessage("ERR_AUTOJS6_CAMERA_PACKAGED_APP_UNAVAILABLE", message))
+        assertEquals("PACKAGED_APP_UNAVAILABLE: $message", PackagedAppUnavailable.carriedInMessage("PACKAGED_APP_UNAVAILABLE", message))
+        assertEquals("PACKAGED_APP_UNAVAILABLE: $message", PackagedAppUnavailable.carriedInMessage("PACKAGED_APP_UNAVAILABLE", "PACKAGED_APP_UNAVAILABLE: $message"))
+        assertEquals(message, PackagedAppUnavailable.carriedInMessage("ERR_AUTOJS6_CAMERA_BUSY", message))
+        assertEquals(message, PackagedAppUnavailable.carriedInMessage("NOT_PACKAGED_APP_UNAVAILABLE_X", message))
+        assertEquals(message, PackagedAppUnavailable.carriedInMessage(null, message))
+    }
+
+    @Test
     fun fallbacksEqualTheDefaultResources() {
         val wrong = texts.filter { (name, english) -> default[name] != english }
         assertEquals(emptyMap<String, String>(), wrong)

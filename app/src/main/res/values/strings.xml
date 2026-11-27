@@ -8,7 +8,6 @@
     <string name="apk_builder_package">Packaging</string>
     <string name="apk_builder_plugin_version_incompatible">Incompatible version of \"apk builder\".\nDownload it now?</string>
     <string name="apk_builder_prepare">Preparing</string>
-    <string name="apk_info_installation_aab">AAB is a publishing format. Convert it to APKs and sign them with the original key before installation.</string>
     <string name="blocking_operations_cannot_be_performed_on_the_ui_thread_for_waitforactivity_with_solution">Blocking operations cannot be performed on the UI thread. Try executing waitForActivity in a sub-thread or sub-script, or use setInterval to loop and check the activity</string>
     <string name="blocking_operations_cannot_be_performed_on_the_ui_thread_for_waitforpackage_with_solution">Blocking operations cannot be performed on the UI thread. Try executing waitForPackage in a sub-thread or sub-script, or use setInterval to loop and check the package</string>
     <string name="color_library_android_colors">Android color library</string>
@@ -149,7 +148,6 @@
     <string name="error_find_on_ui_thread_timeout">The search posted to the UI thread (flag \"findOnUiThread\") did not finish within %1$d ms. The UI thread may be blocked</string>
     <string name="error_function_called_in_ui_thread">UI thread cannot be blocked. Try running %s() in sub-thread or sub-script</string>
     <string name="error_function_called_more_than_once">%s() called more than once</string>
-    <string name="error_gallery_plugin_unavailable">3-Maple Image plugin is unavailable. Install, enable or update it in Plugin Center, then try again.</string>
     <string name="error_handshake_timed_out">Handshake timed out after %d ms</string>
     <string name="error_illegal_argument" formatted="false">Illegal argument %s: %s</string>
     <string name="error_illegal_relative_url_argument_without_base">Relative URL cannot be used without base URL</string>
@@ -165,7 +163,6 @@
     <string name="error_image_has_been_recycled">Image has been recycled</string>
     <string name="error_images_must_have_the_same_size">Images must have the same size</string>
     <string name="error_images_must_have_the_same_size_and_type">Images must have the same size and type</string>
-    <string name="error_installer_plugin_required_for_package_format">Packages in the %1$s format can only be installed with the %2$s plugin. Install or enable it in Plugin Center.</string>
     <string name="error_invalid_compass">Invalid compass: %s</string>
     <string name="error_invalid_login_credentials">Invalid login credentials</string>
     <string name="error_invalid_rest_compass">Invalid rest compass: %s</string>
@@ -185,7 +182,6 @@
     <string name="error_no_accessibility_service">No accessibility service</string>
     <string name="error_no_applications_available_for_browsing_this_link">No applications available for browsing this link</string>
     <string name="error_no_applications_available_for_editing_this_file">No applications available for editing this file</string>
-    <string name="error_no_applications_available_for_installing_this_file">No applications available for installing this file</string>
     <string name="error_no_applications_available_for_playing_this_file">No applications available for playing this file</string>
     <string name="error_no_applications_available_for_sending_this_file">No applications available for sending this file</string>
     <string name="error_no_applications_available_for_viewing_this_file">No applications available for viewing this file</string>
@@ -306,7 +302,6 @@
     <string name="hint_opencv_plugin_host_abi_translated">AutoJs6 runs as a translated %1$s process, while the native ABI of this device is %2$s. Install the %2$s package of AutoJs6, then uninstall the OpenCV plugin and install it again from Plugin Center.</string>
     <string name="hint_opencv_plugin_lacks_process_abi">The OpenCV plugin has no runtime for the process ABI %1$s, so its %2$s runtime was tried. Uninstall the OpenCV plugin and install it again from Plugin Center (it then downloads the %1$s package), or install an OpenCV plugin package that contains %1$s (for example the universal package).</string>
     <string name="hint_plugin_requires_higher_host_version_with_required_and_current">Current plugin requires a higher version of the AutoJs6 host environment (required versionCode: %1$d, current versionCode: %2$d), AutoJs6 upgrade needed.</string>
-    <string name="hint_plugin_upgrade_required_due_to_protocol_mismatch">Plugin protocol is incompatible with current AutoJs6, plugin version upgrade required.</string>
     <string name="image_editor_brightness">Brightness</string>
     <string name="image_editor_brush">Brush</string>
     <string name="image_editor_brush_width">Brush width</string>
@@ -333,11 +328,6 @@
     <string name="plugin_storage_access_explanation">%1$s reads and writes files under its own identity, so the permissions of AutoJs6 do not apply to it. Allow it to access all files on the next page (Storage on Android 10 and earlier), then run the script again.</string>
     <string name="prompt_restart_is_needed_for_docs_source_switch">An app restart is needed to apply new settings</string>
     <string name="prompt_restart_may_be_needed_for_language_switch">An app restart may be needed to make language applied as expected</string>
-    <string name="prompt_terminal_plugin_application_disabled">Android has disabled 3-Shell Terminal. Enable the app in its system settings, then try again.</string>
-    <string name="prompt_terminal_plugin_enable_required">3-Shell Terminal is disabled or not authorized in Plugin Center. Enable and authorize it before using the terminal.</string>
-    <string name="prompt_terminal_plugin_install_required">Install 3-Shell Terminal from Plugin Center to use the terminal. The built-in terminal has moved into this plugin.</string>
-    <string name="prompt_terminal_plugin_requires_host">3-Shell Terminal requires AutoJs6 build %1$d or later. Update AutoJs6, or install a compatible plugin version from Plugin Center.</string>
-    <string name="prompt_terminal_plugin_update_required">The installed 3-Shell Terminal does not provide the terminal entry this AutoJs6 build expects. Update the plugin from Plugin Center.</string>
     <string name="screen_capturer_foreground_notification_channel_name">Screen capturer foreground service</string>
     <string name="screen_capturer_foreground_notification_text">This notification is being displayed for capturing screen</string>
     <string name="screen_capturer_foreground_notification_title">Screen capturer foreground service</string>
@@ -738,16 +728,6 @@
     <string name="text_inspector_tri_no">No</string>
     <string name="text_inspector_tri_yes">Yes</string>
     <string name="text_inspector_view_matches">View matches as a list</string>
-    <string name="text_install">Install</string>
-    <string name="text_install_failure_abi_mismatch">The package does not support the CPU architecture (ABI) of this device.</string>
-    <string name="text_install_failure_blocked">The installation was blocked by a device policy or user restriction.</string>
-    <string name="text_install_failure_incompatible">The package is not compatible with this device.</string>
-    <string name="text_install_failure_insufficient_storage">Not enough storage space.</string>
-    <string name="text_install_failure_invalid_package">The package is invalid or damaged.</string>
-    <string name="text_install_failure_sdk_too_low">The package requires a newer version of Android.</string>
-    <string name="text_install_failure_signature_mismatch">The signature differs from the installed version. Uninstall the installed version first (uninstalling clears its data).</string>
-    <string name="text_install_failure_user_cancelled">The installation was cancelled.</string>
-    <string name="text_install_failure_version_downgrade">The package version is lower than the installed version.</string>
     <string name="text_installed_ocr_plugin_profiles">Profiles of the installed OCR plugins: %1$s.</string>
     <string name="text_intelligent_preset_material_day_night">Material day and night</string>
     <string name="text_intelligent_preset_wallpaper">Follow wallpaper</string>
@@ -875,7 +855,6 @@
     <string name="text_plugin_install_wizard_category_text_conversion">Text conversion</string>
     <string name="text_plugin_install_wizard_category_tools">Tools</string>
     <string name="text_plugin_install_wizard_category_ui">UI</string>
-    <string name="text_plugin_install_wizard_install_not_started">The installer did not start</string>
     <string name="text_plugin_instruction_title_with_plugin">%1$s instruction</string>
     <string name="text_plugin_instruction_view">View instruction</string>
     <string name="text_plugin_variant_priority_title_with_plugin">%1$s priority</string>
@@ -1014,8 +993,6 @@
     <string name="text_supported_abis_short_64bit">ABIs (64-bit)</string>
     <string name="text_switch_window">Switch window</string>
     <string name="text_symbols_profile">Symbols profile</string>
-    <string name="text_terminal">Terminal</string>
-    <string name="text_terminal_plugin_unavailable">3-Shell Terminal plugin unavailable</string>
     <string name="text_text_size_current_value" formatted="true">Text size: %d</string>
     <string name="text_theme_preview_unavailable_for_filter">Unavailable for current filter</string>
     <string name="text_three_stove_agent_link_unavailable">3-Stove Agent could not connect to AutoJs6 (%1$s). %2$s</string>

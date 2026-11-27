@@ -884,8 +884,11 @@ dependencies /* Unclassified */ {
     // Plugin API: Rapid OCR Engine
     implementation(project(":plugin-api:rapid-ocr-engine"))
 
-    // Plugin API: YOLO API
-    implementation(project(":plugin-api:yolo-api"))
+    // Plugin API: YOLO API: the shared code uses only its constants, which are inlined; the host packs it with the other
+    // plugin modules only AutoJs6 has (flavored block below, inrt-slim P6.25, D63).
+    // zh-CN: Plugin API: YOLO API: 共用代码只用到它的常量 (编译时内联); 宿主与其他只在 AutoJs6 中的插件模块一起打包它
+    // (见下方的风味依赖块, inrt-slim P6.25, D63).
+    compileOnly(project(":plugin-api:yolo-api"))
 
     // Plugin API: MCP Server API: the shared code uses only its constants, which are inlined; the host packs it with the
     // Screen Color Picker API (flavored block below, inrt-slim P6.22, D52).
@@ -899,18 +902,12 @@ dependencies /* Unclassified */ {
     // Plugin API: Mail API
     implementation(project(":plugin-api:mail-api"))
 
-    // Plugin API: Installer API (3-Setup Installer)
-    implementation(project(":plugin-api:installer-api"))
-
     // Plugin API: EPUB API
     implementation(project(":plugin-api:epub-api"))
 
     // Plugin API: PDF (3-Paper PDF roadmap P1.2, docs/dev/pdf-plugin-protocol-v1.md)
     // zh-CN: PDF 插件契约 (3-Paper PDF 路线图 P1.2)
     implementation(project(":plugin-api:pdf-api"))
-
-    // Plugin API: Terminal API (3-Shell Terminal)
-    implementation(project(":plugin-api:terminal-api"))
 
     // Plugin API: ui-mode layout preview for the 3-Block Compose designer (roadmap P10.2)
     // zh-CN: 供 3-Block Compose 设计器使用的 ui 模式布局预览契约 (路线图 P10.2)
@@ -919,11 +916,6 @@ dependencies /* Unclassified */ {
     // Plugin API: Batch Rename (files.batchRename and the file manager rename actions)
     // zh-CN: 批量重命名插件契约 (files.batchRename 与文件管理器重命名动作)
     implementation(project(":plugin-api:batch-rename-api"))
-    implementation(project(":plugin-api:gallery-api"))
-
-    // Plugin API: self-described plugin tools (MCP Server roadmap P12, docs/dev/plugin-tool-protocol-v1.md)
-    // zh-CN: 插件自描述工具契约 (MCP Server 路线图 P12)
-    implementation(project(":plugin-api:plugin-tool-api"))
 
     // Plugin API: speech (3-Macaw Speech roadmap D21, docs/dev/speech-plugin-protocol-v1.md)
     // zh-CN: 语音插件契约 (3-Macaw Speech 路线图 D21)
@@ -932,10 +924,6 @@ dependencies /* Unclassified */ {
     // Plugin API: alarms (3-Chime Alarm roadmap T24, T25, docs/dev/alarm-plugin-protocol-v1.md)
     // zh-CN: 闹钟插件契约 (3-Chime Alarm 路线图 T24, T25)
     implementation(project(":plugin-api:alarm-api"))
-
-    // Plugin API: camera (3-Prism Camera roadmap D23, docs/dev/camera-plugin-protocol-v1.md)
-    // zh-CN: 相机插件契约 (3-Prism Camera 路线图 D23)
-    implementation(project(":plugin-api:camera-api"))
 
     // Plugin API: media studio for the video and audio modules (3-Slate Studio roadmap D20, D28)
     // zh-CN: 媒体工作室插件契约, 承载 video 与 audio 模块 (3-Slate Studio 路线图 D20, D28)
@@ -1534,6 +1522,20 @@ dependencies /* Flavored (after the android block, which creates the flavor conf
     // zh-CN: JVM 源码引擎 (D58, P6.27): 其 Java Runtime 与 Kotlin Runtime 插件的客户端在 app 风味中, 打包应用运行 .java / .kt 文件时
     // 得到 "只在 AutoJs6 中可用" 的消息 (PackagedAppFeature.JVM_SOURCE).
     "appImplementation"(project(":plugin-api:jvm-source-api"))
+
+    // The camera, gallery, terminal, yolo, installer and plugins.tools modules with their plugin hosts and bridges (D63, P6.25):
+    // the API stubs of 3-Prism Camera (D23), 3-Maple Image, 3-Shell Terminal, YOLO, 3-Setup Installer and the self-described
+    // plugin tools (MCP Server roadmap P12). A packaged app mounts the placeholders of these modules (P6.10), and its Node /
+    // Bun bridges keep the PACKAGED_APP defaults (D65); YOLO API is also compileOnly in the main source set, constants only.
+    // zh-CN: camera, gallery, terminal, yolo, installer 与 plugins.tools 模块及其插件宿主与桥 (D63, P6.25): 3-Prism Camera (D23),
+    // 3-Maple Image, 3-Shell Terminal, YOLO, 3-Setup Installer 与插件自描述工具 (MCP Server 路线图 P12) 的 API 存根. 打包应用挂载这些
+    // 模块的占位对象 (P6.10), 其 Node / Bun 桥沿用 PACKAGED_APP 默认值 (D65); YOLO API 在 main 源集中另为 compileOnly, 只用到常量.
+    "appImplementation"(project(":plugin-api:camera-api"))
+    "appImplementation"(project(":plugin-api:gallery-api"))
+    "appImplementation"(project(":plugin-api:terminal-api"))
+    "appImplementation"(project(":plugin-api:yolo-api"))
+    "appImplementation"(project(":plugin-api:installer-api"))
+    "appImplementation"(project(":plugin-api:plugin-tool-api"))
 
 }
 

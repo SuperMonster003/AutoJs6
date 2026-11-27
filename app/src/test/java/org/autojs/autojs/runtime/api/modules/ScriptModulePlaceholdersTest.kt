@@ -1,13 +1,9 @@
 package org.autojs.autojs.runtime.api.modules
 
-import org.autojs.autojs.runtime.api.gallery.GalleryService
-import org.autojs.autojs.runtime.api.installer.InstallerService
 import org.autojs.autojs.runtime.api.modules.differential.DifferentialRhino
-import org.autojs.autojs.runtime.api.modules.differential.SurfaceDiff
 import org.autojs.autojs.runtime.api.modules.generated.ScriptModules
 import org.autojs.autojs.runtime.api.modules.generated.TestScriptModules
 import org.autojs.autojs.runtime.api.modules.sample.FakeEmitter
-import org.autojs.autojs.runtime.api.terminal.TerminalService
 import org.autojs.autojs.runtime.exception.PackagedAppUnavailable
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -29,12 +25,12 @@ import org.mozilla.javascript.ScriptableObject.READONLY
  * registry lacks and the placeholder table lists is mounted as its placeholder object (top-level and sub-modules), a module
  * the registry has keeps its own object; the three kinds of members (state queries answer `false`, `[]` or
  * `"unavailable"`, the other members throw or reject with the module's own error type, the code `PACKAGED_APP_UNAVAILABLE`
- * and the text of P6.10); and every entry of [ScriptModulePlaceholders.TABLE] has the names, members, kinds, lengths and
- * attributes of its module, checked against the module while it is still in the registry.
+ * and the text of P6.10); and the entries of [ScriptModulePlaceholders.TABLE] whose modules the registry of this flavor lacks
+ * are mounted as their placeholders (against the modules themselves: ScriptModulePlaceholdersTableTest, app flavor).
  *
  * zh-CN: 打包应用的占位模块 (docs/inrt-slim/ROADMAP.md D54, P6.24): 挂载顺序中注册表缺少而占位表登记了的路径挂载为占位对象 (顶层与子模块), 注册表里有的模块保留
  * 自己的对象; 三类成员 (状态查询答 `false`, `[]` 或 `"unavailable"`, 其余成员以模块原有的错误类型抛出或拒绝, 错误码 `PACKAGED_APP_UNAVAILABLE`, 文字为 P6.10 的);
- * 以及 [ScriptModulePlaceholders.TABLE] 的每一项与其模块的名称, 成员, 种类, 参数个数, 特性一致 (模块仍在注册表中时按模块核对).
+ * 以及本风味注册表缺少其模块的 [ScriptModulePlaceholders.TABLE] 条目都挂载为占位对象 (与模块本身的核对见 ScriptModulePlaceholdersTableTest, app 风味).
  */
 class ScriptModulePlaceholdersTest {
 
@@ -202,13 +198,15 @@ class ScriptModulePlaceholdersTest {
     }
 
     /**
-     * Every entry of the table against its module, while the registry has it (both flavors until P6.25 / P6.26 move the
-     * modules): the path is in the order, the names and attributes are the module's, and the placeholder object has the
-     * members of the module object (names, kinds, lengths, attributes; nested objects too). A module the registry no longer
-     * has must be mounted as its placeholder by the layer.
+     * The table in this flavor: no duplicate paths, every path in the mounting order under a top-level parent, and every
+     * entry whose module the registry lacks (the modules moved to the app flavor, inrt-slim P6.25 / P6.26) mounted as its
+     * placeholder with the members of the table. The entries against their modules: ScriptModulePlaceholdersTableTest (app
+     * flavor, where the registry has them).
+     * zh-CN: 本风味中的占位表: 路径不重复, 每条路径都在挂载顺序中且父模块为顶层模块, 注册表缺少的模块 (已搬到 app 风味的, inrt-slim P6.25 / P6.26)
+     * 都挂载为占位对象且成员与占位表一致. 占位表与模块逐项核对见 ScriptModulePlaceholdersTableTest (app 风味, 注册表中有这些模块).
      */
     @Test
-    fun tableMatchesTheModules() {
+    fun theModulesTheRegistryLacksMountAsTheirPlaceholders() {
         val table = ScriptModulePlaceholders.TABLE
         assertEquals("duplicate paths", table.size, table.map { it.path }.toSet().size)
         val byClass = ScriptModules.bindings.associateBy { it.spec.className }
@@ -219,50 +217,19 @@ class ScriptModulePlaceholdersTest {
             if (p.path !in ScriptModuleLayer.ORDER) problems += "${p.path}: not in ScriptModuleLayer.ORDER"
             p.parent?.let { parent -> if (parent !in ScriptModuleLayer.TOP_LEVEL_ORDER) problems += "${p.path}: the parent is not a top-level module" }
         }
-        // The services the modules read (allocated without their constructors, as AugmentDelegatingModulesTest does).
-        listOf("installer" to InstallerService::class.java, "gallery" to GalleryService::class.java, "terminal" to TerminalService::class.java).forEach { (name, type) ->
-            HostModuleTestSupport.setField(rhino.ktRuntime, name, DifferentialRhino.allocateWithoutConstructor(type))
-        }
-        // Mounted as the layer mounts them: the module of the registry, or its placeholder after it moved to the app flavor.
+        val missing = table.filter { it.path !in bindings }
+        // Only the top-level modules with a missing path are mounted; a module of the registry may need the services of the host.
+        // zh-CN: 只挂载含缺失路径的顶层模块; 注册表中的模块可能需要宿主的服务.
         val mounter = ScriptModuleMounter(ScriptModules, rhino.ktRuntime, rhino.ktScope, global, order = ScriptModuleLayer.ORDER, placeholders = table)
-        val tops = table.map { it.path.substringBefore('.') }.toSet()
+        val tops = missing.map { it.path.substringBefore('.') }.toSet()
         ScriptModuleLayer.TOP_LEVEL_ORDER.filter { it in tops }.forEach { assertTrue(it, mounter.install(it)) }
-        val present = table.filter { it.path in bindings }
-        present.forEach { p ->
-            val spec = bindings.getValue(p.path).spec
-            if (p.names != spec.names) problems += "${p.path}: names ${p.names}, the module has ${spec.names}"
-            if (p.attributes != spec.attributes) problems += "${p.path}: attributes ${p.attributes}, the module has ${spec.attributes}"
-            val placeholder = ScriptModulePlaceholders.newObject(p, rhino.ktScope)
-            problems += compare(p.path, rhino.evalKt(p.path), placeholder)
-            p.members.filterIsInstance<ScriptModulePlaceholderMember.Nested>().forEach { nested ->
-                problems += compare("${p.path}.${nested.name}", rhino.evalKt("${p.path}.${nested.name}"), placeholder.get(nested.name, placeholder))
-            }
-        }
-        // After a module moves to the app flavor, the layer mounts its placeholder in its place.
-        table.filter { it.path !in bindings }.forEach { p ->
+        missing.forEach { p ->
             val obj = rhino.evalKt(p.path) as? ScriptableObject
             assertNotNull(p.path, obj)
             assertSame(p.path, mounter.moduleObject(p.path), obj)
             if (obj!!.ids.map { it.toString() }.toSet() != p.members.map { it.name }.toSet()) problems += "${p.path}: the placeholder object lacks members"
         }
         assertTrue(problems.joinToString(System.lineSeparator()), problems.isEmpty())
-    }
-
-    /** The members of [module] and [placeholder]; a member the JVM cannot read on the module (a getter) matches any kind. */
-    private fun compare(path: String, module: Any?, placeholder: Any?): List<String> {
-        val expected = SurfaceDiff.surface(module, global)
-        val actual = SurfaceDiff.surface(placeholder, global)
-        val report = SurfaceDiff.compare(expected, actual)
-        val types = report.typeMismatches.filterValues { (a, _) -> a != "inaccessible" }
-        val attributes = report.attributeMismatches.filter { (name, _) -> expected.getValue(name).type != "inaccessible" } +
-            expected.filterValues { it.type == "inaccessible" }.mapNotNull { (name, m) ->
-                val p = actual[name] ?: return@mapNotNull null
-                val a = m.summary.substringAfterLast(' ')
-                val b = p.summary.substringAfterLast(' ')
-                if (a != b) name to (a to b) else null
-            }
-        if (report.onlyInFirst.isEmpty() && report.onlyInSecond.isEmpty() && types.isEmpty() && attributes.isEmpty()) return emptyList()
-        return listOf("$path:\n" + SurfaceDiff.describe(report.copy(typeMismatches = types, attributeMismatches = attributes), "module", "placeholder"))
     }
 
     private companion object {

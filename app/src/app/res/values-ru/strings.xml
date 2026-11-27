@@ -21,6 +21,7 @@
     <string name="apk_info_exception_obb_not_deployed">OBB: %1$d (не развертывается автоматически)</string>
     <string name="apk_info_file_size">Размер файла</string>
     <string name="apk_info_format">Формат</string>
+    <string name="apk_info_installation_aab">AAB является форматом публикации. Перед установкой преобразуйте его в APK и подпишите исходным ключом.</string>
     <string name="apk_info_installation_incompatible">Для этого устройства нет совместимого набора APK</string>
     <string name="apk_info_installation_invalid">Данные пакета неполны или недействительны</string>
     <string name="apk_info_installed_version">Установлено</string>
@@ -346,9 +347,11 @@
     <string name="error_failed_to_save_project_config">Не удалось сохранить конфигурацию проекта</string>
     <string name="error_file_contains_unaccepted_decoding_replacements">Сохранение заблокировано, поскольку недопустимые исходные байты были заменены. Откройте кодировку файла и явно выполните перезагрузку или преобразование.</string>
     <string name="error_file_state_unknown_reload_required">Состояние исходного файла неизвестно. Перезагрузите файл перед продолжением.</string>
+    <string name="error_gallery_plugin_unavailable">Плагин 3-Maple Image недоступен. Установите, включите или обновите его в Центре плагинов и повторите попытку.</string>
     <string name="error_get_github_latest_release">\"Не удается получить последний релиз GitHub\".</string>
     <string name="error_illegal_url_argument" formatted="false">URL должен начинаться с протокола, например, \"https://\" и т.д.</string>
     <string name="error_input_fields_check_failed">Не удалось выполнить проверку поля ввода</string>
+    <string name="error_installer_plugin_required_for_package_format">Пакеты в формате %1$s можно установить только с помощью плагина %2$s. Установите или включите его в Центре плагинов.</string>
     <string name="error_invalid_color">Неверный цвет</string>
     <string name="error_invalid_github_repo">Неверный репозиторий GitHub: %s</string>
     <string name="error_invalid_ip_address">Неверный IP-адрес</string>
@@ -363,6 +366,7 @@
     <string name="error_lua_runtime_identity_or_bind">Среда Lua Runtime изменилась или не запустилась. Повторите попытку; если проблема сохраняется, обновите или повторно включите плагин в Центре плагинов.</string>
     <string name="error_lua_runtime_incompatible">Установленная среда Lua Runtime несовместима с этой версией AutoJs6 или устройством. Обновите AutoJs6 или плагин Lua Runtime и повторите попытку.</string>
     <string name="error_lua_runtime_unavailable">Среда Lua Runtime недоступна. Установите, включите или авторизуйте официальный плагин Lua Runtime в Центре плагинов и повторите попытку.</string>
+    <string name="error_no_applications_available_for_installing_this_file">Нет приложений для установки этого файла</string>
     <string name="error_no_available_url_provided_for_current_plugin">Для текущего плагина не указан доступный URL-адрес</string>
     <string name="error_no_enabled_plugin_for_module_label">Для \"%1$s\" нет включённого плагина. Включите плагин и повторите попытку.</string>
     <string name="error_no_saved_server_address">Адрес сервера не сохранён</string>
@@ -411,6 +415,7 @@
     <string name="hint_m3u_player_plugin_unavailable">Для этого списка M3U нет доступного проигрывателя. Выберите 3-Amber или 3-Terra для установки, включения или авторизации в Центре плагинов. Приоритет у 3-Amber.</string>
     <string name="hint_pc_server_address_supported_formats">Поддерживаются IPv4, IPv6 и доменные имена.</string>
     <string name="hint_plugin_process_failed_to_start">Не удалось стабильно запустить процесс плагина. Обновите или переустановите плагин; если проблема не исчезнет, обратитесь к разработчику плагина.</string>
+    <string name="hint_plugin_upgrade_required_due_to_protocol_mismatch">Протокол плагина несовместим с текущей версией AutoJs6. Требуется обновить плагин.</string>
     <string name="hint_try_clicking_the_activate_button_to_activate_the_plugin">Попробуйте нажать кнопку \"Активировать\", чтобы активировать плагин один раз.\nЕсли активация пройдет успешно, кнопка автоматически включится в течение некоторого времени.</string>
     <string name="image_info_modified_label">Изменено</string>
     <string name="image_info_orientation_label">Ориентация</string>
@@ -503,6 +508,11 @@
     <string name="prompt_plugin_mount_occupied_by_plugin">Цель \"%1$s\" уже занята плагином \"%2$s\" (%3$s). Сначала отключите автомонтирование этого плагина или измените текущую цель монтирования.</string>
     <string name="prompt_plugin_native_page_alignment">Нативные библиотеки плагина %1$s не выровнены для страниц 16 KB. Плагин может не работать на этом устройстве. Обновите его перед использованием. Все равно продолжить?</string>
     <string name="prompt_plugin_requires_higher_host_version_before_install">Плагин %1$s требует более новой версии AutoJs6 (требуемый versionCode: %2$d, текущий versionCode: %3$d). После установки его нельзя будет включить, пока AutoJs6 не будет обновлен.\n\nВсе равно установить?</string>
+    <string name="prompt_terminal_plugin_application_disabled">Android отключил 3-Shell Terminal. Включите приложение в системных настройках и повторите попытку.</string>
+    <string name="prompt_terminal_plugin_enable_required">3-Shell Terminal отключён или не авторизован в центре плагинов. Включите и авторизуйте его перед использованием терминала.</string>
+    <string name="prompt_terminal_plugin_install_required">Установите 3-Shell Terminal из центра плагинов, чтобы использовать терминал. Встроенный терминал перенесён в этот плагин.</string>
+    <string name="prompt_terminal_plugin_requires_host">3-Shell Terminal требует AutoJs6 сборки %1$d или новее. Обновите AutoJs6 или установите совместимую версию плагина из центра плагинов.</string>
+    <string name="prompt_terminal_plugin_update_required">Установленный 3-Shell Terminal не предоставляет точку входа терминала, которую ожидает эта сборка AutoJs6. Обновите плагин из центра плагинов.</string>
     <string name="prompt_three_stove_agent_launcher_unavailable">Страница задач 3-Stove Agent недоступна. Проверьте в центре плагинов, включено ли приложение и обновлено ли оно.</string>
     <string name="prompt_three_stove_agent_trust">Вы разрешили этот плагин вручную, но его подпись не является официальной или доверенной. Разрешить этой подписи доступ к моделям и функциям устройства AutoJs6?</string>
     <string name="python_long_running_notification_channel_description">Состояние и остановка длительных проектов Python, запущенных пользователем</string>
@@ -1784,6 +1794,16 @@
     <string name="text_inspect_layout">Проверить макет</string>
     <string name="text_inspect_layout_bounds">Осмотр границ макета</string>
     <string name="text_inspect_layout_hierarchy">Проверить иерархию макета</string>
+    <string name="text_install">Установить</string>
+    <string name="text_install_failure_abi_mismatch">Пакет не поддерживает архитектуру процессора (ABI) этого устройства.</string>
+    <string name="text_install_failure_blocked">Установка заблокирована политикой устройства или ограничением пользователя.</string>
+    <string name="text_install_failure_incompatible">Пакет несовместим с этим устройством.</string>
+    <string name="text_install_failure_insufficient_storage">Недостаточно места в хранилище.</string>
+    <string name="text_install_failure_invalid_package">Пакет недействителен или повреждён.</string>
+    <string name="text_install_failure_sdk_too_low">Для пакета требуется более новая версия Android.</string>
+    <string name="text_install_failure_signature_mismatch">Подпись отличается от подписи установленной версии. Сначала удалите установленную версию (при удалении её данные будут стёрты).</string>
+    <string name="text_install_failure_user_cancelled">Установка отменена.</string>
+    <string name="text_install_failure_version_downgrade">Версия пакета ниже установленной версии.</string>
     <string name="text_install_from_local_file">Установить из \"Локального файла\"</string>
     <string name="text_install_from_official_plugin_library">Установить из \"Официальной библиотеки плагинов\"</string>
     <string name="text_install_from_third_party_plugin_library">Установить из \"Сторонней библиотеки плагинов\"</string>
@@ -2216,6 +2236,7 @@
     <string name="text_plugin_install_wizard_index_unavailable">Не удалось загрузить индекс плагинов: %1$s</string>
     <string name="text_plugin_install_wizard_index_unavailable_hosts_tried">Не удалось загрузить индекс плагинов. Проверенные домены:\n%1$s</string>
     <string name="text_plugin_install_wizard_install_not_confirmed">Установка не подтверждена</string>
+    <string name="text_plugin_install_wizard_install_not_started">Установщик не запустился</string>
     <string name="text_plugin_install_wizard_install_with_count">Установить (%1$d)</string>
     <string name="text_plugin_install_wizard_installing_plugins">Установка плагинов</string>
     <string name="text_plugin_install_wizard_installing_with_progress">Установка (%1$d/%2$d)</string>
@@ -2642,10 +2663,12 @@
     <string name="text_system_settings">Системные настройки</string>
     <string name="text_tailor_made_developer">Индивидуальный разработчик</string>
     <string name="text_task">Задание</string>
+    <string name="text_terminal">Терминал</string>
     <string name="text_terminal_new_session">Новый сеанс</string>
     <string name="text_terminal_plugin_disabled">Плагин 3-Shell Terminal отключён или не авторизован</string>
     <string name="text_terminal_plugin_incompatible">Плагин 3-Shell Terminal несовместим</string>
     <string name="text_terminal_plugin_required">Требуется плагин 3-Shell Terminal</string>
+    <string name="text_terminal_plugin_unavailable">Плагин 3-Shell Terminal недоступен</string>
     <string name="text_terminal_running_sessions">Работает\u0020\u0020[ Сеансы: %1$d ]</string>
     <string name="text_text_size">Размер текста</string>
     <string name="text_the_following_solutions_can_be_referred_to">Можно воспользоваться следующими решениями</string>

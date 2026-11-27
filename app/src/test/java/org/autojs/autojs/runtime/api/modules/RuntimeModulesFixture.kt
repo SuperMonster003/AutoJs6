@@ -88,10 +88,18 @@ internal object RuntimeModulesFixture {
      */
     val CORE_FIELDS = listOf("timers", "threads", "engines", "events", "files")
 
-    /** Mounts the top-level modules [names] from the new layer in the order of `ScriptModuleLayer.ORDER`. */
+    /**
+     * Mounts the top-level modules [names] from the new layer in the order of `ScriptModuleLayer.ORDER`, with the placeholders
+     * `ScriptModuleLayer` mounts for the modules a packaged app leaves out (inrt-slim P6.24, P6.25).
+     *
+     * zh-CN: 按 `ScriptModuleLayer.ORDER` 的顺序挂载新层的顶层模块 [names], 并与 `ScriptModuleLayer` 一样为打包应用不包含的模块挂载占位 (inrt-slim P6.24, P6.25).
+     */
     fun mount(rhino: DifferentialRhino, names: Collection<String>): ScriptModuleMounter {
         val runtime = rhino.ktRuntime
-        val mounter = ScriptModuleMounter(ScriptModules, runtime, runtime.topLevelScope, rhino.ktScope.globalThis, order = ScriptModuleLayer.ORDER)
+        val mounter = ScriptModuleMounter(
+            ScriptModules, runtime, runtime.topLevelScope, rhino.ktScope.globalThis,
+            order = ScriptModuleLayer.ORDER, placeholders = ScriptModulePlaceholders.TABLE,
+        )
         ScriptModuleLayer.TOP_LEVEL_ORDER.filter { it in names }.forEach { name ->
             check(mounter.install(name)) { "Script module $name is not in the registry" }
         }

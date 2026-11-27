@@ -23,7 +23,6 @@ import io.reactivex.android.schedulers.AndroidSchedulers
 import kotlinx.coroutines.runBlocking
 import org.autojs.autojs.app.GlobalAppContext
 import org.autojs.autojs.core.accessibility.companion.AccessibilityCompanionSync
-import org.autojs.autojs.core.plugin.terminal.TerminalLegacyCleanup
 import org.autojs.autojs.core.plugin.opencv.OpenCvPluginHost
 import org.autojs.autojs.core.pref.keys.AppearanceKeys
 import org.autojs.autojs.core.ui.inflater.ImageLoader
@@ -392,8 +391,6 @@ class App : Application(), WorkManagerConfiguration.Provider {
     private fun scheduleMaintenanceWork() {
         if (getProcessNameCompat() == applicationInfo.processName) {
             FlavorRegistrations.scheduleMaintenance(this)
-            runCatching { TerminalLegacyCleanup.schedule(this) }
-                .onFailure { Log.w(TAG, "Failed to schedule the legacy terminal cleanup.", it) }
         }
         runCatching { HistoryCleanupScheduler.scheduleStartupCleanup(this) }
             .onFailure { Log.w(TAG, "Failed to schedule startup history cleanup.", it) }

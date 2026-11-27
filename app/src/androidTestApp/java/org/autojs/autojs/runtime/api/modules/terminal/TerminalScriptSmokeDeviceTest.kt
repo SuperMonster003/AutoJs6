@@ -220,8 +220,9 @@ class TerminalScriptSmokeDeviceTest {
         val prepared = """
             function check(ok, message) { if (!ok) throw Error(message); }
             function report(value) { runtime.putProperty('terminal.smoke.report', JSON.stringify(value)); }
-            var field = runtime.getClass().getDeclaredField('terminal'); field.setAccessible(true);
-            var service = field.get(runtime);
+            // The service sits in the slot of the host services since inrt-slim P6.24 / D62, no longer in a field of its own.
+            var field = runtime.getClass().getDeclaredField('hostServices'); field.setAccessible(true);
+            var service = field.get(runtime).get(Packages.org.autojs.autojs.runtime.ScriptRuntimeHostServices.Slot.TERMINAL);
             var testCwd = terminal.isAvailable() ? terminal.env().home : '';
         """.trimIndent() + "\n" + source.trimIndent()
         val execution = AutoJs.instance.scriptEngineService.execute(StringScriptSource("terminal-smoke", prepared), listener, ExecutionConfig(workingDirectory = workingDirectory))

@@ -21,6 +21,7 @@
     <string name="apk_info_exception_obb_not_deployed">OBB: %1$d (non déployé automatiquement)</string>
     <string name="apk_info_file_size">Taille du fichier</string>
     <string name="apk_info_format">Format</string>
+    <string name="apk_info_installation_aab">AAB est un format de publication. Convertissez-le en APK et signez-les avec la clé d\'origine avant l\'installation.</string>
     <string name="apk_info_installation_incompatible">Aucun ensemble d\'APK compatible n\'est disponible pour cet appareil</string>
     <string name="apk_info_installation_invalid">Les données du package sont incomplètes ou non valides</string>
     <string name="apk_info_installed_version">Installé</string>
@@ -346,9 +347,11 @@
     <string name="error_failed_to_save_project_config">Échec de l\'enregistrement de la configuration du projet</string>
     <string name="error_file_contains_unaccepted_decoding_replacements">L\'enregistrement est bloqué car des octets source non valides ont été remplacés. Ouvrez l\'encodage du fichier et utilisez explicitement Recharger ou Convertir.</string>
     <string name="error_file_state_unknown_reload_required">L\'état du fichier d\'origine est inconnu. Rechargez le fichier avant de continuer.</string>
+    <string name="error_gallery_plugin_unavailable">Le plugin 3-Maple Image n\'est pas disponible. Installez-le, activez-le ou mettez-le à jour dans le Centre des plugins, puis réessayez.</string>
     <string name="error_get_github_latest_release">Impossible d\'obtenir la dernière version GitHub</string>
     <string name="error_illegal_url_argument" formatted="false">L\'URL doit commencer par un protocole comme \"https://\" et ainsi de suite</string>
     <string name="error_input_fields_check_failed">Échec de la vérification du champ de saisie</string>
+    <string name="error_installer_plugin_required_for_package_format">Les paquets au format %1$s ne peuvent être installés qu\'avec le plugin %2$s. Installez-le ou activez-le dans le Centre des plugins.</string>
     <string name="error_invalid_color">Couleur invalide</string>
     <string name="error_invalid_github_repo">Invalide le dépôt GitHub : %s</string>
     <string name="error_invalid_ip_address">Adresse IP invalide</string>
@@ -363,6 +366,7 @@
     <string name="error_lua_runtime_identity_or_bind">Lua Runtime a changé ou n\'a pas pu démarrer. Réessayez; si le problème persiste, mettez à jour ou réactivez le plugin dans le Centre des plugins.</string>
     <string name="error_lua_runtime_incompatible">Le Lua Runtime installé est incompatible avec cette version d\'AutoJs6 ou cet appareil. Mettez à jour AutoJs6 ou le plugin Lua Runtime, puis réessayez.</string>
     <string name="error_lua_runtime_unavailable">Lua Runtime n\'est pas disponible. Installez, activez ou autorisez le plugin Lua Runtime officiel dans le Centre des plugins, puis réessayez.</string>
+    <string name="error_no_applications_available_for_installing_this_file">Aucune application disponible pour installer ce fichier</string>
     <string name="error_no_available_url_provided_for_current_plugin">Aucune URL disponible n\'a été fournie pour le plug-in actuel</string>
     <string name="error_no_enabled_plugin_for_module_label">Aucun plugin activé pour \"%1$s\". Veuillez activer un plugin et réessayer.</string>
     <string name="error_no_saved_server_address">Aucune adresse de serveur n\'a été enregistrée</string>
@@ -411,6 +415,7 @@
     <string name="hint_m3u_player_plugin_unavailable">Aucun lecteur disponible pour cette liste M3U. Choisissez 3-Amber ou 3-Terra pour installer, activer ou autoriser le plugin dans le Centre de plugins. 3-Amber est prioritaire.</string>
     <string name="hint_pc_server_address_supported_formats">IPv4, IPv6 et les noms de domaine sont pris en charge.</string>
     <string name="hint_plugin_process_failed_to_start">Le processus du plugin n\'a pas pu démarrer de manière fiable. Mettez à jour ou réinstallez le plugin; si le problème persiste, contactez le développeur du plugin.</string>
+    <string name="hint_plugin_upgrade_required_due_to_protocol_mismatch">Le protocole du plugin n\'est pas compatible avec la version actuelle d\'AutoJs6. Une mise à niveau du plugin est requise.</string>
     <string name="hint_try_clicking_the_activate_button_to_activate_the_plugin">Essayez d\'appuyer sur le bouton \"Activer\" pour activer le plugin une fois.\nSi l\'activation réussit, le bouton s\'activera automatiquement dans un certain délai.</string>
     <string name="image_info_modified_label">Modifié</string>
     <string name="image_info_orientation_label">Orientation</string>
@@ -503,6 +508,11 @@
     <string name="prompt_plugin_mount_occupied_by_plugin">La cible \"%1$s\" est déjà occupée par le plugin \"%2$s\" (%3$s). Désactivez d\'abord le montage automatique de ce plugin ou modifiez cette cible de montage.</string>
     <string name="prompt_plugin_native_page_alignment">Les bibliothèques natives du plugin %1$s ne sont pas alignées pour des pages de 16 KB. Ce plugin peut échouer sur cet appareil. Mettez-le à jour avant utilisation. Continuer quand même?</string>
     <string name="prompt_plugin_requires_higher_host_version_before_install">Le plugin %1$s nécessite une version plus élevée d\'AutoJs6 (versionCode requis: %2$d, versionCode actuel: %3$d). Une fois installé, il ne pourra pas être activé tant qu\'AutoJs6 n\'aura pas été mis à niveau.\n\nInstaller quand même?</string>
+    <string name="prompt_terminal_plugin_application_disabled">Android a désactivé 3-Shell Terminal. Activez l\'application dans ses paramètres système, puis réessayez.</string>
+    <string name="prompt_terminal_plugin_enable_required">3-Shell Terminal est désactivé ou non autorisé dans le centre de plugins. Activez-le et autorisez-le avant d\'utiliser le terminal.</string>
+    <string name="prompt_terminal_plugin_install_required">Installez 3-Shell Terminal depuis le centre de plugins pour utiliser le terminal. Le terminal intégré a été déplacé dans ce plugin.</string>
+    <string name="prompt_terminal_plugin_requires_host">3-Shell Terminal nécessite AutoJs6 build %1$d ou ultérieur. Mettez à jour AutoJs6 ou installez une version compatible du plugin depuis le centre de plugins.</string>
+    <string name="prompt_terminal_plugin_update_required">Le 3-Shell Terminal installé ne fournit pas l\'entrée de terminal attendue par cette version d\'AutoJs6. Mettez à jour le plugin depuis le centre de plugins.</string>
     <string name="prompt_three_stove_agent_launcher_unavailable">La page des tâches 3-Stove Agent est indisponible. Vérifiez dans le centre de plugins que l\'application est activée et à jour.</string>
     <string name="prompt_three_stove_agent_trust">Vous avez autorisé ce plugin manuellement, mais son signataire n\'est ni officiel ni approuvé. Autoriser ce signataire à utiliser les modèles et fonctions de l\'appareil via AutoJs6?</string>
     <string name="python_long_running_notification_channel_description">État et commandes d\'arrêt des projets Python de longue durée lancés par l\'utilisateur</string>
@@ -1784,6 +1794,16 @@
     <string name="text_inspect_layout">Inspecter la disposition</string>
     <string name="text_inspect_layout_bounds">Inspecter les limites de la mise en page</string>
     <string name="text_inspect_layout_hierarchy">Inspecter la hiérarchie des dispositions</string>
+    <string name="text_install">Installer</string>
+    <string name="text_install_failure_abi_mismatch">Le paquet ne prend pas en charge l\'architecture CPU (ABI) de cet appareil.</string>
+    <string name="text_install_failure_blocked">L\'installation a été bloquée par une stratégie de l\'appareil ou une restriction utilisateur.</string>
+    <string name="text_install_failure_incompatible">Le paquet n\'est pas compatible avec cet appareil.</string>
+    <string name="text_install_failure_insufficient_storage">Espace de stockage insuffisant.</string>
+    <string name="text_install_failure_invalid_package">Le paquet est invalide ou endommagé.</string>
+    <string name="text_install_failure_sdk_too_low">Le paquet nécessite une version plus récente d\'Android.</string>
+    <string name="text_install_failure_signature_mismatch">La signature diffère de celle de la version installée. Désinstallez d\'abord la version installée (la désinstallation efface ses données).</string>
+    <string name="text_install_failure_user_cancelled">L\'installation a été annulée.</string>
+    <string name="text_install_failure_version_downgrade">La version du paquet est inférieure à la version installée.</string>
     <string name="text_install_from_local_file">Installer depuis \"Fichier local\"</string>
     <string name="text_install_from_official_plugin_library">Installer depuis la \"Bibliothèque officielle de plugins\"</string>
     <string name="text_install_from_third_party_plugin_library">Installer depuis la \"Bibliothèque de plugins tierce\"</string>
@@ -2216,6 +2236,7 @@
     <string name="text_plugin_install_wizard_index_unavailable">Impossible de charger l\'index des plugins : %1$s</string>
     <string name="text_plugin_install_wizard_index_unavailable_hosts_tried">Impossible de charger l\'index des plugins. Domaines essayés :\n%1$s</string>
     <string name="text_plugin_install_wizard_install_not_confirmed">L\'installation n\'a pas été confirmée</string>
+    <string name="text_plugin_install_wizard_install_not_started">L\'installateur n\'a pas démarré</string>
     <string name="text_plugin_install_wizard_install_with_count">Installer (%1$d)</string>
     <string name="text_plugin_install_wizard_installing_plugins">Installation des plugins</string>
     <string name="text_plugin_install_wizard_installing_with_progress">Installation (%1$d/%2$d)</string>
@@ -2642,10 +2663,12 @@
     <string name="text_system_settings">Paramètres système</string>
     <string name="text_tailor_made_developer">Développeur sur mesure</string>
     <string name="text_task">Tâche</string>
+    <string name="text_terminal">Terminal</string>
     <string name="text_terminal_new_session">Nouvelle session</string>
     <string name="text_terminal_plugin_disabled">Plugin 3-Shell Terminal désactivé ou non autorisé</string>
     <string name="text_terminal_plugin_incompatible">Plugin 3-Shell Terminal incompatible</string>
     <string name="text_terminal_plugin_required">Plugin 3-Shell Terminal requis</string>
+    <string name="text_terminal_plugin_unavailable">Plugin 3-Shell Terminal indisponible</string>
     <string name="text_terminal_running_sessions">En cours\u0020\u0020[ Sessions: %1$d ]</string>
     <string name="text_text_size">Taille du texte</string>
     <string name="text_the_following_solutions_can_be_referred_to">Les solutions suivantes peuvent être utilisées</string>

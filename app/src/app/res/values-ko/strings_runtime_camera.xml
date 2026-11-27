@@ -1,5 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="error_camera_busy">%1$s 이(가) 카메라를 사용 중입니다. 해당 위치에서 카메라를 닫은 후 다시 시도하세요.</string>
+    <string name="error_camera_busy_no_holder">다른 앱 또는 스크립트가 카메라를 사용 중입니다. 해당 위치에서 카메라를 닫은 후 다시 시도하세요.</string>
+    <string name="error_camera_disabled">지금은 카메라를 사용할 수 없습니다 (백그라운드 사용 권한 없음, 기기 정책 제한 또는 카메라 개인정보 보호 스위치가 꺼져 있음).</string>
+    <string name="error_camera_host_version_too_low">카메라 플러그인 \"3-Prism Camera\" 에는 더 새로운 버전의 AutoJs6 이(가) 필요합니다. AutoJs6 을(를) 업데이트한 후 다시 시도하세요.</string>
+    <string name="error_camera_internal">카메라 플러그인에서 내부 오류가 발생했습니다.</string>
+    <string name="error_camera_invalid_argument">카메라 인수가 올바르지 않습니다.</string>
+    <string name="error_camera_limit_exceeded">카메라 요청이 한도를 초과했습니다.</string>
+    <string name="error_camera_permission_denied">카메라 플러그인 \"3-Prism Camera\" 에 카메라 권한이 없습니다. camera.requestPermission() 을(를) 호출하거나 시스템 설정에서 권한을 부여하세요.</string>
+    <string name="error_camera_plugin_disabled">카메라 플러그인 \"3-Prism Camera\" 이(가) 비활성화되어 있습니다. AutoJs6 > 플러그인 센터 에서 플러그인을 활성화하세요.</string>
+    <string name="error_camera_plugin_not_installed">카메라 플러그인 \"3-Prism Camera\" 이(가) 설치되어 있지 않습니다. 플러그인을 설치한 후 다시 시도하세요.</string>
+    <string name="error_camera_session_closed">카메라 세션이 닫혔습니다.</string>
+    <string name="error_camera_timeout">카메라 플러그인이 제때 응답하지 않았습니다.</string>
+    <string name="error_camera_ui_requires_foreground">카메라 플러그인의 뷰파인더 화면 또는 권한 화면을 열려면 AutoJs6 이(가) 포그라운드에 있어야 합니다.</string>
+    <string name="error_camera_unavailable">카메라를 사용할 수 없습니다 (일치하는 카메라가 없거나 카메라 연결이 끊어졌습니다).</string>
+    <string name="error_camera_unsupported">카메라 플러그인 또는 이 카메라는 이 기능을 지원하지 않습니다.</string>
     <string name="summary_bun_camera_control_grant">카메라 플러그인을 통해 카메라 세션, 프레임, 촬영 및 뷰파인더 화면을 사용할 수 있도록 허용합니다.</string>
     <string name="text_bun_camera_control_grant">Bun 카메라</string>
+    <string name="text_camera_holder_plugin_ui">카메라 플러그인의 뷰파인더 화면</string>
 </resources>

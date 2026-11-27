@@ -17,6 +17,7 @@
     <string name="apk_info_exception_obb_not_deployed">OBB: %1$d (无法自动部署)</string>
     <string name="apk_info_file_size">文件大小</string>
     <string name="apk_info_format">格式</string>
+    <string name="apk_info_installation_aab">AAB 是发布格式. 请先将其转换为 APK 集并使用原签名密钥签名</string>
     <string name="apk_info_installation_incompatible">当前设备没有兼容的 APK 组合</string>
     <string name="apk_info_installation_invalid">安装包数据不完整或无效</string>
     <string name="apk_info_installed_version">已安装</string>
@@ -342,9 +343,11 @@
     <string name="error_failed_to_save_project_config">保存项目配置失败</string>
     <string name="error_file_contains_unaccepted_decoding_replacements">由于无效源字节已被替换, 保存已被阻止. 请打开文件编码并明确使用重新加载或转换.</string>
     <string name="error_file_state_unknown_reload_required">原始文件状态未知. 请先重新加载文件再继续.</string>
+    <string name="error_gallery_plugin_unavailable">3-Maple Image 插件不可用. 请在插件中心安装, 启用或更新后重试.</string>
     <string name="error_get_github_latest_release">无法获取最新的 GitHub 发行版</string>
     <string name="error_illegal_url_argument" formatted="false">URL 需以协议标识开头 (如 \"https://\" 等)</string>
     <string name="error_input_fields_check_failed">输入字段检查未通过</string>
+    <string name="error_installer_plugin_required_for_package_format">%1$s 格式的安装包只能由 %2$s 插件安装. 请在插件中心安装或启用该插件.</string>
     <string name="error_invalid_color">无效的颜色</string>
     <string name="error_invalid_github_repo">无效的 GitHub 仓库: %s</string>
     <string name="error_invalid_ip_address">无效的 IP 地址</string>
@@ -359,6 +362,7 @@
     <string name="error_lua_runtime_identity_or_bind">Lua 运行时发生变化或无法启动. 请重试; 如问题持续, 请在插件中心更新或重新启用该插件.</string>
     <string name="error_lua_runtime_incompatible">已安装的 Lua 运行时与当前 AutoJs6 版本或设备不兼容. 请更新 AutoJs6 或 Lua 运行时插件, 然后重试.</string>
     <string name="error_lua_runtime_unavailable">Lua 运行时不可用. 请在插件中心安装, 启用或授权官方 Lua 运行时插件, 然后重试.</string>
+    <string name="error_no_applications_available_for_installing_this_file">未找到用于安装该文件的应用</string>
     <string name="error_no_available_url_provided_for_current_plugin">当前插件未提供可用的 URL</string>
     <string name="error_no_enabled_plugin_for_module_label">\"%1$s\" 没有已启用的插件. 请先启用插件, 然后重试.</string>
     <string name="error_no_saved_server_address">尚未保存服务端地址</string>
@@ -407,6 +411,7 @@
     <string name="hint_m3u_player_plugin_unavailable">未找到可用于播放此 M3U 列表的播放器. 请选择 3-Amber 或 3-Terra, 前往插件中心安装, 启用或授权. 优先使用 3-Amber.</string>
     <string name="hint_pc_server_address_supported_formats">支持 IPv4, IPv6 及域名.</string>
     <string name="hint_plugin_process_failed_to_start">插件进程无法稳定启动. 请更新或重新安装插件; 如问题持续, 请联系插件开发者.</string>
+    <string name="hint_plugin_upgrade_required_due_to_protocol_mismatch">插件协议与当前 AutoJs6 不兼容, 需升级插件版本.</string>
     <string name="hint_try_clicking_the_activate_button_to_activate_the_plugin">可尝试点击 \"激活\" 按钮激活一次插件.\n如激活成功, 按钮将在一定时间内自动开启.</string>
     <string name="image_info_modified_label">修改时间</string>
     <string name="image_info_orientation_label">方向</string>
@@ -499,6 +504,11 @@
     <string name="prompt_plugin_mount_occupied_by_plugin">目标 \"%1$s\" 已被插件 \"%2$s\" (%3$s) 占用. 请先关闭该插件的自动挂载, 或修改当前挂载目标.</string>
     <string name="prompt_plugin_native_page_alignment">插件 %1$s 的原生库未按 16 KB 页大小对齐, 可能无法在此设备上运行. 请升级插件后再使用. 是否仍要继续?</string>
     <string name="prompt_plugin_requires_higher_host_version_before_install">插件 %1$s 需要更高版本的 AutoJs6 (要求 versionCode: %2$d, 当前 versionCode: %3$d), 安装后需升级 AutoJs6 才能启用.\n\n是否仍要安装?</string>
+    <string name="prompt_terminal_plugin_application_disabled">Android 已停用 3-Shell Terminal. 请在系统应用设置中启用后重试.</string>
+    <string name="prompt_terminal_plugin_enable_required">3-Shell Terminal 已在插件中心停用或未授权. 请先启用并授权, 再使用终端.</string>
+    <string name="prompt_terminal_plugin_install_required">请从插件中心安装 3-Shell Terminal 以使用终端. 内置终端已迁入此插件.</string>
+    <string name="prompt_terminal_plugin_requires_host">3-Shell Terminal 需要 AutoJs6 构建 %1$d 或更高版本. 请更新 AutoJs6, 或从插件中心安装兼容的插件版本.</string>
+    <string name="prompt_terminal_plugin_update_required">已安装的 3-Shell Terminal 未提供此 AutoJs6 构建所需的终端入口. 请从插件中心更新插件.</string>
     <string name="prompt_three_stove_agent_launcher_unavailable">无法打开 3-Stove Agent 任务页. 请在插件中心检查应用是否启用及是否需要更新.</string>
     <string name="prompt_three_stove_agent_trust">你已手动授权此插件, 但其签名不在官方或受信列表中. 是否允许此签名使用 AutoJs6 的模型与设备能力?</string>
     <string name="python_long_running_notification_channel_description">显示用户启动的 Python 长任务状态与停止操作</string>
@@ -1780,6 +1790,16 @@
     <string name="text_inspect_layout">布局分析</string>
     <string name="text_inspect_layout_bounds">布局范围分析</string>
     <string name="text_inspect_layout_hierarchy">布局层次分析</string>
+    <string name="text_install">安装</string>
+    <string name="text_install_failure_abi_mismatch">安装包不支持本设备的 CPU 架构 (ABI).</string>
+    <string name="text_install_failure_blocked">安装被设备策略或用户限制阻止.</string>
+    <string name="text_install_failure_incompatible">安装包与本设备不兼容.</string>
+    <string name="text_install_failure_insufficient_storage">存储空间不足.</string>
+    <string name="text_install_failure_invalid_package">安装包无效或已损坏.</string>
+    <string name="text_install_failure_sdk_too_low">安装包需要更高的 Android 版本.</string>
+    <string name="text_install_failure_signature_mismatch">签名与已安装的版本不同, 需要先卸载已安装的版本 (卸载会清除其数据).</string>
+    <string name="text_install_failure_user_cancelled">已取消安装.</string>
+    <string name="text_install_failure_version_downgrade">安装包的版本低于已安装的版本.</string>
     <string name="text_install_from_local_file">从 \"本地文件\" 安装</string>
     <string name="text_install_from_official_plugin_library">从 \"官方插件库\" 安装</string>
     <string name="text_install_from_third_party_plugin_library">从 \"第三方插件库\" 安装</string>
@@ -2212,6 +2232,7 @@
     <string name="text_plugin_install_wizard_index_unavailable">插件索引加载失败: %1$s</string>
     <string name="text_plugin_install_wizard_index_unavailable_hosts_tried">插件索引加载失败. 已尝试的域名:\n%1$s</string>
     <string name="text_plugin_install_wizard_install_not_confirmed">未确认安装</string>
+    <string name="text_plugin_install_wizard_install_not_started">安装程序未启动</string>
     <string name="text_plugin_install_wizard_install_with_count">安装 (%1$d)</string>
     <string name="text_plugin_install_wizard_installing_plugins">正在安装插件</string>
     <string name="text_plugin_install_wizard_installing_with_progress">正在安装 (%1$d/%2$d)</string>
@@ -2638,10 +2659,12 @@
     <string name="text_system_settings">系统设置</string>
     <string name="text_tailor_made_developer">二次开发者</string>
     <string name="text_task">任务</string>
+    <string name="text_terminal">终端</string>
     <string name="text_terminal_new_session">新建会话</string>
     <string name="text_terminal_plugin_disabled">3-Shell Terminal 插件已停用或未授权</string>
     <string name="text_terminal_plugin_incompatible">3-Shell Terminal 插件不兼容</string>
     <string name="text_terminal_plugin_required">需要 3-Shell Terminal 插件</string>
+    <string name="text_terminal_plugin_unavailable">3-Shell Terminal 插件不可用</string>
     <string name="text_terminal_running_sessions">运行中\u0020\u0020[ 会话: %1$d ]</string>
     <string name="text_text_size">字体大小</string>
     <string name="text_the_following_solutions_can_be_referred_to">可参考以下解决方案</string>

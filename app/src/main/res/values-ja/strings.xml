@@ -14,7 +14,6 @@
     <string name="apk_builder_package">パッケージング</string>
     <string name="apk_builder_plugin_version_incompatible">apk builder の非互換バージョン.\n今すぐダウンロードしますか?</string>
     <string name="apk_builder_prepare">準備中</string>
-    <string name="apk_info_installation_aab">AAB は公開形式です. インストールする前に APK に変換し, 元の鍵で署名してください.</string>
     <string name="blocking_operations_cannot_be_performed_on_the_ui_thread_for_waitforactivity_with_solution">UI スレッドでブロック操作は実行できません. `waitForActivity` をサブスレッドやサブスクリプトで実行するか, または `setInterval` を使用してチェックを繰り返してください</string>
     <string name="blocking_operations_cannot_be_performed_on_the_ui_thread_for_waitforpackage_with_solution">UI スレッドでブロック操作は実行できません. `waitForPackage` をサブスレッドやサブスクリプトで実行するか, または `setInterval` を使用してチェックを繰り返してください</string>
     <string name="color_library_android_colors">Androidカラーパレット</string>
@@ -155,7 +154,6 @@
     <string name="error_find_on_ui_thread_timeout">UI スレッドに投入した検索 (フラグ \"findOnUiThread\") が %1$d ミリ秒以内に完了しませんでした. UI スレッドがブロックされている可能性があります</string>
     <string name="error_function_called_in_ui_thread">\"UI スレッドをブロックできません. サブスレッドまたはサブスクリプトで %s() を実行してみてください</string>
     <string name="error_function_called_more_than_once">%s() が複数回呼び出されました</string>
-    <string name="error_gallery_plugin_unavailable">3-Maple Image プラグインを利用できません. プラグインセンターでインストール, 有効化または更新してから再試行してください.</string>
     <string name="error_handshake_timed_out">ハンドシェイクは %d ms 後にタイムアウトしました</string>
     <string name="error_illegal_argument" formatted="false">不正な引数 %s: %s</string>
     <string name="error_illegal_relative_url_argument_without_base">ベース URL がないと相対 URL を使用できません</string>
@@ -171,7 +169,6 @@
     <string name="error_image_has_been_recycled">画像はリサイクルされました</string>
     <string name="error_images_must_have_the_same_size">画像は同じサイズでなければなりません</string>
     <string name="error_images_must_have_the_same_size_and_type">画像は同じサイズとタイプでなければなりません</string>
-    <string name="error_installer_plugin_required_for_package_format">%1$s 形式のパッケージは %2$s プラグインでのみインストールできます. プラグインセンターでインストールまたは有効にしてください.</string>
     <string name="error_invalid_compass">コンパスが無効です: %s</string>
     <string name="error_invalid_login_credentials">無効なログイン認証情報</string>
     <string name="error_invalid_rest_compass">無効な残りコンパスです: %s</string>
@@ -191,7 +188,6 @@
     <string name="error_no_accessibility_service">アクセシビリティサービスがありません</string>
     <string name="error_no_applications_available_for_browsing_this_link">このリンクを閲覧できるアプリがありません</string>
     <string name="error_no_applications_available_for_editing_this_file">このファイルを編集できるアプリがありません</string>
-    <string name="error_no_applications_available_for_installing_this_file">このファイルをインストールできるアプリがありません</string>
     <string name="error_no_applications_available_for_playing_this_file">このファイルを再生できるアプリがありません</string>
     <string name="error_no_applications_available_for_sending_this_file">このファイルを送信できるアプリがありません</string>
     <string name="error_no_applications_available_for_viewing_this_file">このファイルを表示できるアプリがありません</string>
@@ -312,7 +308,6 @@
     <string name="hint_opencv_plugin_host_abi_translated">AutoJs6 はバイナリ変換によって %1$s プロセスとして動作していますが, この端末のネイティブ ABI は %2$s です. %2$s 版の AutoJs6 をインストールし, OpenCV プラグインをアンインストールしてからプラグインセンターで再度インストールしてください.</string>
     <string name="hint_opencv_plugin_lacks_process_abi">OpenCV プラグインにはプロセスの ABI %1$s 用のランタイムがないため, %2$s 用のランタイムを試しました. OpenCV プラグインをアンインストールしてからプラグインセンターで再度インストールする (%1$s 版がダウンロードされます) か, %1$s を含む OpenCV プラグインのパッケージ (universal 版など) をインストールしてください.</string>
     <string name="hint_plugin_requires_higher_host_version_with_required_and_current">現在のプラグインには, より新しいバージョンの AutoJs6 ホスト環境が必要です (必要な versionCode: %1$d, 現在の versionCode: %2$d). AutoJs6 をアップグレードしてください.</string>
-    <string name="hint_plugin_upgrade_required_due_to_protocol_mismatch">プラグインプロトコルは現在の AutoJs6 と互換性がありません. プラグインをアップグレードしてください.</string>
     <string name="image_editor_brightness">明るさ</string>
     <string name="image_editor_brush">ブラシ</string>
     <string name="image_editor_brush_width">ブラシの太さ</string>
@@ -339,11 +334,6 @@
     <string name="plugin_storage_access_explanation">%1$s は独自の ID でファイルを読み書きするため, AutoJs6 の権限は適用されません. 次のページですべてのファイルへのアクセスを許可し (Android 10 以前はストレージ), スクリプトを再実行してください.</string>
     <string name="prompt_restart_is_needed_for_docs_source_switch">新しい設定を適用するには, アプリの再起動が必要です</string>
     <string name="prompt_restart_may_be_needed_for_language_switch">言語を正しく適用するために, アプリの再起動が必要な場合があります</string>
-    <string name="prompt_terminal_plugin_application_disabled">Android が 3-Shell Terminal を無効にしています. システムのアプリ設定で有効にしてから再試行してください.</string>
-    <string name="prompt_terminal_plugin_enable_required">3-Shell Terminal はプラグインセンターで無効化または未承認です. ターミナルを使う前に有効化と承認を行ってください.</string>
-    <string name="prompt_terminal_plugin_install_required">ターミナルを使うにはプラグインセンターから 3-Shell Terminal をインストールしてください. 内蔵ターミナルはこのプラグインに移行しました.</string>
-    <string name="prompt_terminal_plugin_requires_host">3-Shell Terminal には AutoJs6 ビルド %1$d 以降が必要です. AutoJs6 を更新するか, プラグインセンターから互換性のあるプラグインをインストールしてください.</string>
-    <string name="prompt_terminal_plugin_update_required">インストール済みの 3-Shell Terminal は, この AutoJs6 ビルドが必要とするターミナル入口を提供していません. プラグインセンターからプラグインを更新してください.</string>
     <string name="screen_capturer_foreground_notification_channel_name">スクリーンキャプチャーのフォアグラウンドサービス</string>
     <string name="screen_capturer_foreground_notification_text">画面のキャプチャを行うため, この通知が表示される</string>
     <string name="screen_capturer_foreground_notification_title">スクリーンキャプチャーのフォアグラウンドサービス</string>
@@ -743,16 +733,6 @@
     <string name="text_inspector_tri_no">いいえ</string>
     <string name="text_inspector_tri_yes">はい</string>
     <string name="text_inspector_view_matches">一致項目を一覧で表示</string>
-    <string name="text_install">インストール</string>
-    <string name="text_install_failure_abi_mismatch">このパッケージはこのデバイスの CPU アーキテクチャ (ABI) に対応していません.</string>
-    <string name="text_install_failure_blocked">インストールはデバイスのポリシーまたはユーザー制限によってブロックされました.</string>
-    <string name="text_install_failure_incompatible">このパッケージはこのデバイスと互換性がありません.</string>
-    <string name="text_install_failure_insufficient_storage">ストレージの空き容量が不足しています.</string>
-    <string name="text_install_failure_invalid_package">パッケージが無効か破損しています.</string>
-    <string name="text_install_failure_sdk_too_low">このパッケージにはより新しいバージョンの Android が必要です.</string>
-    <string name="text_install_failure_signature_mismatch">署名がインストール済みのバージョンと異なります. 先にインストール済みのバージョンをアンインストールしてください (アンインストールするとデータが消去されます).</string>
-    <string name="text_install_failure_user_cancelled">インストールはキャンセルされました.</string>
-    <string name="text_install_failure_version_downgrade">パッケージのバージョンがインストール済みのバージョンより低いです.</string>
     <string name="text_installed_ocr_plugin_profiles">インストール済み OCR プラグインのプロファイル: %1$s.</string>
     <string name="text_intelligent_preset_material_day_night">マテリアル昼夜ペア</string>
     <string name="text_intelligent_preset_wallpaper">壁紙に合わせる</string>
@@ -880,7 +860,6 @@
     <string name="text_plugin_install_wizard_category_text_conversion">テキスト変換</string>
     <string name="text_plugin_install_wizard_category_tools">ツール</string>
     <string name="text_plugin_install_wizard_category_ui">UI</string>
-    <string name="text_plugin_install_wizard_install_not_started">インストーラーが開始されませんでした</string>
     <string name="text_plugin_instruction_title_with_plugin">%1$s 使用説明</string>
     <string name="text_plugin_instruction_view">使用説明を表示</string>
     <string name="text_plugin_variant_priority_title_with_plugin">%1$s 優先度</string>
@@ -1019,8 +998,6 @@
     <string name="text_supported_abis_short_64bit">ABI (64 ビット)</string>
     <string name="text_switch_window">ウィンドウの切り替え</string>
     <string name="text_symbols_profile">記号プロファイル</string>
-    <string name="text_terminal">ターミナル</string>
-    <string name="text_terminal_plugin_unavailable">3-Shell Terminal プラグインを利用できません</string>
     <string name="text_text_size_current_value" formatted="true">テキストサイズ: %d</string>
     <string name="text_theme_preview_unavailable_for_filter">現在のフィルターでは利用できません</string>
     <string name="text_three_stove_agent_link_unavailable">3-Stove Agent を AutoJs6 に接続できませんでした (%1$s). %2$s</string>

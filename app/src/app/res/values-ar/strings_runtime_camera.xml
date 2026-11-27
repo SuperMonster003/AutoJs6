@@ -1,5 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="error_camera_busy">الكاميرا مستخدمة من قبل %1$s. أغلقها هناك ثم حاول مرة أخرى.</string>
+    <string name="error_camera_busy_no_holder">الكاميرا مستخدمة من قبل تطبيق أو برنامج نصي آخر. أغلقها هناك ثم حاول مرة أخرى.</string>
+    <string name="error_camera_disabled">لا يمكن استخدام الكاميرا الآن (لا يوجد وصول في الخلفية, أو قيد من سياسة الجهاز, أو مفتاح خصوصية الكاميرا).</string>
+    <string name="error_camera_host_version_too_low">تحتاج اضافة الكاميرا \"⁨3-Prism Camera⁩\" الى اصدار أحدث من AutoJs6. حدث AutoJs6 ثم حاول مرة أخرى.</string>
+    <string name="error_camera_internal">حدث خطأ داخلي في اضافة الكاميرا.</string>
+    <string name="error_camera_invalid_argument">وسيطة الكاميرا غير صالحة.</string>
+    <string name="error_camera_limit_exceeded">طلب الكاميرا يتجاوز حدا مسموحا.</string>
+    <string name="error_camera_permission_denied">لا تملك اضافة الكاميرا \"⁨3-Prism Camera⁩\" اذن الكاميرا. استدع camera.requestPermission() أو امنح الاذن من اعدادات النظام.</string>
+    <string name="error_camera_plugin_disabled">اضافة الكاميرا \"⁨3-Prism Camera⁩\" معطلة. فعل الاضافة من AutoJs6 > مركز الاضافات.</string>
+    <string name="error_camera_plugin_not_installed">اضافة الكاميرا \"⁨3-Prism Camera⁩\" غير مثبتة. ثبت الاضافة ثم حاول مرة أخرى.</string>
+    <string name="error_camera_session_closed">جلسة الكاميرا مغلقة.</string>
+    <string name="error_camera_timeout">لم تستجب اضافة الكاميرا في الوقت المحدد.</string>
+    <string name="error_camera_ui_requires_foreground">يجب أن يكون AutoJs6 في المقدمة لفتح معاين اضافة الكاميرا أو صفحة الاذن الخاصة بها.</string>
+    <string name="error_camera_unavailable">الكاميرا غير متاحة (لا توجد كاميرا مطابقة, أو انقطع اتصال الكاميرا).</string>
+    <string name="error_camera_unsupported">اضافة الكاميرا أو هذه الكاميرا لا تدعم هذه الميزة.</string>
     <string name="summary_bun_camera_control_grant">السماح بجلسات الكاميرا والاطارات والتصوير والمعاين عبر اضافة الكاميرا.</string>
     <string name="text_bun_camera_control_grant">كاميرا Bun</string>
+    <string name="text_camera_holder_plugin_ui">معاين اضافة الكاميرا</string>
 </resources>

@@ -10,7 +10,6 @@
     <string name="apk_builder_package">打包中</string>
     <string name="apk_builder_plugin_version_incompatible">打包插件需更新\n是否下載</string>
     <string name="apk_builder_prepare">準備文件</string>
-    <string name="apk_info_installation_aab">AAB 是發佈格式. 請先將其轉換為 APK 集並使用原簽名密鑰簽名</string>
     <string name="blocking_operations_cannot_be_performed_on_the_ui_thread_for_waitforactivity_with_solution">UI 線程內無法執行阻塞操作. 可嘗試在子線程或子腳本中執行 waitForActivity 或使用 setInterval 循環檢測 activity</string>
     <string name="blocking_operations_cannot_be_performed_on_the_ui_thread_for_waitforpackage_with_solution">UI 線程內無法執行阻塞操作. 可嘗試在子線程或子腳本中執行 waitForPackage 或使用 setInterval 循環檢測 package</string>
     <string name="color_library_android_colors">Android 顏色庫</string>
@@ -151,7 +150,6 @@
     <string name="error_find_on_ui_thread_timeout">投遞到 UI 線程的查找 (標誌 \"findOnUiThread\") 未在 %1$d 毫秒內完成. UI 線程可能已阻塞</string>
     <string name="error_function_called_in_ui_thread">UI 線程內無法執行阻塞操作. 可嘗試在子線程或子腳本中執行 %s()</string>
     <string name="error_function_called_more_than_once">%s() 調用不能超過一次</string>
-    <string name="error_gallery_plugin_unavailable">3-Maple Image 插件不可用. 請在插件中心安裝, 啓用或更新後重試.</string>
     <string name="error_handshake_timed_out">握手超時 (%d 毫秒)</string>
     <string name="error_illegal_argument" formatted="false">不合法的參數 %s: %s</string>
     <string name="error_illegal_relative_url_argument_without_base">使用相對 URL 時必須指定 Base URL</string>
@@ -167,7 +165,6 @@
     <string name="error_image_has_been_recycled">圖像資源已被回收</string>
     <string name="error_images_must_have_the_same_size">圖像大小需保持一致</string>
     <string name="error_images_must_have_the_same_size_and_type">圖像大小及類型均需保持一致</string>
-    <string name="error_installer_plugin_required_for_package_format">%1$s 格式的安裝包只能由 %2$s 插件安裝. 請在插件中心安裝或啓用該插件.</string>
     <string name="error_invalid_compass">無效的羅盤參數: %s</string>
     <string name="error_invalid_login_credentials">無效的登錄憑證</string>
     <string name="error_invalid_rest_compass">無效的剩餘羅盤參數: %s</string>
@@ -187,7 +184,6 @@
     <string name="error_no_accessibility_service">沒有無障礙服務</string>
     <string name="error_no_applications_available_for_browsing_this_link">未找到用於瀏覽該鏈接的應用</string>
     <string name="error_no_applications_available_for_editing_this_file">未找到用於編輯該文件的應用</string>
-    <string name="error_no_applications_available_for_installing_this_file">未找到用於安裝該文件的應用</string>
     <string name="error_no_applications_available_for_playing_this_file">未找到用於播放該文件的應用</string>
     <string name="error_no_applications_available_for_sending_this_file">未找到用於發送該文件的應用</string>
     <string name="error_no_applications_available_for_viewing_this_file">未找到用於查看該文件的應用</string>
@@ -308,7 +304,6 @@
     <string name="hint_opencv_plugin_host_abi_translated">AutoJs6 正以轉譯的 %1$s 進程運行, 而本裝置的原生 ABI 是 %2$s. 請安裝 %2$s 版本的 AutoJs6, 然後卸載 OpenCV 插件並在插件中心重新安裝.</string>
     <string name="hint_opencv_plugin_lacks_process_abi">OpenCV 插件沒有進程 ABI %1$s 的原生庫, 因此嘗試了它的 %2$s 原生庫. 請卸載 OpenCV 插件後在插件中心重新安裝 (將下載 %1$s 版本), 或手動安裝包含 %1$s 的 OpenCV 插件安裝包 (例如 universal 版本).</string>
     <string name="hint_plugin_requires_higher_host_version_with_required_and_current">當前插件需要更高版本的 AutoJs6 宿主環境 (要求 versionCode: %1$d, 當前 versionCode: %2$d), 需要升級 AutoJs6.</string>
-    <string name="hint_plugin_upgrade_required_due_to_protocol_mismatch">插件協議與當前 AutoJs6 不兼容, 需升級插件版本.</string>
     <string name="image_editor_brightness">亮度</string>
     <string name="image_editor_brush">畫筆</string>
     <string name="image_editor_brush_width">畫筆寬度</string>
@@ -335,11 +330,6 @@
     <string name="plugin_storage_access_explanation">%1$s 以自己的身分讀寫檔案, AutoJs6 的權限對它不起作用. 請在下一頁允許它存取所有檔案 (Android 10 及更早版本是 \"儲存空間\" 權限), 然後重新執行指令碼.</string>
     <string name="prompt_restart_is_needed_for_docs_source_switch">需要重啓應用才能完成文檔源切換</string>
     <string name="prompt_restart_may_be_needed_for_language_switch">部分內容可能需要重啓應用才能完成語言切換</string>
-    <string name="prompt_terminal_plugin_application_disabled">Android 已停用 3-Shell Terminal. 請在系統應用程式設定中啟用後重試.</string>
-    <string name="prompt_terminal_plugin_enable_required">3-Shell Terminal 已在外掛程式中心停用或未授權. 請先啟用並授權, 再使用終端.</string>
-    <string name="prompt_terminal_plugin_install_required">請從外掛程式中心安裝 3-Shell Terminal 以使用終端. 內建終端已遷入此外掛程式.</string>
-    <string name="prompt_terminal_plugin_requires_host">3-Shell Terminal 需要 AutoJs6 建置 %1$d 或更高版本. 請更新 AutoJs6, 或從外掛程式中心安裝相容的外掛程式版本.</string>
-    <string name="prompt_terminal_plugin_update_required">已安裝的 3-Shell Terminal 未提供此 AutoJs6 建置所需的終端入口. 請從外掛程式中心更新外掛程式.</string>
     <string name="screen_capturer_foreground_notification_channel_name">屏幕捕獲器前台服務</string>
     <string name="screen_capturer_foreground_notification_text">此通知用於捕獲屏幕截圖</string>
     <string name="screen_capturer_foreground_notification_title">屏幕捕獲器前台服務</string>
@@ -739,16 +729,6 @@
     <string name="text_inspector_tri_no">否</string>
     <string name="text_inspector_tri_yes">是</string>
     <string name="text_inspector_view_matches">以清單檢視相符結果</string>
-    <string name="text_install">安裝</string>
-    <string name="text_install_failure_abi_mismatch">安裝包不支持本設備的 CPU 架構 (ABI).</string>
-    <string name="text_install_failure_blocked">安裝被設備策略或用戶限制阻止.</string>
-    <string name="text_install_failure_incompatible">安裝包與本設備不兼容.</string>
-    <string name="text_install_failure_insufficient_storage">儲存空間不足.</string>
-    <string name="text_install_failure_invalid_package">安裝包無效或已損壞.</string>
-    <string name="text_install_failure_sdk_too_low">安裝包需要更高的 Android 版本.</string>
-    <string name="text_install_failure_signature_mismatch">簽名與已安裝的版本不同, 需要先卸載已安裝的版本 (卸載會清除其數據).</string>
-    <string name="text_install_failure_user_cancelled">已取消安裝.</string>
-    <string name="text_install_failure_version_downgrade">安裝包的版本低於已安裝的版本.</string>
     <string name="text_installed_ocr_plugin_profiles">已安裝的 OCR 插件提供的 profile: %1$s.</string>
     <string name="text_intelligent_preset_material_day_night">材料設計日夜配對</string>
     <string name="text_intelligent_preset_wallpaper">跟隨牆紙</string>
@@ -876,7 +856,6 @@
     <string name="text_plugin_install_wizard_category_text_conversion">文字轉換</string>
     <string name="text_plugin_install_wizard_category_tools">工具</string>
     <string name="text_plugin_install_wizard_category_ui">UI</string>
-    <string name="text_plugin_install_wizard_install_not_started">安裝程式未啟動</string>
     <string name="text_plugin_instruction_title_with_plugin">%1$s 使用説明</string>
     <string name="text_plugin_instruction_view">查看使用説明</string>
     <string name="text_plugin_variant_priority_title_with_plugin">%1$s 優先級</string>
@@ -1015,8 +994,6 @@
     <string name="text_supported_abis_short_64bit">支持 ABI (64 位)</string>
     <string name="text_switch_window">切換窗口</string>
     <string name="text_symbols_profile">符號配置</string>
-    <string name="text_terminal">終端</string>
-    <string name="text_terminal_plugin_unavailable">3-Shell Terminal 外掛程式無法使用</string>
     <string name="text_text_size_current_value" formatted="true">字體大小: %d</string>
     <string name="text_theme_preview_unavailable_for_filter">不在目前篩選範圍內</string>
     <string name="text_three_stove_agent_link_unavailable">3-Stove Agent 未能連接 AutoJs6 (%1$s). %2$s</string>

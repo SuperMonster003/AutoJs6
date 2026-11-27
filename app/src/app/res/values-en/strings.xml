@@ -18,6 +18,7 @@
     <string name="apk_info_exception_obb_not_deployed">OBB: %1$d (not deployed automatically)</string>
     <string name="apk_info_file_size">File size</string>
     <string name="apk_info_format">Format</string>
+    <string name="apk_info_installation_aab">AAB is a publishing format. Convert it to APKs and sign them with the original key before installation.</string>
     <string name="apk_info_installation_incompatible">No compatible APK set is available for this device</string>
     <string name="apk_info_installation_invalid">Package data is incomplete or invalid</string>
     <string name="apk_info_installed_version">Installed</string>
@@ -343,9 +344,11 @@
     <string name="error_failed_to_save_project_config">Failed to save project config</string>
     <string name="error_file_contains_unaccepted_decoding_replacements">Saving is blocked because invalid source bytes were replaced. Use File encoding to Reload or Convert explicitly.</string>
     <string name="error_file_state_unknown_reload_required">The original file state is unknown. Reload the file before continuing.</string>
+    <string name="error_gallery_plugin_unavailable">3-Maple Image plugin is unavailable. Install, enable or update it in Plugin Center, then try again.</string>
     <string name="error_get_github_latest_release">Cannot get latest GitHub release</string>
     <string name="error_illegal_url_argument" formatted="false">URL must starts with a protocol like \"https://\" and so forth</string>
     <string name="error_input_fields_check_failed">Input fields check failed</string>
+    <string name="error_installer_plugin_required_for_package_format">Packages in the %1$s format can only be installed with the %2$s plugin. Install or enable it in Plugin Center.</string>
     <string name="error_invalid_color">Invalied color</string>
     <string name="error_invalid_github_repo">Invalid GitHub repository: %s</string>
     <string name="error_invalid_ip_address">Invalid IP address</string>
@@ -360,6 +363,7 @@
     <string name="error_lua_runtime_identity_or_bind">Lua Runtime changed or could not be started. Try again; if the problem persists, update or re-enable the plugin in Plugin Center.</string>
     <string name="error_lua_runtime_incompatible">The installed Lua Runtime is incompatible with this AutoJs6 version or device. Update AutoJs6 or the Lua Runtime plugin, then try again.</string>
     <string name="error_lua_runtime_unavailable">Lua Runtime is unavailable. Install, enable, or authorize the official Lua Runtime plugin in Plugin Center, then try again.</string>
+    <string name="error_no_applications_available_for_installing_this_file">No applications available for installing this file</string>
     <string name="error_no_available_url_provided_for_current_plugin">No available URL provided for current plugin</string>
     <string name="error_no_enabled_plugin_for_module_label">No enabled plugin for \"%1$s\". Please enable a plugin and try again.</string>
     <string name="error_no_saved_server_address">No server address has been saved</string>
@@ -408,6 +412,7 @@
     <string name="hint_m3u_player_plugin_unavailable">No available player was found for this M3U playlist. Choose 3-Amber or 3-Terra to install, enable or authorize it in Plugin Center. 3-Amber is preferred.</string>
     <string name="hint_pc_server_address_supported_formats">IPv4, IPv6 and domain are supported.</string>
     <string name="hint_plugin_process_failed_to_start">The plugin process could not start reliably. Update or reinstall the plugin; if the problem persists, contact the plugin developer.</string>
+    <string name="hint_plugin_upgrade_required_due_to_protocol_mismatch">Plugin protocol is incompatible with current AutoJs6, plugin version upgrade required.</string>
     <string name="hint_try_clicking_the_activate_button_to_activate_the_plugin">Try clicking the \"Activate\" button to activate the plugin once.\nIf activation is successful, the button will automatically turn on within a certain period of time.</string>
     <string name="image_info_modified_label">Modified</string>
     <string name="image_info_orientation_label">Orientation</string>
@@ -500,6 +505,11 @@
     <string name="prompt_plugin_mount_occupied_by_plugin">Target \"%1$s\" is already occupied by plugin \"%2$s\" (%3$s). Disable that plugin\'s auto mount or change this mount target.</string>
     <string name="prompt_plugin_native_page_alignment">The native libraries in plugin %1$s are not aligned for 16 KB pages. This plugin may fail on this device. Upgrade the plugin before using it. Continue anyway?</string>
     <string name="prompt_plugin_requires_higher_host_version_before_install">Plugin %1$s requires a higher version of AutoJs6 (required versionCode: %2$d, current versionCode: %3$d). Once installed, it cannot be enabled until AutoJs6 is upgraded.\n\nInstall anyway?</string>
+    <string name="prompt_terminal_plugin_application_disabled">Android has disabled 3-Shell Terminal. Enable the app in its system settings, then try again.</string>
+    <string name="prompt_terminal_plugin_enable_required">3-Shell Terminal is disabled or not authorized in Plugin Center. Enable and authorize it before using the terminal.</string>
+    <string name="prompt_terminal_plugin_install_required">Install 3-Shell Terminal from Plugin Center to use the terminal. The built-in terminal has moved into this plugin.</string>
+    <string name="prompt_terminal_plugin_requires_host">3-Shell Terminal requires AutoJs6 build %1$d or later. Update AutoJs6, or install a compatible plugin version from Plugin Center.</string>
+    <string name="prompt_terminal_plugin_update_required">The installed 3-Shell Terminal does not provide the terminal entry this AutoJs6 build expects. Update the plugin from Plugin Center.</string>
     <string name="prompt_three_stove_agent_launcher_unavailable">The 3-Stove Agent task page is unavailable. Check whether the app is enabled and up to date in the Plugin Center.</string>
     <string name="prompt_three_stove_agent_trust">You authorized this plugin manually, but its signer is not official or trusted. Allow this signer to use AutoJs6 model and device capabilities?</string>
     <string name="python_long_running_notification_channel_description">Status and stop controls for user-started long-running Python projects</string>
@@ -1781,6 +1791,16 @@
     <string name="text_inspect_layout">Inspect layout</string>
     <string name="text_inspect_layout_bounds">Inspect layout bounds</string>
     <string name="text_inspect_layout_hierarchy">Inspect layout hierarchy</string>
+    <string name="text_install">Install</string>
+    <string name="text_install_failure_abi_mismatch">The package does not support the CPU architecture (ABI) of this device.</string>
+    <string name="text_install_failure_blocked">The installation was blocked by a device policy or user restriction.</string>
+    <string name="text_install_failure_incompatible">The package is not compatible with this device.</string>
+    <string name="text_install_failure_insufficient_storage">Not enough storage space.</string>
+    <string name="text_install_failure_invalid_package">The package is invalid or damaged.</string>
+    <string name="text_install_failure_sdk_too_low">The package requires a newer version of Android.</string>
+    <string name="text_install_failure_signature_mismatch">The signature differs from the installed version. Uninstall the installed version first (uninstalling clears its data).</string>
+    <string name="text_install_failure_user_cancelled">The installation was cancelled.</string>
+    <string name="text_install_failure_version_downgrade">The package version is lower than the installed version.</string>
     <string name="text_install_from_local_file">Install from \"Local File\"</string>
     <string name="text_install_from_official_plugin_library">Install from \"Official Plugin Library\"</string>
     <string name="text_install_from_third_party_plugin_library">Install from \"Third-party Plugin Library\"</string>
@@ -2213,6 +2233,7 @@
     <string name="text_plugin_install_wizard_index_unavailable">The plugin index could not be loaded: %1$s</string>
     <string name="text_plugin_install_wizard_index_unavailable_hosts_tried">The plugin index could not be loaded. Domains tried:\n%1$s</string>
     <string name="text_plugin_install_wizard_install_not_confirmed">The installation was not confirmed</string>
+    <string name="text_plugin_install_wizard_install_not_started">The installer did not start</string>
     <string name="text_plugin_install_wizard_install_with_count">Install (%1$d)</string>
     <string name="text_plugin_install_wizard_installing_plugins">Installing plugins</string>
     <string name="text_plugin_install_wizard_installing_with_progress">Installing (%1$d/%2$d)</string>
@@ -2639,10 +2660,12 @@
     <string name="text_system_settings">System settings</string>
     <string name="text_tailor_made_developer">Tailor-made developer</string>
     <string name="text_task">Task</string>
+    <string name="text_terminal">Terminal</string>
     <string name="text_terminal_new_session">New session</string>
     <string name="text_terminal_plugin_disabled">3-Shell Terminal plugin disabled or unauthorized</string>
     <string name="text_terminal_plugin_incompatible">3-Shell Terminal plugin incompatible</string>
     <string name="text_terminal_plugin_required">3-Shell Terminal plugin required</string>
+    <string name="text_terminal_plugin_unavailable">3-Shell Terminal plugin unavailable</string>
     <string name="text_terminal_running_sessions">Running\u0020\u0020[ Sessions: %1$d ]</string>
     <string name="text_text_size">Text size</string>
     <string name="text_the_following_solutions_can_be_referred_to">The following solutions can be referred to</string>

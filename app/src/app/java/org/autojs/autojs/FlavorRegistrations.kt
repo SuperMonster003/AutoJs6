@@ -12,6 +12,7 @@ import org.autojs.autojs.core.plugin.compile.HostCompileSupport
 import org.autojs.autojs.core.plugin.docs.OfflineDocsNodeBridgeProvider
 import org.autojs.autojs.core.plugin.explorer.ExplorerActionPluginHost
 import org.autojs.autojs.core.plugin.explorer.output.ExplorerActionOutputCoordinator
+import org.autojs.autojs.core.plugin.terminal.TerminalLegacyCleanup
 import org.autojs.autojs.core.pref.archive.AndroidSettingsAutoBackup
 import org.autojs.autojs.core.pref.data.SettingsDataCapture
 import org.autojs.autojs.engine.NodeBridgeOfflineDocs
@@ -90,6 +91,10 @@ object FlavorRegistrations {
         // The automatic settings backups (inrt-slim P6.17, D46). zh-CN: 设置自动备份 (inrt-slim P6.17, D46).
         runCatching { AndroidSettingsAutoBackup.start(application) }
             .onFailure { Log.w(TAG, "Failed to start the automatic settings backups.", it) }
+        // The cleanup of the terminal files left by AutoJs6 versions with the built-in terminal (inrt-slim P6.25, D63).
+        // zh-CN: 清理内置终端时期的 AutoJs6 版本留下的终端文件 (inrt-slim P6.25, D63).
+        runCatching { TerminalLegacyCleanup.schedule(application) }
+            .onFailure { Log.w(TAG, "Failed to schedule the legacy terminal cleanup.", it) }
     }
 
     private const val TAG = "FlavorRegistrations"

@@ -15,7 +15,6 @@
     <string name="apk_builder_package">포장</string>
     <string name="apk_builder_plugin_version_incompatible">\"APK Builder\" 의 호환되지 않는 버전.\n지금 다운로드 하시겠습니까?</string>
     <string name="apk_builder_prepare">준비</string>
-    <string name="apk_info_installation_aab">AAB는 배포 형식입니다. 설치하기 전에 APK로 변환하고 원래 키로 서명하세요.</string>
     <string name="blocking_operations_cannot_be_performed_on_the_ui_thread_for_waitforactivity_with_solution">UI 스레드에서 블로킹 작업을 수행할 수 없습니다. `waitForActivity` 를 하위 스레드나 하위 스크립트에서 실행하거나, `setInterval` 를 사용하여 활동을 확인하기 위해 루프를 사용해 보세요</string>
     <string name="blocking_operations_cannot_be_performed_on_the_ui_thread_for_waitforpackage_with_solution">UI 스레드에서 블로킹 작업을 수행할 수 없습니다. `waitForPackage` 를 하위 스레드나 하위 스크립트에서 실행하거나, `setInterval` 를 사용하여 패키지를 확인하기 위해 루프를 사용해 보세요</string>
     <string name="color_library_android_colors">Android 색상 라이브러리</string>
@@ -156,7 +155,6 @@
     <string name="error_find_on_ui_thread_timeout">UI 스레드에 게시한 검색 (플래그 \"findOnUiThread\") 이 %1$d ms 안에 완료되지 않았습니다. UI 스레드가 차단되었을 수 있습니다</string>
     <string name="error_function_called_in_ui_thread">UI 스레드는 차단할 수 없습니다. 하위 스레드 또는 하위 스크립트에서 %s() 를 실행하십시오</string>
     <string name="error_function_called_more_than_once">%s() 가 두 번 이상 호출됩니다</string>
-    <string name="error_gallery_plugin_unavailable">3-Maple Image 플러그인을 사용할 수 없습니다. 플러그인 센터에서 설치, 활성화 또는 업데이트한 후 다시 시도하세요.</string>
     <string name="error_handshake_timed_out">핸드 셰이크는 %d ms 이후에 시간을 초과합니다</string>
     <string name="error_illegal_argument" formatted="false">불법 인수 %s: %s</string>
     <string name="error_illegal_relative_url_argument_without_base">기본 URL 없이는 상대 URL 을 사용할 수 없습니다</string>
@@ -172,7 +170,6 @@
     <string name="error_image_has_been_recycled">이미지가 재활용되었습니다</string>
     <string name="error_images_must_have_the_same_size">이미지의 크기가 같아야 합니다</string>
     <string name="error_images_must_have_the_same_size_and_type">이미지는 같은 크기와 유형이어야 합니다</string>
-    <string name="error_installer_plugin_required_for_package_format">%1$s 형식의 패키지는 %2$s 플러그인으로만 설치할 수 있습니다. 플러그인 센터에서 설치하거나 활성화하세요.</string>
     <string name="error_invalid_compass">잘못된 나침반: %s</string>
     <string name="error_invalid_login_credentials">로그인 자격 증명이 잘못되었습니다</string>
     <string name="error_invalid_rest_compass">잘못된 휴식 나침반: %s</string>
@@ -192,7 +189,6 @@
     <string name="error_no_accessibility_service">접근성 서비스가 없습니다</string>
     <string name="error_no_applications_available_for_browsing_this_link">이 링크를 탐색할 수 있는 앱이 없습니다</string>
     <string name="error_no_applications_available_for_editing_this_file">이 파일을 편집할 수 있는 앱이 없습니다</string>
-    <string name="error_no_applications_available_for_installing_this_file">이 파일을 설치할 수 있는 앱이 없습니다</string>
     <string name="error_no_applications_available_for_playing_this_file">이 파일을 재생할 수 있는 앱이 없습니다</string>
     <string name="error_no_applications_available_for_sending_this_file">이 파일을 전송할 수 있는 앱이 없습니다</string>
     <string name="error_no_applications_available_for_viewing_this_file">이 파일을 볼 수 있는 앱이 없습니다</string>
@@ -313,7 +309,6 @@
     <string name="hint_opencv_plugin_host_abi_translated">AutoJs6가 바이너리 변환을 거친 %1$s 프로세스로 실행 중이지만, 이 기기의 네이티브 ABI는 %2$s입니다. %2$s용 AutoJs6를 설치한 뒤 OpenCV 플러그인을 제거하고 플러그인 센터에서 다시 설치하세요.</string>
     <string name="hint_opencv_plugin_lacks_process_abi">OpenCV 플러그인에 프로세스 ABI %1$s용 런타임이 없어 %2$s용 런타임을 시도했습니다. OpenCV 플러그인을 제거한 뒤 플러그인 센터에서 다시 설치하거나 (%1$s 패키지를 다운로드합니다), %1$s ABI를 포함한 OpenCV 플러그인 패키지 (예: universal 패키지)를 설치하세요.</string>
     <string name="hint_plugin_requires_higher_host_version_with_required_and_current">현재 플러그인은 더 높은 버전의 AutoJs6 호스트 환경이 필요합니다 (필요한 versionCode: %1$d, 현재 versionCode: %2$d). AutoJs6를 업그레이드해야 합니다.</string>
-    <string name="hint_plugin_upgrade_required_due_to_protocol_mismatch">플러그인 프로토콜이 현재 AutoJs6와 호환되지 않습니다. 플러그인 버전을 업그레이드해야 합니다.</string>
     <string name="image_editor_brightness">밝기</string>
     <string name="image_editor_brush">브러시</string>
     <string name="image_editor_brush_width">브러시 너비</string>
@@ -340,11 +335,6 @@
     <string name="plugin_storage_access_explanation">%1$s은(는) 자체 ID로 파일을 읽고 쓰므로 AutoJs6의 권한이 적용되지 않습니다. 다음 페이지에서 모든 파일 액세스를 허용한 다음 (Android 10 이하는 저장공간) 스크립트를 다시 실행하세요.</string>
     <string name="prompt_restart_is_needed_for_docs_source_switch">새로운 설정을 적용하려면 앱 재시작이 필요합니다</string>
     <string name="prompt_restart_may_be_needed_for_language_switch">예상대로 언어를 적용하려면 앱 재시작이 필요할 수 있습니다.</string>
-    <string name="prompt_terminal_plugin_application_disabled">Android 가 3-Shell Terminal 을 사용 중지했습니다. 시스템 앱 설정에서 사용 설정한 뒤 다시 시도하세요.</string>
-    <string name="prompt_terminal_plugin_enable_required">3-Shell Terminal 이 플러그인 센터에서 사용 중지되었거나 승인되지 않았습니다. 터미널을 사용하기 전에 사용 설정하고 승인하세요.</string>
-    <string name="prompt_terminal_plugin_install_required">터미널을 사용하려면 플러그인 센터에서 3-Shell Terminal 을 설치하세요. 내장 터미널은 이 플러그인으로 이전되었습니다.</string>
-    <string name="prompt_terminal_plugin_requires_host">3-Shell Terminal 은 AutoJs6 빌드 %1$d 이상이 필요합니다. AutoJs6 를 업데이트하거나 플러그인 센터에서 호환되는 플러그인 버전을 설치하세요.</string>
-    <string name="prompt_terminal_plugin_update_required">설치된 3-Shell Terminal 은 이 AutoJs6 빌드가 요구하는 터미널 진입점을 제공하지 않습니다. 플러그인 센터에서 플러그인을 업데이트하세요.</string>
     <string name="screen_capturer_foreground_notification_channel_name">스크린 캡처 전경 서비스</string>
     <string name="screen_capturer_foreground_notification_text">이 알림은 화면 캡처를 위해 표시됩니다</string>
     <string name="screen_capturer_foreground_notification_title">스크린 캡처 전경 서비스</string>
@@ -744,16 +734,6 @@
     <string name="text_inspector_tri_no">아니요</string>
     <string name="text_inspector_tri_yes">예</string>
     <string name="text_inspector_view_matches">일치 항목을 목록으로 보기</string>
-    <string name="text_install">설치</string>
-    <string name="text_install_failure_abi_mismatch">이 패키지는 이 기기의 CPU 아키텍처 (ABI)를 지원하지 않습니다.</string>
-    <string name="text_install_failure_blocked">기기 정책 또는 사용자 제한으로 설치가 차단되었습니다.</string>
-    <string name="text_install_failure_incompatible">이 패키지는 이 기기와 호환되지 않습니다.</string>
-    <string name="text_install_failure_insufficient_storage">저장 공간이 부족합니다.</string>
-    <string name="text_install_failure_invalid_package">패키지가 유효하지 않거나 손상되었습니다.</string>
-    <string name="text_install_failure_sdk_too_low">이 패키지에는 더 높은 버전의 Android가 필요합니다.</string>
-    <string name="text_install_failure_signature_mismatch">서명이 설치된 버전과 다릅니다. 먼저 설치된 버전을 제거하십시오 (제거하면 데이터가 삭제됩니다).</string>
-    <string name="text_install_failure_user_cancelled">설치가 취소되었습니다.</string>
-    <string name="text_install_failure_version_downgrade">패키지 버전이 설치된 버전보다 낮습니다.</string>
     <string name="text_installed_ocr_plugin_profiles">설치된 OCR 플러그인의 프로필: %1$s.</string>
     <string name="text_intelligent_preset_material_day_night">머티리얼 주야간 쌍</string>
     <string name="text_intelligent_preset_wallpaper">배경화면 따르기</string>
@@ -881,7 +861,6 @@
     <string name="text_plugin_install_wizard_category_text_conversion">텍스트 변환</string>
     <string name="text_plugin_install_wizard_category_tools">도구</string>
     <string name="text_plugin_install_wizard_category_ui">UI</string>
-    <string name="text_plugin_install_wizard_install_not_started">설치 프로그램이 시작되지 않았습니다</string>
     <string name="text_plugin_instruction_title_with_plugin">%1$s 사용 설명</string>
     <string name="text_plugin_instruction_view">사용 설명 보기</string>
     <string name="text_plugin_variant_priority_title_with_plugin">%1$s 우선순위</string>
@@ -1020,8 +999,6 @@
     <string name="text_supported_abis_short_64bit">ABI (64 비트)</string>
     <string name="text_switch_window">창 전환</string>
     <string name="text_symbols_profile">기호 프로필</string>
-    <string name="text_terminal">터미널</string>
-    <string name="text_terminal_plugin_unavailable">3-Shell Terminal 플러그인 사용 불가</string>
     <string name="text_text_size_current_value" formatted="true">텍스트 크기: %d</string>
     <string name="text_theme_preview_unavailable_for_filter">현재 필터에서 사용할 수 없음</string>
     <string name="text_three_stove_agent_link_unavailable">AutoJs6와 3-Stove Agent를 연결하지 못했습니다 (%1$s). %2$s</string>

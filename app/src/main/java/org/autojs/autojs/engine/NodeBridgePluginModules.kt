@@ -14,15 +14,15 @@ import java.io.File
  * of each module from the registered [Delegate] instead of creating it, and the method tables the transport checks stay
  * here ([CAMERA_METHODS], [TERMINAL_METHODS]), so the shared code keeps answering requests when the implementations are not
  * there. The default [PACKAGED_APP] answers every request with the module's own error shape and the code
- * [PackagedAppUnavailable.CODE] ("only available in AutoJs6"), as the placeholder modules of Rhino do. `FlavorRegistrations`
- * registers [HostNodeBridgePluginModules]; in P6.24 both flavors do, because the modules are still in the template, and
- * P6.25 moves the implementations to the app flavor and drops the inrt registration.
+ * [PackagedAppUnavailable.CODE] ("only available in AutoJs6"), as the placeholder modules of Rhino do. The app flavor's
+ * `FlavorRegistrations` registers `HostNodeBridgePluginModules` (app flavor source set, with the module implementations,
+ * P6.25, D63); a packaged application registers nothing and keeps [PACKAGED_APP].
  *
  * zh-CN: 只有 AutoJs6 才有的插件模块 (`camera`, `gallery`, `terminal`, `plugin_tools`, `installer`, `yolo`; docs/inrt-slim/ROADMAP.md D54,
  * D56, P6.24) 的 Node / Bun 桥能力: 各桥从已登记的 [Delegate] 取得每次执行的模块客户端, 不再自己创建; 传输层核对的方法表留在这里
  * ([CAMERA_METHODS], [TERMINAL_METHODS]), 因此实现不在时共用代码仍能应答请求. 默认值 [PACKAGED_APP] 以模块原有的错误形状与错误码
- * [PackagedAppUnavailable.CODE] ("只在 AutoJs6 中可用") 应答每个请求, 与 Rhino 的占位模块一致. `FlavorRegistrations` 登记
- * [HostNodeBridgePluginModules]; P6.24 中两个风味都登记, 因为模块仍在模板里, P6.25 把实现搬到 app 风味并删除 inrt 的登记.
+ * [PackagedAppUnavailable.CODE] ("只在 AutoJs6 中可用") 应答每个请求, 与 Rhino 的占位模块一致. app 风味的 `FlavorRegistrations` 登记
+ * `HostNodeBridgePluginModules` (与各模块实现一起在 app 风味源集中, P6.25, D63); 打包应用不登记, 沿用 [PACKAGED_APP].
  *
  * Created by Claude (Opus 5.5) on Nov 26, 2026.
  */

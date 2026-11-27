@@ -23,6 +23,7 @@
     <string name="apk_info_exception_obb_not_deployed">OBB: %1$d (자동으로 배포되지 않음)</string>
     <string name="apk_info_file_size">파일 크기</string>
     <string name="apk_info_format">형식</string>
+    <string name="apk_info_installation_aab">AAB는 배포 형식입니다. 설치하기 전에 APK로 변환하고 원래 키로 서명하세요.</string>
     <string name="apk_info_installation_incompatible">이 디바이스와 호환되는 APK 세트가 없습니다</string>
     <string name="apk_info_installation_invalid">패키지 데이터가 불완전하거나 유효하지 않습니다</string>
     <string name="apk_info_installed_version">설치됨</string>
@@ -348,9 +349,11 @@
     <string name="error_failed_to_save_project_config">프로젝트 설정을 저장하지 못했습니다</string>
     <string name="error_file_contains_unaccepted_decoding_replacements">잘못된 원본 바이트가 대체되어 저장이 차단되었습니다. 파일 인코딩을 열고 다시 로드 또는 변환을 명시적으로 사용하세요.</string>
     <string name="error_file_state_unknown_reload_required">원본 파일 상태를 알 수 없습니다. 계속하기 전에 파일을 다시 로드하세요.</string>
+    <string name="error_gallery_plugin_unavailable">3-Maple Image 플러그인을 사용할 수 없습니다. 플러그인 센터에서 설치, 활성화 또는 업데이트한 후 다시 시도하세요.</string>
     <string name="error_get_github_latest_release">최신 GitHub 릴리스를 얻을 수 없습니다</string>
     <string name="error_illegal_url_argument" formatted="false">URL 은 \"https://\" 등의 프로토콜로 시작해야합니다.</string>
     <string name="error_input_fields_check_failed">입력 필드 확인 실패</string>
+    <string name="error_installer_plugin_required_for_package_format">%1$s 형식의 패키지는 %2$s 플러그인으로만 설치할 수 있습니다. 플러그인 센터에서 설치하거나 활성화하세요.</string>
     <string name="error_invalid_color">잘못된 색상</string>
     <string name="error_invalid_github_repo">유효하지 않은 GitHub 저장소: %s</string>
     <string name="error_invalid_ip_address">잘못된 IP 주소</string>
@@ -365,6 +368,7 @@
     <string name="error_lua_runtime_identity_or_bind">Lua Runtime이 변경되었거나 시작되지 않았습니다. 다시 시도하세요; 문제가 계속되면 플러그인 센터에서 플러그인을 업데이트하거나 다시 활성화하세요.</string>
     <string name="error_lua_runtime_incompatible">설치된 Lua Runtime이 현재 AutoJs6 버전 또는 기기와 호환되지 않습니다. AutoJs6 또는 Lua Runtime 플러그인을 업데이트한 후 다시 시도하세요.</string>
     <string name="error_lua_runtime_unavailable">Lua Runtime을 사용할 수 없습니다. 플러그인 센터에서 공식 Lua Runtime 플러그인을 설치, 활성화 또는 승인한 후 다시 시도하세요.</string>
+    <string name="error_no_applications_available_for_installing_this_file">이 파일을 설치할 수 있는 앱이 없습니다</string>
     <string name="error_no_available_url_provided_for_current_plugin">현재 플러그인에 사용 가능한 URL 이 제공되지 않았습니다</string>
     <string name="error_no_enabled_plugin_for_module_label">\"%1$s\"에 활성화된 플러그인이 없습니다. 플러그인을 활성화한 후 다시 시도해 주세요.</string>
     <string name="error_no_saved_server_address">저장된 서버 주소가 없습니다</string>
@@ -413,6 +417,7 @@
     <string name="hint_m3u_player_plugin_unavailable">이 M3U 재생 목록에 사용할 수 있는 플레이어가 없습니다. 3-Amber 또는 3-Terra를 선택하여 플러그인 센터에서 설치, 활성화 또는 승인하세요. 3-Amber가 우선 사용됩니다.</string>
     <string name="hint_pc_server_address_supported_formats">IPv4, IPv6 및 도메인을 지원합니다.</string>
     <string name="hint_plugin_process_failed_to_start">플러그인 프로세스를 안정적으로 시작할 수 없습니다. 플러그인을 업데이트하거나 다시 설치하십시오. 문제가 계속되면 플러그인 개발자에게 문의하십시오.</string>
+    <string name="hint_plugin_upgrade_required_due_to_protocol_mismatch">플러그인 프로토콜이 현재 AutoJs6와 호환되지 않습니다. 플러그인 버전을 업그레이드해야 합니다.</string>
     <string name="hint_try_clicking_the_activate_button_to_activate_the_plugin">\"활성화\" 버튼을 눌러 플러그인을 한 번 활성화해 보세요.\n활성화에 성공하면 일정 시간 내에 버튼이 자동으로 켜집니다.</string>
     <string name="image_info_modified_label">수정 시간</string>
     <string name="image_info_orientation_label">방향</string>
@@ -505,6 +510,11 @@
     <string name="prompt_plugin_mount_occupied_by_plugin">대상 \"%1$s\" 이(가) 이미 플러그인 \"%2$s\" (%3$s) 에 의해 사용 중입니다. 먼저 해당 플러그인의 자동 마운트를 끄거나 현재 마운트 대상을 변경하세요.</string>
     <string name="prompt_plugin_native_page_alignment">플러그인 %1$s의 네이티브 라이브러리가 16 KB 페이지에 맞게 정렬되지 않아 이 기기에서 작동하지 않을 수 있습니다. 사용 전에 플러그인을 업데이트하세요. 계속하시겠습니까?</string>
     <string name="prompt_plugin_requires_higher_host_version_before_install">플러그인 %1$s에는 더 높은 버전의 AutoJs6가 필요합니다 (필요한 versionCode: %2$d, 현재 versionCode: %3$d). 설치하더라도 AutoJs6를 업그레이드하기 전에는 활성화할 수 없습니다.\n\n그래도 설치하시겠습니까?</string>
+    <string name="prompt_terminal_plugin_application_disabled">Android 가 3-Shell Terminal 을 사용 중지했습니다. 시스템 앱 설정에서 사용 설정한 뒤 다시 시도하세요.</string>
+    <string name="prompt_terminal_plugin_enable_required">3-Shell Terminal 이 플러그인 센터에서 사용 중지되었거나 승인되지 않았습니다. 터미널을 사용하기 전에 사용 설정하고 승인하세요.</string>
+    <string name="prompt_terminal_plugin_install_required">터미널을 사용하려면 플러그인 센터에서 3-Shell Terminal 을 설치하세요. 내장 터미널은 이 플러그인으로 이전되었습니다.</string>
+    <string name="prompt_terminal_plugin_requires_host">3-Shell Terminal 은 AutoJs6 빌드 %1$d 이상이 필요합니다. AutoJs6 를 업데이트하거나 플러그인 센터에서 호환되는 플러그인 버전을 설치하세요.</string>
+    <string name="prompt_terminal_plugin_update_required">설치된 3-Shell Terminal 은 이 AutoJs6 빌드가 요구하는 터미널 진입점을 제공하지 않습니다. 플러그인 센터에서 플러그인을 업데이트하세요.</string>
     <string name="prompt_three_stove_agent_launcher_unavailable">3-Stove Agent 작업 화면을 열 수 없습니다. 플러그인 센터에서 앱 활성화 및 업데이트 여부를 확인하세요.</string>
     <string name="prompt_three_stove_agent_trust">이 플러그인을 수동으로 승인했지만 서명자는 공식 또는 신뢰 목록에 없습니다. 이 서명자가 AutoJs6의 모델 및 기기 기능을 사용하도록 허용할까요?</string>
     <string name="python_long_running_notification_channel_description">사용자가 시작한 Python 장기 실행 프로젝트의 상태 및 중지 제어</string>
@@ -1786,6 +1796,16 @@
     <string name="text_inspect_layout">레이아웃을 검사하십시오</string>
     <string name="text_inspect_layout_bounds">레이아웃 경계를 검사하십시오</string>
     <string name="text_inspect_layout_hierarchy">레이아웃 계층 구조를 검사하십시오</string>
+    <string name="text_install">설치</string>
+    <string name="text_install_failure_abi_mismatch">이 패키지는 이 기기의 CPU 아키텍처 (ABI)를 지원하지 않습니다.</string>
+    <string name="text_install_failure_blocked">기기 정책 또는 사용자 제한으로 설치가 차단되었습니다.</string>
+    <string name="text_install_failure_incompatible">이 패키지는 이 기기와 호환되지 않습니다.</string>
+    <string name="text_install_failure_insufficient_storage">저장 공간이 부족합니다.</string>
+    <string name="text_install_failure_invalid_package">패키지가 유효하지 않거나 손상되었습니다.</string>
+    <string name="text_install_failure_sdk_too_low">이 패키지에는 더 높은 버전의 Android가 필요합니다.</string>
+    <string name="text_install_failure_signature_mismatch">서명이 설치된 버전과 다릅니다. 먼저 설치된 버전을 제거하십시오 (제거하면 데이터가 삭제됩니다).</string>
+    <string name="text_install_failure_user_cancelled">설치가 취소되었습니다.</string>
+    <string name="text_install_failure_version_downgrade">패키지 버전이 설치된 버전보다 낮습니다.</string>
     <string name="text_install_from_local_file">\"로컬 파일\"에서 설치</string>
     <string name="text_install_from_official_plugin_library">\"공식 플러그인 라이브러리\" 에서 설치</string>
     <string name="text_install_from_third_party_plugin_library">\"서드파티 플러그인 라이브러리\" 에서 설치</string>
@@ -2218,6 +2238,7 @@
     <string name="text_plugin_install_wizard_index_unavailable">플러그인 인덱스를 불러올 수 없습니다: %1$s</string>
     <string name="text_plugin_install_wizard_index_unavailable_hosts_tried">플러그인 인덱스를 불러올 수 없습니다. 시도한 도메인:\n%1$s</string>
     <string name="text_plugin_install_wizard_install_not_confirmed">설치가 확인되지 않았습니다</string>
+    <string name="text_plugin_install_wizard_install_not_started">설치 프로그램이 시작되지 않았습니다</string>
     <string name="text_plugin_install_wizard_install_with_count">설치 (%1$d)</string>
     <string name="text_plugin_install_wizard_installing_plugins">플러그인 설치 중</string>
     <string name="text_plugin_install_wizard_installing_with_progress">설치 중 (%1$d/%2$d)</string>
@@ -2644,10 +2665,12 @@
     <string name="text_system_settings">시스템 설정</string>
     <string name="text_tailor_made_developer">맞춤형 개발자</string>
     <string name="text_task">작업</string>
+    <string name="text_terminal">터미널</string>
     <string name="text_terminal_new_session">새 세션</string>
     <string name="text_terminal_plugin_disabled">3-Shell Terminal 플러그인 사용 중지 또는 미승인</string>
     <string name="text_terminal_plugin_incompatible">3-Shell Terminal 플러그인 호환되지 않음</string>
     <string name="text_terminal_plugin_required">3-Shell Terminal 플러그인 필요</string>
+    <string name="text_terminal_plugin_unavailable">3-Shell Terminal 플러그인 사용 불가</string>
     <string name="text_terminal_running_sessions">실행 중\u0020\u0020[ 세션: %1$d ]</string>
     <string name="text_text_size">텍스트 크기</string>
     <string name="text_the_following_solutions_can_be_referred_to">다음 해결 방법을 참조할 수 있습니다</string>

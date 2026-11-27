@@ -27,7 +27,6 @@ import org.autojs.autojs.execution.ExecutionConfig
 import org.autojs.autojs.execution.ScriptExecution
 import org.autojs.autojs.execution.SimpleScriptExecutionListener
 import org.autojs.autojs.script.StringScriptSource
-import org.autojs.autojs.core.plugin.installer.PackageInstallRouter
 import org.autojs.autojs.util.ActivityLaunchOptions
 import org.json.JSONObject
 import org.json.JSONArray
@@ -153,13 +152,15 @@ class ActivityLaunchCompatibilityProbeActivity : ComponentActivity() {
                     error("Route $route was removed with the host installer")
                 }
                 "install-ui" -> {
+                    check(CompatibilityProbeInstallRoutes.AVAILABLE) { "Route $route is only available in AutoJs6" }
                     val apkName = intent.getStringExtra("apkName") ?: "sdk37-bal-install.apk"
                     require(apkName.matches(Regex("[A-Za-z0-9_.-]+\\.apk")))
-                    result.put("installUiStarted", PackageInstallRouter.install(this, File(filesDir, apkName)))
+                    result.put("installUiStarted", CompatibilityProbeInstallRoutes.install(this, File(filesDir, apkName)))
                 }
                 "installer-integration" -> {
                     // Explicit DUMP-protected debug probe. Only the code-free installer fixture is
                     // accepted; production host discovery, caller identity, binding and routing run unchanged.
+                    check(CompatibilityProbeInstallRoutes.AVAILABLE) { "Route $route is only available in AutoJs6" }
                     val apk = File(filesDir, "p3-installer-foreground-fixture.apk")
                     val archive = requireNotNull(packageManager.getPackageArchiveInfo(apk.path, 0))
                     check(archive.packageName == INSTALLER_FIXTURE && archive.applicationInfo?.flags?.and(android.content.pm.ApplicationInfo.FLAG_HAS_CODE) == 0)
@@ -169,10 +170,10 @@ class ActivityLaunchCompatibilityProbeActivity : ComponentActivity() {
                     PluginEnableStore.setEnabled(this, INSTALLER_PLUGIN, true)
                     installerProbeJob = lifecycleScope.launch {
                         try {
-                            val outcome = PackageInstallRouter.installAndAwait(this@ActivityLaunchCompatibilityProbeActivity,
+                            val detail = CompatibilityProbeInstallRoutes.installAndAwait(this@ActivityLaunchCompatibilityProbeActivity,
                                 AppFileProvider.getUriForFile(this@ActivityLaunchCompatibilityProbeActivity, apk), INSTALLER_FIXTURE, apk.name)
-                            result.put("installerSucceeded", outcome is PackageInstallRouter.AwaitResult.Success)
-                            if (outcome is PackageInstallRouter.AwaitResult.Failure) result.put("installerFailure", outcome.detail)
+                            result.put("installerSucceeded", detail == null)
+                            if (detail != null) result.put("installerFailure", detail)
                         } catch (failure: Exception) {
                             result.put("installerFailure", failure.toString())
                         } finally {

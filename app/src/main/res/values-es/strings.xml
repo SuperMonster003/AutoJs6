@@ -13,7 +13,6 @@
     <string name="apk_builder_package">Empaquetando</string>
     <string name="apk_builder_plugin_version_incompatible">Versión incompatible de \"apk builder\".\n¿Descargarlo ahora?</string>
     <string name="apk_builder_prepare">Preparando</string>
-    <string name="apk_info_installation_aab">AAB es un formato de publicación. Conviértalo en APK y fírmelo con la clave original antes de instalarlo.</string>
     <string name="blocking_operations_cannot_be_performed_on_the_ui_thread_for_waitforactivity_with_solution">No se pueden realizar operaciones bloqueantes en el hilo de UI. Intente ejecutar `waitForActivity` en un subproceso o subscript, o use `setInterval` para repetir y comprobar la actividad</string>
     <string name="blocking_operations_cannot_be_performed_on_the_ui_thread_for_waitforpackage_with_solution">No se pueden realizar operaciones bloqueantes en el hilo de UI. Intente ejecutar `waitForPackage` en un subproceso o subscript, o use `setInterval` para repetir y comprobar el paquete</string>
     <string name="color_library_android_colors">Biblioteca de colores de Android</string>
@@ -154,7 +153,6 @@
     <string name="error_find_on_ui_thread_timeout">La búsqueda enviada al hilo de la interfaz de usuario (indicador \"findOnUiThread\") no terminó en %1$d ms. Es posible que el hilo de la interfaz de usuario esté bloqueado</string>
     <string name="error_function_called_in_ui_thread">El hilo de la interfaz de usuario no se puede bloquear. Intenta ejecutar %s() en un subhilo o subguión</string>
     <string name="error_function_called_more_than_once">%s() se ha llamado más de una vez</string>
-    <string name="error_gallery_plugin_unavailable">El plugin 3-Maple Image no está disponible. Instálelo, actívelo o actualícelo en el Centro de plugins y vuelva a intentarlo.</string>
     <string name="error_handshake_timed_out">Handshake agotado después de %d ms</string>
     <string name="error_illegal_argument" formatted="false">Argumento ilegal %s: %s</string>
     <string name="error_illegal_relative_url_argument_without_base">No se puede usar la URL relativa sin la URL base</string>
@@ -170,7 +168,6 @@
     <string name="error_image_has_been_recycled">La imagen ha sido reciclada</string>
     <string name="error_images_must_have_the_same_size">Las imágenes deben tener el mismo tamaño</string>
     <string name="error_images_must_have_the_same_size_and_type">Las imágenes deben tener el mismo tamaño y tipo</string>
-    <string name="error_installer_plugin_required_for_package_format">Los paquetes en formato %1$s solo se pueden instalar con el plugin %2$s. Instalalo o habilitalo en el Centro de plugins.</string>
     <string name="error_invalid_compass">Brújula inválida: %s</string>
     <string name="error_invalid_login_credentials">Credenciales de acceso no válidas</string>
     <string name="error_invalid_rest_compass">Compás de reposo inválido: %s</string>
@@ -190,7 +187,6 @@
     <string name="error_no_accessibility_service">No hay servicio de accesibilidad</string>
     <string name="error_no_applications_available_for_browsing_this_link">No hay aplicaciones disponibles para abrir este enlace</string>
     <string name="error_no_applications_available_for_editing_this_file">No hay aplicaciones disponibles para editar este archivo</string>
-    <string name="error_no_applications_available_for_installing_this_file">No hay aplicaciones disponibles para instalar este archivo</string>
     <string name="error_no_applications_available_for_playing_this_file">No hay aplicaciones disponibles para reproducir este archivo</string>
     <string name="error_no_applications_available_for_sending_this_file">No hay aplicaciones disponibles para enviar este archivo</string>
     <string name="error_no_applications_available_for_viewing_this_file">No hay aplicaciones disponibles para ver este archivo</string>
@@ -311,7 +307,6 @@
     <string name="hint_opencv_plugin_host_abi_translated">AutoJs6 se ejecuta como un proceso %1$s traducido, mientras que la ABI nativa de este dispositivo es %2$s. Instale el paquete %2$s de AutoJs6 y luego desinstale el plugin OpenCV y vuelva a instalarlo desde el Centro de plugins.</string>
     <string name="hint_opencv_plugin_lacks_process_abi">El plugin OpenCV no contiene un runtime para la ABI del proceso %1$s, por lo que se probó su runtime %2$s. Desinstale el plugin OpenCV y vuelva a instalarlo desde el Centro de plugins (se descargará el paquete %1$s), o instale un paquete del plugin OpenCV que contenga %1$s (por ejemplo, el paquete universal).</string>
     <string name="hint_plugin_requires_higher_host_version_with_required_and_current">El plugin actual requiere una versión más alta del entorno host de AutoJs6 (versionCode requerido: %1$d, versionCode actual: %2$d). Es necesario actualizar AutoJs6.</string>
-    <string name="hint_plugin_upgrade_required_due_to_protocol_mismatch">El protocolo del plugin no es compatible con la versión actual de AutoJs6. Debes actualizar el plugin.</string>
     <string name="image_editor_brightness">Brillo</string>
     <string name="image_editor_brush">Pincel</string>
     <string name="image_editor_brush_width">Grosor del pincel</string>
@@ -338,11 +333,6 @@
     <string name="plugin_storage_access_explanation">%1$s lee y escribe archivos con su propia identidad, por lo que los permisos de AutoJs6 no se le aplican. Permita el acceso a todos los archivos en la página siguiente (Almacenamiento en Android 10 y anteriores) y vuelva a ejecutar el script.</string>
     <string name="prompt_restart_is_needed_for_docs_source_switch">Es necesario reiniciar la aplicación para aplicar los nuevos ajustes</string>
     <string name="prompt_restart_may_be_needed_for_language_switch">Puede ser necesario reiniciar la aplicación para que el idioma se aplique como se espera</string>
-    <string name="prompt_terminal_plugin_application_disabled">Android ha desactivado 3-Shell Terminal. Actívelo en los ajustes de aplicaciones del sistema y vuelva a intentarlo.</string>
-    <string name="prompt_terminal_plugin_enable_required">3-Shell Terminal está desactivado o no autorizado en el centro de complementos. Actívelo y autorícelo antes de usar la terminal.</string>
-    <string name="prompt_terminal_plugin_install_required">Instale 3-Shell Terminal desde el centro de complementos para usar la terminal. La terminal integrada se ha trasladado a este complemento.</string>
-    <string name="prompt_terminal_plugin_requires_host">3-Shell Terminal requiere AutoJs6 build %1$d o posterior. Actualice AutoJs6 o instale una versión compatible del complemento desde el centro de complementos.</string>
-    <string name="prompt_terminal_plugin_update_required">El 3-Shell Terminal instalado no ofrece la entrada de terminal que espera esta versión de AutoJs6. Actualice el complemento desde el centro de complementos.</string>
     <string name="screen_capturer_foreground_notification_channel_name">Servicio de primer plano del capturador de pantalla</string>
     <string name="screen_capturer_foreground_notification_text">Se está mostrando esta notificación para capturar la pantalla</string>
     <string name="screen_capturer_foreground_notification_title">Servicio de captura de pantalla en primer plano</string>
@@ -742,16 +732,6 @@
     <string name="text_inspector_tri_no">No</string>
     <string name="text_inspector_tri_yes">Sí</string>
     <string name="text_inspector_view_matches">Ver coincidencias como lista</string>
-    <string name="text_install">Instalar</string>
-    <string name="text_install_failure_abi_mismatch">El paquete no admite la arquitectura de CPU (ABI) de este dispositivo.</string>
-    <string name="text_install_failure_blocked">La instalación fue bloqueada por una política del dispositivo o una restricción de usuario.</string>
-    <string name="text_install_failure_incompatible">El paquete no es compatible con este dispositivo.</string>
-    <string name="text_install_failure_insufficient_storage">No hay suficiente espacio de almacenamiento.</string>
-    <string name="text_install_failure_invalid_package">El paquete no es válido o está dañado.</string>
-    <string name="text_install_failure_sdk_too_low">El paquete requiere una versión más reciente de Android.</string>
-    <string name="text_install_failure_signature_mismatch">La firma es distinta de la de la versión instalada. Desinstale primero la versión instalada (al desinstalarla se borran sus datos).</string>
-    <string name="text_install_failure_user_cancelled">Se canceló la instalación.</string>
-    <string name="text_install_failure_version_downgrade">La versión del paquete es inferior a la versión instalada.</string>
     <string name="text_installed_ocr_plugin_profiles">Perfiles de los plugins OCR instalados: %1$s.</string>
     <string name="text_intelligent_preset_material_day_night">Material día y noche</string>
     <string name="text_intelligent_preset_wallpaper">Seguir el fondo de pantalla</string>
@@ -879,7 +859,6 @@
     <string name="text_plugin_install_wizard_category_text_conversion">Conversión de texto</string>
     <string name="text_plugin_install_wizard_category_tools">Herramientas</string>
     <string name="text_plugin_install_wizard_category_ui">UI</string>
-    <string name="text_plugin_install_wizard_install_not_started">El instalador no se inició</string>
     <string name="text_plugin_instruction_title_with_plugin">Instrucciones de %1$s</string>
     <string name="text_plugin_instruction_view">Ver instrucciones</string>
     <string name="text_plugin_variant_priority_title_with_plugin">Prioridad de %1$s</string>
@@ -1018,8 +997,6 @@
     <string name="text_supported_abis_short_64bit">ABIs (64 bits)</string>
     <string name="text_switch_window">Cambiar ventana</string>
     <string name="text_symbols_profile">Perfil de símbolos</string>
-    <string name="text_terminal">Terminal</string>
-    <string name="text_terminal_plugin_unavailable">Complemento 3-Shell Terminal no disponible</string>
     <string name="text_text_size_current_value" formatted="true">Tamaño del texto: %d</string>
     <string name="text_theme_preview_unavailable_for_filter">No disponible para el filtro actual</string>
     <string name="text_three_stove_agent_link_unavailable">3-Stove Agent no pudo conectarse a AutoJs6 (%1$s). %2$s</string>

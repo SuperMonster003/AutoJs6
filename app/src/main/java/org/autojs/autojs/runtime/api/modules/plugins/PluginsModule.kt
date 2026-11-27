@@ -19,7 +19,8 @@ import org.mozilla.javascript.Undefined
 /**
  * The `plugins` module on the new script module layer (roadmap P3.4): callable as `load`, with the data properties
  * `extend` (carrying `extend.exclude` and `extend.registerModule`), `extendAll` and `extendAllBut`, the function `load`
- * and the sub-module `tools` ([PluginsToolsModule]), in the order of the current module.
+ * and the sub-module `tools` (`PluginsToolsModule`, in the app flavor source set since inrt-slim P6.25; a packaged application
+ * mounts its placeholder), in the order of the current module.
  *
  * The built-in extensions (`plugins.extend('Mathx')`, `plugins.extendAll()`) now go through the new layer's
  * [ScriptBuiltInExtender], as `jsox` does (P2.1 noted these two as the last callers of the old `Jsox`); the names and the
@@ -29,7 +30,7 @@ import org.mozilla.javascript.Undefined
  * implementation (application plugins and project plugins; to be moved out before P5.2), with a string name (D10).
  *
  * zh-CN: 新脚本模块层上的 plugins 模块 (P3.4): 可调用 (同 load), 数据属性 extend (带 extend.exclude 与 extend.registerModule), extendAll, extendAllBut,
- * 函数 load 与子模块 tools, 顺序同现有模块. 内置扩展 (plugins.extend('Mathx'), plugins.extendAll()) 改经新层的 ScriptBuiltInExtender, 与 jsox 相同 (P2.1 记录
+ * 函数 load 与子模块 tools (PluginsToolsModule, inrt-slim P6.25 起在 app 风味源集中; 打包应用挂载其占位对象), 顺序同现有模块. 内置扩展 (plugins.extend('Mathx'), plugins.extendAll()) 改经新层的 ScriptBuiltInExtender, 与 jsox 相同 (P2.1 记录
  * 这两处是旧 Jsox 的最后调用方); 名称与注册的模块沿用现有登记表 (LegacyPluginExtensionRegistry). 扩展函数经模块的安装对象手写 (在模块对象构建时创建), 其错误与生成的成员一样经映射 (T5).
  * load 沿用现有实现 (应用插件与项目插件; P5.2 前迁出), 名称为字符串 (D10).
  */

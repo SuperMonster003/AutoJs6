@@ -18,11 +18,12 @@ import org.mozilla.javascript.LazyDataSlot
  * `length` left out, appendix C Q9); `shizuku` has `runtime.shizuku` (an object that needs Android) as its prototype, so
  * its surface is compared on the device only and its argument rules run here on a module without prototype. Commands,
  * processes, Shizuku state and the plugin tools run on the device (`build/script-modules-device/ShellModulesTest.json`;
- * no key events are sent, they would act on the device).
+ * no key events are sent, they would act on the device). The argument rules of `plugins.tools` are in
+ * `PluginsToolsArgumentsTest` (app flavor; a packaged app mounts the placeholder of `plugins.tools`, inrt-slim P6.25).
  *
  * zh-CN: P3.4 第四组: 新层上的 shell, shizuku 与 plugins (含 plugins.tools). shell 与 plugins 的表面在同一 JVM 中与现有 augment 调用比较 (不含 length);
  * shizuku 以需要 Android 的 runtime.shizuku 为原型, 表面只在真机比较, 参数规则在此以无原型的模块对象检查. 命令, 进程与 Shizuku 状态在真机运行 (不发送按键事件,
- * 那会操作设备).
+ * 那会操作设备). plugins.tools 的参数规则在 PluginsToolsArgumentsTest 中 (app 风味; 打包应用挂载 plugins.tools 的占位对象, inrt-slim P6.25).
  */
 class ShellModulesTest {
 
@@ -129,13 +130,6 @@ class ShellModulesTest {
             "plugins.load()" to "throws TypeError",
             "plugins.load(null)" to "throws TypeError",
             "plugins.load('a', 'b')" to "throws TypeError",
-            "plugins.tools.list(1)" to "throws TypeError",
-            "plugins.tools.call()" to "throws TypeError",
-            "plugins.tools.call(1)" to "throws TypeError",
-            "plugins.tools.call('  ')" to "throws RangeError",
-            "plugins.tools.call('a', 1)" to "throws TypeError",
-            "plugins.tools.call('a', {}, 1)" to "throws TypeError",
-            "plugins.tools.call('a', {}, {}, 1)" to "throws TypeError",
         )
     )
 

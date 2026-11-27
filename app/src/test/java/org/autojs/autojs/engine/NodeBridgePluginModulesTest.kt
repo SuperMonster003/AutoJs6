@@ -142,15 +142,12 @@ class NodeBridgePluginModulesTest {
         }
     }
 
-    /** The method tables stay in main for both flavors, and the bridges use them. */
+    /** The method tables stay in main for both flavors; the app flavor's bridges use them (NodeBridgePluginMethodTablesTest). */
     @Test
     fun methodTablesStayInMain() {
         assertEquals(setOf("open", "start", "poll", "cancel", "close", "frame", "recycle"), NodeBridgePluginModules.CAMERA_METHODS)
         assertEquals(19, NodeBridgePluginModules.CAMERA_OPERATIONS.size)
         assertEquals(17, NodeBridgePluginModules.TERMINAL_METHODS.size)
-        assertSame(NodeBridgePluginModules.CAMERA_METHODS, RuntimeCameraBridge.methods)
-        assertSame(NodeBridgePluginModules.CAMERA_OPERATIONS, RuntimeCameraBridge.OPERATIONS)
-        assertSame(NodeBridgePluginModules.TERMINAL_ARITY, RuntimeTerminalBridge.ARITY)
     }
 
     private object NoImages : NodeBridgePluginModules.Images {

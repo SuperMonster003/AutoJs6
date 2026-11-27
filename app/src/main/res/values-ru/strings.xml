@@ -13,7 +13,6 @@
     <string name="apk_builder_package">Упаковка</string>
     <string name="apk_builder_plugin_version_incompatible">Несовместимая версия \"apk builder\".\nЗагрузить ее сейчас?</string>
     <string name="apk_builder_prepare">Подготовка</string>
-    <string name="apk_info_installation_aab">AAB является форматом публикации. Перед установкой преобразуйте его в APK и подпишите исходным ключом.</string>
     <string name="blocking_operations_cannot_be_performed_on_the_ui_thread_for_waitforactivity_with_solution">Блокирующие операции не могут выполняться в потоке UI. Попробуйте выполнить `waitForActivity` в подпотоке или подскрипте, или используйте `setInterval` для повторения и проверки активности</string>
     <string name="blocking_operations_cannot_be_performed_on_the_ui_thread_for_waitforpackage_with_solution">Блокирующие операции не могут выполняться в потоке UI. Попробуйте выполнить `waitForPackage` в подпотоке или подскрипте, или используйте `setInterval` для повторения и проверки пакета</string>
     <string name="color_library_android_colors">Цветовая библиотека Android</string>
@@ -154,7 +153,6 @@
     <string name="error_find_on_ui_thread_timeout">Поиск, отправленный в поток пользовательского интерфейса (флаг \"findOnUiThread\"), не завершился за %1$d мс. Возможно, поток пользовательского интерфейса заблокирован</string>
     <string name="error_function_called_in_ui_thread">Поток пользовательского интерфейса не может быть заблокирован. Попробуйте запустить %s() в подпотоке или подскрипте</string>
     <string name="error_function_called_more_than_once">%s() вызывается более одного раза</string>
-    <string name="error_gallery_plugin_unavailable">Плагин 3-Maple Image недоступен. Установите, включите или обновите его в Центре плагинов и повторите попытку.</string>
     <string name="error_handshake_timed_out">Handshake завершился через %d мс</string>
     <string name="error_illegal_argument" formatted="false">Недопустимый аргумент %s: %s</string>
     <string name="error_illegal_relative_url_argument_without_base">Относительный URL не может быть использован без базового URL</string>
@@ -170,7 +168,6 @@
     <string name="error_image_has_been_recycled">Изображение было переработано</string>
     <string name="error_images_must_have_the_same_size">Изображения должны иметь одинаковый размер</string>
     <string name="error_images_must_have_the_same_size_and_type">Изображения должны иметь одинаковый размер и тип</string>
-    <string name="error_installer_plugin_required_for_package_format">Пакеты в формате %1$s можно установить только с помощью плагина %2$s. Установите или включите его в Центре плагинов.</string>
     <string name="error_invalid_compass">Неверный компас: %s</string>
     <string name="error_invalid_login_credentials">Неверные учетные данные для входа в систему</string>
     <string name="error_invalid_rest_compass">Неверный остаток компаса: %s</string>
@@ -190,7 +187,6 @@
     <string name="error_no_accessibility_service">Нет службы доступности</string>
     <string name="error_no_applications_available_for_browsing_this_link">Нет приложений для просмотра этой ссылки</string>
     <string name="error_no_applications_available_for_editing_this_file">Нет приложений для редактирования этого файла</string>
-    <string name="error_no_applications_available_for_installing_this_file">Нет приложений для установки этого файла</string>
     <string name="error_no_applications_available_for_playing_this_file">Нет приложений для воспроизведения этого файла</string>
     <string name="error_no_applications_available_for_sending_this_file">Нет приложений для отправки этого файла</string>
     <string name="error_no_applications_available_for_viewing_this_file">Нет приложений для просмотра этого файла</string>
@@ -311,7 +307,6 @@
     <string name="hint_opencv_plugin_host_abi_translated">AutoJs6 работает как транслируемый процесс %1$s, тогда как нативный ABI этого устройства - %2$s. Установите пакет AutoJs6 для %2$s, затем удалите плагин OpenCV и установите его заново из Центра плагинов.</string>
     <string name="hint_opencv_plugin_lacks_process_abi">В плагине OpenCV нет среды выполнения для ABI процесса %1$s, поэтому была опробована среда выполнения %2$s. Удалите плагин OpenCV и установите его заново из Центра плагинов (будет загружен пакет %1$s) или установите пакет плагина OpenCV, содержащий %1$s (например, пакет universal).</string>
     <string name="hint_plugin_requires_higher_host_version_with_required_and_current">Текущий плагин требует более новой версии хост-среды AutoJs6 (требуемый versionCode: %1$d, текущий versionCode: %2$d). Необходимо обновить AutoJs6.</string>
-    <string name="hint_plugin_upgrade_required_due_to_protocol_mismatch">Протокол плагина несовместим с текущей версией AutoJs6. Требуется обновить плагин.</string>
     <string name="image_editor_brightness">Яркость</string>
     <string name="image_editor_brush">Кисть</string>
     <string name="image_editor_brush_width">Толщина кисти</string>
@@ -338,11 +333,6 @@
     <string name="plugin_storage_access_explanation">%1$s читает и записывает файлы от своего имени, поэтому разрешения AutoJs6 на него не распространяются. Разрешите доступ ко всем файлам на следующей странице (на Android 10 и ниже - Хранилище), затем запустите скрипт снова.</string>
     <string name="prompt_restart_is_needed_for_docs_source_switch">Для применения новых настроек требуется перезапуск приложения</string>
     <string name="prompt_restart_may_be_needed_for_language_switch">Перезапуск приложения может потребоваться для того, чтобы язык применялся как положено</string>
-    <string name="prompt_terminal_plugin_application_disabled">Android отключил 3-Shell Terminal. Включите приложение в системных настройках и повторите попытку.</string>
-    <string name="prompt_terminal_plugin_enable_required">3-Shell Terminal отключён или не авторизован в центре плагинов. Включите и авторизуйте его перед использованием терминала.</string>
-    <string name="prompt_terminal_plugin_install_required">Установите 3-Shell Terminal из центра плагинов, чтобы использовать терминал. Встроенный терминал перенесён в этот плагин.</string>
-    <string name="prompt_terminal_plugin_requires_host">3-Shell Terminal требует AutoJs6 сборки %1$d или новее. Обновите AutoJs6 или установите совместимую версию плагина из центра плагинов.</string>
-    <string name="prompt_terminal_plugin_update_required">Установленный 3-Shell Terminal не предоставляет точку входа терминала, которую ожидает эта сборка AutoJs6. Обновите плагин из центра плагинов.</string>
     <string name="screen_capturer_foreground_notification_channel_name">Служба захвата экрана на переднем плане</string>
     <string name="screen_capturer_foreground_notification_text">Это уведомление отображается для захвата экрана</string>
     <string name="screen_capturer_foreground_notification_title">Служба захвата экрана на переднем плане</string>
@@ -742,16 +732,6 @@
     <string name="text_inspector_tri_no">Нет</string>
     <string name="text_inspector_tri_yes">Да</string>
     <string name="text_inspector_view_matches">Показать совпадения списком</string>
-    <string name="text_install">Установить</string>
-    <string name="text_install_failure_abi_mismatch">Пакет не поддерживает архитектуру процессора (ABI) этого устройства.</string>
-    <string name="text_install_failure_blocked">Установка заблокирована политикой устройства или ограничением пользователя.</string>
-    <string name="text_install_failure_incompatible">Пакет несовместим с этим устройством.</string>
-    <string name="text_install_failure_insufficient_storage">Недостаточно места в хранилище.</string>
-    <string name="text_install_failure_invalid_package">Пакет недействителен или повреждён.</string>
-    <string name="text_install_failure_sdk_too_low">Для пакета требуется более новая версия Android.</string>
-    <string name="text_install_failure_signature_mismatch">Подпись отличается от подписи установленной версии. Сначала удалите установленную версию (при удалении её данные будут стёрты).</string>
-    <string name="text_install_failure_user_cancelled">Установка отменена.</string>
-    <string name="text_install_failure_version_downgrade">Версия пакета ниже установленной версии.</string>
     <string name="text_installed_ocr_plugin_profiles">Профили установленных плагинов OCR: %1$s.</string>
     <string name="text_intelligent_preset_material_day_night">Material день и ночь</string>
     <string name="text_intelligent_preset_wallpaper">По обоям</string>
@@ -879,7 +859,6 @@
     <string name="text_plugin_install_wizard_category_text_conversion">Преобразование текста</string>
     <string name="text_plugin_install_wizard_category_tools">Инструменты</string>
     <string name="text_plugin_install_wizard_category_ui">UI</string>
-    <string name="text_plugin_install_wizard_install_not_started">Установщик не запустился</string>
     <string name="text_plugin_instruction_title_with_plugin">Инструкция для %1$s</string>
     <string name="text_plugin_instruction_view">Посмотреть инструкцию</string>
     <string name="text_plugin_variant_priority_title_with_plugin">Приоритет %1$s</string>
@@ -1018,8 +997,6 @@
     <string name="text_supported_abis_short_64bit">ABIs (64-bit)</string>
     <string name="text_switch_window">Переключить окно</string>
     <string name="text_symbols_profile">Профиль символов</string>
-    <string name="text_terminal">Терминал</string>
-    <string name="text_terminal_plugin_unavailable">Плагин 3-Shell Terminal недоступен</string>
     <string name="text_text_size_current_value" formatted="true">Размер текста: %d</string>
     <string name="text_theme_preview_unavailable_for_filter">Недоступно для текущего фильтра</string>
     <string name="text_three_stove_agent_link_unavailable">Не удалось подключить 3-Stove Agent к AutoJs6 (%1$s). %2$s</string>

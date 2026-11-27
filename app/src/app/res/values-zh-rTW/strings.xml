@@ -18,6 +18,7 @@
     <string name="apk_info_exception_obb_not_deployed">OBB: %1$d (無法自動部署)</string>
     <string name="apk_info_file_size">檔案大小</string>
     <string name="apk_info_format">格式</string>
+    <string name="apk_info_installation_aab">AAB 是發佈格式. 請先將其轉換為 APK 集並使用原簽章金鑰簽章</string>
     <string name="apk_info_installation_incompatible">目前裝置沒有相容的 APK 組合</string>
     <string name="apk_info_installation_invalid">安裝包資料不完整或無效</string>
     <string name="apk_info_installed_version">已安裝</string>
@@ -343,9 +344,11 @@
     <string name="error_failed_to_save_project_config">儲存專案配置失敗</string>
     <string name="error_file_contains_unaccepted_decoding_replacements">由於無效來源位元組已被取代, 儲存已被阻止. 請開啟檔案編碼並明確使用重新載入或轉換.</string>
     <string name="error_file_state_unknown_reload_required">原始檔案狀態未知. 請先重新載入檔案再繼續.</string>
+    <string name="error_gallery_plugin_unavailable">3-Maple Image 外掛不可用. 請在外掛中心安裝, 啟用或更新後再試一次.</string>
     <string name="error_get_github_latest_release">無法獲取最新的 GitHub 發行版</string>
     <string name="error_illegal_url_argument" formatted="false">URL 需以協議標識開頭 (如 \"https://\" 等)</string>
     <string name="error_input_fields_check_failed">輸入欄位檢查未透過</string>
+    <string name="error_installer_plugin_required_for_package_format">%1$s 格式的安裝套件只能由 %2$s 外掛安裝. 請在外掛中心安裝或啟用該外掛.</string>
     <string name="error_invalid_color">無效的顏色</string>
     <string name="error_invalid_github_repo">無效的 GitHub 倉庫: %s</string>
     <string name="error_invalid_ip_address">無效的 IP 地址</string>
@@ -360,6 +363,7 @@
     <string name="error_lua_runtime_identity_or_bind">Lua 執行時已變更或無法啟動. 請重試; 如果問題持續, 請在外掛中心更新或重新啟用該外掛.</string>
     <string name="error_lua_runtime_incompatible">已安裝的 Lua 執行時與目前 AutoJs6 版本或裝置不相容. 請更新 AutoJs6 或 Lua 執行時外掛, 然後重試.</string>
     <string name="error_lua_runtime_unavailable">Lua 執行時無法使用. 請在外掛中心安裝, 啟用或授權官方 Lua 執行時外掛, 然後重試.</string>
+    <string name="error_no_applications_available_for_installing_this_file">未找到用於安裝該檔案的應用</string>
     <string name="error_no_available_url_provided_for_current_plugin">當前外掛未提供可用的 URL</string>
     <string name="error_no_enabled_plugin_for_module_label">\"%1$s\" 沒有已啟用的外掛. 請先啟用外掛, 然後重試.</string>
     <string name="error_no_saved_server_address">尚未儲存伺服端位址</string>
@@ -408,6 +412,7 @@
     <string name="hint_m3u_player_plugin_unavailable">未找到可用於播放此 M3U 清單的播放器. 請選擇 3-Amber 或 3-Terra, 前往外掛中心安裝, 啟用或授權. 優先使用 3-Amber.</string>
     <string name="hint_pc_server_address_supported_formats">支援 IPv4, IPv6 及域名.</string>
     <string name="hint_plugin_process_failed_to_start">外掛程序無法穩定啟動. 請更新或重新安裝外掛; 如問題持續, 請聯絡外掛開發者.</string>
+    <string name="hint_plugin_upgrade_required_due_to_protocol_mismatch">外掛協議與當前 AutoJs6 不相容, 需升級外掛版本.</string>
     <string name="hint_try_clicking_the_activate_button_to_activate_the_plugin">可嘗試點選 \"啟用\" 按鈕啟用一次外掛.\n如啟用成功, 按鈕將在一定時間內自動開啟.</string>
     <string name="image_info_modified_label">修改時間</string>
     <string name="image_info_orientation_label">方向</string>
@@ -500,6 +505,11 @@
     <string name="prompt_plugin_mount_occupied_by_plugin">目標 \"%1$s\" 已被外掛 \"%2$s\" (%3$s) 佔用. 請先關閉該外掛的自動掛載, 或修改當前掛載目標.</string>
     <string name="prompt_plugin_native_page_alignment">外掛程式 %1$s 的原生函式庫未按 16 KB 頁面大小對齊, 可能無法在此裝置上執行. 請升級外掛程式後再使用. 是否仍要繼續?</string>
     <string name="prompt_plugin_requires_higher_host_version_before_install">外掛 %1$s 需要更高版本的 AutoJs6 (要求 versionCode: %2$d, 目前 versionCode: %3$d), 安裝後須升級 AutoJs6 才能啟用.\n\n是否仍要安裝?</string>
+    <string name="prompt_terminal_plugin_application_disabled">Android 已停用 3-Shell Terminal. 請在系統應用程式設定中啟用後重試.</string>
+    <string name="prompt_terminal_plugin_enable_required">3-Shell Terminal 已在外掛程式中心停用或未授權. 請先啟用並授權, 再使用終端機.</string>
+    <string name="prompt_terminal_plugin_install_required">請從外掛程式中心安裝 3-Shell Terminal 以使用終端機. 內建終端機已遷入此外掛程式.</string>
+    <string name="prompt_terminal_plugin_requires_host">3-Shell Terminal 需要 AutoJs6 建置 %1$d 或更高版本. 請更新 AutoJs6, 或從外掛程式中心安裝相容的外掛程式版本.</string>
+    <string name="prompt_terminal_plugin_update_required">已安裝的 3-Shell Terminal 未提供此 AutoJs6 建置所需的終端機入口. 請從外掛程式中心更新外掛程式.</string>
     <string name="prompt_three_stove_agent_launcher_unavailable">無法開啟 3-Stove Agent 任務頁. 請在外掛中心檢查應用程式是否啟用及是否需要更新.</string>
     <string name="prompt_three_stove_agent_trust">你已手動授權此外掛, 但其簽署者不在官方或受信任清單中. 是否允許此簽署者使用 AutoJs6 的模型與裝置功能?</string>
     <string name="python_long_running_notification_channel_description">使用者啟動的 Python 長時間執行專案的狀態與停止控制</string>
@@ -1781,6 +1791,16 @@
     <string name="text_inspect_layout">佈局分析</string>
     <string name="text_inspect_layout_bounds">佈局範圍分析</string>
     <string name="text_inspect_layout_hierarchy">佈局層次分析</string>
+    <string name="text_install">安裝</string>
+    <string name="text_install_failure_abi_mismatch">安裝包不支援本裝置的 CPU 架構 (ABI).</string>
+    <string name="text_install_failure_blocked">安裝被裝置原則或使用者限制封鎖.</string>
+    <string name="text_install_failure_incompatible">安裝包與本裝置不相容.</string>
+    <string name="text_install_failure_insufficient_storage">儲存空間不足.</string>
+    <string name="text_install_failure_invalid_package">安裝包無效或已損壞.</string>
+    <string name="text_install_failure_sdk_too_low">安裝包需要更高的 Android 版本.</string>
+    <string name="text_install_failure_signature_mismatch">簽章與已安裝的版本不同, 需要先解除安裝已安裝的版本 (解除安裝會清除其資料).</string>
+    <string name="text_install_failure_user_cancelled">已取消安裝.</string>
+    <string name="text_install_failure_version_downgrade">安裝包的版本低於已安裝的版本.</string>
     <string name="text_install_from_local_file">從 \"本地檔案\" 安裝</string>
     <string name="text_install_from_official_plugin_library">從 \"官方外掛庫\" 安裝</string>
     <string name="text_install_from_third_party_plugin_library">從 \"第三方外掛庫\" 安裝</string>
@@ -2213,6 +2233,7 @@
     <string name="text_plugin_install_wizard_index_unavailable">外掛索引載入失敗: %1$s</string>
     <string name="text_plugin_install_wizard_index_unavailable_hosts_tried">外掛索引載入失敗. 已嘗試的網域:\n%1$s</string>
     <string name="text_plugin_install_wizard_install_not_confirmed">未確認安裝</string>
+    <string name="text_plugin_install_wizard_install_not_started">安裝程式未啟動</string>
     <string name="text_plugin_install_wizard_install_with_count">安裝 (%1$d)</string>
     <string name="text_plugin_install_wizard_installing_plugins">正在安裝外掛</string>
     <string name="text_plugin_install_wizard_installing_with_progress">正在安裝 (%1$d/%2$d)</string>
@@ -2639,10 +2660,12 @@
     <string name="text_system_settings">系統設定</string>
     <string name="text_tailor_made_developer">二次開發者</string>
     <string name="text_task">任務</string>
+    <string name="text_terminal">終端機</string>
     <string name="text_terminal_new_session">建立工作階段</string>
     <string name="text_terminal_plugin_disabled">3-Shell Terminal 外掛程式已停用或未授權</string>
     <string name="text_terminal_plugin_incompatible">3-Shell Terminal 外掛程式不相容</string>
     <string name="text_terminal_plugin_required">需要 3-Shell Terminal 外掛程式</string>
+    <string name="text_terminal_plugin_unavailable">3-Shell Terminal 外掛程式無法使用</string>
     <string name="text_terminal_running_sessions">執行中\u0020\u0020[ 工作階段: %1$d ]</string>
     <string name="text_text_size">字型大小</string>
     <string name="text_the_following_solutions_can_be_referred_to">可參考以下解決方案</string>

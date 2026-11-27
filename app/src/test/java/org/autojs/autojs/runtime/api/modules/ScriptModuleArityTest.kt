@@ -15,6 +15,7 @@ import org.autojs.autojs.runtime.api.modules.flow.FlowArgs
 import org.autojs.autojs.runtime.api.modules.toolkit.ToolkitArgs
 import org.autojs.autojs.runtime.resource.RuntimeResourceScope
 import org.autojs.autojs.util.RhinoUtils
+import org.autojs.autojs6.BuildConfig
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -78,7 +79,9 @@ class ScriptModuleArityTest {
             }
         }
         assertTrue("Declared arities differ from the checks in the source:\n" + failures.joinToString("\n"), failures.isEmpty())
-        assertEquals("arities checked in the source", 413, declared.size)
+        // The packaged app has no camera, gallery, terminal, yolo, installer or plugins.tools module (inrt-slim P6.25): 46 fewer.
+        // zh-CN: 打包应用没有 camera, gallery, terminal, yolo, installer 与 plugins.tools 模块 (inrt-slim P6.25): 少 46 个.
+        assertEquals("arities checked in the source", 413 - if (BuildConfig.isInrt) 46 else 0, declared.size)
     }
 
     /**
@@ -104,7 +107,9 @@ class ScriptModuleArityTest {
             assertTrue("Sampled argument checks differ from the declared arities:\n" + failures.joinToString("\n"), failures.isEmpty())
         }
         assertEquals("arities sampled on the JVM", 95, SAMPLES.size)
-        assertEquals("declared arities (overloads and install functions)", 435 + 77, declared.size)
+        // The packaged app has no camera, gallery, terminal, yolo, installer or plugins.tools module (inrt-slim P6.25): 50 fewer.
+        // zh-CN: 打包应用没有 camera, gallery, terminal, yolo, installer 与 plugins.tools 模块 (inrt-slim P6.25): 少 50 个.
+        assertEquals("declared arities (overloads and install functions)", 435 + 77 - if (BuildConfig.isInrt) 50 else 0, declared.size)
     }
 
     private fun sampled(rhino: DifferentialRhino, d: Declared, sample: Sample): List<String> {

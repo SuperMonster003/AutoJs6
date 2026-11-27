@@ -158,6 +158,21 @@ object PackagedAppUnavailable {
     fun <T> coded(title: String, build: (code: String, message: String) -> T): T = build(CODE, message(title))
 
     /**
+     * [message] for a wire with a fixed set of error codes (the Bun host bridge, docs/inrt-slim/ROADMAP.md D65, P6.25): when
+     * [code] is [CODE] or ends with `_` + [CODE] (`ERR_AUTOJS6_CAMERA_PACKAGED_APP_UNAVAILABLE`), the message carries the code
+     * as `PACKAGED_APP_UNAVAILABLE: <message>`, the form of the yolo family, and the Bun host client makes it the error's code
+     * again; any other message stays as it is.
+     * zh-CN: 错误码集合固定的通道 (Bun 宿主桥, docs/inrt-slim/ROADMAP.md D65, P6.25) 上的 [message]: [code] 为 [CODE] 或以 `_` + [CODE]
+     * 结尾 (`ERR_AUTOJS6_CAMERA_PACKAGED_APP_UNAVAILABLE`) 时, 消息以 `PACKAGED_APP_UNAVAILABLE: <消息>` 的形式 (yolo 族的形式) 携带错误码,
+     * 由 Bun 宿主客户端还原为错误的 code; 其他消息保持原样.
+     */
+    @JvmStatic
+    fun carriedInMessage(code: String?, message: String): String =
+        if (code != null && CODED.containsMatchIn(code) && !message.startsWith("$CODE: ")) "$CODE: $message" else message
+
+    private val CODED = Regex("(^|_)$CODE$")
+
+    /**
      * The message for [feature], e.g. `Python scripts: only available in AutoJs6, not in packaged applications.`
      * zh-CN: [feature] 的消息, 例如 `Python 脚本: 只在 AutoJs6 中可用, 打包应用不支持.`
      */

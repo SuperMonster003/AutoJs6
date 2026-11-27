@@ -468,3 +468,29 @@ util.IterableUtils
 util.KotlinUtils
 util.StreamUtils
 util.UrlUtils
+core.plugin.camera  # P6.25 (D54, D63): the clients of the six AutoJs6-only plugin modules (camera, gallery, terminal, yolo, installer, plugins.tools), their script modules and Node / Bun bridges; a packaged app gets the placeholders of runtime.api.modules.ScriptModulePlaceholders (D54) and the defaults of engine.NodeBridgePluginModules (D65). zh-CN: P6.25 (D54, D63): 六个 AutoJs6 专用插件模块 (camera, gallery, terminal, yolo, installer, plugins.tools) 的客户端, 脚本模块与 Node / Bun 桥; 打包应用得到 runtime.api.modules.ScriptModulePlaceholders 的占位对象 (D54) 与 engine.NodeBridgePluginModules 的默认值 (D65)
+runtime.api.modules.camera  # P6.25. zh-CN: P6.25
+engine.RuntimeCameraBridge  # P6.25. zh-CN: P6.25
+engine.CameraImageHandles  # P6.25: only RuntimeCameraBridge uses it; RuntimeWebCameraRecording (WebView recording) stays in main. zh-CN: P6.25: 只有 RuntimeCameraBridge 使用; RuntimeWebCameraRecording (WebView 录制) 留在 main
+core.plugin.gallery  # P6.25. zh-CN: P6.25
+runtime.api.gallery  # P6.25. zh-CN: P6.25
+runtime.api.modules.gallery  # P6.25. zh-CN: P6.25
+engine.RuntimeGalleryBridge  # P6.25. zh-CN: P6.25
+core.plugin.terminal  # P6.25: TerminalLegacyCleanup is scheduled by the app flavor's FlavorRegistrations.scheduleMaintenance. zh-CN: P6.25: TerminalLegacyCleanup 由 app 风味的 FlavorRegistrations.scheduleMaintenance 安排
+runtime.api.terminal  # P6.25. zh-CN: P6.25
+runtime.api.modules.terminal  # P6.25. zh-CN: P6.25
+engine.RuntimeTerminalBridge  # P6.25. zh-CN: P6.25
+core.plugin.yolo  # P6.25: PluginDefaultEnabledPolicy (main) reads the constant YoloContract.ENGINE_ID only. zh-CN: P6.25: PluginDefaultEnabledPolicy (main) 只读常量 YoloContract.ENGINE_ID
+runtime.api.modules.yolo  # P6.25. zh-CN: P6.25
+engine.RuntimeYoloBridge  # P6.25. zh-CN: P6.25
+core.plugin.installer  # P6.25: the file manager installs packages through PackageInstallRouter from the app flavor. zh-CN: P6.25: 文件管理在 app 风味里经 PackageInstallRouter 安装
+runtime.api.installer  # P6.25. zh-CN: P6.25
+runtime.api.modules.installer  # P6.25. zh-CN: P6.25
+engine.RuntimeInstallerBridge  # P6.25. zh-CN: P6.25
+core.plugin.tool  # P6.25: plugins.tools. zh-CN: P6.25: plugins.tools
+runtime.api.modules.plugins.PluginsTools  # P6.25: the rest of runtime.api.modules.plugins stays in main. zh-CN: P6.25: runtime.api.modules.plugins 的其余部分留在 main
+runtime.api.modules.plugins.PluginsToolsModule  # P6.25. zh-CN: P6.25
+engine.NodeBridgePluginToolsBridge  # P6.25. zh-CN: P6.25
+engine.PluginToolPaths  # P6.25: declared in NodeBridgePluginToolsBridge.kt. zh-CN: P6.25: 声明在 NodeBridgePluginToolsBridge.kt 中
+engine.PluginToolOutputTree  # P6.25. zh-CN: P6.25
+engine.HostNodeBridgePluginModules  # P6.25 (D63): the Node / Bun bridge adapter of the six modules, registered by the app flavor's FlavorRegistrations.install; a packaged app answers with the defaults of NodeBridgePluginModules. zh-CN: P6.25 (D63): 六个模块的 Node / Bun 桥适配器, 由 app 风味的 FlavorRegistrations.install 登记; 打包应用以 NodeBridgePluginModules 的默认值应答

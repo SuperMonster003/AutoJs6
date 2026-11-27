@@ -11,6 +11,7 @@ import android.os.RemoteException
 import android.widget.Toast
 import org.autojs.autojs.core.console.ConsoleImpl
 import org.autojs.autojs.core.plugin.bun.BunHostCapabilityGrants
+import org.autojs.autojs.runtime.exception.PackagedAppUnavailable
 import org.autojs.plugin.bun.runtime.api.BunRuntimeContract
 import org.autojs.plugin.bun.runtime.api.IBunHostCapabilityBroker
 import org.autojs.plugin.bun.runtime.api.IBunHostCapabilityCallback
@@ -354,7 +355,9 @@ internal class BunHostCapabilityBroker(
             NodeBridgeErrorCategory.RATE_LIMITED -> BunRuntimeContract.HOST_CALL_ERROR_TOO_MANY_REQUESTS
             else -> BunRuntimeContract.HOST_CALL_ERROR_INTERNAL
         }
-        return Outcome.Failure(code, error?.message ?: "Host capability failed")
+        // The code of a module a packaged app does not include travels in the message (inrt-slim D65, P6.25).
+        // zh-CN: 打包应用不包含的模块的错误码放在消息里传递 (inrt-slim D65, P6.25).
+        return Outcome.Failure(code, PackagedAppUnavailable.carriedInMessage(error?.code, error?.message ?: "Host capability failed"))
     }
 
     private fun imagesProvider(): AndroidNodeBridgeCapabilityProvider = synchronized(imageScopeLock) {

@@ -15,7 +15,6 @@
     <string name="apk_builder_package">التغليف </string>
     <string name="apk_builder_plugin_version_incompatible">نسخة غير متوافقة من \"APK Builder\".\nتحميله الآن؟</string>
     <string name="apk_builder_prepare">خطة</string>
-    <string name="apk_info_installation_aab">AAB هو تنسيق نشر. حوّله إلى ملفات APK ووقّعها بالمفتاح الأصلي قبل التثبيت.</string>
     <string name="blocking_operations_cannot_be_performed_on_the_ui_thread_for_waitforactivity_with_solution">لا يمكن تنفيذ العمليات المحظورة في واجهة المستخدم. جرِّب الانتظار لتنفيذ `waitForActivity` في مؤثِّر فرعي أو نص برمجي فرعي, أو استخدم `setInterval` للتكرار والتحقق من النشاط</string>
     <string name="blocking_operations_cannot_be_performed_on_the_ui_thread_for_waitforpackage_with_solution">لا يمكن تنفيذ العمليات المحظورة في واجهة المستخدم. جرِّب الانتظار لتنفيذ `waitForPackage` في مؤثِّر فرعي أو نص برمجي فرعي, أو استخدم `setInterval` للتكرار والتحقق من الحزمة</string>
     <string name="color_library_android_colors">مكتبة ألوان Android</string>
@@ -156,7 +155,6 @@
     <string name="error_find_on_ui_thread_timeout">لم يكتمل البحث المرسل إلى مؤشر ترابط واجهة المستخدم (العلامة \"findOnUiThread\") خلال %1$d مللي ثانية. قد يكون مؤشر ترابط واجهة المستخدم محظورا</string>
     <string name="error_function_called_in_ui_thread">لا يمكن حظر مؤشر ترابط واجهة المستخدم. حاول تشغيل %s() في الخيط الفرعي أو النصف الفرعي</string>
     <string name="error_function_called_more_than_once">%s() دعا أكثر من مرة</string>
-    <string name="error_gallery_plugin_unavailable">ملحق ⁨3-Maple Image⁩ غير متاح. ثبته أو مكّنه أو حدّثه في مركز الملحقات ثم أعد المحاولة.</string>
     <string name="error_handshake_timed_out">تم توقيت المصافحة بعد %d MS</string>
     <string name="error_illegal_argument" formatted="false">حجة غير قانونية %s: %s</string>
     <string name="error_illegal_relative_url_argument_without_base">لا يمكن استخدام عنوان URL النسبي بدون عنوان URL الأساسي</string>
@@ -172,7 +170,6 @@
     <string name="error_image_has_been_recycled">تم إعادة تدوير الصورة</string>
     <string name="error_images_must_have_the_same_size">يجب أن يكون للصور نفس الحجم</string>
     <string name="error_images_must_have_the_same_size_and_type">يجب أن تكون الصور بنفس الحجم والنوع</string>
-    <string name="error_installer_plugin_required_for_package_format">لا يمكن تثبيت الحزم بتنسيق %1$s إلا عبر الإضافة %2$s. ثبّتها أو مكّنها في مركز الإضافات.</string>
     <string name="error_invalid_compass">بوصلة غير صالحة: %s</string>
     <string name="error_invalid_login_credentials">اعتماد تسجيل الدخول غير صالح</string>
     <string name="error_invalid_rest_compass">بوصلة راحة غير صالحة: %s</string>
@@ -192,7 +189,6 @@
     <string name="error_no_accessibility_service">لا توجد خدمة إمكانية الوصول</string>
     <string name="error_no_applications_available_for_browsing_this_link">لا توجد تطبيقات متاحة لاستعراض هذا الرابط</string>
     <string name="error_no_applications_available_for_editing_this_file">لا توجد تطبيقات متاحة لتحرير هذا الملف</string>
-    <string name="error_no_applications_available_for_installing_this_file">لا توجد تطبيقات متاحة لتثبيت هذا الملف</string>
     <string name="error_no_applications_available_for_playing_this_file">لا توجد تطبيقات متاحة لتشغيل هذا الملف</string>
     <string name="error_no_applications_available_for_sending_this_file">لا توجد تطبيقات متاحة لإرسال هذا الملف</string>
     <string name="error_no_applications_available_for_viewing_this_file">لا توجد تطبيقات متاحة لعرض هذا الملف</string>
@@ -313,7 +309,6 @@
     <string name="hint_opencv_plugin_host_abi_translated">يعمل AutoJs6 كعملية %1$s مترجمة, بينما ABI الأصلي لهذا الجهاز هو %2$s. ثبت حزمة AutoJs6 الخاصة بـ %2$s, ثم أزل إضافة OpenCV وأعد تثبيتها من مركز الإضافات.</string>
     <string name="hint_opencv_plugin_lacks_process_abi">لا تحتوي إضافة OpenCV على بيئة تشغيل لـ ABI العملية %1$s, لذلك جرت تجربة بيئة التشغيل %2$s. أزل إضافة OpenCV ثم أعد تثبيتها من مركز الإضافات (سيتم تنزيل حزمة %1$s), أو ثبت حزمة لإضافة OpenCV تحتوي على %1$s (مثل حزمة universal).</string>
     <string name="hint_plugin_requires_higher_host_version_with_required_and_current">يتطلب المكون الإضافي الحالي إصدارا أعلى من بيئة المضيف AutoJs6 (versionCode المطلوب: %1$d, versionCode الحالي: %2$d). يجب ترقية AutoJs6.</string>
-    <string name="hint_plugin_upgrade_required_due_to_protocol_mismatch">بروتوكول المكون الإضافي غير متوافق مع إصدار AutoJs6 الحالي. يجب ترقية إصدار المكون الإضافي.</string>
     <string name="image_editor_brightness">السطوع</string>
     <string name="image_editor_brush">فرشاة</string>
     <string name="image_editor_brush_width">عرض الفرشاة</string>
@@ -340,11 +335,6 @@
     <string name="plugin_storage_access_explanation">يقرأ %1$s الملفات ويكتبها بهويته الخاصة, لذا لا تنطبق عليه أذونات AutoJs6. اسمح له بالوصول إلى جميع الملفات في الصفحة التالية (التخزين على Android 10 والإصدارات الأقدم), ثم شغل البرنامج النصي مرة أخرى.</string>
     <string name="prompt_restart_is_needed_for_docs_source_switch">هناك حاجة إلى إعادة تشغيل التطبيق لتطبيق إعدادات جديدة</string>
     <string name="prompt_restart_may_be_needed_for_language_switch">قد تكون هناك حاجة إلى إعادة تشغيل التطبيق لجعل اللغة مطبقًا كما هو متوقع</string>
-    <string name="prompt_terminal_plugin_application_disabled">قام Android بتعطيل ⁨3-Shell Terminal⁩. فعّل التطبيق من إعدادات تطبيقات النظام ثم أعد المحاولة.</string>
-    <string name="prompt_terminal_plugin_enable_required">⁨3-Shell Terminal⁩ معطّل أو غير مصرّح به في مركز الإضافات. فعّله وصرّح به قبل استخدام الطرفية.</string>
-    <string name="prompt_terminal_plugin_install_required">ثبّت ⁨3-Shell Terminal⁩ من مركز الإضافات لاستخدام الطرفية. تم نقل الطرفية المدمجة إلى هذه الإضافة.</string>
-    <string name="prompt_terminal_plugin_requires_host">يتطلب ⁨3-Shell Terminal⁩ الإصدار %1$d من AutoJs6 أو أحدث. حدّث AutoJs6 أو ثبّت إصدارًا متوافقًا من الإضافة من مركز الإضافات.</string>
-    <string name="prompt_terminal_plugin_update_required">إصدار ⁨3-Shell Terminal⁩ المثبّت لا يوفر مدخل الطرفية الذي يتوقعه هذا الإصدار من AutoJs6. حدّث الإضافة من مركز الإضافات.</string>
     <string name="screen_capturer_foreground_notification_channel_name">شاشة كابتوري فريجرونيد خدمة</string>
     <string name="screen_capturer_foreground_notification_text">يتم عرض هذا الإشعار لالتقاط الشاشة</string>
     <string name="screen_capturer_foreground_notification_title">شاشة كابتوري فريجرونيد خدمة</string>
@@ -744,16 +734,6 @@
     <string name="text_inspector_tri_no">لا</string>
     <string name="text_inspector_tri_yes">نعم</string>
     <string name="text_inspector_view_matches">عرض التطابقات كقائمة</string>
-    <string name="text_install">تثبيت</string>
-    <string name="text_install_failure_abi_mismatch">الحزمة لا تدعم معمارية المعالج (ABI) لهذا الجهاز.</string>
-    <string name="text_install_failure_blocked">تم حظر التثبيت بواسطة سياسة الجهاز أو قيود المستخدم.</string>
-    <string name="text_install_failure_incompatible">الحزمة غير متوافقة مع هذا الجهاز.</string>
-    <string name="text_install_failure_insufficient_storage">مساحة التخزين غير كافية.</string>
-    <string name="text_install_failure_invalid_package">الحزمة غير صالحة أو تالفة.</string>
-    <string name="text_install_failure_sdk_too_low">تتطلب الحزمة إصدارًا أحدث من Android.</string>
-    <string name="text_install_failure_signature_mismatch">التوقيع مختلف عن الإصدار المثبت. قم بإلغاء تثبيت الإصدار المثبت أولًا (إلغاء التثبيت يمحو بياناته).</string>
-    <string name="text_install_failure_user_cancelled">تم إلغاء التثبيت.</string>
-    <string name="text_install_failure_version_downgrade">إصدار الحزمة أقدم من الإصدار المثبت.</string>
     <string name="text_installed_ocr_plugin_profiles">ملفات التعريف لإضافات OCR المثبتة: %1$s.</string>
     <string name="text_intelligent_preset_material_day_night">ألوان المواد نهارا وليلا</string>
     <string name="text_intelligent_preset_wallpaper">اتباع الخلفية</string>
@@ -881,7 +861,6 @@
     <string name="text_plugin_install_wizard_category_text_conversion">تحويل النص</string>
     <string name="text_plugin_install_wizard_category_tools">أدوات</string>
     <string name="text_plugin_install_wizard_category_ui">واجهة المستخدم</string>
-    <string name="text_plugin_install_wizard_install_not_started">لم يبدأ المثبّت</string>
     <string name="text_plugin_instruction_title_with_plugin">تعليمات %1$s</string>
     <string name="text_plugin_instruction_view">عرض التعليمات</string>
     <string name="text_plugin_variant_priority_title_with_plugin">أولوية %1$s</string>
@@ -1020,8 +999,6 @@
     <string name="text_supported_abis_short_64bit">ABIs (64 بت)</string>
     <string name="text_switch_window">تبديل النافذة</string>
     <string name="text_symbols_profile">ملف تعريف الرموز</string>
-    <string name="text_terminal">الطرفية</string>
-    <string name="text_terminal_plugin_unavailable">إضافة ⁨3-Shell Terminal⁩ غير متاحة</string>
     <string name="text_text_size_current_value" formatted="true">حجم النص: %d</string>
     <string name="text_theme_preview_unavailable_for_filter">غير متاح لعامل التصفية الحالي</string>
     <string name="text_three_stove_agent_link_unavailable">تعذر اتصال ⁨3-Stove Agent⁩ بـ AutoJs6 (%1$s). %2$s</string>
