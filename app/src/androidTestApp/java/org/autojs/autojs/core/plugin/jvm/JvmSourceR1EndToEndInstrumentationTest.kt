@@ -605,8 +605,9 @@ class JvmSourceR1EndToEndInstrumentationTest {
             assertEquals(PRODUCTION_PROVIDER.packageName, result.providerPackageName)
             assertEquals("ecj", result.sourceCompilerFamily)
             assertEquals("3.26.0", result.sourceCompilerVersion)
+            // Default follows the D8 bundled by the official Java Runtime plugin (gradle/libs.versions.toml r8, 8.13.23 since v0.8.3-m9).
             assertEquals(
-                InstrumentationRegistry.getArguments().getString("jvmD8Version", "8.13.17"),
+                InstrumentationRegistry.getArguments().getString("jvmD8Version", "8.13.23"),
                 result.d8Version,
             )
             assertEquals(24, result.minApi)
