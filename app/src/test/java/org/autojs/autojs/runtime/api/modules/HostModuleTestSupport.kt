@@ -32,9 +32,9 @@ internal object HostModuleTestSupport {
 
     /**
      * Sets the field [name] of [runtime]; installer / gallery / terminal are not fields since docs/inrt-slim/ROADMAP.md
-     * P6.24 but service slots of the runtime ([ScriptRuntimeHostServices]), and [value] fills that slot.
+     * P6.24 but service slots of the runtime ([ScriptRuntimeHostServices], D62), and [value] fills that slot.
      *
-     * zh-CN: 设置 [runtime] 的字段 [name]; installer / gallery / terminal 自 P6.24 起不是字段而是运行时的服务槽位, [value] 填入该槽位.
+     * zh-CN: 设置 [runtime] 的字段 [name]; installer / gallery / terminal 自 P6.24 起不是字段而是运行时的服务槽位 (D62), [value] 填入该槽位.
      */
     fun setField(runtime: ScriptRuntime, name: String, value: Any?) {
         HOST_SERVICE_SLOTS[name]?.let { slot -> return setHostService(runtime, slot, value as Closeable) }
@@ -45,8 +45,7 @@ internal object HostModuleTestSupport {
     fun setHostService(runtime: ScriptRuntime, slot: ScriptRuntimeHostServices.Slot, service: Closeable) {
         val field = ScriptRuntime::class.java.getDeclaredField("hostServices").apply { isAccessible = true }
         val services = field.get(runtime) as ScriptRuntimeHostServices? ?: ScriptRuntimeHostServices().also { field.set(runtime, it) }
-        val held = services.obtain(slot) { service }
-        check(held === service) { "the slot $slot already holds $held" }
+        services.put(slot, service)
     }
 
     private val HOST_SERVICE_SLOTS = mapOf(

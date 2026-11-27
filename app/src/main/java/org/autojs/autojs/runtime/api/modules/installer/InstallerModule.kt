@@ -26,7 +26,7 @@ import org.autojs.autojs.runtime.api.modules.ScriptRuntimeFields
 @ScriptModule(name = "installer")
 class InstallerModule(private val runtime: ScriptRuntime) {
 
-    private val impl by lazy { Installer(runtime, ScriptRuntimeFields.hostService(runtime, ScriptRuntimeHostServices.Slot.INSTALLER) { InstallerService(runtime.uiHandler.applicationContext, runtime) }) }
+    private val impl by lazy { Installer(runtime, ScriptRuntimeFields.hostService(runtime, ScriptRuntimeHostServices.Slot.INSTALLER) as InstallerService) }
 
     @ScriptInstall(names = [ScriptInstallNames(["InstallerError", "authorizer"])])
     fun install(installation: ScriptModuleInstallation) = installation.onBuilt { AugmentMembers.defineProperties(impl.scriptProperties, it) }

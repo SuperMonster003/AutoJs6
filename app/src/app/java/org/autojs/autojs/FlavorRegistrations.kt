@@ -23,8 +23,12 @@ import org.autojs.autojs.engine.NodeBridgePluginModules
 import org.autojs.autojs.external.shortcut.ShortcutBackupRepository
 import org.autojs.autojs.model.explorer.ExplorerRefreshNotifier
 import org.autojs.autojs.model.explorer.Explorers
+import org.autojs.autojs.runtime.ScriptRuntimeHostServices
 import org.autojs.autojs.runtime.api.ActivityShortForms
 import org.autojs.autojs.runtime.api.HostActivityShortForms
+import org.autojs.autojs.runtime.api.gallery.GalleryService
+import org.autojs.autojs.runtime.api.installer.InstallerService
+import org.autojs.autojs.runtime.api.terminal.TerminalService
 import org.autojs.plugin.common.api.PluginInfo
 
 /**
@@ -53,6 +57,11 @@ object FlavorRegistrations {
         // The file manager (inrt-slim P6.14, D36). zh-CN: 文件管理器 (inrt-slim P6.14, D36).
         ExplorerRefreshNotifier.register { Explorers.workspace().refreshAll() }
         PluginCenterServiceHosts.register(ExplorerActionPluginHost.ACTION_EXPLORER_ACTION, ExplorerActionServiceHost)
+        // The services of installer / gallery / terminal that each script runtime creates and closes (inrt-slim D62).
+        // zh-CN: 每个脚本运行时创建并关闭的 installer / gallery / terminal 服务 (inrt-slim D62).
+        ScriptRuntimeHostServices.register(ScriptRuntimeHostServices.Slot.INSTALLER) { context, runtime -> InstallerService(context, runtime) }
+        ScriptRuntimeHostServices.register(ScriptRuntimeHostServices.Slot.GALLERY) { context, runtime -> GalleryService(context, runtime) }
+        ScriptRuntimeHostServices.register(ScriptRuntimeHostServices.Slot.TERMINAL) { context, runtime -> TerminalService(context, runtime) }
         // The Node / Bun bridge modules of the AutoJs6-only plugins (inrt-slim P6.24, D56).
         // zh-CN: AutoJs6 专用插件的 Node / Bun 桥模块 (inrt-slim P6.24, D56).
         NodeBridgePluginModules.register(HostNodeBridgePluginModules)

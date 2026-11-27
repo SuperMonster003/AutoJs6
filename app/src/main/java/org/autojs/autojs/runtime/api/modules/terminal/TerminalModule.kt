@@ -25,7 +25,7 @@ import org.autojs.autojs.runtime.api.terminal.TerminalService
 @ScriptModule(name = "terminal")
 class TerminalModule(private val runtime: ScriptRuntime) {
 
-    private val impl by lazy { Terminal(runtime, ScriptRuntimeFields.hostService(runtime, ScriptRuntimeHostServices.Slot.TERMINAL) { TerminalService(runtime.uiHandler.applicationContext, runtime) }) }
+    private val impl by lazy { Terminal(runtime, ScriptRuntimeFields.hostService(runtime, ScriptRuntimeHostServices.Slot.TERMINAL) as TerminalService) }
 
     @ScriptInstall(names = [ScriptInstallNames(["TerminalError", "npm"])])
     fun install(installation: ScriptModuleInstallation) = installation.onBuilt { AugmentMembers.defineProperties(impl.scriptProperties, it) }

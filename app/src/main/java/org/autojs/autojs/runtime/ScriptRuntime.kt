@@ -244,8 +244,10 @@ class ScriptRuntime private constructor(builder: Builder) {
     private val speech: SpeechService
     private var compose: Compose? = null
 
-    // The services of installer / gallery / terminal: created by their modules on first use (docs/inrt-slim/ROADMAP.md P6.24).
-    // zh-CN: installer / gallery / terminal 的服务: 由各自的模块在首次使用时创建 (docs/inrt-slim/ROADMAP.md P6.24).
+    // The services of installer / gallery / terminal: created below by the factories the flavor registered, where the fields
+    // were created before P6.24, and closed at their stages (docs/inrt-slim/ROADMAP.md D62).
+    // zh-CN: installer / gallery / terminal 的服务: 在下面 P6.24 之前创建这些字段的位置由风味登记的工厂创建, 在各自的阶段关闭
+    // (docs/inrt-slim/ROADMAP.md D62).
     private val hostServices = ScriptRuntimeHostServices()
 
     internal fun composeForTsx(): Compose = checkNotNull(compose)
@@ -504,8 +506,11 @@ class ScriptRuntime private constructor(builder: Builder) {
         ai = AiService(mUiHandlerAppContext, this)
         tts = TtsService(mUiHandlerAppContext, this)
         mail = MailService(mUiHandlerAppContext, this)
+        hostServices.create(ScriptRuntimeHostServices.Slot.INSTALLER, mUiHandlerAppContext, this)
         epub = EpubService(mUiHandlerAppContext, this)
         xlsx = XlsxService(mUiHandlerAppContext, { path -> files.path(path) ?: path })
+        hostServices.create(ScriptRuntimeHostServices.Slot.GALLERY, mUiHandlerAppContext, this)
+        hostServices.create(ScriptRuntimeHostServices.Slot.TERMINAL, mUiHandlerAppContext, this)
         speech = SpeechService(mUiHandlerAppContext, this)
         ocrRapid = ApiOcrRapid()
         barcode = ApiBarcode()

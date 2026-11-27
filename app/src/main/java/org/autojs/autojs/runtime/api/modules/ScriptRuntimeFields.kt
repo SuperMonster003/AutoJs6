@@ -45,18 +45,15 @@ internal object ScriptRuntimeFields {
     fun speech(runtime: ScriptRuntime) = speech.get(runtime) as SpeechService
 
     /**
-     * The service of [slot] that [runtime] holds, created by [factory] on first use: the modules of installer / gallery /
-     * terminal pass their own factory, so the runtime does not reference those services (docs/inrt-slim/ROADMAP.md P6.24).
+     * The service of [slot] that [runtime] created with the factory the flavor registered (docs/inrt-slim/ROADMAP.md D62);
+     * the modules of installer / gallery / terminal read their service here, so the runtime does not reference those
+     * services. Fails in a flavor that registered no such factory.
      *
-     * zh-CN: [runtime] 持有的 [slot] 服务, 首次使用时由 [factory] 创建: installer / gallery / terminal 的模块传入各自的工厂, 因此运行时不引用这些服务
-     * (docs/inrt-slim/ROADMAP.md P6.24).
+     * zh-CN: [runtime] 用风味登记的工厂创建的 [slot] 服务 (docs/inrt-slim/ROADMAP.md D62); installer / gallery / terminal 的模块在此读取各自的服务,
+     * 因此运行时不引用这些服务. 风味没有登记该工厂时失败.
      */
-    fun <T : Closeable> hostService(runtime: ScriptRuntime, slot: ScriptRuntimeHostServices.Slot, factory: () -> T): T =
-        (hostServices.get(runtime) as ScriptRuntimeHostServices).obtain(slot, factory)
-
-    /** The service of [slot] if [runtime] created one, for tests. zh-CN: [runtime] 已创建的 [slot] 服务, 供测试使用. */
-    fun peekHostService(runtime: ScriptRuntime, slot: ScriptRuntimeHostServices.Slot): Closeable? =
-        (hostServices.get(runtime) as ScriptRuntimeHostServices).peek(slot)
+    fun hostService(runtime: ScriptRuntime, slot: ScriptRuntimeHostServices.Slot): Closeable =
+        checkNotNull((hostServices.get(runtime) as ScriptRuntimeHostServices).get(slot)) { "no $slot service: the flavor registered no factory for it" }
 
     /** The compose instance of [runtime]: set by the old augment call, or by the new layer's ComposeModule. */
     fun compose(runtime: ScriptRuntime) = compose.get(runtime) as Compose?
