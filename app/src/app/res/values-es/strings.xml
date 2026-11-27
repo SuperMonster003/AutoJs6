@@ -389,6 +389,7 @@
     <string name="error_trash_data_damaged">El archivo de datos de este elemento de la papelera está dañado y no se puede previsualizar ni restaurar</string>
     <string name="error_trash_data_missing">Falta el archivo de datos de este elemento de la papelera, por lo que no se puede previsualizar ni restaurar. Considere eliminar el elemento</string>
     <string name="error_typescript_compilation_failed">La compilación de TypeScript falló</string>
+    <string name="error_typescript_compiler_plugin_unavailable">El plugin compilador TypeScript no está disponible. Instálelo o actívelo en el Centro de plugins y vuelva a intentarlo.</string>
     <string name="error_typescript_project_rename_failed">Error al cambiar el nombre en el proyecto. No se conservaron cambios parciales.</string>
     <string name="error_typescript_project_rename_rollback_failed">Error al cambiar el nombre y la reversión automática quedó incompleta. Vuelva a cargar el editor antes de continuar. Copias de recuperación:</string>
     <string name="error_typescript_project_rename_save_first">Guarde el documento activo antes de cambiar el nombre de un símbolo del proyecto.</string>

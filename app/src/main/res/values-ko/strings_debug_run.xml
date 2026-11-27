@@ -1,12 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="text_debug_run">디버그 실행</string>
-    <string name="text_debug_run_waiting">디버거 연결을 기다리는 중입니다. %1$d초 남았습니다. 그 후에는 스크립트가 디버그 없이 평소대로 실행됩니다.</string>
-    <string name="text_debug_run_waiting_no_limit">디버거 연결을 기다리는 중입니다 (시간 제한 없음).</string>
-    <string name="text_debug_run_attached">디버거가 연결되었습니다. 디버거 설정이 끝나면 스크립트가 실행됩니다.</string>
-    <string name="text_debug_run_server_not_running">디버그 서비스가 실행 중이 아니어서 아직 디버거가 연결할 수 없습니다. 3-Probe Debugger에서 서비스를 시작하거나 바로 실행하십시오.</string>
-    <string name="text_run_directly">바로 실행</string>
-    <string name="text_debug_run_timed_out">제시간에 연결된 디버거가 없습니다. 스크립트가 디버그 없이 실행됩니다.</string>
-    <string name="text_debug_run_engine_unavailable">Rhino 엔진에서 실행되는 스크립트만 디버그 실행할 수 있습니다.</string>
-    <string name="text_debug_run_failed">디버그 실행 실패: %1$s</string>
 </resources>

@@ -386,6 +386,7 @@
     <string name="error_trash_data_damaged">該回收站項目的資料文件已損壞, 無法預覽或還原</string>
     <string name="error_trash_data_missing">該回收站項目的資料文件缺失, 無法預覽或還原, 建議移除該項目</string>
     <string name="error_typescript_compilation_failed">TypeScript 編譯失敗</string>
+    <string name="error_typescript_compiler_plugin_unavailable">TypeScript 編譯插件不可用. 請在插件中心安裝或啓用後重試.</string>
     <string name="error_typescript_project_rename_failed">項目重命名失敗. 未保留局部變更.</string>
     <string name="error_typescript_project_rename_rollback_failed">項目重命名失敗且自動回滾不完整. 請先重新載入編輯器再繼續. 恢復副本:</string>
     <string name="error_typescript_project_rename_save_first">重命名項目符號前請先儲存目前文件.</string>

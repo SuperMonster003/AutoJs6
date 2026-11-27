@@ -391,6 +391,7 @@
     <string name="error_trash_data_damaged">이 휴지통 항목의 데이터 파일이 손상되어 미리 보거나 복원할 수 없습니다</string>
     <string name="error_trash_data_missing">이 휴지통 항목의 데이터 파일이 없어 미리 보거나 복원할 수 없습니다. 항목 제거를 고려하세요</string>
     <string name="error_typescript_compilation_failed">TypeScript 컴파일에 실패했습니다</string>
+    <string name="error_typescript_compiler_plugin_unavailable">TypeScript 컴파일러 플러그인을 사용할 수 없습니다. 플러그인 센터에서 설치하거나 활성화한 후 다시 시도하세요.</string>
     <string name="error_typescript_project_rename_failed">프로젝트 이름 바꾸기에 실패했습니다. 부분 변경은 유지되지 않았습니다.</string>
     <string name="error_typescript_project_rename_rollback_failed">이름 바꾸기에 실패했고 자동 롤백도 완료되지 않았습니다. 계속하기 전에 편집기를 다시 불러오세요. 복구 사본:</string>
     <string name="error_typescript_project_rename_save_first">프로젝트 기호의 이름을 바꾸기 전에 현재 문서를 저장하세요.</string>

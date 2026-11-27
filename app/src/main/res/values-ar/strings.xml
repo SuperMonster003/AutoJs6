@@ -251,7 +251,6 @@
     <string name="error_the_transformer_for_required_property_cannot_return_nullish">لا يمكن لمحول الخاصية المطلوبة \"%1$s\" إرجاع قيمة فارغة</string>
     <string name="error_thread_is_not_alive">الموضوع ليس على قيد الحياة</string>
     <string name="error_timeout_while_querying_plugin_info">انتهت مهلة الاستعلام عن معلومات المكوّن الإضافي %1$s.</string>
-    <string name="error_typescript_compiler_plugin_unavailable">ملحق مترجم TypeScript غير متاح. ثبته أو مكّنه في مركز الملحقات ثم أعد المحاولة.</string>
     <string name="error_typescript_source_not_executable">لا يمكن تنفيذ مصدر TypeScript \"%1$s\" ضمن ملف تعريف Rhino للملف الواحد</string>
     <string name="error_typescript_tsx_attribute_finite_number">يجب أن تكون سمة TypeScript TSX \"%1$s\" رقما محدودا.</string>
     <string name="error_typescript_tsx_attribute_name_unsupported">خاصية TypeScript TSX \"%1$s\" ليست اسم سمة XML مدعوما.</string>

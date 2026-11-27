@@ -389,6 +389,7 @@
     <string name="error_trash_data_damaged">Le fichier de données de cet élément de la corbeille est endommagé et ne peut être ni prévisualisé ni restauré</string>
     <string name="error_trash_data_missing">Le fichier de données de cet élément de la corbeille est manquant, il ne peut donc être ni prévisualisé ni restauré. Envisagez de supprimer l\'élément</string>
     <string name="error_typescript_compilation_failed">La compilation TypeScript a échoué</string>
+    <string name="error_typescript_compiler_plugin_unavailable">Le plugin compilateur TypeScript n\'est pas disponible. Installez-le ou activez-le dans le Centre des plugins, puis réessayez.</string>
     <string name="error_typescript_project_rename_failed">Échec du renommage du projet. Aucune modification partielle n\'a été conservée.</string>
     <string name="error_typescript_project_rename_rollback_failed">Le renommage a échoué et le retour arrière automatique est incomplet. Rechargez l\'éditeur avant de continuer. Copies de récupération:</string>
     <string name="error_typescript_project_rename_save_first">Enregistrez le document actif avant de renommer un symbole du projet.</string>

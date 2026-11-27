@@ -389,6 +389,7 @@
     <string name="error_trash_data_damaged">Файл данных этого элемента корзины поврежден, его нельзя просмотреть или восстановить</string>
     <string name="error_trash_data_missing">Файл данных этого элемента корзины отсутствует, поэтому его нельзя просмотреть или восстановить. Рекомендуется удалить элемент</string>
     <string name="error_typescript_compilation_failed">Не удалось скомпилировать TypeScript</string>
+    <string name="error_typescript_compiler_plugin_unavailable">Плагин компилятора TypeScript недоступен. Установите или включите его в Центре плагинов и повторите попытку.</string>
     <string name="error_typescript_project_rename_failed">Не удалось переименовать символ в проекте. Частичные изменения не сохранены.</string>
     <string name="error_typescript_project_rename_rollback_failed">Переименование завершилось ошибкой, а автоматический откат выполнен не полностью. Перезагрузите редактор перед продолжением. Резервные копии:</string>
     <string name="error_typescript_project_rename_save_first">Сохраните активный документ перед переименованием символа проекта.</string>

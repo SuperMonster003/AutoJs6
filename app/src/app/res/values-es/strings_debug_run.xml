@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="text_debug_run_attached">Hay un depurador conectado. El script se ejecuta en cuanto el depurador termina su configuración.</string>
+    <string name="text_debug_run_engine_unavailable">Solo los scripts que se ejecutan con el motor Rhino pueden ejecutarse con depuración.</string>
+    <string name="text_debug_run_failed">Error al ejecutar con depuración: %1$s</string>
+    <string name="text_debug_run_server_not_running">El servicio de depuración no está en marcha, así que aún no puede conectarse ningún depurador. Inícielo en 3-Probe Debugger o ejecute el script directamente.</string>
+    <string name="text_debug_run_timed_out">No se conectó ningún depurador a tiempo. El script se ejecuta sin depuración.</string>
+    <string name="text_debug_run_waiting">Esperando a que se conecte un depurador, quedan %1$d s. Después, el script se ejecuta como siempre, sin depuración.</string>
+    <string name="text_debug_run_waiting_no_limit">Esperando a que se conecte un depurador (sin límite de tiempo).</string>
     <string name="text_editor_debug_remote_controlled">Este script se está depurando en \"%1$s\". Depurarlo en el editor inicia otra ejecución, con sus propios puntos de interrupción. Continuar?</string>
     <string name="text_editor_debug_ui_thread_continued">El hilo de la interfaz de usuario se detuvo en %1$s, línea %2$d, y continuó automáticamente: el propio editor se ejecuta en ese hilo, así que aquí no se pueden ver las variables. Para depurar el código del hilo de la interfaz de usuario, use un depurador remoto (3-Probe Debugger).</string>
+    <string name="text_run_directly">Ejecutar directamente</string>
 </resources>

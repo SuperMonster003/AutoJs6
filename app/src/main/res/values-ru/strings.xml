@@ -249,7 +249,6 @@
     <string name="error_the_transformer_for_required_property_cannot_return_nullish">Преобразователь для требуемого свойства \"%1$s\" не может возвращать пустое значение</string>
     <string name="error_thread_is_not_alive">Нить не жива</string>
     <string name="error_timeout_while_querying_plugin_info">Тайм-аут при запросе информации о плагине %1$s.</string>
-    <string name="error_typescript_compiler_plugin_unavailable">Плагин компилятора TypeScript недоступен. Установите или включите его в Центре плагинов и повторите попытку.</string>
     <string name="error_typescript_source_not_executable">Исходный файл TypeScript \"%1$s\" нельзя выполнить в однофайловом профиле Rhino</string>
     <string name="error_typescript_tsx_attribute_finite_number">Атрибут TypeScript TSX \"%1$s\" должен быть конечным числом.</string>
     <string name="error_typescript_tsx_attribute_name_unsupported">Свойство TypeScript TSX \"%1$s\" не является поддерживаемым именем атрибута XML.</string>

@@ -217,7 +217,6 @@ core.plugin.r8  # D39 (P6.13): the R8 compiler plugin client (loadJarWithR8, ret
 core.plugin.typescript  # D39 (P6.13): the TypeScript compiler plugin client; TypeScriptPreparation (does a source need compiling) stays in main. zh-CN: D39 (P6.13): TypeScript 编译插件的客户端; TypeScriptPreparation (源码是否需要编译) 留在 main
 !core.plugin.typescript.TypeScriptPreparation  # D39 (P6.13)
 engine.NodeJsTypeScriptModuleSourceProvider  # D39 (P6.13): on-demand TypeScript modules of a Node.js project. zh-CN: D39 (P6.13): Node.js 项目的按需 TypeScript 模块
-core.debug.DebugTypeScriptSources  # D39 (P6.13): source maps of debugged TypeScript (3-Probe); DebugSourceMap stays in main. zh-CN: D39 (P6.13): 被调试的 TypeScript 的源映射 (3-Probe); DebugSourceMap 留在 main
 core.ui.preview.UiPreviewScriptRun  # D39 (P6.13): the layout preview of the editor compiles TypeScript; the rest of core.ui.preview stays in main. zh-CN: D39 (P6.13): 编辑器的布局预览要编译 TypeScript; core.ui.preview 的其余部分留在 main
 core.ui.preview.UiPreviewService  # D39 (P6.13)
 core.ui.preview.UiPreviewSession  # D39 (P6.13)
@@ -530,3 +529,8 @@ engine.RuntimeAgentIdentity  # P6.26: declared in RuntimeAgentAccessStore.kt. zh
 engine.RuntimeAgentProvider  # P6.26. zh-CN: P6.26
 engine.RuntimeBatchRenameBridge  # P6.26: PackagedAppBatchRenameBridge answers in packaged apps (Q222). zh-CN: P6.26: 打包应用中由 PackagedAppBatchRenameBridge 应答 (Q222)
 engine.RuntimeMediaStudioPluginProcessing  # P6.26: RuntimeMediaStudioBridge (recordings) stays in main. zh-CN: P6.26: RuntimeMediaStudioBridge (录制) 留在 main
+core.debug  # D48 (P6.19): the debug core of 3-Probe Debugger and the editor (targets, sessions, breakpoints, data breakpoints, sources, the debug run; DebugTypeScriptSources since P6.13); the shared code reaches it through DebugHooks, a packaged app is never debugged (3-Probe D14). zh-CN: D48 (P6.19): 3-Probe Debugger 与编辑器的调试核心 (目标, 会话, 断点, 数据断点, 源码, 调试运行; DebugTypeScriptSources 自 P6.13 起); 共用代码经 DebugHooks 访问, 打包应用从不被调试 (3-Probe D14)
+!core.debug.DebugHooks  # D48 (P6.19): the hooks of the engines, the Context factories, the console and the debugging module; PACKAGED_APP by default. zh-CN: D48 (P6.19): 引擎, Context 工厂, 控制台与 debugging 模块的钩子; 默认为 PACKAGED_APP
+!core.debug.ScriptDebugTarget  # D48 (P6.19): the opaque target on the engine and the console. zh-CN: D48 (P6.19): 引擎与控制台上的不透明目标
+!core.debug.ScriptDebugRequest  # D48 (P6.19): the opaque request of ExecutionConfig.debugRequest. zh-CN: D48 (P6.19): ExecutionConfig.debugRequest 的不透明请求
+!core.debug.ScriptDebuggee  # D48 (P6.19): what the debugging module reads. zh-CN: D48 (P6.19): debugging 模块读取的内容

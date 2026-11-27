@@ -1,12 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="text_debug_run">デバッグ実行</string>
-    <string name="text_debug_run_waiting">デバッガの接続を待っています. 残り %1$d 秒です. その後スクリプトはデバッグなしで通常どおり実行されます.</string>
-    <string name="text_debug_run_waiting_no_limit">デバッガの接続を待っています (時間制限なし).</string>
-    <string name="text_debug_run_attached">デバッガが接続されました. デバッガの設定が終わるとスクリプトが実行されます.</string>
-    <string name="text_debug_run_server_not_running">デバッグサービスが動作していないため, デバッガはまだ接続できません. 3-Probe Debugger でサービスを開始するか, そのまま実行してください.</string>
-    <string name="text_run_directly">そのまま実行</string>
-    <string name="text_debug_run_timed_out">時間内にデバッガが接続されませんでした. スクリプトはデバッグなしで実行されます.</string>
-    <string name="text_debug_run_engine_unavailable">デバッグ実行できるのは Rhino エンジンで動作するスクリプトだけです.</string>
-    <string name="text_debug_run_failed">デバッグ実行に失敗しました: %1$s</string>
 </resources>

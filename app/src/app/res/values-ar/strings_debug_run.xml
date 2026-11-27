@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="text_debug_run_attached">تم اتصال مصحح الأخطاء. يبدأ البرنامج النصي بعد أن ينهي مصحح الأخطاء إعداده.</string>
+    <string name="text_debug_run_engine_unavailable">لا يمكن التشغيل مع التصحيح إلا للبرامج النصية التي تعمل على محرك Rhino.</string>
+    <string name="text_debug_run_failed">تعذر التشغيل مع التصحيح: %1$s</string>
+    <string name="text_debug_run_server_not_running">خدمة التصحيح لا تعمل, لذا لا يمكن لمصحح الأخطاء الاتصال بعد. شغّلها في ⁨3-Probe Debugger⁩, أو شغّل البرنامج النصي مباشرة.</string>
+    <string name="text_debug_run_timed_out">لم يتصل أي مصحح أخطاء في الوقت المحدد. يعمل البرنامج النصي دون تصحيح.</string>
+    <string name="text_debug_run_waiting">في انتظار اتصال مصحح الأخطاء, يتبقى %1$d ث. بعد ذلك يعمل البرنامج النصي كالمعتاد دون تصحيح.</string>
+    <string name="text_debug_run_waiting_no_limit">في انتظار اتصال مصحح الأخطاء (دون حد زمني).</string>
     <string name="text_editor_debug_remote_controlled">يجري تصحيح هذا البرنامج النصي في ⁨\"%1$s\"⁩. يبدأ التصحيح في المحرر تشغيلا منفصلا بنقاط توقف خاصة به. هل تريد المتابعة?</string>
     <string name="text_editor_debug_ui_thread_continued">توقف مؤشر ترابط واجهة المستخدم عند ⁨%1$s⁩ السطر %2$d وتابع تلقائيا: المحرر نفسه يعمل على مؤشر الترابط هذا, لذا لا يمكن عرض المتغيرات هنا. لتصحيح التعليمات البرمجية على مؤشر ترابط واجهة المستخدم, استخدم مصحح أخطاء عن بعد (⁨3-Probe Debugger⁩).</string>
+    <string name="text_run_directly">تشغيل مباشرة</string>
 </resources>

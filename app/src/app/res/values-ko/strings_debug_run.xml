@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="text_debug_run_attached">디버거가 연결되었습니다. 디버거 설정이 끝나면 스크립트가 실행됩니다.</string>
+    <string name="text_debug_run_engine_unavailable">Rhino 엔진에서 실행되는 스크립트만 디버그 실행할 수 있습니다.</string>
+    <string name="text_debug_run_failed">디버그 실행 실패: %1$s</string>
+    <string name="text_debug_run_server_not_running">디버그 서비스가 실행 중이 아니어서 아직 디버거가 연결할 수 없습니다. 3-Probe Debugger에서 서비스를 시작하거나 바로 실행하십시오.</string>
+    <string name="text_debug_run_timed_out">제시간에 연결된 디버거가 없습니다. 스크립트가 디버그 없이 실행됩니다.</string>
+    <string name="text_debug_run_waiting">디버거 연결을 기다리는 중입니다. %1$d초 남았습니다. 그 후에는 스크립트가 디버그 없이 평소대로 실행됩니다.</string>
+    <string name="text_debug_run_waiting_no_limit">디버거 연결을 기다리는 중입니다 (시간 제한 없음).</string>
     <string name="text_editor_debug_remote_controlled">이 스크립트는 \"%1$s\"에서 디버그 중입니다. 편집기에서 디버그하면 별도의 실행이 시작되며 중단점은 서로 독립적입니다. 계속할까요?</string>
     <string name="text_editor_debug_ui_thread_continued">UI 스레드가 %1$s의 %2$d번째 줄에서 멈춰 자동으로 계속했습니다. 편집기 자체가 UI 스레드에서 실행되므로 여기에서는 변수를 볼 수 없습니다. UI 스레드의 코드를 디버그하려면 원격 디버거 (3-Probe Debugger)를 사용하십시오.</string>
+    <string name="text_run_directly">바로 실행</string>
 </resources>

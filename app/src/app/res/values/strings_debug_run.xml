@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="text_debug_run_attached">A debugger is attached. The script runs once the debugger finishes its setup.</string>
+    <string name="text_debug_run_engine_unavailable">Only scripts that run on the Rhino engine can be debug run.</string>
+    <string name="text_debug_run_failed">Debug run failed: %1$s</string>
+    <string name="text_debug_run_server_not_running">The debugging service is not running, so no debugger can connect yet. Start it in 3-Probe Debugger, or run the script directly.</string>
+    <string name="text_debug_run_timed_out">No debugger attached in time. The script runs without debugging.</string>
+    <string name="text_debug_run_waiting">Waiting for a debugger to attach, %1$d s left. After that the script runs as usual, without debugging.</string>
+    <string name="text_debug_run_waiting_no_limit">Waiting for a debugger to attach (no time limit).</string>
     <string name="text_editor_debug_remote_controlled">This script is being debugged by \"%1$s\". Debugging it in the editor starts a separate run with its own breakpoints. Continue?</string>
     <string name="text_editor_debug_ui_thread_continued">The UI thread stopped at %1$s line %2$d and went on automatically: the editor itself runs on the UI thread, so variables cannot be viewed here. To debug code on the UI thread, use a remote debugger (3-Probe Debugger).</string>
+    <string name="text_run_directly">Run directly</string>
 </resources>

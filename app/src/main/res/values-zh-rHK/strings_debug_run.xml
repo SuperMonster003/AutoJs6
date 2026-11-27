@@ -1,12 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="text_debug_run">調試運行</string>
-    <string name="text_debug_run_waiting">正在等待調試器附加, 剩餘 %1$d 秒. 之後腳本照常運行, 不調試.</string>
-    <string name="text_debug_run_waiting_no_limit">正在等待調試器附加 (不限時).</string>
-    <string name="text_debug_run_attached">調試器已附加, 完成設定後腳本開始運行.</string>
-    <string name="text_debug_run_server_not_running">調試服務未運行, 調試器暫時無法連接. 可在 3-Probe Debugger 中開啓服務, 或直接運行.</string>
-    <string name="text_run_directly">直接運行</string>
-    <string name="text_debug_run_timed_out">等待逾時, 沒有調試器附加. 腳本已照常運行, 不調試.</string>
-    <string name="text_debug_run_engine_unavailable">只有在 Rhino 引擎上運行的腳本可以調試運行.</string>
-    <string name="text_debug_run_failed">調試運行失敗: %1$s</string>
 </resources>

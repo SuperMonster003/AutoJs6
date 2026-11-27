@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="text_debug_run_attached">调试器已附加, 完成设置后脚本开始运行.</string>
+    <string name="text_debug_run_engine_unavailable">只有在 Rhino 引擎上运行的脚本可以调试运行.</string>
+    <string name="text_debug_run_failed">调试运行失败: %1$s</string>
+    <string name="text_debug_run_server_not_running">调试服务未运行, 调试器暂时无法连接. 可在 3-Probe Debugger 中开启服务, 或直接运行.</string>
+    <string name="text_debug_run_timed_out">等待超时, 没有调试器附加. 脚本已照常运行, 不调试.</string>
+    <string name="text_debug_run_waiting">正在等待调试器附加, 剩余 %1$d 秒. 之后脚本照常运行, 不调试.</string>
+    <string name="text_debug_run_waiting_no_limit">正在等待调试器附加 (不限时).</string>
     <string name="text_editor_debug_remote_controlled">此脚本正由 \"%1$s\" 调试. 在编辑器内调试会另外启动一次运行, 断点互相独立. 是否继续?</string>
     <string name="text_editor_debug_ui_thread_continued">UI 线程在 %1$s 第 %2$d 行停下, 已自动继续: 编辑器本身运行在 UI 线程上, 无法在这里查看变量. 调试 UI 线程上的代码请使用远程调试器 (3-Probe Debugger).</string>
+    <string name="text_run_directly">直接运行</string>
 </resources>
