@@ -2249,6 +2249,12 @@ function Tokenizer(input_string, opts) {
     var digit_bin = /[01]/;
     var digit_oct = /[01234567]/;
     var digit_hex = /[0123456789abcdefABCDEF]/;
+    // AutoJs6 (feedback-680 P33.2): numeric separators (1_000) stay inside the number literal.
+    // zh-CN: 数字分隔符 (1_000) 留在数字字面量内.
+    var digit_sep = /[0-9_]/;
+    var digit_bin_sep = /[01_]/;
+    var digit_oct_sep = /[01234567_]/;
+    var digit_hex_sep = /[0123456789abcdefABCDEF_]/;
 
     this.positionable_operators = '!= !== % & && &&= * ** + - / : < << <= == === > >= >> >>> ? ?? ??= ^ | |> || ||='.split(' ');
     var punct = this.positionable_operators.concat(
@@ -2387,18 +2393,18 @@ function Tokenizer(input_string, opts) {
         if (digit.test(c) || (c === '.' && input.testChar(digit))) {
             var allow_decimal = true;
             var allow_e = true;
-            var local_digit = digit;
+            var local_digit = digit_sep;
 
             if (c === '0' && input.testChar(/[XxOoBb]/)) {
                 // switch to hex/oct/bin number, no decimal or e, just hex/oct/bin digits
                 allow_decimal = false;
                 allow_e = false;
                 if (input.testChar(/[Bb]/)) {
-                    local_digit = digit_bin;
+                    local_digit = digit_bin_sep;
                 } else if (input.testChar(/[Oo]/)) {
-                    local_digit = digit_oct;
+                    local_digit = digit_oct_sep;
                 } else {
-                    local_digit = digit_hex;
+                    local_digit = digit_hex_sep;
                 }
                 c += input.next();
             } else if (c === '.') {
@@ -2430,6 +2436,12 @@ function Tokenizer(input_string, opts) {
                     allow_e = false;
                     allow_decimal = false;
                 }
+            }
+
+            // AutoJs6 (feedback-680 P33.2): the BigInt suffix (10n, 0x1Fn) stays on the number literal.
+            // zh-CN: BigInt 后缀 (10n, 0x1Fn) 留在数字字面量上.
+            if (input.peek() === 'n') {
+                c += input.next();
             }
 
             return [c, 'TK_WORD'];
@@ -2702,6 +2714,15 @@ function Tokenizer(input_string, opts) {
                     sharp += '{}';
                     input.next();
                     input.next();
+                }
+                return [sharp, 'TK_WORD'];
+            }
+
+            // AutoJs6 (feedback-680 P33.2): private class members (#count, this.#count, #count in obj) are one word.
+            // zh-CN: 类的私有成员 (#count, this.#count, #count in obj) 作为一个单词.
+            if (input.hasNext() && acorn.isIdentifierStart(input.peekCharCode())) {
+                while (input.hasNext() && acorn.isIdentifierChar(input.peekCharCode())) {
+                    sharp += input.next();
                 }
                 return [sharp, 'TK_WORD'];
             }
