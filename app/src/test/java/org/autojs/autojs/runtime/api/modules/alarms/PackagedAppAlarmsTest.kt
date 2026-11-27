@@ -5,8 +5,6 @@ import org.autojs.autojs.runtime.api.modules.differential.DifferentialRhino
 import org.autojs.autojs.runtime.exception.PackagedAppUnavailable
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
@@ -22,10 +20,12 @@ import java.lang.reflect.InvocationTargetException
 /**
  * The `alarms` members of a packaged app (P6.26): the members that need the 3-Chime Alarm plugin throw `alarms.AlarmError`
  * with `PACKAGED_APP_UNAVAILABLE` and the text of P6.10, whatever the arguments; `isAvailable()` answers `false`,
- * `currentEvent()` null and `off()` undefined (Q220), after the argument checks of AutoJs6.
+ * `currentEvent()` null and `off()` undefined (Q220), after the argument checks of AutoJs6 (compared in the app flavor,
+ * `PackagedAppAlarmsParityTest`).
  *
  * zh-CN: 打包应用中的 `alarms` 成员 (P6.26): 需要 3-Chime Alarm 插件的成员不论参数如何都抛出带 `PACKAGED_APP_UNAVAILABLE` 与 P6.10 文字的
- * `alarms.AlarmError`; `isAvailable()` 答 `false`, `currentEvent()` 答 null, `off()` 答 undefined (Q220), 参数检查与 AutoJs6 相同.
+ * `alarms.AlarmError`; `isAvailable()` 答 `false`, `currentEvent()` 答 null, `off()` 答 undefined (Q220), 参数检查与 AutoJs6 相同 (在 app 风味中对照,
+ * `PackagedAppAlarmsParityTest`).
  */
 class PackagedAppAlarmsTest {
 
@@ -94,25 +94,6 @@ class PackagedAppAlarmsTest {
         listOf(arrayOf(), arrayOf<Any?>("ring"), arrayOf<Any?>("ring", null), arrayOf<Any?>(42, "x")).forEach {
             assertSame(Undefined.instance, packaged.off(runtime, it))
         }
-    }
-
-    /** The answering members check their arguments as the members of AutoJs6 do, before they answer. */
-    @Test
-    fun answeringMembersCheckTheArgumentsAsAutoJs6() {
-        val host = Alarms(runtime)
-        val cases = listOf<Pair<String, (AlarmsBackend) -> Any?>>(
-            "isAvailable(1)" to { it.isAvailable(runtime, arrayOf(1)) },
-            "currentEvent(1)" to { it.currentEvent(runtime, arrayOf(1)) },
-            "off(1, 2, 3)" to { it.off(runtime, arrayOf(1, 2, 3)) },
-        )
-        cases.forEach { (call, invoke) ->
-            val expected = failure { invoke(host) }
-            val actual = failure { invoke(packaged) }
-            assertEquals(call, expected.prop("code"), actual.prop("code"))
-            assertEquals(call, expected.prop("message"), actual.prop("message"))
-            assertNotEquals(call, PackagedAppUnavailable.CODE, actual.prop("code"))
-        }
-        assertFalse(ANSWERING.any { it in EXPECTED_FAILING })
     }
 
     private companion object {

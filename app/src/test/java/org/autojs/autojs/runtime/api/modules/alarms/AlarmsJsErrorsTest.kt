@@ -1,10 +1,8 @@
 package org.autojs.autojs.runtime.api.modules.alarms
 
-import org.autojs.autojs.core.plugin.alarm.AlarmPeer
 import org.autojs.autojs.rhino.TopLevelScope
 import org.autojs.autojs.runtime.exception.WrappedIllegalArgumentException
 import org.autojs.plugin.alarm.api.AlarmErrorCodes
-import org.autojs.plugin.alarm.api.AlarmFeatures
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -23,7 +21,9 @@ import org.mozilla.javascript.ScriptableObject
 
 /**
  * Bare Rhino: the `AlarmError` class, the error-code mapping with `hint` (the three degradation codes point at the plugin
- * center / install wizard) and the script value tree of `AlarmCalls.tree` (3-Chime Alarm roadmap P1.4, appendix A 10).
+ * center / install wizard) and the script value tree of `AlarmCalls.tree` (3-Chime Alarm roadmap P1.4, appendix A 10). The
+ * failure of a missing plugin feature needs the plugin part and is tested in the app flavor (`AlarmPeerFeaturesTest`,
+ * docs/inrt-slim/ROADMAP.md P6.26).
  */
 class AlarmsJsErrorsTest {
 
@@ -106,24 +106,6 @@ class AlarmsJsErrorsTest {
         // A discovery failure of the binder becomes PLUGIN_UNAVAILABLE before it reaches the script.
         val discovery = AlarmErrorMapper.fromThrowable(IllegalStateException("no plugin"), AlarmErrorMapper.Phase.DISCOVERY)
         assertEquals(AlarmErrorCodes.PLUGIN_UNAVAILABLE, discovery.code)
-    }
-
-    @Test
-    fun aMissingFeatureIsIncompatibleAndNamesTheReleaseToUpdateTo() {
-        // 3-Chime Alarm 1.0.x offers alarms only; alarms.timers / alarms.stopwatch need 1.1.0 (P7.3, derived decision T133).
-        val cause = try {
-            AlarmPeer(1, setOf(AlarmFeatures.ALARMS)).requireFeature(AlarmFeatures.TIMERS)
-            throw AssertionError("PLUGIN_INCOMPATIBLE expected")
-        } catch (e: AlarmPluginException) {
-            e
-        }
-        val value = AlarmsJsErrors.toJs(context, scope, cause, hints) as Scriptable
-        assertTrue(isAlarmError(value))
-        assertEquals(AlarmErrorCodes.PLUGIN_INCOMPATIBLE, ScriptableObject.getProperty(value, "code"))
-        assertEquals("Plugin Center > Install Wizard > 3-Chime Alarm", ScriptableObject.getProperty(value, "hint"))
-        val message = ScriptableObject.getProperty(value, "message").toString()
-        assertTrue(message, message.contains("does not offer \"timers\""))
-        assertTrue(message, message.endsWith("update 3-Chime Alarm to 1.1.0 or later"))
     }
 
     @Test

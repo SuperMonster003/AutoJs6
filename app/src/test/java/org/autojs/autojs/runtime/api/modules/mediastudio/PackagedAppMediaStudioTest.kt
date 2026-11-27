@@ -5,7 +5,6 @@ import org.autojs.autojs.runtime.api.modules.differential.DifferentialRhino
 import org.autojs.autojs.runtime.exception.PackagedAppUnavailable
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -21,11 +20,13 @@ import java.lang.reflect.InvocationTargetException
  * The `video` / `audio` members of a packaged app (P6.26, Q221): `version`, `tasks` and the processing methods, which need
  * the 3-Slate Studio plugin, throw `MediaStudioError` with `PACKAGED_APP_UNAVAILABLE` and the text of P6.10 whatever the
  * arguments, and their `Async` forms return a Promise rejected with it; `isAvailable()` answers `false` and `cancelAll()` 0,
- * after the argument checks of AutoJs6. `record` needs no plugin and is the one of AutoJs6 (device tests cover it).
+ * after the argument checks of AutoJs6 (compared in the app flavor, `PackagedAppMediaStudioParityTest`). `record` needs no
+ * plugin and is the one of AutoJs6 (device tests cover it).
  *
  * zh-CN: 打包应用中的 `video` / `audio` 成员 (P6.26, Q221): 需要 3-Slate Studio 插件的 `version`, `tasks` 与加工方法不论参数如何都抛出带
  * `PACKAGED_APP_UNAVAILABLE` 与 P6.10 文字的 `MediaStudioError`, 其 `Async` 形态返回以它拒绝的 Promise; `isAvailable()` 答 `false`,
- * `cancelAll()` 答 0, 参数检查与 AutoJs6 相同. `record` 不需要插件, 与 AutoJs6 相同 (由设备测试覆盖).
+ * `cancelAll()` 答 0, 参数检查与 AutoJs6 相同 (在 app 风味中对照, `PackagedAppMediaStudioParityTest`). `record` 不需要插件, 与 AutoJs6 相同
+ * (由设备测试覆盖).
  */
 class PackagedAppMediaStudioTest {
 
@@ -117,22 +118,6 @@ class PackagedAppMediaStudioTest {
         assertEquals(false, audio.isAvailable(runtime, arrayOf()))
         assertEquals(0.0, video.cancelAll(runtime, arrayOf()))
         assertEquals(0.0, audio.cancelAll(runtime, arrayOf()))
-    }
-
-    /** The answering members check their arguments as the members of AutoJs6 do, before they answer. */
-    @Test
-    fun answeringMembersCheckTheArgumentsAsAutoJs6() {
-        val pairs = listOf<Pair<Any, Any>>(Video(runtime) to video, Audio(runtime) to audio)
-        pairs.forEach { (host, packaged) ->
-            listOf("isAvailable", "cancelAll").forEach { name ->
-                val type = if (host is VideoBackend) VideoBackend::class.java else AudioBackend::class.java
-                val expected = failure { invoke(type, host, name, arrayOf(1)) }
-                val actual = failure { invoke(type, packaged, name, arrayOf(1)) }
-                assertEquals(name, expected.prop("code"), actual.prop("code"))
-                assertEquals(name, expected.prop("message"), actual.prop("message"))
-                assertNotEquals(name, PackagedAppUnavailable.CODE, actual.prop("code"))
-            }
-        }
     }
 
     @Test
