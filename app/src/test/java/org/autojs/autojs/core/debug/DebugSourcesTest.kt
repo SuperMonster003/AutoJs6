@@ -51,7 +51,13 @@ class DebugSourcesTest {
     }
 
     // Runs [source] as [name] on a new thread with `counts` in scope. zh-CN: 在新线程上以 [name] 运行 [source], 作用域中有 `counts`.
-    private inner class ScriptThread(val target: DebugTarget, private val scriptName: String, private val source: String) : Thread("script-src") {
+    // With [entry] the thread is the entry thread of a stopOnEntry launch (P1.7). zh-CN: [entry] 为真时, 线程是 stopOnEntry 启动的入口线程 (P1.7).
+    private inner class ScriptThread(
+        val target: DebugTarget,
+        private val scriptName: String,
+        private val source: String,
+        private val entry: Boolean = false,
+    ) : Thread("script-src") {
 
         @Volatile
         var error: Throwable? = null
@@ -61,6 +67,7 @@ class DebugSourcesTest {
             try {
                 cx.isInterpretedMode = true
                 cx.languageVersion = Context.VERSION_ES6
+                if (entry) target.bind({ DebugThreadRole.OTHER }, this)
                 target.install(cx)
                 val scope = cx.initStandardObjects()
                 ScriptableObject.putProperty(scope, "counts", Context.javaToJS(counts, scope))
@@ -74,7 +81,7 @@ class DebugSourcesTest {
         }
     }
 
-    private fun run(target: DebugTarget, name: String, source: String) = ScriptThread(target, name, source).also {
+    private fun run(target: DebugTarget, name: String, source: String, entry: Boolean = false) = ScriptThread(target, name, source, entry).also {
         started += it
         it.start()
     }
@@ -246,6 +253,98 @@ class DebugSourcesTest {
         val error = thread.finish()
         assertNotNull(error)
         assertTrue(error.toString(), error is JavaScriptException)
+    }
+
+    // A TypeScript text (3-Probe Debugger T305 / T306): a client names it `p16-text.ts` and AutoJs6 runs it as
+    // `p16-text.ts.generated.js`, a name that is not a path. With justMyCode (the default) the entry stop and the steps stop in
+    // its generated code at the .ts lines; before T305 they passed over all of it and the script ran to its end, and the entry
+    // stop of a `.ts` file stopped at the unmapped helper line 1 of the generated code (T306).
+    // zh-CN: TypeScript 文本 (3-Probe Debugger T305 / T306): 客户端给它的名字是 `p16-text.ts`, AutoJs6 以 `p16-text.ts.generated.js` 运行它, 这个名字不是路径.
+    // 在 justMyCode (默认) 下, 入口停下与单步都在其生成代码中停在 .ts 的行上; T305 之前它们越过全部生成代码, 脚本一直运行到结束; `.ts` 文件的入口停下则停在
+    // 生成代码中无映射的辅助行 1 上 (T306).
+    @Test(timeout = 30_000)
+    fun typeScriptTextStopsAtEntryAndStepsWithJustMyCode() {
+        val tsName = "p16-text.ts"
+        val generatedName = "$tsName.generated.js"
+        val ts = listOf(
+            "counts.incrementAndGet(0);",
+            "interface Total { value: number }",
+            "let total = 0; total += 1; counts.incrementAndGet(2);",
+            "counts.addAndGet(1, total);",
+        ).joinToString(NL, postfix = NL)
+        val js = listOf(
+            "var helper = 0;",
+            "counts.incrementAndGet(0);",
+            "helper++;",
+            "var total = 0;",
+            "total += 1; counts.incrementAndGet(2);",
+            "counts.addAndGet(1, total);",
+        ).joinToString(NL, postfix = NL)
+        val target = DebugTarget(null, 63, tsName)
+        val recorder = Recorder()
+        val session = target.attach(recorder)
+        assertTrue(session.justMyCode)
+        target.useSourceMaps(listOf(mapped(tsName, generatedName, ts)))
+
+        val thread = run(target, generatedName, js, entry = true)
+        // The entry stop passes over the unmapped helper line 1 to the .ts line 1. zh-CN: 入口停下越过无映射的辅助行 1, 停在 .ts 第 1 行.
+        val entry = recorder.next<DebugEvent.Stopped>()
+        assertEquals(StopReason.ENTRY, entry.reason)
+        assertEquals(tsName to 1, entry.sourceName to entry.line)
+        assertEquals(0, counts[0])
+        session.step(entry.threadId, StepKind.OVER)
+        val second = recorder.next<DebugEvent.Stopped>()
+        assertEquals(StopReason.STEP, second.reason)
+        assertEquals(tsName to 3, second.sourceName to second.line)
+        assertEquals(1, counts[0])
+        session.step(second.threadId, StepKind.OVER)
+        val third = recorder.next<DebugEvent.Stopped>()
+        assertEquals(StopReason.STEP, third.reason)
+        assertEquals(tsName to 4, third.sourceName to third.line)
+        assertEquals(1, counts[2])
+        val top = session.stackFrames(third.threadId).frames.single()
+        assertEquals(tsName to 4, top.sourceName to top.line)
+        assertFalse(top.internal)
+        session.resume()
+        assertEquals(null, thread.finish())
+        assertEquals(1, counts[1])
+        val sources = session.sources().associateBy { it.name }
+        assertFalse(sources.getValue(generatedName).isInternal)
+        assertEquals(DebugSourceOrigin.CACHE, sources.getValue(generatedName).origin)
+        assertFalse(sources.getValue(tsName).isInternal)
+    }
+
+    // A pause in the generated code of a TypeScript text stops at a .ts line, not at an unmapped helper line (T305 / T306).
+    // zh-CN: TypeScript 文本生成代码中的暂停停在 .ts 的行上, 而不是无映射的辅助行上 (T305 / T306).
+    @Test(timeout = 30_000)
+    fun typeScriptTextPausesAtATsLine() {
+        val tsName = "p16-loop.ts"
+        val generatedName = "$tsName.generated.js"
+        val js = listOf(
+            "var helper = 0;",
+            "while (counts.get(3) == 0) {",
+            "  helper++;",
+            "  counts.incrementAndGet(0);",
+            "}",
+        ).joinToString(NL, postfix = NL)
+        val target = DebugTarget(null, 64, tsName)
+        val recorder = Recorder()
+        val session = target.attach(recorder)
+        target.useSourceMaps(listOf(DebugMappedSource(generatedName, tsName, DebugLineTableSourceMap(mapOf(2 to 1, 4 to 2)))))
+
+        val thread = run(target, generatedName, js)
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
+        while (counts[0] < 1000 && System.nanoTime() < deadline) Thread.sleep(5)
+        repeat(5) {
+            session.pause()
+            val paused = recorder.next<DebugEvent.Stopped>()
+            assertEquals(StopReason.PAUSE, paused.reason)
+            assertEquals(tsName, paused.sourceName)
+            assertTrue("paused at ${paused.line}", paused.line == 1 || paused.line == 2)
+            session.resume()
+        }
+        counts.set(3, 1)
+        assertEquals(null, thread.finish())
     }
 
     private companion object {

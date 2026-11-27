@@ -253,7 +253,17 @@ object DebugSourceNames {
  * the breakpoints of the controlling session ([breakpoints], read on the fast path of every line).
  * zh-CN: 目标的一个源 (按规范化源名). 保存由它编译出的脚本的可断行 (P1.3) 与控制会话的断点 ([breakpoints], 每一行的快速路径都会读取).
  */
-internal class DebugSourceEntry(val reference: Int, val name: String, val kind: DebugSourceKind, val isInternal: Boolean) {
+internal class DebugSourceEntry(val reference: Int, val name: String, val kind: DebugSourceKind, isInternal: Boolean) {
+
+    /**
+     * Whether the source is internal (T43), by its name ([DebugSourceNames.isInternal]); a generated source takes the value of
+     * its original in [DebugTarget.useSourceMaps] (3-Probe Debugger T305): the JavaScript of a TypeScript text launched as
+     * `x.ts` is named `x.ts.generated.js`, which is not a path, yet it is the user's code.
+     * zh-CN: 源是否为内部源 (T43), 按名称判断 ([DebugSourceNames.isInternal]); 生成源在 [DebugTarget.useSourceMaps] 中改为与其原始源一致
+     * (3-Probe Debugger T305): 以 `x.ts` 文本启动的 TypeScript 编出的 JavaScript 名为 `x.ts.generated.js`, 不是路径, 但仍是用户代码.
+     */
+    @Volatile
+    var isInternal: Boolean = isInternal
 
     /** Where the source comes from (P1.6). zh-CN: 源的来处 (P1.6). */
     @Volatile

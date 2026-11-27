@@ -405,6 +405,11 @@ class DebugTarget internal constructor(
                 val original = entryLocked(DebugSourceNames.normalize(mapped.originalName))
                 if (original === generated) continue
                 generated.origin = DebugSourceOrigin.CACHE
+                // Generated code is internal exactly when its original is (T305): with justMyCode, steps, pauses and the entry
+                // stop then treat the JavaScript of a TypeScript text as user code, like the JavaScript of a `.ts` file.
+                // zh-CN: 生成代码是否为内部源与其原始源一致 (T305): justMyCode 下的单步, 暂停与入口停下因此把 TypeScript 文本编出的
+                // JavaScript 当作用户代码, 与 `.ts` 文件编出的 JavaScript 相同.
+                generated.isInternal = original.isInternal
                 original.language = mapped.language
                 original.originalText = mapped.originalText
                 original.generated = generated
@@ -716,6 +721,12 @@ class DebugTarget internal constructor(
                 if (frame.source.shownEntry(line) === frame.source) return
                 if (depth == step.depth && step.fromLine == shownLine && step.fromSourceName == sourceName) return
             }
+            // The entry stop and a pause go on the same way over the lines with no original line, so they stop at the first
+            // line of the original source (T306), not at a helper such as the "use strict" line of compiled TypeScript.
+            // zh-CN: 入口停下与暂停同样越过没有原始行的行, 因而停在原始源的行上 (T306), 而不是编译产物 "use strict" 这类辅助代码的行.
+            if ((reason == StopReason.ENTRY || reason == StopReason.PAUSE) && hits.isEmpty() && frame != null &&
+                frame.source.original != null && frame.source.shownEntry(line) === frame.source
+            ) return
             // A session that keeps the UI thread running (the editor, Q111 B) tells a stop of its own and lets it go on at
             // once, as with a pause time of zero; the UI thread does not follow other threads and does not make them follow.
             // zh-CN: 让界面线程保持运行的会话 (编辑器, Q111 B) 告知界面线程自身的停下并立即放行, 相当于暂停时长为零; 界面线程不跟随其他线程, 也不让其他线程跟随.
