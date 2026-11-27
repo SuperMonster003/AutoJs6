@@ -1066,7 +1066,7 @@ class AndroidNodeBridgeCapabilityProvider(
     internal fun closeMailClient(id: String) { if (mailBridge.isInitialized()) mailBridge.value.closeClient(id) }
     private val aiAgentScopeLock = Any()
     private var aiAgentScopeClosed = false
-    private val aiAgentBridge = lazy { RuntimeAgentBridge(appContext, engineInfo.cwd, executionState = { agentExecutionState }) }
+    private val aiAgentBridge = lazy { RuntimeAgentBridge(appContext, engineInfo.cwd, RuntimeAgentPluginRuns.FACTORY, executionState = { agentExecutionState }) }
     internal fun closeAiAgentClient(id: String) { if (aiAgentBridge.isInitialized()) aiAgentBridge.value.closeClient(id) }
     private val aiScopeLock = Any()
     private var aiScopeClosed = false

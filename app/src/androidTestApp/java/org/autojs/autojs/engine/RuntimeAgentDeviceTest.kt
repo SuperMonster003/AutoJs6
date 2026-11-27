@@ -68,7 +68,7 @@ class RuntimeAgentDeviceTest {
 
     @Test fun nativeTaskAcknowledgmentAndExplicitDetachedCancellationRetainOwnership() = fixture {
         val target = localTarget()
-        RuntimeAgentBridge(context, context.cacheDir.path).use { bridge ->
+        RuntimeAgentBridge(context, context.cacheDir.path, RuntimeAgentPluginRuns.FACTORY).use { bridge ->
             fun call(method: String, args: JSONArray): Any {
                 var response: NodeBridgeResponse? = null
                 bridge.dispatch(NodeBridgeRequest("fixture", "aiAgent", method, args.toString(), 10000)) { response = it }

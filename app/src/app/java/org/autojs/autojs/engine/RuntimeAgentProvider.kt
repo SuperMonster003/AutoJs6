@@ -62,7 +62,7 @@ class RuntimeAgentProvider : ContentProvider() {
             if (session == null) {
                 if (request.method != "open") return reply(NodeBridgeResponse.failure(request.id, NodeBridgeError(
                     code = "ERR_AUTOJS6_AGENT_SESSION_CLOSED", message = "Agent client is closed", module = "aiAgent", method = request.method)))
-                val bridge = RuntimeAgentBridge(context, org.autojs.autojs.util.WorkingDirectoryUtils.path, access = store.scope(identity))
+                val bridge = RuntimeAgentBridge(context, org.autojs.autojs.util.WorkingDirectoryUtils.path, RuntimeAgentPluginRuns.FACTORY, access = store.scope(identity))
                 val death = IBinder.DeathRecipient { sessions.remove(token)?.bridge?.close() }
                 token.linkToDeath(death, 0)
                 session = Session(identity, bridge, death).also { sessions[token] = it }
