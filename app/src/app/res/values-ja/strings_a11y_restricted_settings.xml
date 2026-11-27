@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="text_a11y_restricted_settings_checking">制限付き設定を確認中</string>
+    <string name="text_a11y_restricted_settings_not_restricted">ユーザー補助の設定は制限されていません</string>
+    <string name="text_restricted_settings_value_confirmed">制限あり, タップして解除を試す</string>
+</resources>

@@ -77,15 +77,6 @@
         <item quantity="other">المجموع: %d عنصر</item>
     </plurals>
 
-    <plurals name="text_n_columns">
-        <item quantity="zero">%d عمود</item>
-        <item quantity="one">%d عمود</item>
-        <item quantity="two">%d عمودان</item>
-        <item quantity="few">%d أعمدة</item>
-        <item quantity="many">%d عمودًا</item>
-        <item quantity="other">%d عمود</item>
-    </plurals>
-
     <plurals name="text_n_groups">
         <item quantity="zero">%d مجموعة</item>
         <item quantity="one">%d مجموعة</item>
@@ -102,15 +93,6 @@
         <item quantity="few">%d استثناءات</item>
         <item quantity="many">%d استثناء</item>
         <item quantity="other">%d استثناء</item>
-    </plurals>
-
-    <plurals name="text_n_panes">
-        <item quantity="zero">%d جزء</item>
-        <item quantity="one">%d جزء</item>
-        <item quantity="two">%d جزءان</item>
-        <item quantity="few">%d أجزاء</item>
-        <item quantity="many">%d جزءًا</item>
-        <item quantity="other">%d جزء</item>
     </plurals>
 
     <plurals name="text_n_times_a_day">

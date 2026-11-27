@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="text_server_mode_needs_local_network_permission">El modo servidor necesita el permiso de red local</string>
+    <string name="text_server_mode_needs_local_network_permission_content">A partir de Android 17, AutoJs6 necesita el permiso \"Red local\" para aceptar conexiones de dispositivos de la LAN, como VS Code. Algunos sistemas lo muestran en \"Dispositivos cercanos\". Toca \"Autorizar\" y concede el permiso cuando el sistema lo solicite. Si el sistema ya no muestra la solicitud, se abrirá la página de información de la aplicación: concede el permiso en \"Permisos\" y vuelve a activar el modo servidor.</string>
+    <string name="text_server_mode_port_in_use">El puerto %1$d está en uso</string>
+    <string name="text_server_mode_port_in_use_content">Posibles causas: otra instancia de AutoJs6 (otra versión o una aplicación empaquetada) tiene activado el modo servidor, o el proceso anterior de AutoJs6 aún no ha finalizado por completo. Cierra la otra instancia o espera un momento y toca \"Reintentar\".</string>
+    <string name="text_server_mode_start_failed">No se pudo iniciar el modo servidor</string>
+    <string name="text_server_mode_stopped">El modo servidor se ha detenido</string>
+</resources>

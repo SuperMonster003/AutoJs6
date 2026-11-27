@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="text_a11y_restricted_settings_checking">正在检查受限设置</string>
+    <string name="text_a11y_restricted_settings_not_restricted">无障碍设置未受限</string>
+    <string name="text_restricted_settings_value_confirmed">受限, 点击尝试解除</string>
+</resources>

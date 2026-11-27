@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="text_a11y_restricted_settings_checking">جار التحقق من الإعدادات المقيدة</string>
+    <string name="text_a11y_restricted_settings_not_restricted">إعدادات تسهيل الاستخدام غير مقيدة</string>
+    <string name="text_restricted_settings_value_confirmed">مقيد, اضغط لمحاولة رفع القيد</string>
+</resources>

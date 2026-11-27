@@ -21,10 +21,6 @@ ui.edit
 !ui.edit.editor.encoding.EditorEncodingMatch
 !ui.edit.editor.encoding.EditorEncodingCodec
 !ui.edit.editor.encoding.EditorEncodedDigest
-!ui.edit.editor.encoding.EditorEncodingRisk  # P4.2: pure rules in EditorEncoding.kt, which stays whole. zh-CN: P4.2: EditorEncoding.kt 中的纯规则, 该文件整体留下
-!ui.edit.editor.encoding.EditorEncodingCandidate
-!ui.edit.editor.encoding.EditorEncodingProbe
-!ui.edit.editor.encoding.EditorEncodingRiskEvaluator
 !ui.edit.editor.ace.AceEditorFont  # preference enums of EditorKeys / EditorKeyboardKeys, and the engine choice App reads. zh-CN: EditorKeys / EditorKeyboardKeys 的偏好枚举, 以及 App 读取的编辑器引擎选择
 !ui.edit.editor.ace.AceEditorFontSortField
 !ui.edit.editor.ace.AceEditorLspPreferences
@@ -50,9 +46,6 @@ ui.settings
 ui.project
 ui.storage
 ui.wizard
-!ui.wizard.WizardProfile
-!ui.wizard.WizardProfileKind
-!ui.wizard.WizardProfileCodec  # P4.2: pure codec in WizardProfile.kt, which stays whole. zh-CN: P4.2: WizardProfile.kt 中的纯编解码, 该文件整体留下
 ui.shortcut
 ui.doc
 ui.keystore
@@ -75,7 +68,6 @@ external.shortcut
 !external.shortcut.ShortcutBackupArchive  # shortcut data of the settings archive (ShortcutDataCodec, SettingsDataCapture). zh-CN: 设置归档里的快捷方式数据
 !external.shortcut.ShortcutBackupState
 !external.shortcut.ShortcutBackupEntry
-!external.shortcut.ShortcutBackupPolicy  # P4.2: pure rules in ShortcutBackupState.kt, which stays whole. zh-CN: P4.2: ShortcutBackupState.kt 中的纯规则, 该文件整体留下
 theme.app
 !theme.app.ColorEntities  # color database and theme values of the colors module and the settings archive. zh-CN: colors 模块与设置归档使用的颜色数据库与主题值
 !theme.app.ColorHistoryDao
@@ -157,13 +149,7 @@ model.explorer  # P6.14 (D36): the file manager model; the privileged file engin
 !model.explorer.PrivilegedFileCommand
 !model.explorer.PrivilegedFileEngine
 !model.explorer.PrivilegedFileNative
-!model.explorer.PrivilegedFileOperationJournal
-!model.explorer.PrivilegedFileOperationException
-!model.explorer.PrivilegedFileOperations
 !model.explorer.PrivilegedFileSaveEngine
-!model.explorer.PrivilegedRandomAccess
-!model.explorer.PrivilegedReadCommand
-!model.explorer.PrivilegedReadProtocol
 ui.common.NestedOuterScrollView  # P6.14: views and dialogs only the file manager uses. zh-CN: P6.14: 只有文件管理使用的视图与对话框
 ui.common.RxDialogs
 ui.common.ScriptLoopDialog
@@ -208,8 +194,6 @@ ui.viewmodel.KeyStoreViewModel  # D38 (P6.11): only the build page and the key s
 core.plugin.compile  # D39 (P6.13): HostCompileSupport, the compilation support the app flavor registers at CompileSupport (engine.compile, main). zh-CN: D39 (P6.13): app 风味在 CompileSupport (engine.compile, main) 注册的编译支持 HostCompileSupport
 core.plugin.dex  # D39 (P6.13): the DEX compiler plugin client; the local D8 of the "Runtime DEX compilation" add-on (P2.7), its decisions and diagnostics, and the local input set freezer of loadJarWithClasspath stay in main. zh-CN: D39 (P6.13): DEX 编译插件的客户端; "运行时 DEX 编译" 附加件的本地 D8 (P2.7), 其决定与诊断, 以及 loadJarWithClasspath 的本地输入冻结器留在 main
 !core.plugin.dex.DexCompilerClasspathDecisionRunner  # D39 (P6.13)
-!core.plugin.dex.DexCompilerComponent  # D39 (P6.13)
-!core.plugin.dex.DexCompilerComponentCodec  # D39 (P6.13)
 !core.plugin.dex.DexCompilerExperimentalFailure  # D39 (P6.13)
 !core.plugin.dex.DexCompilerLocalD8Plan  # D39 (P6.13)
 !core.plugin.dex.DexCompilerLocalD8PlanKt  # D39 (P6.13): the top-level helpers of DexCompilerLocalD8Plan.kt. zh-CN: DexCompilerLocalD8Plan.kt 的顶层函数
@@ -230,9 +214,6 @@ core.plugin.dex  # D39 (P6.13): the DEX compiler plugin client; the local D8 of 
 !core.plugin.dex.DexCompilerRuntimeHint  # D39 (P6.13)
 !core.plugin.dex.DexCompilerRuntimePath  # D39 (P6.13)
 core.plugin.r8  # D39 (P6.13): the R8 compiler plugin client (loadJarWithR8, retrace); the component codec of the plugin settings stays in main. zh-CN: D39 (P6.13): R8 编译插件的客户端 (loadJarWithR8, retrace); 插件设置的组件编解码留在 main
-!core.plugin.r8.R8CompilerComponent  # D39 (P6.13)
-!core.plugin.r8.R8CompilerComponentCodec  # D39 (P6.13)
-!core.plugin.r8.R8CompilerComponentKt  # D39 (P6.13): the top-level helpers of R8CompilerComponent.kt. zh-CN: R8CompilerComponent.kt 的顶层函数
 core.plugin.typescript  # D39 (P6.13): the TypeScript compiler plugin client; TypeScriptPreparation (does a source need compiling) stays in main. zh-CN: D39 (P6.13): TypeScript 编译插件的客户端; TypeScriptPreparation (源码是否需要编译) 留在 main
 !core.plugin.typescript.TypeScriptPreparation  # D39 (P6.13)
 engine.NodeJsTypeScriptModuleSourceProvider  # D39 (P6.13): on-demand TypeScript modules of a Node.js project. zh-CN: D39 (P6.13): Node.js 项目的按需 TypeScript 模块
@@ -306,3 +287,184 @@ ui.widget.CommonMarkdownView  # P6.15: release notes of the plugin center and th
 core.plugin.mcp  # P6.22 (D52): the MCP Server plugin host; the shared Node bridge names the engine of its broker through HostCapabilityBrokerCore.MCP_ENGINE_NAME. zh-CN: P6.22 (D52): MCP Server 插件宿主; 共用的 Node 桥经 HostCapabilityBrokerCore.MCP_ENGINE_NAME 引用其代理的引擎名
 core.plugin.screencolorpicker  # P6.22 (D52): the Screen Color Picker plugin host. zh-CN: P6.22 (D52): Screen Color Picker 插件宿主
 core.plugin.docs  # P6.22 (D52): the Offline Documentation plugin host; the Node bridge reaches it through engine.NodeBridgeOfflineDocs. zh-CN: P6.22 (D52): 离线文档插件宿主; Node 桥经 engine.NodeBridgeOfflineDocs 访问它
+apkbuilder.keystore.AESUtils  # P6.18 (D41): residue of the first step that only the app flavor uses (evidence p6.18-20261127); the multi-column bar, panes, pinch gestures and columns dialog of the file manager and the plugin center are here. zh-CN: P6.18 (D41): 第一步遗留下来, 只有 app 风味使用的类 (证据 p6.18-20261127); 文件管理与插件中心的多栏栏位, 分栏, 双指缩放与列数对话框也在这里
+app.AppLevelThemeDialogBuilder
+app.CircularMenuOperationDialogBuilder
+core.accessibility.AdvancedProtectionNotice
+core.accessibility.diagnostics
+core.plugin.compose.ThreeBlockComposeDesigner
+core.plugin.guide.UpgradeGuideDocs
+core.plugin.mail.MailTriggerDispatcher
+core.plugin.mail.MailTriggerEvent
+core.plugin.mail.MailTriggerFilter
+core.plugin.mail.MailTriggerReceiver
+core.plugin.mail.MailTriggerTaskExtras
+core.plugin.mail.MailTriggerWatchEntry
+core.plugin.nativealign.ElfDynamicInfo
+core.plugin.scriptmodule.PackagedScriptModules
+core.plugin.speech.SpeechResidentRunReceiver
+core.pref.PrefRx
+core.ui.preview.UiPreviewArchive
+core.ui.preview.UiPreviewBindingGuard
+core.ui.preview.UiPreviewBindingSandbox
+core.ui.preview.UiPreviewBounds
+core.ui.preview.UiPreviewBoundsEntry
+core.ui.preview.UiPreviewDiagnostic
+core.ui.preview.UiPreviewDialogContext
+core.ui.preview.UiPreviewDialogLayer
+core.ui.preview.UiPreviewFailures
+core.ui.preview.UiPreviewLayoutFailure
+core.ui.preview.UiPreviewPlaceholderView
+core.ui.preview.UiPreviewRequestException
+core.ui.preview.UiPreviewRequests
+core.ui.preview.UiPreviewRootView
+core.ui.preview.UiPreviewScript
+core.ui.preview.UiPreviewSessionParams
+core.ui.preview.UiPreviewSourceReader
+core.ui.preview.UiPreviewTrackingDelegate
+core.ui.widget.CustomSnackbar
+core.ui.widget.CustomSnackbarContentLayout
+engine.NodeDebugSourceMap
+engine.NodePrivacyDisclosurePolicy
+engine.NodeProfileSelectionDiagnostics
+external.ScriptExecutionIntentService
+model.autocomplete
+model.editor
+model.indices
+model.project.ProjectTemplate
+model.sample.SampleFile
+permission.IgnoreBatteryOptimizationsPermission
+permission.MediaProjectionPermission
+permission.VivoBackgroundPopupPermission
+permission.WriteSystemSettingsPermission
+project.ProjectJsonMerge
+runtime.api.Services
+runtime.api.Settings
+runtime.api.modules.events.Events
+runtime.api.modules.flow.Flow
+runtime.api.modules.storages.Storage
+service.AccessibilityServiceItemHelper
+service.NotificationService
+storage.file.FileObservable
+storage.file.StableDraftFileHelper
+theme.ThemeColorManagerCompat
+theme.intelligent.IntelligentAutoFill
+theme.intelligent.IntelligentConfigValidator
+theme.intelligent.IntelligentSeedGenerator
+theme.preference.MaterialDialogPreference
+theme.preference.MaterialListPreference
+theme.preference.MaterialPreference
+theme.usage
+theme.widget.ThemeColorCheckBox
+theme.widget.ThemeColorHorizontalScrollView
+theme.widget.ThemeColorImageViewCompat
+theme.widget.ThemeColorMenuCheckBox
+theme.widget.ThemeColorRadioButton
+theme.widget.ThemeColorScrollView
+theme.widget.ThemeColorSwipeRefreshLayout
+theme.widget.ThemeColorTextInputLayout
+theme.widget.ThemeColorTextView
+theme.widget.ThemeColorToolbarEditor
+timing.ExactAlarmPermissionHelper
+tool.ImageSelector
+tool.ProcessExitHistory
+tool.SimpleObserver
+ui.accessibility.A11yEventMonitorDialog
+ui.accessibility.A11yServiceManagerDialog
+ui.accessibility.RootManagerAppsDialog
+ui.devplugin.ConnectionManagerDialog
+ui.devplugin.ServerModeStartFailureDialog
+ui.dialog.InfoDialog
+ui.dialog.InfoDialogItems
+ui.error.HangNotice
+ui.error.HangReportActivity
+ui.error.HangReportTexts
+ui.error.ProcessExitHistoryActivity
+ui.floating.layoutinspector.LayoutSnapshotViewer
+ui.fragment.BaseViewBindingFragment
+ui.fragment.BindingDelegates
+ui.pager.ScrollControllableViewPager
+ui.widget.AutoAdapter
+ui.widget.ColumnGridDividers
+ui.widget.ColumnGridLayoutManager
+ui.widget.ColumnPinchGesture
+ui.widget.ColumnPinchStepper
+ui.widget.ColumnsDialog
+ui.widget.CopyrightTextView
+ui.widget.EWebView
+ui.widget.FirstCharView
+ui.widget.GridDividerDecoration
+ui.widget.MultiColumnBarLayout
+ui.widget.MultiColumnPanes
+ui.widget.MultiColumnPinch
+ui.widget.NestedWebView
+ui.widget.OnItemClickListener
+ui.widget.PackageNameEditTextView
+ui.widget.PrefSwitch
+ui.widget.RoundCheckboxWithText
+ui.widget.SearchViewItem
+ui.widget.SimpleAdapterDataObserver
+ui.widget.SimpleTextWatcher
+ui.widget.ThreeLineStateTextView
+ui.widget.ToolbarMenuItem
+ui.widget.TopAlignedRowLayout
+ui.widget.ViewHolderSupplier
+ui.widget.WrappingRadioGroup
+util.DocsUtils
+util.PreferenceUtils
+util.ProcessLogger
+util.ScriptOriginResolver
+util.SnackbarUtils
+util.WebViewUtils
+annotation.AugmentableProxyInterface  # P6.18 (D41, Q206): neither flavor uses it; moved out of main with the host residue, Q206 decides whether to delete it. zh-CN: P6.18 (D41, Q206): 两个风味都不用; 随宿主残留移出 main, 是否删除由 Q206 决定
+annotation.AugmentableSimpleGetterProxyInterface
+annotation.Lazy
+core.automator.selector.SelectorMapException
+core.automator.selector.SelectorMapParser
+core.database.DatabaseLegacy
+core.image.RhinoPaint
+core.plugin.ai.AiProviderHostSessionOrchestrator
+core.plugin.mail.ThreeStampMailOfficialPlugin
+core.plugin.speech.SpeechResidentRun
+core.security
+core.ui.attribute.AutoCompleteTextViewAttributes
+core.ui.inflater.inflaters.JsMenuInflater
+core.ui.preview.UiPreviewEncodedBounds
+core.ui.widget.JsExpandableListView
+engine.NodeDeveloperRepl
+engine.NodeIntentTaskSnapshots
+engine.NodeJavaScriptEngine
+engine.NodeModuleSourceFileTransportSession
+engine.NodeTimedTaskSnapshots
+pluginclient.Buffer
+runtime.api.modules.ai.AiAsyncDispatcherKt
+runtime.api.modules.automator.RootAutomator
+runtime.api.modules.jsox.Arrayx
+runtime.api.modules.jsox.Mathx
+runtime.api.modules.mail.MailAsyncDispatcherKt
+runtime.api.modules.web.WebSocket
+runtime.exception.OfficialPluginMissingException
+theme.dialog.ThemeColorMaterialDialogBuilder
+theme.preference.ThemeColorCheckBoxPreference
+theme.preference.ThemeColorPreferenceFragment
+theme.util.ListBuilder
+theme.widget.ThemeColorImageView
+theme.widget.ThemeColorNavigationView
+ui.common.ManagerSettingsSection
+ui.enhancedfloaty.util.FloatingWindowPermissionUtil
+ui.widget.AppWithStatusBarLayout
+ui.widget.BackgroundTarget
+ui.widget.ExpandableRecyclerView
+ui.widget.ItemTouchHelperSimpleCallback
+ui.widget.MultiColumnBar
+ui.widget.SlidingUpPanel
+ui.widget.ViewHolderMutableAdapter
+ui.widget.ViewSupplier
+util.DrawableUtils
+util.IOUtils
+util.ImageUtils
+util.InputMethodUtils
+util.IterableUtils
+util.KotlinUtils
+util.StreamUtils
+util.UrlUtils

@@ -7,10 +7,4 @@
     <string name="error_script_module_plugin_library_disabled">تعذر العثور على الوحدة \'%1$s\': المكتبة \"%3$s\" موقوفة في الإضافة \"%2$s\". شغلها من AutoJs6 > مركز الإضافات > %2$s.</string>
     <string name="error_script_module_plugin_not_authorized">تعذر العثور على الوحدة \'%1$s\': الإضافة \"%2$s\" التي توفرها غير مصرح بها. امنح الإذن للإضافة من AutoJs6 > مركز الإضافات.</string>
     <string name="error_script_module_plugin_not_installed">تعذر العثور على الوحدة \'%1$s\': توفرها الإضافة الرسمية \"%2$s\" وهي غير مثبتة. ثبت الإضافة من AutoJs6 > مركز الإضافات.</string>
-    <string name="text_apk_build_script_modules_packaged">المكتبات المحزومة من الإضافة \"%1$s\": %2$s.</string>
-    <string name="warning_apk_build_script_modules_incompatible">مكتبات لم تحزم: %2$s. لا يستطيع هذا الإصدار من AutoJs6 قراءة الإضافة المثبتة \"%1$s\". حدث AutoJs6 أو الإضافة ثم أعد البناء.</string>
-    <string name="warning_apk_build_script_modules_library_disabled">مكتبات لم تحزم: %2$s. هذه المكتبات موقوفة في الإضافة \"%1$s\". شغلها من AutoJs6 > مركز الإضافات > %1$s ثم أعد البناء.</string>
-    <string name="warning_apk_build_script_modules_not_authorized">مكتبات لم تحزم: %2$s. الإضافة \"%1$s\" غير مصرح بها. امنحها الإذن من AutoJs6 > مركز الإضافات ثم أعد البناء.</string>
-    <string name="warning_apk_build_script_modules_not_installed">مكتبات لم تحزم: %2$s. الإضافة \"%1$s\" غير مثبتة. ثبتها من AutoJs6 > مركز الإضافات ثم أعد البناء.</string>
-    <string name="warning_apk_build_script_modules_plugin_disabled">مكتبات لم تحزم: %2$s. الإضافة \"%1$s\" معطلة. فعلها من AutoJs6 > مركز الإضافات ثم أعد البناء.</string>
 </resources>

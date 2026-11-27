@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="text_apk_build_script_modules_packaged">Bibliothèques empaquetées depuis le plugin \"%1$s\" : %2$s.</string>
+    <string name="warning_apk_build_script_modules_incompatible">Bibliothèques non empaquetées : %2$s. Cette version d\'AutoJs6 ne peut pas lire le plugin installé \"%1$s\". Mettez à jour AutoJs6 ou le plugin, puis relancez la construction.</string>
+    <string name="warning_apk_build_script_modules_library_disabled">Bibliothèques non empaquetées : %2$s. Elles sont désactivées dans le plugin \"%1$s\". Activez-les dans AutoJs6 > Centre des plugins > %1$s, puis relancez la construction.</string>
+    <string name="warning_apk_build_script_modules_not_authorized">Bibliothèques non empaquetées : %2$s. Le plugin \"%1$s\" n\'est pas autorisé. Autorisez-le dans AutoJs6 > Centre des plugins, puis relancez la construction.</string>
+    <string name="warning_apk_build_script_modules_not_installed">Bibliothèques non empaquetées : %2$s. Le plugin \"%1$s\" n\'est pas installé. Installez-le dans AutoJs6 > Centre des plugins, puis relancez la construction.</string>
+    <string name="warning_apk_build_script_modules_plugin_disabled">Bibliothèques non empaquetées : %2$s. Le plugin \"%1$s\" est désactivé. Activez-le dans AutoJs6 > Centre des plugins, puis relancez la construction.</string>
+</resources>

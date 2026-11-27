@@ -1,11 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="text_lan_discovery_failed">Не удалось запустить обнаружение в локальной сети; режим сервера продолжает ожидать подключения: %1$s</string>
-    <string name="text_server_mode_needs_local_network_permission">Для режима сервера требуется разрешение на доступ к локальной сети</string>
-    <string name="text_server_mode_needs_local_network_permission_content">Начиная с Android 17, AutoJs6 требуется разрешение \"Локальная сеть\", чтобы принимать подключения от устройств в локальной сети, например от VS Code. В некоторых системах оно находится в разделе \"Устройства поблизости\". Нажмите \"Авторизовать\" и предоставьте разрешение в системном запросе. Если система больше не показывает запрос, откроется страница сведений о приложении: предоставьте доступ в разделе \"Разрешения\", затем снова включите режим сервера.</string>
-    <string name="text_server_mode_port_in_use">Порт %1$d занят</string>
-    <string name="text_server_mode_port_in_use_content">Частые причины: в другом AutoJs6 (другой версии или упакованном приложении) включен режим сервера, либо предыдущий процесс AutoJs6 еще не завершился полностью. Закройте другой экземпляр или немного подождите, затем нажмите \"Повторная попытка\".</string>
     <string name="text_server_mode_previous_not_stopped">Предыдущий сервер еще останавливается. Повторите попытку через некоторое время.</string>
-    <string name="text_server_mode_start_failed">Не удалось запустить режим сервера</string>
-    <string name="text_server_mode_stopped">Режим сервера остановлен</string>
 </resources>

@@ -7,7 +7,6 @@
     <string name="text_a11y_restricted_settings_alternatives_title">التفعيل دون استخدام مفتاح النظام</string>
     <string name="text_a11y_restricted_settings_app_info_hint">اضغط على \"المزيد\" في أعلى الصفحة &gt; \"السماح بالإعدادات المحظورة\", ثم ارجع إلى إعدادات تسهيل الاستخدام لتفعيل AutoJs6</string>
     <string name="text_a11y_restricted_settings_auto_unlocked">تم رفع قيود إعدادات تسهيل الاستخدام تلقائيا</string>
-    <string name="text_a11y_restricted_settings_checking">جار التحقق من الإعدادات المقيدة</string>
     <string name="text_a11y_restricted_settings_guide_content">قد يقيد النظام مفتاح تسهيل الاستخدام حسب مصدر التثبيت, فيظهر باهتا أو غير متاح. تعذر رفع القيد تلقائيا.\n\nجرب الضغط على AutoJs6 مرة واحدة في إعدادات تسهيل الاستخدام للنظام, ثم افتح معلومات التطبيق &gt; المزيد &gt; السماح بالإعدادات المقيدة. تختلف أسماء القوائم حسب النظام. يمكنك أيضا منح صلاحية Shizuku أو Root ثم العودة للمحاولة مجددا.</string>
     <string name="text_a11y_restricted_settings_guide_content_cleared">تم التحقق باستخدام %1$s: لم يفرض النظام قيودا على مفتاح إمكانية الوصول الخاص بـ AutoJs6, ويمكن تفعيله مباشرة في إعدادات تسهيل الاستخدام.</string>
     <string name="text_a11y_restricted_settings_guide_content_verified">تم التحقق باستخدام %1$s: فرض النظام قيودا على مفتاح إمكانية الوصول الخاص بـ AutoJs6 (المفتاح باللون الرمادي, أو تظهر رسالة \"الإعدادات المحظورة\" عند الضغط عليه).\n\nاضغط على \"رفع القيود باستخدام %1$s\" لرفع القيود وتفعيل خدمة إمكانية الوصول دون العودة إلى صفحة النظام.\n\nلرفع القيود يدويا: افتح \"معلومات التطبيق\", واضغط على \"المزيد\" في أعلى الصفحة &gt; \"السماح بالإعدادات المحظورة\", ثم ارجع إلى إعدادات تسهيل الاستخدام لتفعيل AutoJs6.</string>
@@ -15,14 +14,12 @@
     <string name="text_a11y_restricted_settings_hint">إذا كان مفتاح إمكانية الوصول باللون الرمادي أو ظهرت رسالة \"الإعدادات المحظورة\", فاسمح بالإعدادات المحظورة أولا من قائمة \"المزيد\" في أعلى صفحة \"معلومات التطبيق\"</string>
     <string name="text_a11y_restricted_settings_item_adb">منح إذن \"تعديل إعدادات الأمان\" عبر ADB</string>
     <string name="text_a11y_restricted_settings_item_shizuku">التفويض لاستخدام Shizuku</string>
-    <string name="text_a11y_restricted_settings_not_restricted">إعدادات تسهيل الاستخدام غير مقيدة</string>
     <string name="text_a11y_restricted_settings_unlock_failed">تعذر رفع القيود عن الإعدادات باستخدام %1$s: %2$s</string>
     <string name="text_a11y_restricted_settings_unlocked">تم رفع القيود عن الإعدادات وتفعيل خدمة إمكانية الوصول</string>
     <string name="text_a11y_restricted_settings_unlocked_not_started">تم رفع القيود عن الإعدادات, لكن خدمة إمكانية الوصول لم تبدأ تلقائيا. فعّل AutoJs6 في إعدادات تسهيل الاستخدام</string>
     <string name="text_a11y_restricted_settings_unlocking">جار رفع القيود عن الإعدادات باستخدام %1$s</string>
     <string name="text_restricted_settings">الإعدادات المحظورة</string>
     <string name="text_restricted_settings_value_cleared">لا (تم التحقق باستخدام %1$s)</string>
-    <string name="text_restricted_settings_value_confirmed">مقيد, اضغط لمحاولة رفع القيد</string>
     <string name="text_restricted_settings_value_file">محتمل (تم التثبيت من ملف)</string>
     <string name="text_restricted_settings_value_store">لا (تم التثبيت من متجر تطبيقات)</string>
     <string name="text_restricted_settings_value_unknown">محتمل (مصدر التثبيت غير معروف)</string>

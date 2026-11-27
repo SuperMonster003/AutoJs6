@@ -32,20 +32,12 @@
         <item quantity="other">共計: %d 項</item>
     </plurals>
 
-    <plurals name="text_n_columns">
-        <item quantity="other">%d 欄</item>
-    </plurals>
-
     <plurals name="text_n_groups">
         <item quantity="other">%d 組</item>
     </plurals>
 
     <plurals name="text_n_overrides">
         <item quantity="other">覆蓋 %d</item>
-    </plurals>
-
-    <plurals name="text_n_panes">
-        <item quantity="other">%d 個窗格</item>
     </plurals>
 
     <plurals name="text_n_times_a_day">

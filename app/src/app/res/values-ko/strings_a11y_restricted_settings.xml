@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="text_a11y_restricted_settings_checking">제한된 설정 확인 중</string>
+    <string name="text_a11y_restricted_settings_not_restricted">접근성 설정이 제한되어 있지 않습니다</string>
+    <string name="text_restricted_settings_value_confirmed">제한됨, 눌러서 해제 시도</string>
+</resources>

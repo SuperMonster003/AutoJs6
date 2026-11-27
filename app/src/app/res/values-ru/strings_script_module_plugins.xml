@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="text_apk_build_script_modules_packaged">Библиотеки, упакованные из плагина \"%1$s\": %2$s.</string>
+    <string name="warning_apk_build_script_modules_incompatible">Библиотеки не упакованы: %2$s. Эта версия AutoJs6 не может прочитать установленный плагин \"%1$s\". Обновите AutoJs6 или плагин и соберите приложение снова.</string>
+    <string name="warning_apk_build_script_modules_library_disabled">Библиотеки не упакованы: %2$s. Они отключены в плагине \"%1$s\". Включите их в AutoJs6 > Центр плагинов > %1$s и соберите приложение снова.</string>
+    <string name="warning_apk_build_script_modules_not_authorized">Библиотеки не упакованы: %2$s. Плагин \"%1$s\" не авторизован. Авторизуйте его в AutoJs6 > Центр плагинов и соберите приложение снова.</string>
+    <string name="warning_apk_build_script_modules_not_installed">Библиотеки не упакованы: %2$s. Плагин \"%1$s\" не установлен. Установите его в AutoJs6 > Центр плагинов и соберите приложение снова.</string>
+    <string name="warning_apk_build_script_modules_plugin_disabled">Библиотеки не упакованы: %2$s. Плагин \"%1$s\" отключен. Включите его в AutoJs6 > Центр плагинов и соберите приложение снова.</string>
+</resources>

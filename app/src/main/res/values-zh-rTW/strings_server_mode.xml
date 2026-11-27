@@ -1,11 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="text_lan_discovery_failed">區域網路探索啟動失敗, 服務端模式仍在監聽: %1$s</string>
-    <string name="text_server_mode_needs_local_network_permission">服務端模式需要本機網路權限</string>
-    <string name="text_server_mode_needs_local_network_permission_content">從 Android 17 起, AutoJs6 需要 \"本機網路\" 權限才能接受 VS Code 等區域網路裝置的連線, 部分系統將其列在 \"附近的裝置\" 下. 點選 \"授權\" 後依照系統提示允許; 系統不再顯示申請時會改為開啟應用程式資訊頁面, 在 \"權限\" 中允許後再開啟服務端模式.</string>
-    <string name="text_server_mode_port_in_use">連接埠 %1$d 已被占用</string>
-    <string name="text_server_mode_port_in_use_content">常見原因: 另一個 AutoJs6 (其他版本或打包的應用程式) 開啟了服務端模式, 或上一次的 AutoJs6 程序尚未完全結束. 關閉占用方或稍等片刻後點選 \"重試\".</string>
     <string name="text_server_mode_previous_not_stopped">上一次的服務端仍在停止中, 請稍後重試</string>
-    <string name="text_server_mode_start_failed">服務端模式啟動失敗</string>
-    <string name="text_server_mode_stopped">服務端模式已停止</string>
 </resources>

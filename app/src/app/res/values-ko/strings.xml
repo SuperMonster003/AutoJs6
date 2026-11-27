@@ -9,7 +9,12 @@
 <!-- Proofreader: [ Google Gemini ] -->
 
 <resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="a11y_advanced_protection_explanation">Android 17 고급 보호는 이 호환 서비스를 포함해 접근성 도구가 아닌 접근성 서비스를 제한할 수 있습니다. 전역 모드만으로 이 서비스가 차단되었는지 판단할 수 없습니다. 실제 서비스 상태와 Android 접근성 설정을 확인하세요. 보안 설정 권한을 부여해도 시스템 제한을 우회하지 않습니다.</string>
+    <string name="a11y_advanced_protection_off">꺼짐</string>
+    <string name="a11y_advanced_protection_on">켜짐</string>
+    <string name="a11y_advanced_protection_status">현재 상태: %1$s</string>
     <string name="a11y_advanced_protection_title">고급 보호</string>
+    <string name="a11y_advanced_protection_unknown">확인 불가</string>
     <string name="apk_info_components">구성 요소</string>
     <string name="apk_info_components_aab">모듈: %1$d</string>
     <string name="apk_info_components_apk">APK: %1$d, 선택됨: %2$d, OBB: %3$d</string>
@@ -132,6 +137,7 @@
     <string name="description_release_history_preference">GitHub 에서 AutoJs6 릴리스 버전의 변경 기록과 주요 분류 통계 데이터를 확인하기.</string>
     <string name="description_restart_strategy">재시작 전략은 홈 페이지 드로어의 재시작 버튼에만 적용됩니다.\n\n빠른 재시작: 앱을 빠르게 다시 시작합니다. 재시작이 실패하거나 예기치 않은 상황이 발생하면 \"예약 재시작\"으로 전환해 보세요.\n예약 재시작: 미리 짧은 시간의 예약 작업을 설정합니다. 앱이 중지된 후 예약에 따라 다시 시작하여 앱 재시작을 수행합니다.</string>
     <string name="description_rhino_java_primitive_wrap">스위치 활성화(기본값): Java 메서드가 반환하는 Number/Boolean/Character 값은 Java 객체로 래핑되어 스크립트에 노출됩니다(String 제외). typeof 는 \"object\", species 는 \"JavaObject\"이며, Java 메서드 호출이 가능해 Java의 정밀한 타입 특성과 오버로드 해석을 보존하는 데 도움이 됩니다.\n\n스위치 비활성화: 위 타입들을 더 이상 래핑하지 않고 JavaScript 원시 값(number/boolean/한 글자 문자열)으로 직접 노출합니다. typeof 는 해당 JavaScript 타입이 되며, JavaScript의 의미론/생태계에 더 가깝습니다. 필요 시 new 키워드로 Java 래퍼를 명시적으로 생성할 수 있습니다(예: new java.lang.Boolean(true)).\n\n참고: http://issues.autojs6.com/435</string>
+    <string name="description_root_manager_apps">root 권한을 관리할 수 있는 설치된 앱입니다. 앱을 열어 권한 설정을 확인하거나 후보 앱을 직접 추가할 수 있습니다.</string>
     <string name="description_root_mode_preference">기기가 일반적이지 않은 Root 방식을 사용하거나 Root 권한 감지 결과가 올바르지 않으면 \"Root 모드 강제 적용\" 또는 \"비 Root 모드 강제 적용\"을 선택할 수 있습니다.</string>
     <string name="description_root_record_out_file_type_preference">바이너리 유형: 편집 불가능, 파일 확장자는 \"auto\"\nJavaScript 유형: 파일 확장자가 \"js\"인 경우 직접 편집하거나 복사할 수 있습니다.</string>
     <string name="description_screen_capture_request_delay">화면 캡처 권한을 요청할 때 표시되는 권한 요청 창은 사라질 때 페이드 등의 전환 애니메이션이 있을 수 있습니다. 이때 `images.captureScreen` 메서드를 즉시 호출하면, 얻은 스크린샷에 권한 요청 창의 내용이 포함되어 화면이 가려질 수 있습니다.\n\n이 설정 값은 권한을 획득한 직후 첫 스크린샷을 캡처하기 전에 지연 시간(밀리초)을 추가하여, 위와 같은 가림 문제를 방지하는 데 사용할 수 있습니다.\n\n이 설정은 권한 획득 후 첫 번째 캡처에만 적용되며, 이후 캡처에는 더 이상 영향을 주지 않습니다.</string>
@@ -153,13 +159,18 @@
     <string name="dialog_button_cancel_download">취소</string>
     <string name="dialog_button_choose_path">선택</string>
     <string name="dialog_button_clear">지우기</string>
+    <string name="dialog_button_clear_items">지우기</string>
+    <string name="dialog_button_close">닫기</string>
     <string name="dialog_button_connect">연결</string>
     <string name="dialog_button_convert">변환</string>
     <string name="dialog_button_copy_path">복사</string>
     <string name="dialog_button_default_prefix">기본 접두사</string>
+    <string name="dialog_button_details">세부</string>
+    <string name="dialog_button_disable">비활성화</string>
     <string name="dialog_button_discard_changes">버리기</string>
     <string name="dialog_button_download_in_background">백그라운드</string>
     <string name="dialog_button_download_with_browser">브라우저</string>
+    <string name="dialog_button_enable">활성화</string>
     <string name="dialog_button_file_information">파일 정보</string>
     <string name="dialog_button_history">기록</string>
     <string name="dialog_button_homepage">홈페이지</string>
@@ -176,13 +187,16 @@
     <string name="dialog_button_remove">제거하다</string>
     <string name="dialog_button_restore">@string/text_restore</string>
     <string name="dialog_button_retrieve">가져오기</string>
+    <string name="dialog_button_retry">다시 시도</string>
     <string name="dialog_button_save_and_continue">저장 후 계속</string>
     <string name="dialog_button_save_and_reload">저장 후 다시 로드</string>
     <string name="dialog_button_save_as">다른 이름으로 저장</string>
     <string name="dialog_button_system_settings_simplified">시스템</string>
     <string name="dialog_button_update_now">업데이트</string>
+    <string name="dialog_button_use_default">기본값을 사용하십시오</string>
     <string name="dialog_button_use_palette">팔레트 사용</string>
     <string name="dialog_button_view_matched_version">호환 버전 보기</string>
+    <string name="dialog_button_view_report">보고서 보기</string>
     <string name="dialog_button_view_shortcuts">바로가기 보기</string>
     <string name="dialog_button_view_update">업데이트 보기</string>
     <string name="dialog_button_view_with_browser">@string/dialog_button_download_with_browser</string>
@@ -222,6 +236,7 @@
     <string name="entry_editor_theme_mode_unified">두 모드에서 하나의 테마 사용</string>
     <string name="entry_editor_word_wrap_indent_style_classic">가장자리에서 시작</string>
     <string name="entry_editor_word_wrap_indent_style_continuation">연속 줄 들여쓰기</string>
+    <string name="entry_explorer_columns_auto">자동</string>
     <string name="entry_explorer_pane_start_directory_custom">사용자 지정 디렉터리</string>
     <string name="entry_explorer_pane_start_directory_last">마지막 디렉터리</string>
     <string name="entry_explorer_pane_start_directory_working">작업 디렉터리</string>
@@ -242,6 +257,9 @@
     <string name="entry_keep_screen_on_when_in_foreground_homepage_only">홈페이지만</string>
     <string name="entry_launcher_icon_adaptive">어댑티브 아이콘</string>
     <string name="entry_launcher_icon_transparent_background">투명 배경 아이콘</string>
+    <string name="entry_multi_column_mode_split">분할</string>
+    <string name="entry_multi_column_mode_split_tiled">분할 + 바둑판</string>
+    <string name="entry_multi_column_mode_tiled">바둑판</string>
     <string name="entry_night_mode_always_off">항상 꺼져 있습니다</string>
     <string name="entry_night_mode_always_on">항상 켜져 있습니다</string>
     <string name="entry_night_mode_follow_system">시스템을 따르십시오</string>
@@ -250,6 +268,7 @@
     <string name="entry_root_record_out_file_type_binary">이진 유형 (편집 할 수없는)</string>
     <string name="entry_root_record_out_file_type_js">자바 스크립트 유형 (편집 가능)</string>
     <string name="error_ace_editor_unavailable">Ace 편집기를 사용할 수 없어 JsDroidEditor가 계속 활성화됩니다</string>
+    <string name="error_an_error_occurred">오류가 발생했습니다</string>
     <string name="error_android_package_archive_invalid">잘못된 Android 패키지: %1$s</string>
     <string name="error_apk_builder_remote_build_not_supported_by_plugin">설치된 APK Builder 플러그인이 호환되는 APK 빌드 기능을 선언하지 않습니다. 이 AutoJs6 버전에 맞는 플러그인 빌드를 설치하세요.</string>
     <string name="error_apk_builder_template_host_version_outside_range">설치된 APK Builder 플러그인은 AutoJs6 호스트 versionCode %1$d-%2$d를 지원하지만 현재 호스트는 %3$d입니다. 일치하는 플러그인 버전을 설치하세요.</string>
@@ -316,6 +335,7 @@
     <string name="error_failed_to_change_the_toggle_state">스위치 상태 변경에 실패했습니다</string>
     <string name="error_failed_to_create">만들지 못했습니다</string>
     <string name="error_failed_to_enable_the_plugin">플러그인을 활성화하지 못했습니다</string>
+    <string name="error_failed_to_go_to_access_settings">설정 페이지를 열지 못했습니다</string>
     <string name="error_failed_to_launch_manager">관리자를 실행하지 못했습니다</string>
     <string name="error_failed_to_launch_system_settings">시스템 설정을 실행하지 못했습니다</string>
     <string name="error_failed_to_load_plugins_with_reason">플러그인을 불러오지 못했습니다.\n사유: %1$s.</string>
@@ -329,6 +349,7 @@
     <string name="error_file_contains_unaccepted_decoding_replacements">잘못된 원본 바이트가 대체되어 저장이 차단되었습니다. 파일 인코딩을 열고 다시 로드 또는 변환을 명시적으로 사용하세요.</string>
     <string name="error_file_state_unknown_reload_required">원본 파일 상태를 알 수 없습니다. 계속하기 전에 파일을 다시 로드하세요.</string>
     <string name="error_get_github_latest_release">최신 GitHub 릴리스를 얻을 수 없습니다</string>
+    <string name="error_illegal_url_argument" formatted="false">URL 은 \"https://\" 등의 프로토콜로 시작해야합니다.</string>
     <string name="error_input_fields_check_failed">입력 필드 확인 실패</string>
     <string name="error_invalid_color">잘못된 색상</string>
     <string name="error_invalid_github_repo">유효하지 않은 GitHub 저장소: %s</string>
@@ -681,6 +702,8 @@
     <string name="shortcut_backup_summary">설정과 아이콘 저장, 백업 내보내기 및 복원</string>
     <string name="shortcut_backup_title">바로가기 백업</string>
     <string name="shortcut_backup_waiting">런처에서 추가를 확인하세요. 취소했거나 확인이 나타나지 않으면 건너뛰기 또는 중지를 선택하세요. 확인 후 다음 추가를 요청합니다.</string>
+    <string name="summary_a11y_event_monitor">최근 접근성 이벤트를 실시간으로 나열</string>
+    <string name="summary_a11y_service_self_check">창 루트 노드와 노드 수를 집계한 뒤 이벤트 전달을 대기</string>
     <string name="summary_about_app_tips">더 나은 사용자 경험</string>
     <string name="summary_ace_custom_scrollbar_enabled">오류와 경고 위치를 표시하는 편집기 자체 스크롤 막대 사용</string>
     <string name="summary_ace_font_ligatures_enabled">지원되는 연산자 조합을 코드 글꼴 합자로 표시</string>
@@ -734,6 +757,8 @@
     <string name="summary_editor_setting_unavailable_for_current_engine">현재 편집기 엔진에서는 사용할 수 없음</string>
     <string name="summary_editor_shortcut_input_bar">편집기 엔진에서 공유하는 바로 가기 입력 기호 설정</string>
     <string name="summary_editor_word_wrap_indent_style">줄 바꿈된 연속 표시 줄의 들여쓰기 방식 선택</string>
+    <string name="summary_enable_a11y_service_with_secure_settings">필요할 때 안전한 설정으로 접근성 서비스를 활성화하십시오</string>
+    <string name="summary_enable_a11y_service_with_shizuku">필요할 때 Shizuku로 접근성 서비스를 자동으로 활성화하십시오</string>
     <string name="summary_explorer_customize_menu">파일 및 폴더 메뉴 항목의 순서, 표시 여부, 그룹을 조정합니다</string>
     <string name="summary_explorer_recent_records_directories">최근 항목에 연 폴더도 기록합니다. 꺼져 있으면 파일만 기록하고 기존 폴더 기록은 숨깁니다</string>
     <string name="summary_extending_js_build_in_objects">JavaScript 내장 개체를 확장하여 코드 유연성을 높이고 더 풍부한 기능을 활성화합니다.</string>
@@ -799,7 +824,12 @@
     <string name="summary_use_volume_key_to_stop_running_scripts">실행 중인 모든 스크립트를 중지하려면 \"볼륨 크게\" 키를 누르십시오.</string>
     <string name="symbol_colon_with_blank">": "</string>
     <string name="term_internal_strorage">내부 저장소</string>
+    <string name="text_a11y_event_monitor">접근성 이벤트 모니터</string>
+    <string name="text_a11y_service_manager">접근성 서비스 관리자</string>
     <string name="text_a11y_service_may_be_needed">접근성 서비스가 필요할 수 있습니다</string>
+    <string name="text_a11y_service_restarted">접근성 서비스가 재시작되었습니다</string>
+    <string name="text_a11y_service_started">접근성 서비스가 시작되었습니다</string>
+    <string name="text_a11y_service_stopped">접근성 서비스가 중지되었습니다</string>
     <string name="text_aborting" tools:ignore="TypographyEllipsis">중지하는 중...</string>
     <string name="text_about">정보</string>
     <string name="text_about_app_and_developer">앱과 개발자에 대해</string>
@@ -877,7 +907,9 @@
     <string name="text_act_by_set_text">텍스트 설정 (setText)</string>
     <string name="text_action">동작</string>
     <string name="text_activated_successfully">활성화되었습니다</string>
+    <string name="text_active_window_root">활성 창 루트 노드</string>
     <string name="text_add_all_to_color_library">모두 색상 라이브러리에 추가</string>
+    <string name="text_add_application">앱 추가</string>
     <string name="text_add_bom">BOM 추가</string>
     <string name="text_add_color_library">색상 라이브러리 추가</string>
     <string name="text_add_colors">색상 추가</string>
@@ -888,12 +920,14 @@
     <string name="text_add_time">시각 추가</string>
     <string name="text_add_to_color_library">색상 라이브러리에 추가</string>
     <string name="text_added_to_favorites">즐겨찾기에 추가했습니다</string>
+    <string name="text_adopted_by_first_event">첫 이벤트에서 채택됨 (onServiceConnected 미호출)</string>
     <string name="text_alias_cannot_be_empty">별칭은 비워둘 수 없습니다</string>
     <string name="text_alias_password">별칭 비밀번호</string>
     <string name="text_all">전체</string>
     <string name="text_all_history_entries">모든 기록 항목</string>
     <string name="text_all_items_cleared">모든 항목이 삭제되었습니다</string>
     <string name="text_all_settings">모든 설정</string>
+    <string name="text_allow_setting_alarms_and_reminders_is_recommended">화면이 꺼져 있거나 대기 상태에서도 최대한 정시에 실행되도록, \"알람 및 알림 설정 허용\" 권한 부여를 권장합니다</string>
     <string name="text_already_created">생성되었습니다</string>
     <string name="text_already_deleted">삭제</string>
     <string name="text_and_n_more">... 외 %d개</string>
@@ -945,6 +979,7 @@
     <string name="text_autojs4_comparison_identical">콘솔 출력이 일치합니다</string>
     <string name="text_autojs4_comparison_running_with" tools:ignore="TypographyEllipsis">%1$s(으)로 실행 중...</string>
     <string name="text_autojs4_comparison_timed_out">%1$s 실행이 %2$d초를 초과하여 중지되었습니다</string>
+    <string name="text_available">사용 가능</string>
     <string name="text_batch_rename" tools:ignore="TypographyEllipsis">일괄 이름 바꾸기...</string>
     <string name="text_batch_restore_summary">복원 %1$d개, 건너뜀 %2$d개, 실패 %3$d개</string>
     <string name="text_battery_thresholds">배터리 임계값</string>
@@ -1013,6 +1048,7 @@
     <string name="text_clear_explorer_recent_history">최근 항목 지우기</string>
     <string name="text_clear_file_selection">파일 선택을 지우십시오</string>
     <string name="text_clear_media_playback_history">미디어 재생 기록 지우기</string>
+    <string name="text_clear_node_cache">노드 캐시 지우기</string>
     <string name="text_clear_plugin_center_cache">플러그인 센터 캐시 정리</string>
     <string name="text_clear_pre_execute_script">사전 에코 슈트 스크립트를 지우십시오</string>
     <string name="text_clear_trash">휴지통 비우기</string>
@@ -1021,15 +1057,18 @@
     <string name="text_clear_version_history">버전 기록 삭제</string>
     <string name="text_clear_version_history_confirm">버전 기록의 모든 항목을 삭제할까요?</string>
     <string name="text_click_icon_to_add_launcher_shortcut">아이콘을 눌러 런처에 바로가기를 추가</string>
+    <string name="text_click_ok_to_go_to_settings">\"확인\"을 클릭하여 설정으로 이동하십시오</string>
     <string name="text_click_other_areas_to_exit_selection">다른 곳을 눌러 선택을 종료</string>
     <string name="text_client">클라이언트</string>
     <string name="text_client_host">클라이언트 호스트</string>
     <string name="text_client_mode">클라이언트 모드</string>
     <string name="text_client_mode_manager">클라이언트 모드 관리자</string>
     <string name="text_client_version">클라이언트 버전</string>
+    <string name="text_clients">클라이언트</string>
     <string name="text_clone">복제</string>
     <string name="text_clone_color_library">색상 라이브러리 복제</string>
     <string name="text_close_floating_button">플로팅 버튼 닫기</string>
+    <string name="text_close_session">세션 닫기</string>
     <string name="text_code">코드</string>
     <string name="text_code_beautify">코드 서식 정리</string>
     <string name="text_code_block_no_language">언어 표시 없음</string>
@@ -1223,6 +1262,7 @@
     <string name="text_confirm_to_remove">제거 하시겠습니까?</string>
     <string name="text_confirm_to_uninstall">정말 제거하시겠습니까?</string>
     <string name="text_connect">연결</string>
+    <string name="text_connected">연결됨</string>
     <string name="text_connected_at">연결 시각</string>
     <string name="text_connected_clients">연결된 클라이언트</string>
     <string name="text_connected_count_with_colon">연결됨: %1$d</string>
@@ -1236,6 +1276,7 @@
     <string name="text_contrast_below">%1$s 미만</string>
     <string name="text_contrast_meets">%1$s 충족</string>
     <string name="text_contrast_nearest_hint">색상 오른쪽은 해당 배경과의 대비가 3:1 이상인 가장 가까운 색상입니다</string>
+    <string name="text_control">제어</string>
     <string name="text_copy_ace_diagnostics">Ace 진단 정보 복사</string>
     <string name="text_copy_address">주소 복사</string>
     <string name="text_copy_all_files_to_new_directory">모든 파일을 새 디렉토리로 복사하십시오</string>
@@ -1245,6 +1286,7 @@
     <string name="text_copy_download_link">다운로드 링크 복사</string>
     <string name="text_copy_file">파일 복사</string>
     <string name="text_copy_folder">폴더 복사</string>
+    <string name="text_copy_info">정보 복사</string>
     <string name="text_copy_line">줄 복사</string>
     <string name="text_copy_markdown">Markdown 복사</string>
     <string name="text_copy_same_path_confirm">원본 경로와 대상 경로가 같습니다. 계속 복사하시겠습니까?\n\n새 이름: \"%1$s\".</string>
@@ -1410,6 +1452,8 @@
     <string name="text_elapsed_ago">%s 전</string>
     <string name="text_emergency_drafts">긴급 초안</string>
     <string name="text_empty_configuration">빈 설정</string>
+    <string name="text_enable_a11y_service_with_secure_settings_automatically">안전한 설정을 통해 접근성 서비스를 자동으로 활성화하십시오</string>
+    <string name="text_enable_a11y_service_with_shizuku_automatically">Shizuku를 통해 접근성 서비스를 자동으로 활성화하십시오</string>
     <string name="text_encoding_cannot_decode_file">파일을 디코딩할 수 없음</string>
     <string name="text_encoding_cannot_represent_current_text">현재 텍스트를 표현할 수 없음</string>
     <string name="text_encoding_compatible">호환됨</string>
@@ -1420,6 +1464,8 @@
     <string name="text_error">오류</string>
     <string name="text_error_copy_file" formatted="true">파일을 복사하지 못했습니다: %s</string>
     <string name="text_estimated">추정</string>
+    <string name="text_events">이벤트</string>
+    <string name="text_events_dropped_while_paused">일시 중지 중 %d개의 이벤트를 버렸습니다</string>
     <string name="text_exception_info">예외 정보</string>
     <string name="text_exclude_dirs">제외 디렉터리</string>
     <string name="text_exclude_dirs_add">디렉터리 추가</string>
@@ -1463,6 +1509,11 @@
     <string name="text_explorer_click_action_dont_ask_again">다시 묻지 않기</string>
     <string name="text_explorer_click_action_open_file">파일 열기</string>
     <string name="text_explorer_click_action_open_folder">폴더 열기</string>
+    <string name="text_explorer_columns_landscape">가로 모드 열 수</string>
+    <string name="text_explorer_columns_portrait">세로 모드 열 수</string>
+    <string name="text_explorer_columns_summary">세로 %1$s, 가로 %2$s</string>
+    <string name="text_explorer_columns_summary_auto">자동 (세로 %1$d, 가로 %2$d)</string>
+    <string name="text_explorer_columns_summary_auto_value">자동 (%1$d)</string>
     <string name="text_explorer_cross_pane_reason_archive">압축 파일을 탐색하는 중입니다</string>
     <string name="text_explorer_cross_pane_reason_load_failed">디렉터리를 열 수 없습니다</string>
     <string name="text_explorer_cross_pane_reason_navigating">디렉터리를 여는 중입니다</string>
@@ -1606,14 +1657,19 @@
     <string name="text_extracting_archive">압축 파일 푸는 중</string>
     <string name="text_extracting_plugin_asset">플러그인 asset 추출 중</string>
     <string name="text_failed_to_build">빌드에 실패했습니다</string>
+    <string name="text_failed_to_clear_node_cache">노드 캐시를 지우지 못했습니다</string>
     <string name="text_failed_to_create_key_store">서명 키 생성에 실패했습니다</string>
     <string name="text_failed_to_delete">삭제하지 못했습니다</string>
+    <string name="text_failed_to_disable_a11y_service">접근성 서비스를 비활성화하지 못했습니다</string>
     <string name="text_failed_to_download">다운로드하지 못했습니다</string>
+    <string name="text_failed_to_enable_a11y_service">접근성 서비스를 활성화하지 못했습니다</string>
     <string name="text_failed_to_export_color_libraries">색상 라이브러리를 내보내지 못했습니다</string>
     <string name="text_failed_to_format">포맷 실패</string>
     <string name="text_failed_to_import">가져 오지 못했습니다</string>
     <string name="text_failed_to_install">설치 실패</string>
     <string name="text_failed_to_locate">찾을 수 없음</string>
+    <string name="text_failed_to_open_layout_file">레이아웃 파일 열기 실패</string>
+    <string name="text_failed_to_restart_a11y_service">접근성 서비스를 재시작하지 못했습니다</string>
     <string name="text_failed_to_retrieve">가져오기 실패</string>
     <string name="text_failed_to_save_project_json">project.json 저장에 실패했습니다</string>
     <string name="text_failed_to_save_to_download">Download에 저장하지 못했습니다: %1$s</string>
@@ -1674,6 +1730,19 @@
     <string name="text_groups">그룹</string>
     <string name="text_guard_mode">가드 모드</string>
     <string name="text_hang_auto_restart">응답 없을 때 자동 재시작</string>
+    <string name="text_hang_duration_hours">%1$d시간 %2$d분</string>
+    <string name="text_hang_duration_minutes">%1$d분 %2$d초</string>
+    <string name="text_hang_duration_seconds">%d초</string>
+    <string name="text_hang_freeze_record">%1$s부터 %2$s 동안 동결, 실행 중이던 스크립트: %3$d개</string>
+    <string name="text_hang_freeze_records">동결 기록 (%d)</string>
+    <string name="text_hang_freeze_records_hint">아래 기간 동안 AutoJs6는 시스템에 의해 동결되거나 일시 중지되었습니다 (기기의 딥 슬립 제외). 장시간 동결은 대개 시스템의 절전 또는 백그라운드 정책 때문입니다.</string>
+    <string name="text_hang_notice_restart_content">%1$s에 AutoJs6의 메인 스레드가 %2$s 동안 응답하지 않아 자동으로 재시작했으며, \"AutoJs6 시작 시\"로 트리거되는 작업을 다시 실행했습니다.\n\n보고서는 \"설정 &gt; 개발자 옵션 &gt; 응답 없음 보고서\"에서 확인하고 공유할 수 있습니다.</string>
+    <string name="text_hang_notice_restart_title">AutoJs6가 자동으로 재시작되었습니다</string>
+    <string name="text_hang_report_kind_restart">자동 재시작됨</string>
+    <string name="text_hang_report_kind_restart_skipped">재시작 안 함 (10분 동안 이미 2번 재시작)</string>
+    <string name="text_hang_report_kind_unresponsive">응답 없음</string>
+    <string name="text_hang_reports">응답 없음 보고서</string>
+    <string name="text_hang_reports_empty">아직 응답 없음 보고서가 없습니다. 메인 스레드가 10초 동안 응답하지 않으면 여기에 보고서가 기록됩니다.</string>
     <string name="text_harmony_analogous">유사색</string>
     <string name="text_harmony_colors">조화 색상</string>
     <string name="text_harmony_complementary">보색</string>
@@ -1711,6 +1780,8 @@
     <string name="text_import_strategy_manual_rename">수동 이름 변경</string>
     <string name="text_import_strategy_overwrite">기존 프로필 덮어쓰기</string>
     <string name="text_import_succeed">가져오기에 성공했습니다</string>
+    <string name="text_in_process_instance">프로세스 내 인스턴스</string>
+    <string name="text_in_progress">진행 중</string>
     <string name="text_in_use">사용 중</string>
     <string name="text_inspect_layout">레이아웃을 검사하십시오</string>
     <string name="text_inspect_layout_bounds">레이아웃 경계를 검사하십시오</string>
@@ -1735,6 +1806,7 @@
     <string name="text_interval_value">간격</string>
     <string name="text_interval_value_range">간격 (%1$d~%2$d)</string>
     <string name="text_invalid_battery_thresholds">임계값이 올바르지 않습니다</string>
+    <string name="text_invalid_character_is_removed">잘못된 문자가 제거되었습니다</string>
     <string name="text_invalid_coordinates">좌표가 올바르지 않습니다</string>
     <string name="text_invalid_month_day">날짜를 월-일 형식으로 입력하세요 (예: 12-24)</string>
     <string name="text_invalid_package_name">잘못된 패키지 이름</string>
@@ -1758,10 +1830,14 @@
     <string name="text_key_store_password">키 저장소 비밀번호</string>
     <string name="text_label">레이블</string>
     <string name="text_label_name">이름</string>
+    <string name="text_label_state">상태</string>
     <string name="text_lan_discovery">LAN 검색 (mDNS)</string>
     <string name="text_last_activity">최근 활동</string>
     <string name="text_last_error">최근 오류</string>
+    <string name="text_last_event">최근 이벤트</string>
     <string name="text_last_updates_checked_time">마지막으로 확인 된: %s</string>
+    <string name="text_latest_activity">최신 활동</string>
+    <string name="text_latest_package">최신 패키지</string>
     <string name="text_latitude_range">위도 (-90~90, 북위가 양수)</string>
     <string name="text_launch">실행</string>
     <string name="text_launch_config">실행 설정</string>
@@ -1779,6 +1855,7 @@
     <string name="text_launcher_shortcuts_may_be_lost_after_launcher_icon_changed">일부 기기에서 런처 아이콘을 변경하면 기존 AutoJs6 바로가기가 모두 삭제될 수 있으니 주의하십시오</string>
     <string name="text_licenses">오픈 소스 라이센스</string>
     <string name="text_lines_and_size">%1$d줄, %2$s</string>
+    <string name="text_listeners">리스너</string>
     <string name="text_listening">수신 대기 중</string>
     <string name="text_listening_address">수신 주소</string>
     <string name="text_loading_with_dots" tools:ignore="TypographyEllipsis">로딩 중...</string>
@@ -1797,6 +1874,7 @@
     <string name="text_mail_trigger_watch_any">모든 감시</string>
     <string name="text_mail_trigger_watch_none">아직 설정된 백그라운드 감시가 없습니다. 메일 플러그인 설정의 감시 페이지에서 추가하세요</string>
     <string name="text_main_file_name">기본 스크립트 파일 이름</string>
+    <string name="text_malfunctioning">오작동</string>
     <string name="text_manage">관리하다</string>
     <string name="text_manage_ignored_updates">무시 된 업데이트를 관리합니다</string>
     <string name="text_manage_key_store">키 저장소 관리</string>
@@ -1847,6 +1925,15 @@
     <string name="text_moved_to_trash">휴지통으로 이동했습니다</string>
     <string name="text_moving" tools:ignore="TypographyEllipsis">이동 중...</string>
     <string name="text_moving_to_trash" tools:ignore="TypographyEllipsis">휴지통으로 이동 중...</string>
+    <string name="text_multi_column">다중 열 표시</string>
+    <string name="text_multi_column_bar_auto">자동 (%1$d)</string>
+    <string name="text_multi_column_mode">표시 모드</string>
+    <string name="text_multi_column_pane_columns_landscape">가로 모드 창당 열 수</string>
+    <string name="text_multi_column_pane_columns_portrait">세로 모드 창당 열 수</string>
+    <string name="text_multi_column_panes_landscape">가로 모드 분할 창 수</string>
+    <string name="text_multi_column_panes_portrait">세로 모드 분할 창 수</string>
+    <string name="text_multi_column_summary_split">분할: 세로 %1$d, 가로 %2$d</string>
+    <string name="text_multi_column_summary_split_tiled">분할 + 바둑판: 세로 %1$d x %2$d, 가로 %3$d x %4$d</string>
     <string name="text_multiple_options">여러 옵션</string>
     <string name="text_n_days">%d일</string>
     <string name="text_n_days_n_hours_left">%1$d일 %2$d시간 남음</string>
@@ -1881,7 +1968,9 @@
     <string name="text_no_available_groups">사용 가능한 그룹 없음</string>
     <string name="text_no_available_plugins_found_hint">사용 가능한 플러그인을 찾지 못했습니다</string>
     <string name="text_no_broken_items">손상된 항목 없음</string>
+    <string name="text_no_clients_connected">연결된 클라이언트가 없습니다</string>
     <string name="text_no_colors_available">사용 가능한 색상이 없습니다</string>
+    <string name="text_no_content">내용 없음</string>
     <string name="text_no_content_description">콘텐츠 설명 없음</string>
     <string name="text_no_data">데이터 없음</string>
     <string name="text_no_differences">차이 없음</string>
@@ -1900,6 +1989,7 @@
     <string name="text_no_symbols_hint">현재 설정이 비어 있습니다.\n여기를 눌러 기호를 만드세요.</string>
     <string name="text_no_user_color_libraries">아직 사용자 색상 라이브러리가 없습니다</string>
     <string name="text_no_version_history">버전 기록 없음</string>
+    <string name="text_node_cache_cleared">노드 캐시를 지웠습니다</string>
     <string name="text_nodejs_doctor">Node.js Doctor</string>
     <string name="text_nodejs_doctor_export_json">JSON 보고서</string>
     <string name="text_nodejs_doctor_export_text">텍스트 보고서</string>
@@ -1907,6 +1997,7 @@
     <string name="text_nodejs_doctor_generation_failed">Node.js Doctor 보고서를 생성하지 못했습니다</string>
     <string name="text_nodejs_inspector_enabled">Node.js 스크립트에서 Inspector 허용</string>
     <string name="text_not_enough_color_libraries_to_reorder">순서를 변경하려면 사용자 색상 라이브러리가 2개 이상 필요합니다</string>
+    <string name="text_not_installed">설치되지 않음</string>
     <string name="text_not_intelligent_confirm">상태와 그룹이 하나뿐이면 색상이 바뀌지 않습니다\n\n그래도 저장하시겠습니까?</string>
     <string name="text_notification_access_permission">알림 액세스</string>
     <string name="text_notify_client_connection_changes">클라이언트 변경 알림</string>
@@ -1915,14 +2006,17 @@
     <string name="text_offline_docs_unavailable">오프라인 문서를 사용할 수 없습니다</string>
     <string name="text_offline_docs_unavailable_prompt">공식 Offline Docs 플러그인을 설치 또는 활성화하거나 온라인 문서로 전환하세요.</string>
     <string name="text_old_path">이전 경로</string>
+    <string name="text_open">열기</string>
     <string name="text_open_in_terminal">터미널에서 열기</string>
     <string name="text_open_in_three_block_compose_designer">3-Block Compose 디자이너에서 열기</string>
     <string name="text_open_main_activity">메인 화면 열기</string>
     <string name="text_open_memory_diagnostics">메모리 진단 열기</string>
+    <string name="text_open_with">다른 앱으로 열기</string>
     <string name="text_operation">작업</string>
     <string name="text_operation_aborted">중지됨</string>
     <string name="text_operation_completed">완료</string>
     <string name="text_operation_is_completed">작동이 완료되었습니다</string>
+    <string name="text_operational">작동 가능</string>
     <string name="text_options">옵션</string>
     <string name="text_organization">조직명</string>
     <string name="text_organizational_unit">조직 단위</string>
@@ -2256,6 +2350,22 @@
     <string name="text_privileged_edit_recovery">복구 파일:\n%1$s</string>
     <string name="text_privileged_edit_unknown">저장 결과를 확인할 수 없습니다. 편집 내용과 복구 파일은 유지되었습니다. 다음 저장 시 추가로 쓰기 전에 원본을 확인합니다.</string>
     <string name="text_privileged_edit_unsupported">이 파일 또는 파일 시스템은 속성을 보존하는 안전한 교체를 지원하지 않습니다. 편집 내용은 유지되었습니다. 다른 이름으로 저장을 사용하여 별도 복사본을 보관하세요.</string>
+    <string name="text_process_exit_history">프로세스 종료 기록</string>
+    <string name="text_process_exit_history_anr">앱이 응답하지 않음</string>
+    <string name="text_process_exit_history_crash">앱 충돌</string>
+    <string name="text_process_exit_history_current_app">현재 앱: %1$s %2$s (%3$d)</string>
+    <string name="text_process_exit_history_empty">이 기간에 시스템 종료 기록이 없습니다.</string>
+    <string name="text_process_exit_history_failed">시스템 종료 기록을 읽지 못했습니다. 다시 시도하세요.</string>
+    <string name="text_process_exit_history_low_memory">시스템 메모리 부족으로 종료</string>
+    <string name="text_process_exit_history_memory_limiter">시스템 메모리 한도 도달</string>
+    <string name="text_process_exit_history_no_description">시스템 설명이 없습니다.</string>
+    <string name="text_process_exit_history_record">%1$s\n프로세스: %2$s (PID %3$d)\n%4$s\n시스템 사유: %5$s (%6$d), 상태: %7$d\nPSS / RSS: %8$d / %9$d KiB\n%10$s</string>
+    <string name="text_process_exit_history_scope">현재 설치 이후 최근 %2$d일 동안 이 앱과 연결된 프로세스의 시스템 기록을 최대 %1$d개 표시합니다. 정상 종료와 시스템 중지도 포함되므로 기록이 항상 충돌을 의미하지는 않습니다. 기록이 불완전할 수 있습니다. PSS / RSS는 종료 시 메모리 사용량이 아닌 시스템의 마지막 표본이며, 0은 표본이 없음을 의미합니다. 이전 앱 버전의 기록이 포함될 수 있습니다.</string>
+    <string name="text_process_exit_history_self_exit">프로세스가 스스로 종료됨</string>
+    <string name="text_process_exit_history_system">시스템에 의한 종료. 사유와 설명을 확인하세요</string>
+    <string name="text_process_exit_history_unknown">분류되지 않은 종료. 사유와 설명을 확인하세요</string>
+    <string name="text_process_exit_history_unsupported">프로세스 종료 기록에는 Android 11 이상이 필요합니다.</string>
+    <string name="text_process_exit_history_user_stop">사용자 또는 시스템의 중지 요청</string>
     <string name="text_process_log">프로세스 로그</string>
     <string name="text_project">프로젝트</string>
     <string name="text_project_json_reloaded">편집기에서 project.json 이 변경되어 페이지에 새 내용을 표시했습니다</string>
@@ -2288,6 +2398,7 @@
     <string name="text_redo">다시 하다</string>
     <string name="text_redo_simplified">다시</string>
     <string name="text_reference_state">기준 상태</string>
+    <string name="text_refresh">새로 고치다</string>
     <string name="text_refresh_explorer_may_needed">탐색기 페이지 스 와이프-프리프 쉬가 필요할 수 있습니다</string>
     <string name="text_regex">정규 표현식</string>
     <string name="text_reinstall">재설치</string>
@@ -2357,6 +2468,7 @@
     <string name="text_restore_to_specified_path">지정한 경로로 복원</string>
     <string name="text_restoring" tools:ignore="TypographyEllipsis">복원 중...</string>
     <string name="text_result">결과</string>
+    <string name="text_resume">계속</string>
     <string name="text_retention_policies">보관 정책</string>
     <string name="text_retrieving_changelog" tools:ignore="TypographyEllipsis">변경 로그를 가져오는 중...</string>
     <string name="text_retrieving_plugin_list_data" tools:ignore="TypographyEllipsis">플러그인 목록 데이터를 가져오는 중입니다...</string>
@@ -2366,6 +2478,9 @@
     <string name="text_revision_op_restore_pre">복원 전</string>
     <string name="text_revision_op_save_pre">저장 전</string>
     <string name="text_rhino_java_primitive_wrap">Java 원시 타입 래핑</string>
+    <string name="text_root_access">root 권한</string>
+    <string name="text_root_manager_apps">root 관리 앱</string>
+    <string name="text_root_manager_apps_empty">후보 앱이 없습니다. 설치된 앱을 직접 추가할 수 있습니다.</string>
     <string name="text_root_mode_title">루트 권한 확인</string>
     <string name="text_rotation_daily">매일 정해진 시각</string>
     <string name="text_rotation_interval">시간 간격</string>
@@ -2418,6 +2533,7 @@
     <string name="text_script_module_debug_print">디버그 출력</string>
     <string name="text_script_module_debug_print_modules">출력할 모듈</string>
     <string name="text_script_states_hint">쉼표로 구분된 상태 이름 %1$d~%2$d개; 스크립트는 colors.theme.state(name)으로 전환합니다</string>
+    <string name="text_search">검색</string>
     <string name="text_search_all_colors">모든 색상 검색</string>
     <string name="text_search_color">색상 검색</string>
     <string name="text_search_help">검색 도움말</string>
@@ -2427,13 +2543,17 @@
     <string name="text_seed_from_color_palette" tools:ignore="TypographyEllipsis">색상 팔레트에서 선택...</string>
     <string name="text_seed_state_night_mode">야간 모드 (야간 색상 자동 채우기)</string>
     <string name="text_seed_wallpaper_color">배경화면 색상 %1$s</string>
+    <string name="text_select">고르다</string>
     <string name="text_select_a_configuration_template">설정 템플릿 선택</string>
     <string name="text_select_file_to_import">가져올 파일을 선택하십시오</string>
     <string name="text_select_icon">아이콘을 선택하십시오</string>
+    <string name="text_select_image">이미지를 선택하십시오</string>
+    <string name="text_self_check">자체 점검</string>
     <string name="text_server_address">서버 주소</string>
     <string name="text_server_mode">서버 모드</string>
     <string name="text_server_mode_manager">서버 모드 관리자</string>
     <string name="text_service">서비스</string>
+    <string name="text_service_status">서비스 상태</string>
     <string name="text_set_a_name_for_the_new_configuration">새 설정 이름 지정</string>
     <string name="text_set_as_working_dir">작업 디렉토리로</string>
     <string name="text_set_breakpoint">중단 점을 설정하십시오</string>
@@ -2443,9 +2563,12 @@
     <string name="text_setup_wizards">설정 마법사</string>
     <string name="text_setup_wizards_hint">실행할 마법사를 선택하세요. 선택한 마법사는 차례로 실행됩니다</string>
     <string name="text_sha256_mismatch_multiline_expected_actual">SHA-256 값이 일치하지 않습니다.\n\n예상: %1$s\n실제: %2$s</string>
+    <string name="text_shizuku_access">Shizuku 권한</string>
     <string name="text_shizuku_not_running">Shizuku가 실행 중이 아닙니다</string>
     <string name="text_should_not_be_empty">텍스트는 비어질 수 없다</string>
     <string name="text_show">표시</string>
+    <string name="text_show_less">간략히 보기</string>
+    <string name="text_show_more">더 보기</string>
     <string name="text_sign">서명</string>
     <string name="text_signature_algorithm">서명 알고리즘</string>
     <string name="text_signature_configuration">서명 설정</string>
@@ -2489,6 +2612,8 @@
     <string name="text_sort_strategy_version_release_time">버전 출시 시간</string>
     <string name="text_source">원본</string>
     <string name="text_source_file_path">소스 코드 경로</string>
+    <string name="text_stable_mode_advice">레이아웃 분석이 불안정하면 안정 모드를 활성화하고, 필요한 UI 요소가 누락되면 비활성화해 보세요.\n변경 후 접근성 서비스를 다시 시작해야 합니다. root, 보안 설정 변경 또는 Shizuku 권한을 부여하여 관리자에서 다시 시작하거나, 시스템 설정에서 직접 다시 시작하세요.</string>
+    <string name="text_start">시작</string>
     <string name="text_start_wizard">마법사 시작</string>
     <string name="text_state_or_province">주 또는 도</string>
     <string name="text_state_source">상태 소스</string>
@@ -2516,6 +2641,7 @@
     <string name="text_system_download_manager_downloading">시스템 다운로드 관리자가 다운로드 중입니다. 완료되면 설치를 계속합니다.</string>
     <string name="text_system_download_manager_failed">시스템 다운로드 관리자의 다운로드에 실패했습니다: %1$s</string>
     <string name="text_system_download_manager_unavailable">시스템 다운로드 관리자를 사용할 수 없습니다: %1$s</string>
+    <string name="text_system_settings">시스템 설정</string>
     <string name="text_tailor_made_developer">맞춤형 개발자</string>
     <string name="text_task">작업</string>
     <string name="text_terminal_new_session">새 세션</string>
@@ -2561,7 +2687,9 @@
     <string name="text_typescript_project_rename_applied">영향을 받는 모든 파일에서 프로젝트 기호 이름을 변경했습니다</string>
     <string name="text_typescript_project_rename_preview">\"%1$s\"을(를) \"%2$s\"로 바꾸시겠습니까? %3$d개 파일의 %4$d개 참조가 대상입니다. 모든 대상 파일을 하나의 트랜잭션으로 저장합니다.</string>
     <string name="text_unable_to_build_apk_as_autojs6_does_not_include_selected_abi">현재 버전의 AutoJs6 에 위의 ABI 가 포함되어 있지 않으므로 선택한 ABI \"%s\" 를 사용하여 패키지 응용 프로그램을 만들 수 없습니다.</string>
+    <string name="text_unavailable">사용할 수 없음</string>
     <string name="text_unavailable_abi_for">ABI \"%s\" 를 사용할 수 없습니다</string>
+    <string name="text_unbound">바인딩되지 않음</string>
     <string name="text_undo">실행 취소</string>
     <string name="text_undo_auto_fill">자동 채우기 실행 취소</string>
     <string name="text_undo_script_change">스크립트 변경 실행 취소</string>
@@ -2586,6 +2714,7 @@
     <string name="text_updates_checked_states_cleared">확인 된 상태가 지워졌습니다</string>
     <string name="text_updates_snack_bar_act_later">나중</string>
     <string name="text_updates_snack_bar_act_view">보다</string>
+    <string name="text_uptime">가동 시간</string>
     <string name="text_usage_instructions">사용 방법</string>
     <string name="text_usage_stats_permission">사용 통계 액세스</string>
     <string name="text_use_android_n_shortcut">Android 7.0 바로 가기를 사용하십시오</string>
@@ -2630,6 +2759,8 @@
     <string name="text_weekly_task">주간 과제</string>
     <string name="text_weekly_task_should_check_day_of_week">최소한 하루를 선택해야합니다</string>
     <string name="text_welcome_to_app">%1$s에 오신 것을 환영합니다</string>
+    <string name="text_window_state_changes_only">창 상태 변경만</string>
+    <string name="text_windows">창</string>
     <string name="text_wizard_profile">프로필</string>
     <string name="text_wizard_profile_delete">프로필 삭제</string>
     <string name="text_wizard_profile_delete_confirm">프로필 \"%1$s\"을(를) 삭제할까요?</string>
@@ -2644,6 +2775,7 @@
     <string name="text_wizard_profile_update">현재 선택으로 이 프로필 업데이트</string>
     <string name="text_working_dir_path">작업 디렉토리 경로</string>
     <string name="text_working_dir_path_with_value">작업 디렉토리: %1$s</string>
+    <string name="text_write_secure_settings">보안 설정 쓰기</string>
     <string name="text_write_system_settings">시스템 설정 쓰기</string>
     <string name="text_writing_app_icon">앱 아이콘 기록 중</string>
     <string name="text_writing_resources_arsc">resources.arsc 기록 중</string>

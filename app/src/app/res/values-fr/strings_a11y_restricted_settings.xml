@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="text_a11y_restricted_settings_checking">Vérification des paramètres restreints</string>
+    <string name="text_a11y_restricted_settings_not_restricted">Les paramètres d\'accessibilité ne sont pas restreints</string>
+    <string name="text_restricted_settings_value_confirmed">Restreint, toucher pour tenter de lever la restriction</string>
+</resources>

@@ -7,7 +7,6 @@
     <string name="text_a11y_restricted_settings_alternatives_title">不經系統開關啟用</string>
     <string name="text_a11y_restricted_settings_app_info_hint">按右上角 \"更多\" &gt; \"解除受限制的設定\", 然後返回無障礙設定開啟 AutoJs6</string>
     <string name="text_a11y_restricted_settings_auto_unlocked">已自動解除無障礙受限制設定</string>
-    <string name="text_a11y_restricted_settings_checking">正在檢查受限制設定</string>
     <string name="text_a11y_restricted_settings_guide_content">系統可能因安裝來源限制無障礙開關, 使其變灰或無法開啟. 目前未能自動解除.\n\n可嘗試先在系統無障礙頁面點按一次 AutoJs6, 再到 應用程式資訊 &gt; 更多 &gt; 允許受限制的設定. 選單名稱因系統而異. 亦可在授予 Shizuku 或 Root 權限後返回重試.</string>
     <string name="text_a11y_restricted_settings_guide_content_cleared">經 %1$s 核實, 系統沒有以 \"受限制的設定\" 阻止 AutoJs6 的無障礙開關, 可以直接在無障礙設定中開啟 AutoJs6.</string>
     <string name="text_a11y_restricted_settings_guide_content_verified">經 %1$s 核實, 系統以 \"受限制的設定\" 阻止了 AutoJs6 的無障礙開關 (開關顯示為灰色, 或按下後提示 \"受限制的設定\").\n\n按 \"用 %1$s 解除\" 即可解除限制並開啟無障礙服務, 不必再前往系統頁面.\n\n也可以手動解除: 到 \"應用程式資訊\" 頁面按右上角 \"更多\" &gt; \"解除受限制的設定\", 然後返回無障礙設定開啟 AutoJs6.</string>
@@ -15,14 +14,12 @@
     <string name="text_a11y_restricted_settings_hint">如果無障礙開關為灰色或提示 \"受限制的設定\", 請先在 \"應用程式資訊\" 頁面右上角的 \"更多\" 中解除受限制的設定</string>
     <string name="text_a11y_restricted_settings_item_adb">透過 ADB 授予 \"修改安全設置\" 權限</string>
     <string name="text_a11y_restricted_settings_item_shizuku">授權 Shizuku</string>
-    <string name="text_a11y_restricted_settings_not_restricted">無障礙設定未受限制</string>
     <string name="text_a11y_restricted_settings_unlock_failed">未能用 %1$s 解除受限制的設定: %2$s</string>
     <string name="text_a11y_restricted_settings_unlocked">已解除受限制的設定, 無障礙服務已開啟</string>
     <string name="text_a11y_restricted_settings_unlocked_not_started">已解除受限制的設定, 但無障礙服務未能自動開啟, 請在無障礙設定中開啟 AutoJs6</string>
     <string name="text_a11y_restricted_settings_unlocking">正在用 %1$s 解除受限制的設定</string>
     <string name="text_restricted_settings">受限制的設定</string>
     <string name="text_restricted_settings_value_cleared">否 (經 %1$s 核實)</string>
-    <string name="text_restricted_settings_value_confirmed">受限制, 點按嘗試解除</string>
     <string name="text_restricted_settings_value_file">可能 (從檔案安裝)</string>
     <string name="text_restricted_settings_value_store">否 (經應用程式商店安裝)</string>
     <string name="text_restricted_settings_value_unknown">可能 (安裝來源不明)</string>

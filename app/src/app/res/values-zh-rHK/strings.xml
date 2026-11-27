@@ -4,7 +4,12 @@
 <!-- Proofreader: [ SuperMonster003 ] -->
 
 <resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="a11y_advanced_protection_explanation">Android 17 進階保護可能限制非輔助工具的無障礙服務, 包括此相容服務. 僅憑全域模式不能判斷此服務是否被封鎖. 請檢查實際服務狀態及 Android 無障礙設定. 授予安全設定權限不會繞過系統限制.</string>
+    <string name="a11y_advanced_protection_off">已關閉</string>
+    <string name="a11y_advanced_protection_on">已開啟</string>
+    <string name="a11y_advanced_protection_status">目前狀態: %1$s</string>
     <string name="a11y_advanced_protection_title">進階保護</string>
+    <string name="a11y_advanced_protection_unknown">無法讀取</string>
     <string name="apk_info_components">組件</string>
     <string name="apk_info_components_aab">模組: %1$d</string>
     <string name="apk_info_components_apk">APK: %1$d, 已選擇: %2$d, OBB: %3$d</string>
@@ -127,6 +132,7 @@
     <string name="description_release_history_preference">查看 AutoJs6 在 GitHub 發行版本的歷史更新記錄及重要分類的統計數據.</string>
     <string name="description_restart_strategy">重啓策略僅作用於主頁抽屜欄的重啓按鈕.\n\n快速重啓: 快速重啓應用, 如果重啓失敗或出現非預期情況, 可嘗試切換至 \"計劃重啓\".\n計劃重啓: 提前設置一個短時定時任務, 應用停止後會再次定時啓動, 以實現應用重啓.</string>
     <string name="description_rhino_java_primitive_wrap">開關啓用 (默認): 將 Java 方法返回的 Number/Boolean/Character 包裝為 Java 對象暴露到腳本 (String 除外). typeof 為 \"object\", species 為 \"JavaObject\", 可訪問這些對象的 Java 方法, 利於保留 Java 精確類型特徵與方法重載行為.\n\n開關禁用: 不再包裝上述類型, 直接作為 JavaScript 基元值 (number/boolean/單字符字符串). typeof 為相應 JavaScript 類型, 更貼近 JavaScript 語義與生態. 但仍可通過 new 關鍵字顯式聲明一個 Java 包裝類型, 如 new java.lang.Boolean(true).\n\n參閲: http://issues.autojs6.com/435</string>
+    <string name="description_root_manager_apps">可能管理 root 權限的已安裝應用程式. 可開啟應用程式查看授權設定, 或手動新增候選應用程式.</string>
     <string name="description_root_mode_preference">如果設備使用非常規 Root 方式或 Root 權限檢測結果異常, 可設置 \"強制 Root 模式\" 或 \"強制非 Root 模式\".</string>
     <string name="description_root_record_out_file_type_preference">二進制文件: 不可編輯, 文件擴展名為 \"auto\"\nJavaScript 文件: 可編輯或直接複製, 文件擴展名為 \"js\"</string>
     <string name="description_screen_capture_request_delay">申請屏幕捕獲權限時, 彈出的權限申請窗口消失時可能存在漸變動畫, 此時如果立即調用 `images.captureScreen` 方法, 獲取的屏幕截圖中會出現權限申請的窗口內容而造成遮擋.\n\n當前設置選項值用於在截圖權限申請後立即獲取屏幕截圖前增加一個延遲時間 (單位為毫秒), 可用於避免上述遮擋問題.\n\n當前設置選項僅適用於獲取截圖權限後的首次截圖操作, 後續截圖操作不再受此設置值影響.</string>
@@ -148,13 +154,18 @@
     <string name="dialog_button_cancel_download">取消下載</string>
     <string name="dialog_button_choose_path">選擇路徑</string>
     <string name="dialog_button_clear">清空</string>
+    <string name="dialog_button_clear_items">清空記錄</string>
+    <string name="dialog_button_close">關閉</string>
     <string name="dialog_button_connect">連接</string>
     <string name="dialog_button_convert">轉換</string>
     <string name="dialog_button_copy_path">複製路徑</string>
     <string name="dialog_button_default_prefix">默認前綴</string>
+    <string name="dialog_button_details">瞭解更多</string>
+    <string name="dialog_button_disable">禁用</string>
     <string name="dialog_button_discard_changes">放棄更改</string>
     <string name="dialog_button_download_in_background">後台下載</string>
     <string name="dialog_button_download_with_browser">瀏覽器下載</string>
+    <string name="dialog_button_enable">啟用</string>
     <string name="dialog_button_file_information">文件信息</string>
     <string name="dialog_button_history">歷史記錄</string>
     <string name="dialog_button_homepage">主頁</string>
@@ -171,13 +182,16 @@
     <string name="dialog_button_remove">移除</string>
     <string name="dialog_button_restore">@string/text_restore</string>
     <string name="dialog_button_retrieve">獲取</string>
+    <string name="dialog_button_retry">重試</string>
     <string name="dialog_button_save_and_continue">保存並繼續</string>
     <string name="dialog_button_save_and_reload">保存並重新加載</string>
     <string name="dialog_button_save_as">另存為</string>
     <string name="dialog_button_system_settings_simplified">系統</string>
     <string name="dialog_button_update_now">立即更新</string>
+    <string name="dialog_button_use_default">使用默認值</string>
     <string name="dialog_button_use_palette">使用調色盤</string>
     <string name="dialog_button_view_matched_version">查看配套版本</string>
+    <string name="dialog_button_view_report">檢視報告</string>
     <string name="dialog_button_view_shortcuts">查看快捷方式</string>
     <string name="dialog_button_view_update">查看更新</string>
     <string name="dialog_button_view_with_browser">@string/dialog_button_download_with_browser</string>
@@ -217,6 +231,7 @@
     <string name="entry_editor_theme_mode_unified">亮暗主題共用</string>
     <string name="entry_editor_word_wrap_indent_style_classic">頂格續行</string>
     <string name="entry_editor_word_wrap_indent_style_continuation">延續縮進</string>
+    <string name="entry_explorer_columns_auto">自動</string>
     <string name="entry_explorer_pane_start_directory_custom">自定義目錄</string>
     <string name="entry_explorer_pane_start_directory_last">上次的目錄</string>
     <string name="entry_explorer_pane_start_directory_working">工作目錄</string>
@@ -237,6 +252,9 @@
     <string name="entry_keep_screen_on_when_in_foreground_homepage_only">僅限主頁</string>
     <string name="entry_launcher_icon_adaptive">自適應圖標</string>
     <string name="entry_launcher_icon_transparent_background">透明背景圖標</string>
+    <string name="entry_multi_column_mode_split">分割窗格</string>
+    <string name="entry_multi_column_mode_split_tiled">分割窗格 + 平鋪</string>
+    <string name="entry_multi_column_mode_tiled">平鋪</string>
     <string name="entry_night_mode_always_off">總是關閉</string>
     <string name="entry_night_mode_always_on">總是開啓</string>
     <string name="entry_night_mode_follow_system">跟隨系統</string>
@@ -245,6 +263,7 @@
     <string name="entry_root_record_out_file_type_binary">二進制文件 (不可編輯)</string>
     <string name="entry_root_record_out_file_type_js">JavaScript 文件 (可編輯)</string>
     <string name="error_ace_editor_unavailable">Ace 編輯器無法使用; JsDroidEditor 仍在運行</string>
+    <string name="error_an_error_occurred">發生錯誤</string>
     <string name="error_android_package_archive_invalid">Android 安裝包無效: %1$s</string>
     <string name="error_apk_builder_remote_build_not_supported_by_plugin">已安裝的 APK Builder 插件未宣告相容的 APK 建置能力. 請安裝與當前 AutoJs6 版本匹配的插件建置.</string>
     <string name="error_apk_builder_template_host_version_outside_range">已安裝的 APK 建置器外掛程式支援 AutoJs6 宿主 versionCode %1$d-%2$d, 目前宿主為 %3$d. 請安裝配套的外掛程式版本.</string>
@@ -311,6 +330,7 @@
     <string name="error_failed_to_change_the_toggle_state">開關狀態改變失敗</string>
     <string name="error_failed_to_create">創建失敗</string>
     <string name="error_failed_to_enable_the_plugin">插件啓用失敗</string>
+    <string name="error_failed_to_go_to_access_settings">跳轉設置頁面失敗</string>
     <string name="error_failed_to_launch_manager">管理器啓動失敗</string>
     <string name="error_failed_to_launch_system_settings">系統設置啓動失敗</string>
     <string name="error_failed_to_load_plugins_with_reason">插件讀取失敗.\n原因: %1$s.</string>
@@ -324,6 +344,7 @@
     <string name="error_file_contains_unaccepted_decoding_replacements">由於無效源字節已被替換, 保存已被阻止. 請打開文件編碼並明確使用重新加載或轉換.</string>
     <string name="error_file_state_unknown_reload_required">原始文件狀態未知. 請先重新加載文件再繼續.</string>
     <string name="error_get_github_latest_release">無法獲取最新的 GitHub 發行版</string>
+    <string name="error_illegal_url_argument" formatted="false">URL 需以協議標識開頭 (如 \"https://\" 等)</string>
     <string name="error_input_fields_check_failed">輸入字段檢查未通過</string>
     <string name="error_invalid_color">無效的顏色</string>
     <string name="error_invalid_github_repo">無效的 GitHub 倉庫: %s</string>
@@ -676,6 +697,8 @@
     <string name="shortcut_backup_summary">儲存捷徑設定和圖示, 支援匯出備份及還原遺失項目</string>
     <string name="shortcut_backup_title">捷徑備份</string>
     <string name="shortcut_backup_waiting">請在桌面確認新增此捷徑. 若已取消或未出現確認, 可略過此項或停止還原. 此項確認新增後才會傳送下一項要求.</string>
+    <string name="summary_a11y_event_monitor">實時列出最近的無障礙事件</string>
+    <string name="summary_a11y_service_self_check">統計窗口根節點與節點數量, 並等待事件投遞</string>
     <string name="summary_about_app_tips">更佳的用户使用體驗</string>
     <string name="summary_ace_custom_scrollbar_enabled">使用編輯器內置的滾動條, 可標示錯誤與警告的位置</string>
     <string name="summary_ace_font_ligatures_enabled">將支援的運算符組合顯示為代碼字體連字</string>
@@ -729,6 +752,8 @@
     <string name="summary_editor_setting_unavailable_for_current_engine">不適用於目前的編輯器引擎</string>
     <string name="summary_editor_shortcut_input_bar">設定兩個編輯器引擎共用的快捷輸入符號</string>
     <string name="summary_editor_word_wrap_indent_style">選擇自動換行後的視覺續行縮進方式</string>
+    <string name="summary_enable_a11y_service_with_secure_settings">自動嘗試使用修改安全設置權限啓用無障礙服務</string>
+    <string name="summary_enable_a11y_service_with_shizuku">自動嘗試使用 Shizuku 啓用無障礙服務</string>
     <string name="summary_explorer_customize_menu">調整文件與目錄菜單中各項目的順序, 顯示與分組</string>
     <string name="summary_explorer_recent_records_directories">最近瀏覽同時記錄進入過的資料夾. 關閉時只記錄文件, 並隱藏已有的資料夾記錄</string>
     <string name="summary_extending_js_build_in_objects">擴展 JavaScript 內置對象以增加代碼靈活性</string>
@@ -794,7 +819,12 @@
     <string name="summary_use_volume_key_to_stop_running_scripts">按 \"音量加\" 鍵停止所有正在運行的腳本</string>
     <string name="symbol_colon_with_blank">": "</string>
     <string name="term_internal_strorage">內部存儲</string>
+    <string name="text_a11y_event_monitor">無障礙事件監視器</string>
+    <string name="text_a11y_service_manager">無障礙服務管理器</string>
     <string name="text_a11y_service_may_be_needed">可能需要啓用無障礙服務</string>
+    <string name="text_a11y_service_restarted">無障礙服務已重啓</string>
+    <string name="text_a11y_service_started">無障礙服務已啓動</string>
+    <string name="text_a11y_service_stopped">無障礙服務已停止</string>
     <string name="text_aborting" tools:ignore="TypographyEllipsis">正在中止...</string>
     <string name="text_about">關於</string>
     <string name="text_about_app_and_developer">關於應用與開發者</string>
@@ -872,7 +902,9 @@
     <string name="text_act_by_set_text">設置文本 (setText)</string>
     <string name="text_action">動作</string>
     <string name="text_activated_successfully">激活成功</string>
+    <string name="text_active_window_root">活動窗口根節點</string>
     <string name="text_add_all_to_color_library">全部加入顏色庫</string>
+    <string name="text_add_application">新增應用程式</string>
     <string name="text_add_bom">添加 BOM</string>
     <string name="text_add_color_library">添加顏色庫</string>
     <string name="text_add_colors">添加顏色</string>
@@ -883,12 +915,14 @@
     <string name="text_add_time">添加時刻</string>
     <string name="text_add_to_color_library">加入顏色庫</string>
     <string name="text_added_to_favorites">已加入收藏</string>
+    <string name="text_adopted_by_first_event">由首個事件採納 (onServiceConnected 未回調)</string>
     <string name="text_alias_cannot_be_empty">別名不能為空</string>
     <string name="text_alias_password">別名密碼</string>
     <string name="text_all">全部</string>
     <string name="text_all_history_entries">全部歷史記錄</string>
     <string name="text_all_items_cleared">全部記錄已清空</string>
     <string name="text_all_settings">全部設置</string>
+    <string name="text_allow_setting_alarms_and_reminders_is_recommended">建議授予 \"允許設置鬧鐘和提醒\" 權限以確保定時任務在息屏或待機狀態時儘可能準時執行</string>
     <string name="text_already_created">已創建</string>
     <string name="text_already_deleted">已刪除</string>
     <string name="text_and_n_more">... 及其他 %d 項</string>
@@ -940,6 +974,7 @@
     <string name="text_autojs4_comparison_identical">兩次控制台輸出一致</string>
     <string name="text_autojs4_comparison_running_with" tools:ignore="TypographyEllipsis">正在使用 %1$s 執行...</string>
     <string name="text_autojs4_comparison_timed_out">%1$s 執行超過 %2$d 秒, 已停止</string>
+    <string name="text_available">可用</string>
     <string name="text_batch_rename" tools:ignore="TypographyEllipsis">批量重命名...</string>
     <string name="text_batch_restore_summary">已還原 %1$d, 略過 %2$d, 失敗 %3$d</string>
     <string name="text_battery_thresholds">電量閾值</string>
@@ -1008,6 +1043,7 @@
     <string name="text_clear_explorer_recent_history">清除最近瀏覽</string>
     <string name="text_clear_file_selection">清空文件選擇</string>
     <string name="text_clear_media_playback_history">清除媒體播放歷史</string>
+    <string name="text_clear_node_cache">清除節點緩存</string>
     <string name="text_clear_plugin_center_cache">清理插件中心緩存</string>
     <string name="text_clear_pre_execute_script">清空預執行腳本</string>
     <string name="text_clear_trash">清空回收站</string>
@@ -1016,15 +1052,18 @@
     <string name="text_clear_version_history">清空全部歷史記錄</string>
     <string name="text_clear_version_history_confirm">是否清空版本歷史全部條目</string>
     <string name="text_click_icon_to_add_launcher_shortcut">點擊圖標添加啓動器快捷方式</string>
+    <string name="text_click_ok_to_go_to_settings">點擊 \"確定\" 跳轉到設置頁面</string>
     <string name="text_click_other_areas_to_exit_selection">點擊其他區域退出選擇</string>
     <string name="text_client">客戶端</string>
     <string name="text_client_host">客戶端主機</string>
     <string name="text_client_mode">客户端模式</string>
     <string name="text_client_mode_manager">客戶端模式管理器</string>
     <string name="text_client_version">客戶端版本</string>
+    <string name="text_clients">客戶端</string>
     <string name="text_clone">克隆</string>
     <string name="text_clone_color_library">克隆顏色庫</string>
     <string name="text_close_floating_button">關閉浮動按鈕</string>
+    <string name="text_close_session">關閉工作階段</string>
     <string name="text_code">代碼</string>
     <string name="text_code_beautify">格式化代碼</string>
     <string name="text_code_block_no_language">未標註語言</string>
@@ -1218,6 +1257,7 @@
     <string name="text_confirm_to_remove">是否確定移除</string>
     <string name="text_confirm_to_uninstall">是否確定卸載</string>
     <string name="text_connect">連線</string>
+    <string name="text_connected">已連接</string>
     <string name="text_connected_at">連接時間</string>
     <string name="text_connected_clients">已連線客戶端</string>
     <string name="text_connected_count_with_colon">已連接: %1$d</string>
@@ -1231,6 +1271,7 @@
     <string name="text_contrast_below">低於 %1$s</string>
     <string name="text_contrast_meets">達到 %1$s</string>
     <string name="text_contrast_nearest_hint">顏色右側為與該背景對比度不低於 3:1 的最近顏色</string>
+    <string name="text_control">控制</string>
     <string name="text_copy_ace_diagnostics">複製 Ace 診斷資料</string>
     <string name="text_copy_address">複製位址</string>
     <string name="text_copy_all_files_to_new_directory">複製原目錄文件到新目錄</string>
@@ -1240,6 +1281,7 @@
     <string name="text_copy_download_link">複製下載連結</string>
     <string name="text_copy_file">複製文件</string>
     <string name="text_copy_folder">複製文件夾</string>
+    <string name="text_copy_info">複製信息</string>
     <string name="text_copy_line">複製行</string>
     <string name="text_copy_markdown">複製 Markdown</string>
     <string name="text_copy_same_path_confirm">源路徑與目標路徑相同, 是否繼續複製.\n\n新名稱: \"%1$s\"</string>
@@ -1405,6 +1447,8 @@
     <string name="text_elapsed_ago">%s 前</string>
     <string name="text_emergency_drafts">緊急草稿</string>
     <string name="text_empty_configuration">空白配置</string>
+    <string name="text_enable_a11y_service_with_secure_settings_automatically">使用修改安全設置權限自動啓用無障礙服務</string>
+    <string name="text_enable_a11y_service_with_shizuku_automatically">使用 Shizuku 自動啓用無障礙服務</string>
     <string name="text_encoding_cannot_decode_file">無法解碼文件</string>
     <string name="text_encoding_cannot_represent_current_text">無法表示當前文本</string>
     <string name="text_encoding_compatible">兼容</string>
@@ -1415,6 +1459,8 @@
     <string name="text_error">錯誤</string>
     <string name="text_error_copy_file" formatted="true">文件複製失敗: %s</string>
     <string name="text_estimated">預估</string>
+    <string name="text_events">事件</string>
+    <string name="text_events_dropped_while_paused">暫停期間已丟棄 %d 個事件</string>
     <string name="text_exception_info">異常信息</string>
     <string name="text_exclude_dirs">排除目錄</string>
     <string name="text_exclude_dirs_add">添加目錄</string>
@@ -1458,6 +1504,11 @@
     <string name="text_explorer_click_action_dont_ask_again">不再詢問</string>
     <string name="text_explorer_click_action_open_file">開啟文件</string>
     <string name="text_explorer_click_action_open_folder">進入資料夾</string>
+    <string name="text_explorer_columns_landscape">橫屏欄數</string>
+    <string name="text_explorer_columns_portrait">豎屏欄數</string>
+    <string name="text_explorer_columns_summary">豎 %1$s, 橫 %2$s</string>
+    <string name="text_explorer_columns_summary_auto">自動 (豎 %1$d, 橫 %2$d)</string>
+    <string name="text_explorer_columns_summary_auto_value">自動 (%1$d)</string>
     <string name="text_explorer_cross_pane_reason_archive">正在瀏覽壓縮檔</string>
     <string name="text_explorer_cross_pane_reason_load_failed">目錄無法打開</string>
     <string name="text_explorer_cross_pane_reason_navigating">目錄仍在打開中</string>
@@ -1601,14 +1652,19 @@
     <string name="text_extracting_archive">正在解壓縮檔案</string>
     <string name="text_extracting_plugin_asset">正在提取插件資源</string>
     <string name="text_failed_to_build">打包失敗</string>
+    <string name="text_failed_to_clear_node_cache">清除節點緩存失敗</string>
     <string name="text_failed_to_create_key_store">生成簽名密鑰失敗</string>
     <string name="text_failed_to_delete">刪除失敗</string>
+    <string name="text_failed_to_disable_a11y_service">禁用無障礙服務失敗</string>
     <string name="text_failed_to_download">下載失敗</string>
+    <string name="text_failed_to_enable_a11y_service">啓用無障礙服務失敗</string>
     <string name="text_failed_to_export_color_libraries">導出顏色庫失敗</string>
     <string name="text_failed_to_format">格式化失敗</string>
     <string name="text_failed_to_import">導入失敗</string>
     <string name="text_failed_to_install">安裝失敗</string>
     <string name="text_failed_to_locate">定位失敗</string>
+    <string name="text_failed_to_open_layout_file">開啟佈局檔案失敗</string>
+    <string name="text_failed_to_restart_a11y_service">重啓無障礙服務失敗</string>
     <string name="text_failed_to_retrieve">獲取失敗</string>
     <string name="text_failed_to_save_project_json">保存 project.json 失敗</string>
     <string name="text_failed_to_save_to_download">保存到 Download 失敗: %1$s</string>
@@ -1669,6 +1725,19 @@
     <string name="text_groups">組</string>
     <string name="text_guard_mode">保護模式</string>
     <string name="text_hang_auto_restart">無響應時自動重啓</string>
+    <string name="text_hang_duration_hours">%1$d 小時 %2$d 分</string>
+    <string name="text_hang_duration_minutes">%1$d 分 %2$d 秒</string>
+    <string name="text_hang_duration_seconds">%d 秒</string>
+    <string name="text_hang_freeze_record">%1$s 起凍結 %2$s, 當時運行中的腳本: %3$d 個</string>
+    <string name="text_hang_freeze_records">凍結記錄 (%d)</string>
+    <string name="text_hang_freeze_records_hint">以下時段內 AutoJs6 被系統凍結或暫停 (不含裝置深度睡眠). 長時間凍結通常由系統的省電或後台策略引起.</string>
+    <string name="text_hang_notice_restart_content">%1$s, AutoJs6 的主線程 %2$s 沒有響應, 因此已自動重啓, 由 \"AutoJs6 啓動時\" 觸發的任務已重新運行.\n\n報告可在 \"設置 &gt; 開發者選項 &gt; 無響應報告\" 中檢視及分享.</string>
+    <string name="text_hang_notice_restart_title">AutoJs6 已自動重啓</string>
+    <string name="text_hang_report_kind_restart">已自動重啓</string>
+    <string name="text_hang_report_kind_restart_skipped">未重啓 (10 分鐘內已重啓 2 次)</string>
+    <string name="text_hang_report_kind_unresponsive">無響應</string>
+    <string name="text_hang_reports">無響應報告</string>
+    <string name="text_hang_reports_empty">暫無無響應報告. 主線程 10 秒沒有響應時會在這裡寫入報告.</string>
     <string name="text_harmony_analogous">類比</string>
     <string name="text_harmony_colors">和諧色</string>
     <string name="text_harmony_complementary">互補</string>
@@ -1706,6 +1775,8 @@
     <string name="text_import_strategy_manual_rename">手動重命名</string>
     <string name="text_import_strategy_overwrite">覆蓋現有配置</string>
     <string name="text_import_succeed">導入成功</string>
+    <string name="text_in_process_instance">進程內實例</string>
+    <string name="text_in_progress">處理中</string>
     <string name="text_in_use">使用中</string>
     <string name="text_inspect_layout">佈局分析</string>
     <string name="text_inspect_layout_bounds">佈局範圍分析</string>
@@ -1730,6 +1801,7 @@
     <string name="text_interval_value">間隔</string>
     <string name="text_interval_value_range">間隔 (%1$d 至 %2$d)</string>
     <string name="text_invalid_battery_thresholds">閾值無效</string>
+    <string name="text_invalid_character_is_removed">無效字符已被移除</string>
     <string name="text_invalid_coordinates">座標無效</string>
     <string name="text_invalid_month_day">請按 月-日 格式輸入日期, 例如 12-24</string>
     <string name="text_invalid_package_name">無效包名</string>
@@ -1753,10 +1825,14 @@
     <string name="text_key_store_password">密鑰庫密碼</string>
     <string name="text_label">標籤</string>
     <string name="text_label_name">名稱</string>
+    <string name="text_label_state">狀態</string>
     <string name="text_lan_discovery">局域網發現 (mDNS)</string>
     <string name="text_last_activity">最近活動</string>
     <string name="text_last_error">最近錯誤</string>
+    <string name="text_last_event">最近事件</string>
     <string name="text_last_updates_checked_time">上次檢查: %s</string>
+    <string name="text_latest_activity">最近活動</string>
+    <string name="text_latest_package">最近包名</string>
     <string name="text_latitude_range">緯度 (-90 至 90, 北緯為正)</string>
     <string name="text_launch">啓動</string>
     <string name="text_launch_config">運行配置</string>
@@ -1774,6 +1850,7 @@
     <string name="text_launcher_shortcuts_may_be_lost_after_launcher_icon_changed">部分設備切換啓動器圖標可能導致已創建的 AutoJs6 快捷方式全部丟失, 需謹慎操作</string>
     <string name="text_licenses">開源許可信息</string>
     <string name="text_lines_and_size">%1$d 行, %2$s</string>
+    <string name="text_listeners">監聽者</string>
     <string name="text_listening">監聽中</string>
     <string name="text_listening_address">監聽位址</string>
     <string name="text_loading_with_dots" tools:ignore="TypographyEllipsis">加載中...</string>
@@ -1792,6 +1869,7 @@
     <string name="text_mail_trigger_watch_any">任意守望</string>
     <string name="text_mail_trigger_watch_none">尚未配置後台守望, 請在郵件插件設定的守望頁面新增</string>
     <string name="text_main_file_name">主腳本文件名</string>
+    <string name="text_malfunctioning">功能故障</string>
     <string name="text_manage">管理</string>
     <string name="text_manage_ignored_updates">管理已忽略更新</string>
     <string name="text_manage_key_store">管理密鑰庫</string>
@@ -1842,6 +1920,15 @@
     <string name="text_moved_to_trash">已移入回收站</string>
     <string name="text_moving" tools:ignore="TypographyEllipsis">移動中...</string>
     <string name="text_moving_to_trash" tools:ignore="TypographyEllipsis">正在移入回收站...</string>
+    <string name="text_multi_column">多欄顯示</string>
+    <string name="text_multi_column_bar_auto">自動 (%1$d)</string>
+    <string name="text_multi_column_mode">顯示模式</string>
+    <string name="text_multi_column_pane_columns_landscape">橫屏每窗格欄數</string>
+    <string name="text_multi_column_pane_columns_portrait">豎屏每窗格欄數</string>
+    <string name="text_multi_column_panes_landscape">橫屏窗格數</string>
+    <string name="text_multi_column_panes_portrait">豎屏窗格數</string>
+    <string name="text_multi_column_summary_split">分割窗格: 豎 %1$d, 橫 %2$d</string>
+    <string name="text_multi_column_summary_split_tiled">分割窗格 + 平鋪: 豎 %1$d x %2$d, 橫 %3$d x %4$d</string>
     <string name="text_multiple_options">多個可選項</string>
     <string name="text_n_days">%d 天</string>
     <string name="text_n_days_n_hours_left">剩餘 %1$d 天 %2$d 小時</string>
@@ -1876,7 +1963,9 @@
     <string name="text_no_available_groups">無可用組</string>
     <string name="text_no_available_plugins_found_hint">未發現可用插件</string>
     <string name="text_no_broken_items">沒有失效項目</string>
+    <string name="text_no_clients_connected">暫無已連接的客戶端</string>
     <string name="text_no_colors_available">沒有可用的顏色</string>
+    <string name="text_no_content">無內容</string>
     <string name="text_no_content_description">無內容描述</string>
     <string name="text_no_data">無數據</string>
     <string name="text_no_differences">無差異</string>
@@ -1895,6 +1984,7 @@
     <string name="text_no_symbols_hint">當前配置為空.\n點擊此處可新建符號.</string>
     <string name="text_no_user_color_libraries">暫無自建顏色庫</string>
     <string name="text_no_version_history">無版本歷史</string>
+    <string name="text_node_cache_cleared">節點緩存已清除</string>
     <string name="text_nodejs_doctor">Node.js Doctor</string>
     <string name="text_nodejs_doctor_export_json">JSON 報告</string>
     <string name="text_nodejs_doctor_export_text">文字報告</string>
@@ -1902,6 +1992,7 @@
     <string name="text_nodejs_doctor_generation_failed">無法產生 Node.js Doctor 報告</string>
     <string name="text_nodejs_inspector_enabled">允許 Node.js 腳本使用 Inspector</string>
     <string name="text_not_enough_color_libraries_to_reorder">調整順序需要至少 2 個自建顏色庫</string>
+    <string name="text_not_installed">未安裝</string>
     <string name="text_not_intelligent_confirm">當前設定不具備智能表現\n\n是否繼續保存</string>
     <string name="text_notification_access_permission">通知讀取權限</string>
     <string name="text_notify_client_connection_changes">客戶端連線變化提示</string>
@@ -1910,14 +2001,17 @@
     <string name="text_offline_docs_unavailable">離線文檔不可用</string>
     <string name="text_offline_docs_unavailable_prompt">請安裝或啓用官方 Offline Docs 插件, 或切換至在線文檔.</string>
     <string name="text_old_path">舊路徑</string>
+    <string name="text_open">打開</string>
     <string name="text_open_in_terminal">在終端中開啟</string>
     <string name="text_open_in_three_block_compose_designer">在 3-Block Compose 設計器中打開</string>
     <string name="text_open_main_activity">打開主界面</string>
     <string name="text_open_memory_diagnostics">開啟記憶體診斷</string>
+    <string name="text_open_with">打開方式</string>
     <string name="text_operation">操作</string>
     <string name="text_operation_aborted">已中止</string>
     <string name="text_operation_completed">已完成</string>
     <string name="text_operation_is_completed">操作已完成</string>
+    <string name="text_operational">可操作</string>
     <string name="text_options">選項</string>
     <string name="text_organization">組織名稱</string>
     <string name="text_organizational_unit">組織單位</string>
@@ -2251,6 +2345,22 @@
     <string name="text_privileged_edit_recovery">復原文件:\n%1$s</string>
     <string name="text_privileged_edit_unknown">無法確認本次儲存結果. 目前的編輯內容和復原文件已保留. 下次儲存時會先核對原文件.</string>
     <string name="text_privileged_edit_unsupported">此文件或文件系統不支援保留原有屬性的安全取代. 目前的編輯內容已保留, 請另存為副本.</string>
+    <string name="text_process_exit_history">程序結束記錄</string>
+    <string name="text_process_exit_history_anr">應用程式沒有回應</string>
+    <string name="text_process_exit_history_crash">應用程式崩潰</string>
+    <string name="text_process_exit_history_current_app">目前應用程式: %1$s %2$s (%3$d)</string>
+    <string name="text_process_exit_history_empty">此時間範圍內沒有系統結束記錄.</string>
+    <string name="text_process_exit_history_failed">無法讀取系統結束記錄, 請重試.</string>
+    <string name="text_process_exit_history_low_memory">系統因記憶體不足終止程序</string>
+    <string name="text_process_exit_history_memory_limiter">達到系統記憶體限制</string>
+    <string name="text_process_exit_history_no_description">系統未提供描述.</string>
+    <string name="text_process_exit_history_record">%1$s\n程序: %2$s (PID %3$d)\n%4$s\n系統原因: %5$s (%6$d), 狀態: %7$d\nPSS / RSS: %8$d / %9$d KiB\n%10$s</string>
+    <string name="text_process_exit_history_scope">顯示目前安裝以來最近 %2$d 天內的最多 %1$d 筆系統記錄, 涵蓋與本應用程式關聯的程序. 包含正常結束及系統停止, 有記錄不一定代表崩潰. 歷史記錄可能不完整. PSS / RSS 是系統最後一次取樣, 並非結束時的記憶體用量; 0 表示沒有取樣. 記錄可能來自較早的應用程式版本.</string>
+    <string name="text_process_exit_history_self_exit">程序自行結束</string>
+    <string name="text_process_exit_history_system">系統終止, 請查看原因及描述</string>
+    <string name="text_process_exit_history_unknown">未分類的結束, 請查看原因及描述</string>
+    <string name="text_process_exit_history_unsupported">程序結束記錄需要 Android 11 或更新版本.</string>
+    <string name="text_process_exit_history_user_stop">使用者或系統要求停止</string>
     <string name="text_process_log">流程日誌</string>
     <string name="text_project">項目</string>
     <string name="text_project_json_reloaded">project.json 已在編輯器中修改, 頁面已顯示新內容</string>
@@ -2283,6 +2393,7 @@
     <string name="text_redo">重做</string>
     <string name="text_redo_simplified">重做</string>
     <string name="text_reference_state">參照狀態</string>
+    <string name="text_refresh">刷新</string>
     <string name="text_refresh_explorer_may_needed">可能需要下拉刷新文件瀏覽器頁面</string>
     <string name="text_regex">正則表達式</string>
     <string name="text_reinstall">重新安裝</string>
@@ -2352,6 +2463,7 @@
     <string name="text_restore_to_specified_path">恢復到指定路徑</string>
     <string name="text_restoring" tools:ignore="TypographyEllipsis">正在恢復...</string>
     <string name="text_result">結果</string>
+    <string name="text_resume">繼續</string>
     <string name="text_retention_policies">保留策略</string>
     <string name="text_retrieving_changelog" tools:ignore="TypographyEllipsis">正在獲取更新日誌...</string>
     <string name="text_retrieving_plugin_list_data" tools:ignore="TypographyEllipsis">正在獲取插件列表數據...</string>
@@ -2361,6 +2473,9 @@
     <string name="text_revision_op_restore_pre">還原前</string>
     <string name="text_revision_op_save_pre">儲存前</string>
     <string name="text_rhino_java_primitive_wrap">Java 原始類型包裝</string>
+    <string name="text_root_access">root 權限</string>
+    <string name="text_root_manager_apps">root 管理應用程式</string>
+    <string name="text_root_manager_apps_empty">未找到候選應用程式. 可手動新增已安裝的應用程式.</string>
     <string name="text_root_mode_title">Root 權限檢查</string>
     <string name="text_rotation_daily">每日定時</string>
     <string name="text_rotation_interval">時間間隔</string>
@@ -2413,6 +2528,7 @@
     <string name="text_script_module_debug_print">調試打印</string>
     <string name="text_script_module_debug_print_modules">打印的模組</string>
     <string name="text_script_states_hint">%1$d 至 %2$d 個以逗號分隔的狀態名稱; 腳本透過 colors.theme.state(name) 切換</string>
+    <string name="text_search">搜索</string>
     <string name="text_search_all_colors">搜索全部顏色</string>
     <string name="text_search_color">搜索顏色</string>
     <string name="text_search_help">搜索幫助</string>
@@ -2422,13 +2538,17 @@
     <string name="text_seed_from_color_palette" tools:ignore="TypographyEllipsis">從調色盤選擇...</string>
     <string name="text_seed_state_night_mode">夜間模式 (自動填充夜間顏色)</string>
     <string name="text_seed_wallpaper_color">牆紙顏色 %1$s</string>
+    <string name="text_select">選擇</string>
     <string name="text_select_a_configuration_template">選擇一個配置模版</string>
     <string name="text_select_file_to_import">選擇要導入的文件</string>
     <string name="text_select_icon">選擇圖標</string>
+    <string name="text_select_image">選擇圖片</string>
+    <string name="text_self_check">自檢</string>
     <string name="text_server_address">伺服端位址</string>
     <string name="text_server_mode">服務端模式</string>
     <string name="text_server_mode_manager">伺服端模式管理器</string>
     <string name="text_service">服務</string>
+    <string name="text_service_status">服務狀態</string>
     <string name="text_set_a_name_for_the_new_configuration">為新配置設置一個名稱</string>
     <string name="text_set_as_working_dir">用作工作路徑</string>
     <string name="text_set_breakpoint">設置斷點</string>
@@ -2438,9 +2558,12 @@
     <string name="text_setup_wizards">設定精靈</string>
     <string name="text_setup_wizards_hint">選擇需要運行的精靈, 所選精靈將依次進行</string>
     <string name="text_sha256_mismatch_multiline_expected_actual">SHA-256 驗證不一致.\n\n期望值: %1$s\n實際值: %2$s</string>
+    <string name="text_shizuku_access">Shizuku 權限</string>
     <string name="text_shizuku_not_running">Shizuku 未運行</string>
     <string name="text_should_not_be_empty">文本不能為空</string>
     <string name="text_show">顯示</string>
+    <string name="text_show_less">顯示更少</string>
+    <string name="text_show_more">顯示更多</string>
     <string name="text_sign">簽名</string>
     <string name="text_signature_algorithm">簽名算法</string>
     <string name="text_signature_configuration">簽名配置</string>
@@ -2484,6 +2607,8 @@
     <string name="text_sort_strategy_version_release_time">版本發佈時間</string>
     <string name="text_source">來源</string>
     <string name="text_source_file_path">源代碼路徑</string>
+    <string name="text_stable_mode_advice">版面分析不穩定時可嘗試啟用穩定模式; 缺少預期控制項時可嘗試停用.\n修改後需重新啟動無障礙服務. 可授予 root, 修改安全設定或 Shizuku 權限後在管理器中重新啟動, 或前往系統設定手動重新啟動.</string>
+    <string name="text_start">啓動</string>
     <string name="text_start_wizard">開始精靈</string>
     <string name="text_state_or_province">州或省份</string>
     <string name="text_state_source">狀態源</string>
@@ -2511,6 +2636,7 @@
     <string name="text_system_download_manager_downloading">系統下載管理器正在下載, 完成後繼續安裝.</string>
     <string name="text_system_download_manager_failed">系統下載管理器下載失敗: %1$s</string>
     <string name="text_system_download_manager_unavailable">系統下載管理器不可用: %1$s</string>
+    <string name="text_system_settings">系統設置</string>
     <string name="text_tailor_made_developer">二次開發者</string>
     <string name="text_task">任務</string>
     <string name="text_terminal_new_session">建立工作階段</string>
@@ -2556,7 +2682,9 @@
     <string name="text_typescript_project_rename_applied">已在所有受影響檔案中重命名項目符號</string>
     <string name="text_typescript_project_rename_preview">將 \"%1$s\" 重命名為 \"%2$s\", 涉及 %3$d 個檔案和 %4$d 個引用? 所有受影響檔案將作為一個交易儲存.</string>
     <string name="text_unable_to_build_apk_as_autojs6_does_not_include_selected_abi">選擇的 ABI 架構 \"%s\" 無法用於創建打包應用, 因當前 AutoJs6 版本未包含上述 ABI 架構.</string>
+    <string name="text_unavailable">不可用</string>
     <string name="text_unavailable_abi_for">ABI \"%s\" 不可用</string>
+    <string name="text_unbound">未綁定</string>
     <string name="text_undo">撤銷</string>
     <string name="text_undo_auto_fill">撤銷自動填充</string>
     <string name="text_undo_script_change">撤銷腳本修改</string>
@@ -2581,6 +2709,7 @@
     <string name="text_updates_checked_states_cleared">更新檢查狀態已清除</string>
     <string name="text_updates_snack_bar_act_later">稍後提示</string>
     <string name="text_updates_snack_bar_act_view">查看更新</string>
+    <string name="text_uptime">運行時長</string>
     <string name="text_usage_instructions">使用說明</string>
     <string name="text_usage_stats_permission">查看使用情況權限</string>
     <string name="text_use_android_n_shortcut">使用安卓 7.0 快捷方式</string>
@@ -2625,6 +2754,8 @@
     <string name="text_weekly_task">每週任務</string>
     <string name="text_weekly_task_should_check_day_of_week">需至少選擇一天</string>
     <string name="text_welcome_to_app">歡迎使用 %1$s</string>
+    <string name="text_window_state_changes_only">僅窗口狀態變化</string>
+    <string name="text_windows">窗口</string>
     <string name="text_wizard_profile">配置</string>
     <string name="text_wizard_profile_delete">刪除配置</string>
     <string name="text_wizard_profile_delete_confirm">確定刪除配置 \"%1$s\"?</string>
@@ -2639,6 +2770,7 @@
     <string name="text_wizard_profile_update">用目前選擇更新此配置</string>
     <string name="text_working_dir_path">工作路徑</string>
     <string name="text_working_dir_path_with_value">工作路徑: %1$s</string>
+    <string name="text_write_secure_settings">修改安全設置</string>
     <string name="text_write_system_settings">修改系統設置</string>
     <string name="text_writing_app_icon">正在寫入應用圖標</string>
     <string name="text_writing_resources_arsc">正在寫入 resources.arsc</string>

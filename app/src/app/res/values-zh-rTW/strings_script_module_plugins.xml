@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="text_apk_build_script_modules_packaged">已從外掛 \"%1$s\" 打包的函式庫: %2$s.</string>
+    <string name="warning_apk_build_script_modules_incompatible">未打包的函式庫: %2$s. 目前版本的 AutoJs6 無法讀取已安裝的外掛 \"%1$s\". 請更新 AutoJs6 或該外掛後重新打包.</string>
+    <string name="warning_apk_build_script_modules_library_disabled">未打包的函式庫: %2$s. 這些函式庫已在外掛 \"%1$s\" 中關閉. 請在 AutoJs6 > 外掛中心 > %1$s 中開啟後重新打包.</string>
+    <string name="warning_apk_build_script_modules_not_authorized">未打包的函式庫: %2$s. 外掛 \"%1$s\" 未獲授權. 請在 AutoJs6 > 外掛中心 授權後重新打包.</string>
+    <string name="warning_apk_build_script_modules_not_installed">未打包的函式庫: %2$s. 外掛 \"%1$s\" 尚未安裝. 請在 AutoJs6 > 外掛中心 安裝後重新打包.</string>
+    <string name="warning_apk_build_script_modules_plugin_disabled">未打包的函式庫: %2$s. 外掛 \"%1$s\" 已停用. 請在 AutoJs6 > 外掛中心 啟用後重新打包.</string>
+</resources>

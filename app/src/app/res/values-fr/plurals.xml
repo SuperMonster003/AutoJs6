@@ -31,6 +31,11 @@
         <item quantity="other">%d couleurs ajoutées</item>
     </plurals>
 
+    <plurals name="text_n_columns">
+        <item quantity="one">%d colonne</item>
+        <item quantity="other">%d colonnes</item>
+    </plurals>
+
     <plurals name="text_n_invalid_values_skipped">
         <item quantity="one">%d valeur invalide sera ignorée</item>
         <item quantity="other">%d valeurs invalides seront ignorées</item>
@@ -39,6 +44,11 @@
     <plurals name="text_n_lines">
         <item quantity="one">%d ligne</item>
         <item quantity="other">%d lignes</item>
+    </plurals>
+
+    <plurals name="text_n_panes">
+        <item quantity="one">%d panneau</item>
+        <item quantity="other">%d panneaux</item>
     </plurals>
 
     <plurals name="text_n_similar_colors_merged">

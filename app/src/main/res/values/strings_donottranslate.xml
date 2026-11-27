@@ -446,7 +446,6 @@
     <string name="text_app_name_vysor" translatable="false">Vysor</string>
     <string name="text_app_name_word" translatable="false">Word</string>
     <string name="text_app_name_zhihu" translatable="false">知乎</string>
-    <string name="text_copyright_dynamic" translatable="false">Copyright © 2017-%d All Rights Reserved</string>
     <string name="text_copyright_sample" translatable="false">Copyright © 2017-2022 All Rights Reserved</string>
     <string name="text_device_imei" translatable="false">IMEI</string>
     <string name="text_powered_by_autojs" translatable="false">Powered by AutoJs6</string>

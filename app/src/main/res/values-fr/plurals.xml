@@ -45,11 +45,6 @@
         <item quantity="other">Total : %d éléments</item>
     </plurals>
 
-    <plurals name="text_n_columns">
-        <item quantity="one">%d colonne</item>
-        <item quantity="other">%d colonnes</item>
-    </plurals>
-
     <plurals name="text_n_groups">
         <item quantity="one">%d groupe</item>
         <item quantity="other">%d groupes</item>
@@ -58,11 +53,6 @@
     <plurals name="text_n_overrides">
         <item quantity="one">%d remplacement</item>
         <item quantity="other">%d remplacements</item>
-    </plurals>
-
-    <plurals name="text_n_panes">
-        <item quantity="one">%d panneau</item>
-        <item quantity="other">%d panneaux</item>
     </plurals>
 
     <plurals name="text_n_times_a_day">

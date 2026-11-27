@@ -24,12 +24,20 @@
         <item quantity="other">已加入 %d 个颜色</item>
     </plurals>
 
+    <plurals name="text_n_columns">
+        <item quantity="other">%d 列</item>
+    </plurals>
+
     <plurals name="text_n_invalid_values_skipped">
         <item quantity="other">%d 个无效值将被跳过</item>
     </plurals>
 
     <plurals name="text_n_lines">
         <item quantity="other">%d 行</item>
+    </plurals>
+
+    <plurals name="text_n_panes">
+        <item quantity="other">%d 栏</item>
     </plurals>
 
     <plurals name="text_n_similar_colors_merged">

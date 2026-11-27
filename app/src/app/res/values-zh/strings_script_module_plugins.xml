@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="text_apk_build_script_modules_packaged">已从插件 \"%1$s\" 打包的库: %2$s.</string>
+    <string name="warning_apk_build_script_modules_incompatible">未打包的库: %2$s. 当前版本的 AutoJs6 无法读取已安装的插件 \"%1$s\". 请更新 AutoJs6 或该插件后重新打包.</string>
+    <string name="warning_apk_build_script_modules_library_disabled">未打包的库: %2$s. 这些库已在插件 \"%1$s\" 中关闭. 请在 AutoJs6 > 插件中心 > %1$s 中开启后重新打包.</string>
+    <string name="warning_apk_build_script_modules_not_authorized">未打包的库: %2$s. 插件 \"%1$s\" 未获授权. 请在 AutoJs6 > 插件中心 授权后重新打包.</string>
+    <string name="warning_apk_build_script_modules_not_installed">未打包的库: %2$s. 插件 \"%1$s\" 尚未安装. 请在 AutoJs6 > 插件中心 安装后重新打包.</string>
+    <string name="warning_apk_build_script_modules_plugin_disabled">未打包的库: %2$s. 插件 \"%1$s\" 已被禁用. 请在 AutoJs6 > 插件中心 启用后重新打包.</string>
+</resources>

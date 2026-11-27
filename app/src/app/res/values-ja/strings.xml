@@ -8,7 +8,12 @@
 <!-- Proofreader: [ Google Gemini ] -->
 
 <resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="a11y_advanced_protection_explanation">Android 17 の高度な保護は, この互換サービスを含む支援ツール以外のユーザー補助サービスを制限する場合があります. 全体のモードだけではサービスがブロックされたか判断できません. 実際のサービス状態と Android のユーザー補助設定を確認してください. 安全な設定へのアクセス権限はシステム制限を回避しません.</string>
+    <string name="a11y_advanced_protection_off">無効</string>
+    <string name="a11y_advanced_protection_on">有効</string>
+    <string name="a11y_advanced_protection_status">現在の状態: %1$s</string>
     <string name="a11y_advanced_protection_title">高度な保護</string>
+    <string name="a11y_advanced_protection_unknown">取得不可</string>
     <string name="apk_info_components">コンポーネント</string>
     <string name="apk_info_components_aab">モジュール: %1$d</string>
     <string name="apk_info_components_apk">APK: %1$d, 選択済み: %2$d, OBB: %3$d</string>
@@ -131,6 +136,7 @@
     <string name="description_release_history_preference">GitHub 上の AutoJs6 のリリース版変更履歴と主要カテゴリの統計データを確認する.</string>
     <string name="description_restart_strategy">再起動戦略はホームページのドロワーにある再起動ボタンにのみ適用されます.\n\nクイック再起動: アプリをすばやく再起動します. 再起動に失敗したり予期しない状況が発生した場合は, \"スケジュール再起動\" に切り替えてください.\nスケジュール再起動: あらかじめ短時間のタイマーを設定します. アプリが停止した後, スケジュールに従って再度起動し, アプリの再起動を実現します.</string>
     <string name="description_rhino_java_primitive_wrap">スイッチ有効 (デフォルト): Java メソッドが返す Number/Boolean/Character は Java オブジェクトとしてラップされ, スクリプトに公開されます (String は除外). typeof は \"object\", species は \"JavaObject\". Java のメソッドを呼び出せるため, Java の厳密な型特性やオーバーロード解決を保持しやすくなります.\n\nスイッチ無効: 上記の型はラップされず, JavaScript のプリミティブ値 (number/boolean/1 文字の文字列) として直接公開されます. typeof は対応する JavaScript 型となり, JavaScript のセマンティクス/エコシステムにより沿います. 必要なら new によって明示的に Java ラッパーを生成できます (例: new java.lang.Boolean(true)).\n\n参照: http://issues.autojs6.com/435</string>
+    <string name="description_root_manager_apps">root 権限を管理する可能性のあるインストール済みアプリです. アプリを開いて権限設定を確認するか, 候補を手動で追加できます.</string>
     <string name="description_root_mode_preference">端末で通常と異なる Root 化の方法を使用している場合や, Root 権限の検出結果が正しくない場合は, \"Root モードを強制\" または \"非 Root モードを強制\" を選択できます.</string>
     <string name="description_root_record_out_file_type_preference">バイナリタイプ: 編集不可, ファイル拡張子は \"auto\"\nJavaScript タイプ: 直接編集またはコピー可能, ファイル拡張子は \"js\"</string>
     <string name="description_screen_capture_request_delay">画面キャプチャ権限を要求する際, 表示される権限リクエスト画面が閉じるときにフェード等のアニメーションが発生する場合があります. この直後に `images.captureScreen` を呼び出すと, 取得したスクリーンショットに権限リクエスト画面の内容が写り込み, 遮蔽が発生することがあります. \n\nこの設定値は, 権限取得直後に最初のスクリーンショットを取得する前に遅延時間 (ミリ秒) を追加し, 上記の遮蔽問題を回避するために使用します. \n\nこの設定は権限取得後の最初のスクリーンショットにのみ適用され, 以降のスクリーンショットには影響しません.</string>
@@ -152,13 +158,18 @@
     <string name="dialog_button_cancel_download">取消</string>
     <string name="dialog_button_choose_path">選択</string>
     <string name="dialog_button_clear">クリア</string>
+    <string name="dialog_button_clear_items">クリア</string>
+    <string name="dialog_button_close">閉じる</string>
     <string name="dialog_button_connect">接続</string>
     <string name="dialog_button_convert">変換</string>
     <string name="dialog_button_copy_path">コピー</string>
     <string name="dialog_button_default_prefix">デフォルトの接頭辞</string>
+    <string name="dialog_button_details">詳細</string>
+    <string name="dialog_button_disable">無効化</string>
     <string name="dialog_button_discard_changes">破棄</string>
     <string name="dialog_button_download_in_background">バックグラウンド</string>
     <string name="dialog_button_download_with_browser">ブラウザ</string>
+    <string name="dialog_button_enable">有効化</string>
     <string name="dialog_button_file_information">ファイル情報</string>
     <string name="dialog_button_history">履歴</string>
     <string name="dialog_button_homepage">ホームページ</string>
@@ -175,13 +186,16 @@
     <string name="dialog_button_remove">削除</string>
     <string name="dialog_button_restore">@string/text_restore</string>
     <string name="dialog_button_retrieve">取得</string>
+    <string name="dialog_button_retry">再試行</string>
     <string name="dialog_button_save_and_continue">保存して続行</string>
     <string name="dialog_button_save_and_reload">保存して再読み込み</string>
     <string name="dialog_button_save_as">名前を付けて保存</string>
     <string name="dialog_button_system_settings_simplified">システム</string>
     <string name="dialog_button_update_now">更新</string>
+    <string name="dialog_button_use_default">デフォルトを使用</string>
     <string name="dialog_button_use_palette">パレットを使う</string>
     <string name="dialog_button_view_matched_version">対応バージョンを表示</string>
+    <string name="dialog_button_view_report">レポートを表示</string>
     <string name="dialog_button_view_shortcuts">ショートカットを表示</string>
     <string name="dialog_button_view_update">更新を表示</string>
     <string name="dialog_button_view_with_browser">@string/dialog_button_download_with_browser</string>
@@ -221,6 +235,7 @@
     <string name="entry_editor_theme_mode_unified">両方のモードで1つのテーマを使用</string>
     <string name="entry_editor_word_wrap_indent_style_classic">行頭から継続</string>
     <string name="entry_editor_word_wrap_indent_style_continuation">継続行をインデント</string>
+    <string name="entry_explorer_columns_auto">自動</string>
     <string name="entry_explorer_pane_start_directory_custom">カスタムディレクトリ</string>
     <string name="entry_explorer_pane_start_directory_last">前回のディレクトリ</string>
     <string name="entry_explorer_pane_start_directory_working">作業ディレクトリ</string>
@@ -241,6 +256,9 @@
     <string name="entry_keep_screen_on_when_in_foreground_homepage_only">ホームページのみ</string>
     <string name="entry_launcher_icon_adaptive">アダプティブアイコン</string>
     <string name="entry_launcher_icon_transparent_background">透過背景アイコン</string>
+    <string name="entry_multi_column_mode_split">分割</string>
+    <string name="entry_multi_column_mode_split_tiled">分割 + タイル</string>
+    <string name="entry_multi_column_mode_tiled">タイル</string>
     <string name="entry_night_mode_always_off">常にオフ</string>
     <string name="entry_night_mode_always_on">常にオン</string>
     <string name="entry_night_mode_follow_system">システムに従う</string>
@@ -249,6 +267,7 @@
     <string name="entry_root_record_out_file_type_binary">バイナリ形式 (編集不可)</string>
     <string name="entry_root_record_out_file_type_js">JavaScript タイプ (編集可能)</string>
     <string name="error_ace_editor_unavailable">Ace エディターを利用できないため, JsDroidEditor が引き続き有効です</string>
+    <string name="error_an_error_occurred">エラーが発生しました</string>
     <string name="error_android_package_archive_invalid">無効な Android パッケージ: %1$s</string>
     <string name="error_apk_builder_remote_build_not_supported_by_plugin">インストール済みの APK Builder プラグインは, 互換性のある APK ビルド機能を宣言していません. この AutoJs6 バージョンに対応するプラグインビルドをインストールしてください.</string>
     <string name="error_apk_builder_template_host_version_outside_range">インストール済みの APK Builder プラグインが対応する AutoJs6 ホスト versionCode は %1$d-%2$d ですが, 現在のホストは %3$d です. 対応するプラグイン版をインストールしてください.</string>
@@ -315,6 +334,7 @@
     <string name="error_failed_to_change_the_toggle_state">スイッチの状態の変更に失敗しました</string>
     <string name="error_failed_to_create">作成に失敗しました</string>
     <string name="error_failed_to_enable_the_plugin">プラグインの有効化に失敗しました</string>
+    <string name="error_failed_to_go_to_access_settings">設定画面を開けませんでした</string>
     <string name="error_failed_to_launch_manager">マネージャーを起動できませんでした</string>
     <string name="error_failed_to_launch_system_settings">システム設定を起動できませんでした</string>
     <string name="error_failed_to_load_plugins_with_reason">プラグインの読み込みに失敗しました.\n理由: %1$s.</string>
@@ -328,6 +348,7 @@
     <string name="error_file_contains_unaccepted_decoding_replacements">無効なソースバイトが置換されたため, 保存はブロックされました. ファイルエンコーディングを開き, 再読み込みまたは変換を明示的に実行してください.</string>
     <string name="error_file_state_unknown_reload_required">元のファイルの状態が不明です. 続行する前にファイルを再読み込みしてください.</string>
     <string name="error_get_github_latest_release">最新の GitHub リリースを取得できません</string>
+    <string name="error_illegal_url_argument" formatted="false">URL は \"https://\" などのようにプロトコルで開始する必要があります</string>
     <string name="error_input_fields_check_failed">入力フィールドのチェックに失敗</string>
     <string name="error_invalid_color">無効な色</string>
     <string name="error_invalid_github_repo">無効な GitHub リポジトリ: %s</string>
@@ -680,6 +701,8 @@
     <string name="shortcut_backup_summary">設定とアイコンの保存, バックアップの書き出しと復元</string>
     <string name="shortcut_backup_title">ショートカットのバックアップ</string>
     <string name="shortcut_backup_waiting">ランチャーで追加を確認してください. キャンセルした場合や確認が出ない場合はスキップまたは停止を選択してください. 確認後に次の追加を要求します.</string>
+    <string name="summary_a11y_event_monitor">最近のアクセシビリティイベントをリアルタイムで一覧表示</string>
+    <string name="summary_a11y_service_self_check">ウィンドウのルートノードとノード数を集計し, イベントの配信を待機</string>
     <string name="summary_about_app_tips">より良いユーザーエクスペリエンス</string>
     <string name="summary_ace_custom_scrollbar_enabled">エラーと警告の位置を示すエディター独自のスクロールバーを使用</string>
     <string name="summary_ace_font_ligatures_enabled">対応する演算子の組み合わせをコードフォントのリガチャとして表示</string>
@@ -733,6 +756,8 @@
     <string name="summary_editor_setting_unavailable_for_current_engine">現在のエディターエンジンでは利用できません</string>
     <string name="summary_editor_shortcut_input_bar">エディターエンジンで共有するショートカット入力記号を設定</string>
     <string name="summary_editor_word_wrap_indent_style">折り返された継続表示行のインデント方法を選択</string>
+    <string name="summary_enable_a11y_service_with_secure_settings">必要なときに自動的にセキュアな設定のアクセシビリティサービスを有効にする</string>
+    <string name="summary_enable_a11y_service_with_shizuku">必要なときに自動的に Shizuku でアクセシビリティサービスを有効にする</string>
     <string name="summary_explorer_customize_menu">ファイルとフォルダーのメニュー項目の並び順, 表示, グループを調整します</string>
     <string name="summary_explorer_recent_records_directories">最近使用に開いたフォルダーも記録します. オフの間はファイルのみ記録し, 既存のフォルダーの記録は非表示になります</string>
     <string name="summary_extending_js_build_in_objects">JavaScript の組み込みオブジェクトを拡張することで, コードの柔軟性を高め, より豊かな機能を実現します</string>
@@ -798,7 +823,12 @@
     <string name="summary_use_volume_key_to_stop_running_scripts">\"Volume Up\" キーを押すと, 実行中のスクリプトをすべて停止します</string>
     <string name="symbol_colon_with_blank">": "</string>
     <string name="term_internal_strorage">内部ストレージ</string>
+    <string name="text_a11y_event_monitor">アクセシビリティイベントモニター</string>
+    <string name="text_a11y_service_manager">アクセシビリティサービスマネージャー</string>
     <string name="text_a11y_service_may_be_needed">アクセシビリティサービスが必要な場合がある</string>
+    <string name="text_a11y_service_restarted">アクセシビリティサービスを再起動しました</string>
+    <string name="text_a11y_service_started">アクセシビリティサービスを起動しました</string>
+    <string name="text_a11y_service_stopped">アクセシビリティサービスを停止しました</string>
     <string name="text_aborting" tools:ignore="TypographyEllipsis">中止しています...</string>
     <string name="text_about">について</string>
     <string name="text_about_app_and_developer">アプリと開発者について</string>
@@ -876,7 +906,9 @@
     <string name="text_act_by_set_text">テキストを設定する (setText)</string>
     <string name="text_action">動作</string>
     <string name="text_activated_successfully">有効化しました</string>
+    <string name="text_active_window_root">アクティブウィンドウのルートノード</string>
     <string name="text_add_all_to_color_library">すべてカラーライブラリに追加</string>
+    <string name="text_add_application">アプリを追加</string>
     <string name="text_add_bom">BOM を追加</string>
     <string name="text_add_color_library">カラーライブラリを追加</string>
     <string name="text_add_colors">色を追加</string>
@@ -887,12 +919,14 @@
     <string name="text_add_time">時刻を追加</string>
     <string name="text_add_to_color_library">カラーライブラリに追加</string>
     <string name="text_added_to_favorites">お気に入りに追加しました</string>
+    <string name="text_adopted_by_first_event">最初のイベントから採用 (onServiceConnected 未呼び出し)</string>
     <string name="text_alias_cannot_be_empty">エイリアスは空にできません</string>
     <string name="text_alias_password">エイリアスのパスワード</string>
     <string name="text_all">すべて</string>
     <string name="text_all_history_entries">すべての履歴</string>
     <string name="text_all_items_cleared">すべての項目を削除しました</string>
     <string name="text_all_settings">すべての設定</string>
+    <string name="text_allow_setting_alarms_and_reminders_is_recommended">画面消灯中や待機時でもできるだけ正確に実行できるよう, [アラームとリマインダーの設定を許可] 権限の付与を推奨します</string>
     <string name="text_already_created">作成</string>
     <string name="text_already_deleted">削除</string>
     <string name="text_and_n_more">... 他 %d 件</string>
@@ -944,6 +978,7 @@
     <string name="text_autojs4_comparison_identical">コンソール出力は一致しています</string>
     <string name="text_autojs4_comparison_running_with" tools:ignore="TypographyEllipsis">%1$s で実行中...</string>
     <string name="text_autojs4_comparison_timed_out">%1$s の実行が %2$d 秒を超えたため停止しました</string>
+    <string name="text_available">利用可能</string>
     <string name="text_batch_rename" tools:ignore="TypographyEllipsis">一括で名前を変更...</string>
     <string name="text_batch_restore_summary">復元 %1$d 件, スキップ %2$d 件, 失敗 %3$d 件</string>
     <string name="text_battery_thresholds">バッテリーのしきい値</string>
@@ -1012,6 +1047,7 @@
     <string name="text_clear_explorer_recent_history">最近使用した項目を消去</string>
     <string name="text_clear_file_selection">ファイル選択の解除</string>
     <string name="text_clear_media_playback_history">メディア再生履歴を消去</string>
+    <string name="text_clear_node_cache">ノードキャッシュをクリア</string>
     <string name="text_clear_plugin_center_cache">プラグインセンターのキャッシュを削除</string>
     <string name="text_clear_pre_execute_script">実行前スクリプトのクリア</string>
     <string name="text_clear_trash">ゴミ箱を空にする</string>
@@ -1020,15 +1056,18 @@
     <string name="text_clear_version_history">バージョン履歴を消去</string>
     <string name="text_clear_version_history_confirm">バージョン履歴をすべて消去しますか?</string>
     <string name="text_click_icon_to_add_launcher_shortcut">アイコンをタップしてランチャーにショートカットを追加</string>
+    <string name="text_click_ok_to_go_to_settings">\"OK\" をクリックすると設定に進みます</string>
     <string name="text_click_other_areas_to_exit_selection">他の場所をタップして選択を終了</string>
     <string name="text_client">クライアント</string>
     <string name="text_client_host">クライアントのホスト</string>
     <string name="text_client_mode">クライアントモード</string>
     <string name="text_client_mode_manager">クライアントモードマネージャー</string>
     <string name="text_client_version">クライアントのバージョン</string>
+    <string name="text_clients">クライアント</string>
     <string name="text_clone">複製</string>
     <string name="text_clone_color_library">カラーライブラリを複製</string>
     <string name="text_close_floating_button">フローティングボタンを閉じる</string>
+    <string name="text_close_session">セッションを閉じる</string>
     <string name="text_code">コード</string>
     <string name="text_code_beautify">コードを整形</string>
     <string name="text_code_block_no_language">言語指定なし</string>
@@ -1222,6 +1261,7 @@
     <string name="text_confirm_to_remove">本当に削除しますか?</string>
     <string name="text_confirm_to_uninstall">アンインストールしてもよろしいですか?</string>
     <string name="text_connect">接続</string>
+    <string name="text_connected">接続済み</string>
     <string name="text_connected_at">接続時刻</string>
     <string name="text_connected_clients">接続中のクライアント</string>
     <string name="text_connected_count_with_colon">接続済み: %1$d</string>
@@ -1235,6 +1275,7 @@
     <string name="text_contrast_below">%1$s 未満</string>
     <string name="text_contrast_meets">%1$s 以上</string>
     <string name="text_contrast_nearest_hint">色の右側は, その背景とのコントラストが 3:1 以上となる最も近い色です</string>
+    <string name="text_control">制御</string>
     <string name="text_copy_ace_diagnostics">Ace 診断情報をコピー</string>
     <string name="text_copy_address">アドレスをコピー</string>
     <string name="text_copy_all_files_to_new_directory">すべてのファイルを新しいディレクトリにコピーします</string>
@@ -1244,6 +1285,7 @@
     <string name="text_copy_download_link">ダウンロードリンクをコピー</string>
     <string name="text_copy_file">ファイルをコピー</string>
     <string name="text_copy_folder">フォルダーをコピー</string>
+    <string name="text_copy_info">情報をコピー</string>
     <string name="text_copy_line">行をコピー</string>
     <string name="text_copy_markdown">Markdown をコピー</string>
     <string name="text_copy_same_path_confirm">ソースパスと宛先パスが同じです. コピーを続行しますか?\n\n新しい名前: \"%1$s\".</string>
@@ -1409,6 +1451,8 @@
     <string name="text_elapsed_ago">%s 前</string>
     <string name="text_emergency_drafts">緊急下書き</string>
     <string name="text_empty_configuration">空の設定</string>
+    <string name="text_enable_a11y_service_with_secure_settings_automatically">セキュアな設定でアクセシビリティサービスを自動的に有効にする</string>
+    <string name="text_enable_a11y_service_with_shizuku_automatically">Shizuku でアクセシビリティサービスを自動的に有効にする</string>
     <string name="text_encoding_cannot_decode_file">ファイルをデコードできません</string>
     <string name="text_encoding_cannot_represent_current_text">現在のテキストを表現できません</string>
     <string name="text_encoding_compatible">互換</string>
@@ -1419,6 +1463,8 @@
     <string name="text_error">エラー</string>
     <string name="text_error_copy_file" formatted="true">ファイルのコピーに失敗しました. %s</string>
     <string name="text_estimated">推定</string>
+    <string name="text_events">イベント</string>
+    <string name="text_events_dropped_while_paused">一時停止中に %d 件のイベントを破棄しました</string>
     <string name="text_exception_info">例外情報</string>
     <string name="text_exclude_dirs">除外ディレクトリ</string>
     <string name="text_exclude_dirs_add">ディレクトリを追加</string>
@@ -1462,6 +1508,11 @@
     <string name="text_explorer_click_action_dont_ask_again">今後確認しない</string>
     <string name="text_explorer_click_action_open_file">ファイルを開く</string>
     <string name="text_explorer_click_action_open_folder">フォルダーを開く</string>
+    <string name="text_explorer_columns_landscape">横向きの列数</string>
+    <string name="text_explorer_columns_portrait">縦向きの列数</string>
+    <string name="text_explorer_columns_summary">縦 %1$s, 横 %2$s</string>
+    <string name="text_explorer_columns_summary_auto">自動 (縦 %1$d, 横 %2$d)</string>
+    <string name="text_explorer_columns_summary_auto_value">自動 (%1$d)</string>
     <string name="text_explorer_cross_pane_reason_archive">アーカイブを閲覧中です</string>
     <string name="text_explorer_cross_pane_reason_load_failed">ディレクトリを開けませんでした</string>
     <string name="text_explorer_cross_pane_reason_navigating">ディレクトリを開いている途中です</string>
@@ -1605,14 +1656,19 @@
     <string name="text_extracting_archive">アーカイブを展開中</string>
     <string name="text_extracting_plugin_asset">プラグイン資源を抽出中</string>
     <string name="text_failed_to_build">ビルドに失敗しました</string>
+    <string name="text_failed_to_clear_node_cache">ノードキャッシュのクリアに失敗しました</string>
     <string name="text_failed_to_create_key_store">署名キーの作成に失敗しました</string>
     <string name="text_failed_to_delete">削除の失敗</string>
+    <string name="text_failed_to_disable_a11y_service">アクセシビリティサービスの無効化に失敗しました</string>
     <string name="text_failed_to_download">ダウンロードの失敗</string>
+    <string name="text_failed_to_enable_a11y_service">アクセシビリティサービスの有効化に失敗しました</string>
     <string name="text_failed_to_export_color_libraries">カラーライブラリのエクスポートに失敗しました</string>
     <string name="text_failed_to_format">フォーマット失敗</string>
     <string name="text_failed_to_import">インポートに失敗しました</string>
     <string name="text_failed_to_install">インストールに失敗</string>
     <string name="text_failed_to_locate">見つかりませんでした</string>
+    <string name="text_failed_to_open_layout_file">レイアウトファイルを開けませんでした</string>
+    <string name="text_failed_to_restart_a11y_service">アクセシビリティサービスの再起動に失敗しました</string>
     <string name="text_failed_to_retrieve">取得に失敗</string>
     <string name="text_failed_to_save_project_json">project.json の保存に失敗しました</string>
     <string name="text_failed_to_save_to_download">Download への保存に失敗しました: %1$s</string>
@@ -1673,6 +1729,19 @@
     <string name="text_groups">グループ</string>
     <string name="text_guard_mode">ガードモード</string>
     <string name="text_hang_auto_restart">応答しないときに自動再起動</string>
+    <string name="text_hang_duration_hours">%1$d 時間 %2$d 分</string>
+    <string name="text_hang_duration_minutes">%1$d 分 %2$d 秒</string>
+    <string name="text_hang_duration_seconds">%d 秒</string>
+    <string name="text_hang_freeze_record">%1$s から %2$s 凍結, 実行中のスクリプト: %3$d 個</string>
+    <string name="text_hang_freeze_records">凍結記録 (%d)</string>
+    <string name="text_hang_freeze_records_hint">以下の期間, AutoJs6 はシステムによって凍結または一時停止されていました (端末のディープスリープは含みません). 長時間の凍結は通常, システムの省電力またはバックグラウンドポリシーによるものです.</string>
+    <string name="text_hang_notice_restart_content">%1$s, AutoJs6 のメインスレッドが %2$s 応答しなかったため自動的に再起動し, \"AutoJs6 が起動したとき\" をトリガーとするタスクを再実行しました.\n\nレポートは \"設定 &gt; デベロッパーオプション &gt; 無応答レポート\" で確認, 共有できます.</string>
+    <string name="text_hang_notice_restart_title">AutoJs6 は自動的に再起動しました</string>
+    <string name="text_hang_report_kind_restart">自動再起動済み</string>
+    <string name="text_hang_report_kind_restart_skipped">再起動せず (10 分間に 2 回再起動済み)</string>
+    <string name="text_hang_report_kind_unresponsive">無応答</string>
+    <string name="text_hang_reports">無応答レポート</string>
+    <string name="text_hang_reports_empty">無応答レポートはまだありません. メインスレッドが 10 秒応答しないと, ここにレポートが書き込まれます.</string>
     <string name="text_harmony_analogous">類似色</string>
     <string name="text_harmony_colors">調和色</string>
     <string name="text_harmony_complementary">補色</string>
@@ -1710,6 +1779,8 @@
     <string name="text_import_strategy_manual_rename">手動リネーム</string>
     <string name="text_import_strategy_overwrite">既存のプロファイルを上書き</string>
     <string name="text_import_succeed">インポートに成功しました</string>
+    <string name="text_in_process_instance">プロセス内インスタンス</string>
+    <string name="text_in_progress">進行中</string>
     <string name="text_in_use">使用中</string>
     <string name="text_inspect_layout">レイアウトの検査</string>
     <string name="text_inspect_layout_bounds">レイアウト境界の検査</string>
@@ -1734,6 +1805,7 @@
     <string name="text_interval_value">間隔</string>
     <string name="text_interval_value_range">間隔 (%1$d ~ %2$d)</string>
     <string name="text_invalid_battery_thresholds">しきい値が無効です</string>
+    <string name="text_invalid_character_is_removed">無効な文字が削除されました</string>
     <string name="text_invalid_coordinates">座標が無効です</string>
     <string name="text_invalid_month_day">日付は 月-日 の形式で入力してください (例: 12-24)</string>
     <string name="text_invalid_package_name">パッケージ名が無効です</string>
@@ -1757,10 +1829,14 @@
     <string name="text_key_store_password">キーストアのパスワード</string>
     <string name="text_label">ラベル</string>
     <string name="text_label_name">ラベル</string>
+    <string name="text_label_state">状態</string>
     <string name="text_lan_discovery">LAN 検出 (mDNS)</string>
     <string name="text_last_activity">最終アクティビティ</string>
     <string name="text_last_error">最後のエラー</string>
+    <string name="text_last_event">最新のイベント</string>
     <string name="text_last_updates_checked_time">最終チェック: %s</string>
+    <string name="text_latest_activity">最新の活動</string>
+    <string name="text_latest_package">最新のパッケージ</string>
     <string name="text_latitude_range">緯度 (-90 ~ 90, 北緯が正)</string>
     <string name="text_launch">起動</string>
     <string name="text_launch_config">実行設定</string>
@@ -1778,6 +1854,7 @@
     <string name="text_launcher_shortcuts_may_be_lost_after_launcher_icon_changed">一部のデバイスでランチャーアイコンを切り替えると既存の AutoJs6 ショートカットがすべて失われる可能性があります, 注意して操作してください</string>
     <string name="text_licenses">オープンソースライセンス</string>
     <string name="text_lines_and_size">%1$d 行, %2$s</string>
+    <string name="text_listeners">リスナー</string>
     <string name="text_listening">待機中</string>
     <string name="text_listening_address">待機アドレス</string>
     <string name="text_loading_with_dots" tools:ignore="TypographyEllipsis">読み込み中...</string>
@@ -1796,6 +1873,7 @@
     <string name="text_mail_trigger_watch_any">すべての監視</string>
     <string name="text_mail_trigger_watch_none">バックグラウンド監視がまだ設定されていません. メールプラグイン設定の監視ページで追加してください</string>
     <string name="text_main_file_name">メインスクリプトファイル名</string>
+    <string name="text_malfunctioning">機能不全</string>
     <string name="text_manage">管理画面</string>
     <string name="text_manage_ignored_updates">無視されたアップデートの管理</string>
     <string name="text_manage_key_store">キーストアを管理</string>
@@ -1846,6 +1924,15 @@
     <string name="text_moved_to_trash">ゴミ箱に移動しました</string>
     <string name="text_moving" tools:ignore="TypographyEllipsis">移動中...</string>
     <string name="text_moving_to_trash" tools:ignore="TypographyEllipsis">ゴミ箱に移動中...</string>
+    <string name="text_multi_column">マルチカラム表示</string>
+    <string name="text_multi_column_bar_auto">自動 (%1$d)</string>
+    <string name="text_multi_column_mode">表示モード</string>
+    <string name="text_multi_column_pane_columns_landscape">横向きのペインごとの列数</string>
+    <string name="text_multi_column_pane_columns_portrait">縦向きのペインごとの列数</string>
+    <string name="text_multi_column_panes_landscape">横向きのペイン数</string>
+    <string name="text_multi_column_panes_portrait">縦向きのペイン数</string>
+    <string name="text_multi_column_summary_split">分割: 縦 %1$d, 横 %2$d</string>
+    <string name="text_multi_column_summary_split_tiled">分割 + タイル: 縦 %1$d x %2$d, 横 %3$d x %4$d</string>
     <string name="text_multiple_options">複数のオプション</string>
     <string name="text_n_days">%d 日</string>
     <string name="text_n_days_n_hours_left">残り %1$d 日 %2$d 時間</string>
@@ -1880,7 +1967,9 @@
     <string name="text_no_available_groups">利用可能なグループがありません</string>
     <string name="text_no_available_plugins_found_hint">利用可能なプラグインが見つかりません</string>
     <string name="text_no_broken_items">無効な項目はありません</string>
+    <string name="text_no_clients_connected">接続中のクライアントはありません</string>
     <string name="text_no_colors_available">利用できる色がありません</string>
+    <string name="text_no_content">内容なし</string>
     <string name="text_no_content_description">コンテンツの説明がありません</string>
     <string name="text_no_data">データなし</string>
     <string name="text_no_differences">差異はありません</string>
@@ -1899,6 +1988,7 @@
     <string name="text_no_symbols_hint">現在の設定は空です.\nここをタップして記号を作成します.</string>
     <string name="text_no_user_color_libraries">ユーザーカラーライブラリはまだありません</string>
     <string name="text_no_version_history">バージョン履歴なし</string>
+    <string name="text_node_cache_cleared">ノードキャッシュをクリアしました</string>
     <string name="text_nodejs_doctor">Node.js Doctor</string>
     <string name="text_nodejs_doctor_export_json">JSON レポート</string>
     <string name="text_nodejs_doctor_export_text">テキストレポート</string>
@@ -1906,6 +1996,7 @@
     <string name="text_nodejs_doctor_generation_failed">Node.js Doctor レポートの生成に失敗しました</string>
     <string name="text_nodejs_inspector_enabled">Node.js スクリプトで Inspector を許可</string>
     <string name="text_not_enough_color_libraries_to_reorder">並べ替えには 2 個以上のユーザーカラーライブラリが必要です</string>
+    <string name="text_not_installed">未インストール</string>
     <string name="text_not_intelligent_confirm">状態が 1 つでグループも 1 つだけの場合, 色は変わりません\n\nこのまま保存しますか?</string>
     <string name="text_notification_access_permission">通知へのアクセス</string>
     <string name="text_notify_client_connection_changes">クライアントの変化を通知</string>
@@ -1914,14 +2005,17 @@
     <string name="text_offline_docs_unavailable">オフラインドキュメントを利用できません</string>
     <string name="text_offline_docs_unavailable_prompt">公式 Offline Docs プラグインをインストールまたは有効化するか, オンラインドキュメントに切り替えてください.</string>
     <string name="text_old_path">旧パス</string>
+    <string name="text_open">開く</string>
     <string name="text_open_in_terminal">ターミナルで開く</string>
     <string name="text_open_in_three_block_compose_designer">3-Block Compose デザイナーで開く</string>
     <string name="text_open_main_activity">メインのアクティビティを開く</string>
     <string name="text_open_memory_diagnostics">メモリ診断を開く</string>
+    <string name="text_open_with">他のアプリで開く</string>
     <string name="text_operation">操作</string>
     <string name="text_operation_aborted">中止</string>
     <string name="text_operation_completed">完了</string>
     <string name="text_operation_is_completed">操作が完了しました</string>
+    <string name="text_operational">動作可能</string>
     <string name="text_options">オプション</string>
     <string name="text_organization">組織名</string>
     <string name="text_organizational_unit">組織単位</string>
@@ -2255,6 +2349,22 @@
     <string name="text_privileged_edit_recovery">復元用ファイル:\n%1$s</string>
     <string name="text_privileged_edit_unknown">保存結果を確認できませんでした. 編集内容と復元用ファイルは保持されています. 次回の保存時は, 書き込む前に元のファイルを確認します.</string>
     <string name="text_privileged_edit_unsupported">このファイルまたはファイルシステムでは, 属性を保持した安全な置換ができません. 編集内容は保持されています. 名前を付けて保存で別のコピーを保存してください.</string>
+    <string name="text_process_exit_history">プロセス終了履歴</string>
+    <string name="text_process_exit_history_anr">アプリが応答していません</string>
+    <string name="text_process_exit_history_crash">アプリのクラッシュ</string>
+    <string name="text_process_exit_history_current_app">現在のアプリ: %1$s %2$s (%3$d)</string>
+    <string name="text_process_exit_history_empty">この期間のシステム終了記録はありません.</string>
+    <string name="text_process_exit_history_failed">システム終了履歴を読み取れませんでした. 再試行してください.</string>
+    <string name="text_process_exit_history_low_memory">システムのメモリ不足による終了</string>
+    <string name="text_process_exit_history_memory_limiter">システムのメモリ制限に到達</string>
+    <string name="text_process_exit_history_no_description">システムの説明はありません.</string>
+    <string name="text_process_exit_history_record">%1$s\nプロセス: %2$s (PID %3$d)\n%4$s\nシステムの理由: %5$s (%6$d), 状態: %7$d\nPSS / RSS: %8$d / %9$d KiB\n%10$s</string>
+    <string name="text_process_exit_history_scope">現在のインストール以降, 過去 %2$d 日間のシステム記録を最大 %1$d 件表示します. 対象はこのアプリに関連するプロセスです. 正常終了やシステムによる停止も含まれるため, 記録があっても必ずしもクラッシュではありません. 履歴は不完全な場合があります. PSS / RSS は最後のシステムサンプルであり, 終了時のメモリ使用量ではありません. 0 はサンプルなしを示します. 以前のアプリバージョンの記録も含まれる場合があります.</string>
+    <string name="text_process_exit_history_self_exit">プロセスの自発的な終了</string>
+    <string name="text_process_exit_history_system">システムによる終了. 理由と説明を確認してください</string>
+    <string name="text_process_exit_history_unknown">未分類の終了. 理由と説明を確認してください</string>
+    <string name="text_process_exit_history_unsupported">プロセス終了履歴には Android 11 以降が必要です.</string>
+    <string name="text_process_exit_history_user_stop">ユーザーまたはシステムからの停止要求</string>
     <string name="text_process_log">プロセスログ</string>
     <string name="text_project">プロジェクト</string>
     <string name="text_project_json_reloaded">project.json がエディターで変更されたため, ページに新しい内容を表示しました</string>
@@ -2287,6 +2397,7 @@
     <string name="text_redo">やり直し</string>
     <string name="text_redo_simplified">やり直</string>
     <string name="text_reference_state">基準となる状態</string>
+    <string name="text_refresh">リフレッシュ</string>
     <string name="text_refresh_explorer_may_needed">エクスプローラーページのスワイプによる更新が必要な場合があります</string>
     <string name="text_regex">正規表現</string>
     <string name="text_reinstall">再インストール</string>
@@ -2356,6 +2467,7 @@
     <string name="text_restore_to_specified_path">指定したパスに復元</string>
     <string name="text_restoring" tools:ignore="TypographyEllipsis">復元中...</string>
     <string name="text_result">結果</string>
+    <string name="text_resume">再開</string>
     <string name="text_retention_policies">保持ポリシー</string>
     <string name="text_retrieving_changelog" tools:ignore="TypographyEllipsis">更新ログを取得しています...</string>
     <string name="text_retrieving_plugin_list_data" tools:ignore="TypographyEllipsis">プラグイン一覧のデータを取得しています...</string>
@@ -2365,6 +2477,9 @@
     <string name="text_revision_op_restore_pre">復元前</string>
     <string name="text_revision_op_save_pre">保存前</string>
     <string name="text_rhino_java_primitive_wrap">Java プリミティブ型のラップ</string>
+    <string name="text_root_access">root 権限</string>
+    <string name="text_root_manager_apps">root 管理アプリ</string>
+    <string name="text_root_manager_apps_empty">候補が見つかりません. インストール済みアプリを追加できます.</string>
     <string name="text_root_mode_title">Root 権限の確認</string>
     <string name="text_rotation_daily">毎日の時刻</string>
     <string name="text_rotation_interval">時間間隔</string>
@@ -2417,6 +2532,7 @@
     <string name="text_script_module_debug_print">デバッグ出力</string>
     <string name="text_script_module_debug_print_modules">出力するモジュール</string>
     <string name="text_script_states_hint">カンマ区切りで %1$d~%2$d 個の状態名; スクリプトは colors.theme.state(name) で切り替えます</string>
+    <string name="text_search">検索</string>
     <string name="text_search_all_colors">すべての色を検索</string>
     <string name="text_search_color">色を検索</string>
     <string name="text_search_help">検索ヘルプ</string>
@@ -2426,13 +2542,17 @@
     <string name="text_seed_from_color_palette" tools:ignore="TypographyEllipsis">カラーパレットから選択...</string>
     <string name="text_seed_state_night_mode">夜間モード (夜の色を自動入力)</string>
     <string name="text_seed_wallpaper_color">壁紙の色 %1$s</string>
+    <string name="text_select">選択</string>
     <string name="text_select_a_configuration_template">設定テンプレートを選択</string>
     <string name="text_select_file_to_import">インポートするファイルを選択</string>
     <string name="text_select_icon">アイコンを選択する</string>
+    <string name="text_select_image">画像を選択する</string>
+    <string name="text_self_check">セルフチェック</string>
     <string name="text_server_address">サーバーアドレス</string>
     <string name="text_server_mode">サーバーモード</string>
     <string name="text_server_mode_manager">サーバーモードマネージャー</string>
     <string name="text_service">サービス</string>
+    <string name="text_service_status">サービスの状態</string>
     <string name="text_set_a_name_for_the_new_configuration">新しい設定に名前を付ける</string>
     <string name="text_set_as_working_dir">作業ディレクトリに設定する</string>
     <string name="text_set_breakpoint">ブレークポイントの設定</string>
@@ -2442,9 +2562,12 @@
     <string name="text_setup_wizards">セットアップウィザード</string>
     <string name="text_setup_wizards_hint">実行するウィザードを選択してください. 選択したウィザードは順番に実行されます</string>
     <string name="text_sha256_mismatch_multiline_expected_actual">SHA-256 が一致しません.\n\n期待値: %1$s\n実際: %2$s</string>
+    <string name="text_shizuku_access">Shizuku のパーミッション</string>
     <string name="text_shizuku_not_running">Shizuku が実行されていません</string>
     <string name="text_should_not_be_empty">テキストを空にすることはできません</string>
     <string name="text_show">表示</string>
+    <string name="text_show_less">表示を減らす</string>
+    <string name="text_show_more">もっと見る</string>
     <string name="text_sign">署名</string>
     <string name="text_signature_algorithm">署名アルゴリズム</string>
     <string name="text_signature_configuration">署名設定</string>
@@ -2488,6 +2611,8 @@
     <string name="text_sort_strategy_version_release_time">バージョン公開日時</string>
     <string name="text_source">ソース</string>
     <string name="text_source_file_path">ソースコードのパス</string>
+    <string name="text_stable_mode_advice">レイアウト解析が不安定な場合は安定モードを有効にし, 必要な UI 要素が見つからない場合は無効にしてみてください.\n変更後はアクセシビリティサービスの再起動が必要です. root, セキュア設定の変更, または Shizuku の権限を付与して管理画面から再起動するか, システム設定で手動で再起動してください.</string>
+    <string name="text_start">起動</string>
     <string name="text_start_wizard">ウィザードを開始</string>
     <string name="text_state_or_province">州または省</string>
     <string name="text_state_source">状態ソース</string>
@@ -2515,6 +2640,7 @@
     <string name="text_system_download_manager_downloading">システムのダウンロードマネージャーでダウンロード中です. 完了後にインストールを続行します.</string>
     <string name="text_system_download_manager_failed">システムのダウンロードマネージャーでのダウンロードに失敗しました: %1$s</string>
     <string name="text_system_download_manager_unavailable">システムのダウンロードマネージャーを利用できません: %1$s</string>
+    <string name="text_system_settings">システム設定</string>
     <string name="text_tailor_made_developer">テーラーメイド開発者</string>
     <string name="text_task">タスク</string>
     <string name="text_terminal_new_session">新規セッション</string>
@@ -2560,7 +2686,9 @@
     <string name="text_typescript_project_rename_applied">影響するすべてのファイルでシンボル名を変更しました</string>
     <string name="text_typescript_project_rename_preview">\"%1$s\" を \"%2$s\" に変更しますか? 対象は %3$d ファイルの %4$d 参照です. すべての対象ファイルを 1 つのトランザクションとして保存します.</string>
     <string name="text_unable_to_build_apk_as_autojs6_does_not_include_selected_abi">現在のバージョンの AutoJs6 には上記の ABI が含まれていないため, 選択した ABI \"%s\" を使用してパッケージアプリケーションを作成できません</string>
+    <string name="text_unavailable">使用できません</string>
     <string name="text_unavailable_abi_for">ABI \"%s\" は使用できません</string>
+    <string name="text_unbound">未バインド</string>
     <string name="text_undo">元に戻す</string>
     <string name="text_undo_auto_fill">自動入力を元に戻す</string>
     <string name="text_undo_script_change">スクリプトによる変更を元に戻す</string>
@@ -2585,6 +2713,7 @@
     <string name="text_updates_checked_states_cleared">更新のチェック状態を解除</string>
     <string name="text_updates_snack_bar_act_later">後日</string>
     <string name="text_updates_snack_bar_act_view">表示</string>
+    <string name="text_uptime">稼働時間</string>
     <string name="text_usage_instructions">使用方法</string>
     <string name="text_usage_stats_permission">使用統計へのアクセス</string>
     <string name="text_use_android_n_shortcut">Android 7.0 のショートカットを使用</string>
@@ -2629,6 +2758,8 @@
     <string name="text_weekly_task">週次タスク</string>
     <string name="text_weekly_task_should_check_day_of_week">最低 1 日選択する必要があります</string>
     <string name="text_welcome_to_app">%1$s へようこそ</string>
+    <string name="text_window_state_changes_only">ウィンドウ状態の変化のみ</string>
+    <string name="text_windows">ウィンドウ</string>
     <string name="text_wizard_profile">プロファイル</string>
     <string name="text_wizard_profile_delete">プロファイルを削除</string>
     <string name="text_wizard_profile_delete_confirm">プロファイル \"%1$s\" を削除しますか?</string>
@@ -2643,6 +2774,7 @@
     <string name="text_wizard_profile_update">現在の選択でこのプロファイルを更新</string>
     <string name="text_working_dir_path">作業ディレクトリのパス</string>
     <string name="text_working_dir_path_with_value">作業ディレクトリ: %1$s</string>
+    <string name="text_write_secure_settings">セキュリティ設定の書き込み</string>
     <string name="text_write_system_settings">システム設定の書き込み</string>
     <string name="text_writing_app_icon">アプリアイコンを書き込み中</string>
     <string name="text_writing_resources_arsc">resources.arsc を書き込み中</string>

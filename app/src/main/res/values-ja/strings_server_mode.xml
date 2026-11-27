@@ -1,11 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="text_lan_discovery_failed">LAN 検出を開始できませんでした. サーバーモードは引き続き接続を待ち受けています: %1$s</string>
-    <string name="text_server_mode_needs_local_network_permission">サーバーモードにはローカルネットワーク権限が必要です</string>
-    <string name="text_server_mode_needs_local_network_permission_content">Android 17 以降では, AutoJs6 が VS Code などの LAN 内の機器からの接続を受け付けるには \"ローカルネットワーク\" 権限が必要です. 一部のシステムでは \"付近のデバイス\" に分類されています. \"許可\" をタップし, システムの確認画面で許可してください. システムが確認画面を表示しなくなった場合は, 代わりにアプリ情報画面が開きます. \"権限\" で許可してから, サーバーモードを再度オンにしてください.</string>
-    <string name="text_server_mode_port_in_use">ポート %1$d は使用中です</string>
-    <string name="text_server_mode_port_in_use_content">主な原因: 別の AutoJs6 (別バージョンまたはパッケージ化されたアプリ) でサーバーモードがオンになっているか, 前回の AutoJs6 プロセスがまだ完全に終了していません. もう一方のアプリを終了するか, しばらく待ってから \"再試行\" をタップしてください.</string>
     <string name="text_server_mode_previous_not_stopped">前回のサーバーを停止しています. しばらくしてから再試行してください.</string>
-    <string name="text_server_mode_start_failed">サーバーモードを開始できませんでした</string>
-    <string name="text_server_mode_stopped">サーバーモードが停止しました</string>
 </resources>

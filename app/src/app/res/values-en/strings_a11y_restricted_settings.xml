@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="text_a11y_restricted_settings_checking">Checking restricted settings</string>
+    <string name="text_a11y_restricted_settings_not_restricted">Accessibility settings are not restricted</string>
+    <string name="text_restricted_settings_value_confirmed">Restricted, tap to try clearing</string>
+</resources>

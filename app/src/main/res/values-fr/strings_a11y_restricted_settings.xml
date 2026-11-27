@@ -7,7 +7,6 @@
     <string name="text_a11y_restricted_settings_alternatives_title">Activer sans le commutateur système</string>
     <string name="text_a11y_restricted_settings_app_info_hint">Appuyez sur \"Plus\" en haut à droite &gt; \"Autoriser les paramètres restreints\", puis revenez aux paramètres d\'accessibilité pour activer AutoJs6</string>
     <string name="text_a11y_restricted_settings_auto_unlocked">Restrictions des paramètres d\'accessibilité levées automatiquement</string>
-    <string name="text_a11y_restricted_settings_checking">Vérification des paramètres restreints</string>
     <string name="text_a11y_restricted_settings_guide_content">Le système peut restreindre le commutateur d\'accessibilité selon la source d\'installation, le rendant grisé ou indisponible. La restriction n\'a pas pu être levée automatiquement.\n\nEssayez de toucher AutoJs6 une fois dans les paramètres d\'accessibilité du système, puis ouvrez Infos sur l\'application &gt; Plus &gt; Autoriser les paramètres restreints. Les noms des menus varient selon le système. Vous pouvez aussi autoriser Shizuku ou Root, puis revenir et réessayer.</string>
     <string name="text_a11y_restricted_settings_guide_content_cleared">Vérifié avec %1$s: le système n\'a pas restreint le commutateur d\'accessibilité d\'AutoJs6. Vous pouvez activer AutoJs6 directement dans les paramètres d\'accessibilité.</string>
     <string name="text_a11y_restricted_settings_guide_content_verified">Vérifié avec %1$s: le système a restreint le commutateur d\'accessibilité d\'AutoJs6 (il est grisé ou affiche \"Paramètre restreint\" lorsque vous appuyez dessus).\n\nAppuyez sur \"Débloquer avec %1$s\" pour lever la restriction et activer le service d\'accessibilité sans revenir à la page système.\n\nPour lever la restriction manuellement: ouvrez \"Informations sur l\'application\", appuyez sur \"Plus\" en haut à droite &gt; \"Autoriser les paramètres restreints\", puis revenez aux paramètres d\'accessibilité pour activer AutoJs6.</string>
@@ -15,14 +14,12 @@
     <string name="text_a11y_restricted_settings_hint">Si le commutateur d\'accessibilité est grisé ou affiche \"Paramètre restreint\", autorisez d\'abord les paramètres restreints dans \"Plus\", en haut à droite de \"Informations sur l\'application\"</string>
     <string name="text_a11y_restricted_settings_item_adb">Accorder \"Écriture des paramètres sécurisés\" via ADB</string>
     <string name="text_a11y_restricted_settings_item_shizuku">Autoriser Shizuku</string>
-    <string name="text_a11y_restricted_settings_not_restricted">Les paramètres d\'accessibilité ne sont pas restreints</string>
     <string name="text_a11y_restricted_settings_unlock_failed">Impossible de lever les restrictions avec %1$s: %2$s</string>
     <string name="text_a11y_restricted_settings_unlocked">Restrictions levées et service d\'accessibilité activé</string>
     <string name="text_a11y_restricted_settings_unlocked_not_started">Les restrictions ont été levées, mais le service d\'accessibilité n\'a pas démarré automatiquement. Activez AutoJs6 dans les paramètres d\'accessibilité</string>
     <string name="text_a11y_restricted_settings_unlocking">Levée des restrictions avec %1$s</string>
     <string name="text_restricted_settings">Paramètres restreints</string>
     <string name="text_restricted_settings_value_cleared">Non (vérifié avec %1$s)</string>
-    <string name="text_restricted_settings_value_confirmed">Restreint, toucher pour tenter de lever la restriction</string>
     <string name="text_restricted_settings_value_file">Possible (installation à partir d\'un fichier)</string>
     <string name="text_restricted_settings_value_store">Non (installation via une boutique d\'applications)</string>
     <string name="text_restricted_settings_value_unknown">Possible (source d\'installation inconnue)</string>

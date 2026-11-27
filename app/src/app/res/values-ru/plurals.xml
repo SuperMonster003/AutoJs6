@@ -42,6 +42,13 @@
         <item quantity="other">Добавлено %d цвета</item>
     </plurals>
 
+    <plurals name="text_n_columns">
+        <item quantity="one">%d столбец</item>
+        <item quantity="few">%d столбца</item>
+        <item quantity="many">%d столбцов</item>
+        <item quantity="other">%d столбца</item>
+    </plurals>
+
     <plurals name="text_n_invalid_values_skipped">
         <item quantity="one">%d недопустимое значение будет пропущено</item>
         <item quantity="few">%d недопустимых значения будут пропущены</item>
@@ -54,6 +61,13 @@
         <item quantity="few">%d строки</item>
         <item quantity="many">%d строк</item>
         <item quantity="other">%d строки</item>
+    </plurals>
+
+    <plurals name="text_n_panes">
+        <item quantity="one">%d панель</item>
+        <item quantity="few">%d панели</item>
+        <item quantity="many">%d панелей</item>
+        <item quantity="other">%d панели</item>
     </plurals>
 
     <plurals name="text_n_similar_colors_merged">

@@ -7,7 +7,12 @@
 <!-- Proofreader: [ JetBrains AI Assistant ] -->
 
 <resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="a11y_advanced_protection_explanation">Расширенная защита Android 17 может ограничивать службы, не являющиеся средствами специальных возможностей, включая эту службу совместимости. Глобальный режим сам по себе не означает блокировку службы. Проверьте фактическое состояние службы и настройки специальных возможностей Android. Разрешение изменения защищенных настроек не обходит системные ограничения.</string>
+    <string name="a11y_advanced_protection_off">Выключена</string>
+    <string name="a11y_advanced_protection_on">Включена</string>
+    <string name="a11y_advanced_protection_status">Текущее состояние: %1$s</string>
     <string name="a11y_advanced_protection_title">Расширенная защита</string>
+    <string name="a11y_advanced_protection_unknown">Недоступно</string>
     <string name="apk_info_components">Компоненты</string>
     <string name="apk_info_components_aab">Модули: %1$d</string>
     <string name="apk_info_components_apk">APK: %1$d, выбрано: %2$d, OBB: %3$d</string>
@@ -130,6 +135,7 @@
     <string name="description_release_history_preference">Просмотреть историю выпусков AutoJs6 на GitHub и статистику по основным категориям.</string>
     <string name="description_restart_strategy">Стратегия перезагрузки влияет только на кнопку перезапуска в выдвижном меню главной страницы.\n\nБыстрая перезагрузка: быстро перезапускает приложение. Если перезапуск не удался или возникли непредвиденные ситуации, попробуйте переключиться на \"Запланированную перезагрузку\".\nЗапланированная перезагрузка: заранее настраивает краткосрочную задачу. После остановки приложение будет запущено по расписанию для выполнения перезапуска.</string>
     <string name="description_rhino_java_primitive_wrap">Переключатель включён (по умолчанию): значения, возвращаемые методами Java типов Number/Boolean/Character, оборачиваются в объекты Java и доступны в скрипте (String исключается). typeof = \"object\", species = \"JavaObject\"; доступны методы Java, что помогает сохранять точные типовые характеристики Java и корректную резолюцию перегрузок.\n\nПереключатель выключен: перечисленные типы больше не оборачиваются и передаются напрямую как примитивы JavaScript (number/boolean/строка из одного символа). typeof соответствует соответствующему типу JavaScript, что ближе к семантике/экосистеме JavaScript. При необходимости можно явно создать Java-обёртку через new, например new java.lang.Boolean(true).\n\nСм.: http://issues.autojs6.com/435</string>
+    <string name="description_root_manager_apps">Установленные приложения, которые могут управлять правами root. Откройте приложение для проверки разрешений или добавьте его вручную.</string>
     <string name="description_root_mode_preference">Если устройство использует нестандартный способ получения прав Root или определение этих прав дает неверный результат, можно выбрать \"Принудительный режим Root\" или \"Принудительный режим без Root\".</string>
     <string name="description_root_record_out_file_type_preference">Бинарный тип: не редактируемый, с расширением файла \"auto\"\nТип JavaScript: может быть отредактирован или скопирован напрямую, с расширением файла \"js\".</string>
     <string name="description_screen_capture_request_delay">При запросе разрешения на захват экрана отображаемое окно запроса может иметь анимацию затухания при исчезновении. Если сразу вызвать `images.captureScreen`, полученный снимок может содержать содержимое этого окна и быть частично перекрыт.\n\nЗначение этой опции добавляет задержку (в миллисекундах) перед выполнением снимка экрана сразу после получения разрешения, что позволяет избежать описанной выше проблемы перекрытия.\n\nЭта опция применяется только к первому снимку после получения разрешения; последующие снимки не будут зависеть от этого значения.</string>
@@ -151,13 +157,18 @@
     <string name="dialog_button_cancel_download">Отменить</string>
     <string name="dialog_button_choose_path">Выбрать</string>
     <string name="dialog_button_clear">Очистить</string>
+    <string name="dialog_button_clear_items">Очистить</string>
+    <string name="dialog_button_close">Закрыть</string>
     <string name="dialog_button_connect">Подключиться</string>
     <string name="dialog_button_convert">Преобразовать</string>
     <string name="dialog_button_copy_path">Копировать</string>
     <string name="dialog_button_default_prefix">Префикс деф.</string>
+    <string name="dialog_button_details">Подробности</string>
+    <string name="dialog_button_disable">Отключить</string>
     <string name="dialog_button_discard_changes">Отменить</string>
     <string name="dialog_button_download_in_background">В фоне</string>
     <string name="dialog_button_download_with_browser">Браузер</string>
+    <string name="dialog_button_enable">Включить</string>
     <string name="dialog_button_file_information">Информация о файле</string>
     <string name="dialog_button_history">История</string>
     <string name="dialog_button_homepage">Главная</string>
@@ -174,13 +185,16 @@
     <string name="dialog_button_remove">Удалить</string>
     <string name="dialog_button_restore">@string/text_restore</string>
     <string name="dialog_button_retrieve">Получить</string>
+    <string name="dialog_button_retry">Повторная попытка</string>
     <string name="dialog_button_save_and_continue">Сохранить и продолжить</string>
     <string name="dialog_button_save_and_reload">Сохранить и перезагрузить</string>
     <string name="dialog_button_save_as">Сохранить как</string>
     <string name="dialog_button_system_settings_simplified">Система</string>
     <string name="dialog_button_update_now">Обновить</string>
+    <string name="dialog_button_use_default">Использовать по умолчанию</string>
     <string name="dialog_button_use_palette">Использовать палитру</string>
     <string name="dialog_button_view_matched_version">Показать совместимую версию</string>
+    <string name="dialog_button_view_report">Показать отчет</string>
     <string name="dialog_button_view_shortcuts">Просмотреть ярлыки</string>
     <string name="dialog_button_view_update">Просмотреть обновление</string>
     <string name="dialog_button_view_with_browser">@string/dialog_button_download_with_browser</string>
@@ -220,6 +234,7 @@
     <string name="entry_editor_theme_mode_unified">Одна тема для обоих режимов</string>
     <string name="entry_editor_word_wrap_indent_style_classic">Перенос без отступа</string>
     <string name="entry_editor_word_wrap_indent_style_continuation">Продолжающий отступ</string>
+    <string name="entry_explorer_columns_auto">Авто</string>
     <string name="entry_explorer_pane_start_directory_custom">Свой каталог</string>
     <string name="entry_explorer_pane_start_directory_last">Последний каталог</string>
     <string name="entry_explorer_pane_start_directory_working">Рабочий каталог</string>
@@ -240,6 +255,9 @@
     <string name="entry_keep_screen_on_when_in_foreground_homepage_only">Только домашняя страница</string>
     <string name="entry_launcher_icon_adaptive">Адаптивный значок</string>
     <string name="entry_launcher_icon_transparent_background">Значок с прозрачным фоном</string>
+    <string name="entry_multi_column_mode_split">Разделение</string>
+    <string name="entry_multi_column_mode_split_tiled">Разделение + плитка</string>
+    <string name="entry_multi_column_mode_tiled">Плитка</string>
     <string name="entry_night_mode_always_off">Всегда выключено</string>
     <string name="entry_night_mode_always_on">Всегда включено</string>
     <string name="entry_night_mode_follow_system">Следовать за системой</string>
@@ -248,6 +266,7 @@
     <string name="entry_root_record_out_file_type_binary">Бинарный тип (нередактируемый)</string>
     <string name="entry_root_record_out_file_type_js">Тип JavaScript (редактируемый)</string>
     <string name="error_ace_editor_unavailable">Редактор Ace недоступен; JsDroidEditor остаётся активным</string>
+    <string name="error_an_error_occurred">Произошла ошибка</string>
     <string name="error_android_package_archive_invalid">Недопустимый пакет Android: %1$s</string>
     <string name="error_apk_builder_remote_build_not_supported_by_plugin">Установленный плагин APK Builder не объявляет совместимую возможность сборки APK. Установите сборку плагина, соответствующую этой версии AutoJs6.</string>
     <string name="error_apk_builder_template_host_version_outside_range">Установленный плагин APK Builder поддерживает versionCode хоста AutoJs6 %1$d-%2$d, но текущий хост имеет код %3$d. Установите соответствующую версию плагина.</string>
@@ -314,6 +333,7 @@
     <string name="error_failed_to_change_the_toggle_state">Не удалось изменить состояние переключателя</string>
     <string name="error_failed_to_create">Не удалось создать</string>
     <string name="error_failed_to_enable_the_plugin">Не удалось включить плагин</string>
+    <string name="error_failed_to_go_to_access_settings">Не удалось открыть страницу настроек</string>
     <string name="error_failed_to_launch_manager">Не удалось запустить менеджер</string>
     <string name="error_failed_to_launch_system_settings">Не удалось открыть системные настройки</string>
     <string name="error_failed_to_load_plugins_with_reason">Не удалось загрузить плагины.\nПричина: %1$s.</string>
@@ -327,6 +347,7 @@
     <string name="error_file_contains_unaccepted_decoding_replacements">Сохранение заблокировано, поскольку недопустимые исходные байты были заменены. Откройте кодировку файла и явно выполните перезагрузку или преобразование.</string>
     <string name="error_file_state_unknown_reload_required">Состояние исходного файла неизвестно. Перезагрузите файл перед продолжением.</string>
     <string name="error_get_github_latest_release">\"Не удается получить последний релиз GitHub\".</string>
+    <string name="error_illegal_url_argument" formatted="false">URL должен начинаться с протокола, например, \"https://\" и т.д.</string>
     <string name="error_input_fields_check_failed">Не удалось выполнить проверку поля ввода</string>
     <string name="error_invalid_color">Неверный цвет</string>
     <string name="error_invalid_github_repo">Неверный репозиторий GitHub: %s</string>
@@ -679,6 +700,8 @@
     <string name="shortcut_backup_summary">Сохранение настроек и значков, экспорт и восстановление ярлыков</string>
     <string name="shortcut_backup_title">Копия ярлыков</string>
     <string name="shortcut_backup_waiting">Подтвердите добавление в лаунчере. Если отменили или запрос не появился, выберите Пропустить или Остановить. Следующий запрос ждет подтверждения.</string>
+    <string name="summary_a11y_event_monitor">Список последних событий специальных возможностей в реальном времени</string>
+    <string name="summary_a11y_service_self_check">Подсчитать корневые узлы окон и узлы, затем дождаться события</string>
     <string name="summary_about_app_tips">Лучший пользовательский опыт</string>
     <string name="summary_ace_custom_scrollbar_enabled">Использовать собственные полосы прокрутки с отметками ошибок и предупреждений</string>
     <string name="summary_ace_font_ligatures_enabled">Отображать поддерживаемые комбинации операторов как лигатуры шрифта</string>
@@ -732,6 +755,8 @@
     <string name="summary_editor_setting_unavailable_for_current_engine">Недоступно для текущего движка редактора</string>
     <string name="summary_editor_shortcut_input_bar">Настроить символы быстрого ввода, общие для обоих редакторов</string>
     <string name="summary_editor_word_wrap_indent_style">Выбрать отступ для визуального продолжения перенесённых строк</string>
+    <string name="summary_enable_a11y_service_with_secure_settings">Автоматическое включение службы доступности с безопасными настройками при необходимости</string>
+    <string name="summary_enable_a11y_service_with_shizuku">Автоматическое включение службы доступности через Shizuku при необходимости</string>
     <string name="summary_explorer_customize_menu">Порядок, отображение и группировка пунктов меню файлов и папок</string>
     <string name="summary_explorer_recent_records_directories">Недавние элементы включают и открытые папки. Когда выключено, записываются только файлы, а записи папок скрыты</string>
     <string name="summary_extending_js_build_in_objects">Повысить гибкость кода и обеспечить более богатую функциональность за счет расширения встроенных объектов JavaScript</string>
@@ -797,7 +822,12 @@
     <string name="summary_use_volume_key_to_stop_running_scripts">Нажмите клавишу \"Громкость вверх\", чтобы остановить все запущенные скрипты</string>
     <string name="symbol_colon_with_blank">": "</string>
     <string name="term_internal_strorage">Внутреннее хранилище</string>
+    <string name="text_a11y_event_monitor">Монитор событий специальных возможностей</string>
+    <string name="text_a11y_service_manager">Менеджер службы специальных возможностей</string>
     <string name="text_a11y_service_may_be_needed">Может потребоваться служба доступности</string>
+    <string name="text_a11y_service_restarted">Служба специальных возможностей перезапущена</string>
+    <string name="text_a11y_service_started">Служба специальных возможностей запущена</string>
+    <string name="text_a11y_service_stopped">Служба специальных возможностей остановлена</string>
     <string name="text_aborting" tools:ignore="TypographyEllipsis">Прерывание...</string>
     <string name="text_about">О приложении</string>
     <string name="text_about_app_and_developer">О приложении и разработчике</string>
@@ -875,7 +905,9 @@
     <string name="text_act_by_set_text">Установить текст (setText)</string>
     <string name="text_action">Действие</string>
     <string name="text_activated_successfully">Активация выполнена</string>
+    <string name="text_active_window_root">Корневой узел активного окна</string>
     <string name="text_add_all_to_color_library">Добавить все в цветовую библиотеку</string>
+    <string name="text_add_application">Добавить приложение</string>
     <string name="text_add_bom">Добавить BOM</string>
     <string name="text_add_color_library">Добавить цветовую библиотеку</string>
     <string name="text_add_colors">Добавить цвета</string>
@@ -886,12 +918,14 @@
     <string name="text_add_time">Добавить время</string>
     <string name="text_add_to_color_library">Добавить в цветовую библиотеку</string>
     <string name="text_added_to_favorites">Добавлено в избранное</string>
+    <string name="text_adopted_by_first_event">принят по первому событию (onServiceConnected не вызван)</string>
     <string name="text_alias_cannot_be_empty">Псевдоним не может быть пустым</string>
     <string name="text_alias_password">Пароль псевдонима</string>
     <string name="text_all">Все</string>
     <string name="text_all_history_entries">Все записи истории</string>
     <string name="text_all_items_cleared">Все элементы удалены</string>
     <string name="text_all_settings">Все настройки</string>
+    <string name="text_allow_setting_alarms_and_reminders_is_recommended">Рекомендуется выдать разрешение \"Разрешить настройку будильников и напоминаний\", чтобы обеспечить максимально точный запуск задач даже при выключенном экране или в режиме ожидания</string>
     <string name="text_already_created">Создано</string>
     <string name="text_already_deleted">Удалено</string>
     <string name="text_and_n_more">... и еще %d</string>
@@ -943,6 +977,7 @@
     <string name="text_autojs4_comparison_identical">Вывод консоли совпадает</string>
     <string name="text_autojs4_comparison_running_with" tools:ignore="TypographyEllipsis">Выполняется в %1$s...</string>
     <string name="text_autojs4_comparison_timed_out">%1$s выполнялся дольше %2$d с и был остановлен</string>
+    <string name="text_available">Доступно</string>
     <string name="text_batch_rename" tools:ignore="TypographyEllipsis">Пакетное переименование...</string>
     <string name="text_batch_restore_summary">Восстановлено: %1$d, пропущено: %2$d, ошибок: %3$d</string>
     <string name="text_battery_thresholds">Пороги заряда</string>
@@ -1011,6 +1046,7 @@
     <string name="text_clear_explorer_recent_history">Очистить недавние элементы</string>
     <string name="text_clear_file_selection">Очистить выбор файла</string>
     <string name="text_clear_media_playback_history">Очистить историю воспроизведения медиа</string>
+    <string name="text_clear_node_cache">Очистить кэш узлов</string>
     <string name="text_clear_plugin_center_cache">Очистить кэш центра плагинов</string>
     <string name="text_clear_pre_execute_script">Очистить сценарий предварительного выполнения</string>
     <string name="text_clear_trash">Очистить корзину</string>
@@ -1019,15 +1055,18 @@
     <string name="text_clear_version_history">Очистить историю версий</string>
     <string name="text_clear_version_history_confirm">Очистить все элементы истории версий?</string>
     <string name="text_click_icon_to_add_launcher_shortcut">Нажмите на значок, чтобы добавить ярлык на экран</string>
+    <string name="text_click_ok_to_go_to_settings">Нажмите \"OK\" для перехода к настройкам</string>
     <string name="text_click_other_areas_to_exit_selection">Нажмите в другом месте, чтобы выйти из выбора</string>
     <string name="text_client">Клиент</string>
     <string name="text_client_host">Хост клиента</string>
     <string name="text_client_mode">Режим клиента</string>
     <string name="text_client_mode_manager">Менеджер режима клиента</string>
     <string name="text_client_version">Версия клиента</string>
+    <string name="text_clients">Клиенты</string>
     <string name="text_clone">Клонировать</string>
     <string name="text_clone_color_library">Клонировать цветовую библиотеку</string>
     <string name="text_close_floating_button">Закрыть плавающую кнопку</string>
+    <string name="text_close_session">Закрыть сеанс</string>
     <string name="text_code">Код</string>
     <string name="text_code_beautify">Форматировать код</string>
     <string name="text_code_block_no_language">Язык не указан</string>
@@ -1221,6 +1260,7 @@
     <string name="text_confirm_to_remove">Вы уверены, что хотите удалить?</string>
     <string name="text_confirm_to_uninstall">Вы действительно хотите удалить?</string>
     <string name="text_connect">Подключить</string>
+    <string name="text_connected">Подключено</string>
     <string name="text_connected_at">Время подключения</string>
     <string name="text_connected_clients">Подключённые клиенты</string>
     <string name="text_connected_count_with_colon">Подключено: %1$d</string>
@@ -1234,6 +1274,7 @@
     <string name="text_contrast_below">ниже %1$s</string>
     <string name="text_contrast_meets">не ниже %1$s</string>
     <string name="text_contrast_nearest_hint">Рядом с цветом: ближайший цвет с контрастом не ниже 3:1 к этому фону</string>
+    <string name="text_control">Управление</string>
     <string name="text_copy_ace_diagnostics">Копировать диагностические данные Ace</string>
     <string name="text_copy_address">Копировать адрес</string>
     <string name="text_copy_all_files_to_new_directory">Скопировать все файлы в новый каталог</string>
@@ -1243,6 +1284,7 @@
     <string name="text_copy_download_link">Копировать ссылку для загрузки</string>
     <string name="text_copy_file">Копировать файл</string>
     <string name="text_copy_folder">Копировать папку</string>
+    <string name="text_copy_info">Копировать информацию</string>
     <string name="text_copy_line">Копировать строку</string>
     <string name="text_copy_markdown">Скопировать Markdown</string>
     <string name="text_copy_same_path_confirm">Исходный путь совпадает с путем назначения. Продолжить копирование?\n\nНовое имя: \"%1$s\".</string>
@@ -1408,6 +1450,8 @@
     <string name="text_elapsed_ago">%s назад</string>
     <string name="text_emergency_drafts">Аварийные черновики</string>
     <string name="text_empty_configuration">Пустая конфигурация</string>
+    <string name="text_enable_a11y_service_with_secure_settings_automatically">Автоматическое включение службы доступности с безопасными настройками</string>
+    <string name="text_enable_a11y_service_with_shizuku_automatically">Включить службу доступности через Shizuku автоматически</string>
     <string name="text_encoding_cannot_decode_file">Невозможно декодировать файл</string>
     <string name="text_encoding_cannot_represent_current_text">Невозможно представить текущий текст</string>
     <string name="text_encoding_compatible">Совместима</string>
@@ -1418,6 +1462,8 @@
     <string name="text_error">Ошибка</string>
     <string name="text_error_copy_file" formatted="true">Не удалось скопировать файл: %s</string>
     <string name="text_estimated">Оценка</string>
+    <string name="text_events">События</string>
+    <string name="text_events_dropped_while_paused">Отброшено событий во время паузы: %d</string>
     <string name="text_exception_info">Сведения об исключении</string>
     <string name="text_exclude_dirs">Исключённые каталоги</string>
     <string name="text_exclude_dirs_add">Добавить каталог</string>
@@ -1461,6 +1507,11 @@
     <string name="text_explorer_click_action_dont_ask_again">Больше не спрашивать</string>
     <string name="text_explorer_click_action_open_file">Открыть файл</string>
     <string name="text_explorer_click_action_open_folder">Открыть папку</string>
+    <string name="text_explorer_columns_landscape">Столбцы в альбомной ориентации</string>
+    <string name="text_explorer_columns_portrait">Столбцы в книжной ориентации</string>
+    <string name="text_explorer_columns_summary">Книжная %1$s, альбомная %2$s</string>
+    <string name="text_explorer_columns_summary_auto">Авто (книжная %1$d, альбомная %2$d)</string>
+    <string name="text_explorer_columns_summary_auto_value">авто (%1$d)</string>
     <string name="text_explorer_cross_pane_reason_archive">Просматривается архив</string>
     <string name="text_explorer_cross_pane_reason_load_failed">Не удалось открыть папку</string>
     <string name="text_explorer_cross_pane_reason_navigating">Папка еще открывается</string>
@@ -1604,14 +1655,19 @@
     <string name="text_extracting_archive">Извлечение архива</string>
     <string name="text_extracting_plugin_asset">Извлечение asset плагина</string>
     <string name="text_failed_to_build">Не удалось создать</string>
+    <string name="text_failed_to_clear_node_cache">Не удалось очистить кэш узлов</string>
     <string name="text_failed_to_create_key_store">Не удалось создать ключ подписи</string>
     <string name="text_failed_to_delete">Не удалось удалить</string>
+    <string name="text_failed_to_disable_a11y_service">Не удалось отключить службу доступности</string>
     <string name="text_failed_to_download">Не удалось загрузить</string>
+    <string name="text_failed_to_enable_a11y_service">Не удалось включить службу специальных возможностей</string>
     <string name="text_failed_to_export_color_libraries">Не удалось экспортировать цветовые библиотеки</string>
     <string name="text_failed_to_format">Не удалось отформатировать</string>
     <string name="text_failed_to_import">Не удалось импортировать</string>
     <string name="text_failed_to_install">Не удалось установить</string>
     <string name="text_failed_to_locate">Не удалось найти</string>
+    <string name="text_failed_to_open_layout_file">Не удалось открыть файл компоновки</string>
+    <string name="text_failed_to_restart_a11y_service">Не удалось перезапустить службу специальных возможностей</string>
     <string name="text_failed_to_retrieve">Не удалось получить</string>
     <string name="text_failed_to_save_project_json">Не удалось сохранить project.json</string>
     <string name="text_failed_to_save_to_download">Не удалось сохранить в Download: %1$s</string>
@@ -1672,6 +1728,19 @@
     <string name="text_groups">Группы</string>
     <string name="text_guard_mode">Режим охраны</string>
     <string name="text_hang_auto_restart">Перезапуск при зависании</string>
+    <string name="text_hang_duration_hours">%1$d ч %2$d мин</string>
+    <string name="text_hang_duration_minutes">%1$d мин %2$d с</string>
+    <string name="text_hang_duration_seconds">%d с</string>
+    <string name="text_hang_freeze_record">Заморожено на %2$s с %1$s, выполнялось сценариев: %3$d</string>
+    <string name="text_hang_freeze_records">Записи о заморозке (%d)</string>
+    <string name="text_hang_freeze_records_hint">В указанные ниже периоды AutoJs6 был заморожен или приостановлен системой (без учета глубокого сна устройства). Длительная заморозка обычно вызвана политиками энергосбережения или работы в фоне.</string>
+    <string name="text_hang_notice_restart_content">%1$s главный поток AutoJs6 не отвечал %2$s, поэтому AutoJs6 автоматически перезапустился, и задачи с триггером \"При запуске AutoJs6\" выполнены снова.\n\nОтчет можно просмотреть и отправить в разделе \"Настройки &gt; Параметры разработчика &gt; Отчеты о зависаниях\".</string>
+    <string name="text_hang_notice_restart_title">AutoJs6 автоматически перезапущен</string>
+    <string name="text_hang_report_kind_restart">Перезапущено автоматически</string>
+    <string name="text_hang_report_kind_restart_skipped">Не перезапущено (уже 2 перезапуска за 10 минут)</string>
+    <string name="text_hang_report_kind_unresponsive">Не отвечает</string>
+    <string name="text_hang_reports">Отчеты о зависаниях</string>
+    <string name="text_hang_reports_empty">Отчетов о зависаниях пока нет. Отчет записывается здесь, если главный поток не отвечает 10 секунд.</string>
     <string name="text_harmony_analogous">Аналоговая</string>
     <string name="text_harmony_colors">Гармонии</string>
     <string name="text_harmony_complementary">Комплементарная</string>
@@ -1709,6 +1778,8 @@
     <string name="text_import_strategy_manual_rename">Переименовать вручную</string>
     <string name="text_import_strategy_overwrite">Перезаписать существующий профиль</string>
     <string name="text_import_succeed">Импорт удался</string>
+    <string name="text_in_process_instance">Экземпляр в процессе</string>
+    <string name="text_in_progress">В процессе выполнения</string>
     <string name="text_in_use">Используется</string>
     <string name="text_inspect_layout">Проверить макет</string>
     <string name="text_inspect_layout_bounds">Осмотр границ макета</string>
@@ -1733,6 +1804,7 @@
     <string name="text_interval_value">Интервал</string>
     <string name="text_interval_value_range">Интервал (от %1$d до %2$d)</string>
     <string name="text_invalid_battery_thresholds">Недопустимые пороги</string>
+    <string name="text_invalid_character_is_removed">Недопустимый символ удален</string>
     <string name="text_invalid_coordinates">Недопустимые координаты</string>
     <string name="text_invalid_month_day">Вводите даты в формате ММ-ДД, например 12-24</string>
     <string name="text_invalid_package_name">Неверное имя пакета</string>
@@ -1756,10 +1828,14 @@
     <string name="text_key_store_password">Пароль хранилища ключей</string>
     <string name="text_label">Метка</string>
     <string name="text_label_name">Метка</string>
+    <string name="text_label_state">Состояние</string>
     <string name="text_lan_discovery">Обнаружение в локальной сети (mDNS)</string>
     <string name="text_last_activity">Последняя активность</string>
     <string name="text_last_error">Последняя ошибка</string>
+    <string name="text_last_event">Последнее событие</string>
     <string name="text_last_updates_checked_time">Последняя проверка: %s</string>
+    <string name="text_latest_activity">Последняя активность</string>
+    <string name="text_latest_package">Последний пакет</string>
     <string name="text_latitude_range">Широта (от -90 до 90, север положительный)</string>
     <string name="text_launch">Запустить</string>
     <string name="text_launch_config">Конфигурация запуска</string>
@@ -1777,6 +1853,7 @@
     <string name="text_launcher_shortcuts_may_be_lost_after_launcher_icon_changed">Смена значков запуска на некоторых устройствах может привести к потере всех существующих ярлыков AutoJs6, действуйте с осторожностью</string>
     <string name="text_licenses">Лицензии открытого ПО</string>
     <string name="text_lines_and_size">Строк: %1$d, %2$s</string>
+    <string name="text_listeners">Слушатели</string>
     <string name="text_listening">Прослушивание</string>
     <string name="text_listening_address">Адрес прослушивания</string>
     <string name="text_loading_with_dots" tools:ignore="TypographyEllipsis">Загрузка...</string>
@@ -1795,6 +1872,7 @@
     <string name="text_mail_trigger_watch_any">Любое наблюдение</string>
     <string name="text_mail_trigger_watch_none">Фоновое наблюдение ещё не настроено; добавьте его на странице наблюдений в настройках почтового плагина</string>
     <string name="text_main_file_name">Имя файла основного скрипта</string>
+    <string name="text_malfunctioning">Неисправность</string>
     <string name="text_manage">Управление</string>
     <string name="text_manage_ignored_updates">Управление игнорируемыми обновлениями</string>
     <string name="text_manage_key_store">Управление хранилищем ключей</string>
@@ -1845,6 +1923,15 @@
     <string name="text_moved_to_trash">Перемещено в корзину</string>
     <string name="text_moving" tools:ignore="TypographyEllipsis">Перемещение...</string>
     <string name="text_moving_to_trash" tools:ignore="TypographyEllipsis">Перемещение в корзину...</string>
+    <string name="text_multi_column">Многоколоночный вид</string>
+    <string name="text_multi_column_bar_auto">Авто (%1$d)</string>
+    <string name="text_multi_column_mode">Режим отображения</string>
+    <string name="text_multi_column_pane_columns_landscape">Столбцы на панель в альбомной ориентации</string>
+    <string name="text_multi_column_pane_columns_portrait">Столбцы на панель в книжной ориентации</string>
+    <string name="text_multi_column_panes_landscape">Панели в альбомной ориентации</string>
+    <string name="text_multi_column_panes_portrait">Панели в книжной ориентации</string>
+    <string name="text_multi_column_summary_split">Разделение: книжная %1$d, альбомная %2$d</string>
+    <string name="text_multi_column_summary_split_tiled">Разделение + плитка: книжная %1$d x %2$d, альбомная %3$d x %4$d</string>
     <string name="text_multiple_options">Несколько вариантов</string>
     <string name="text_n_days">%d дн.</string>
     <string name="text_n_days_n_hours_left">Осталось %1$d дн. %2$d ч.</string>
@@ -1879,7 +1966,9 @@
     <string name="text_no_available_groups">Нет доступных групп</string>
     <string name="text_no_available_plugins_found_hint">Доступные плагины не найдены</string>
     <string name="text_no_broken_items">Поврежденных элементов нет</string>
+    <string name="text_no_clients_connected">Нет подключенных клиентов</string>
     <string name="text_no_colors_available">Нет доступных цветов</string>
+    <string name="text_no_content">Нет содержимого</string>
     <string name="text_no_content_description">Нет описания содержимого</string>
     <string name="text_no_data">Нет данных</string>
     <string name="text_no_differences">Различий нет</string>
@@ -1898,6 +1987,7 @@
     <string name="text_no_symbols_hint">Текущая конфигурация пуста.\nНажмите здесь, чтобы создать символ.</string>
     <string name="text_no_user_color_libraries">Собственных цветовых библиотек пока нет</string>
     <string name="text_no_version_history">Нет истории версий</string>
+    <string name="text_node_cache_cleared">Кэш узлов очищен</string>
     <string name="text_nodejs_doctor">Диагностика Node.js</string>
     <string name="text_nodejs_doctor_export_json">Отчёт JSON</string>
     <string name="text_nodejs_doctor_export_text">Текстовый отчёт</string>
@@ -1905,6 +1995,7 @@
     <string name="text_nodejs_doctor_generation_failed">Не удалось создать диагностический отчёт Node.js</string>
     <string name="text_nodejs_inspector_enabled">Разрешить Inspector для скриптов Node.js</string>
     <string name="text_not_enough_color_libraries_to_reorder">Для изменения порядка нужно не менее 2 собственных цветовых библиотек</string>
+    <string name="text_not_installed">Не установлено</string>
     <string name="text_not_intelligent_confirm">При одном состоянии и одной группе цвет никогда не меняется\n\nВсё равно сохранить?</string>
     <string name="text_notification_access_permission">Доступ к уведомлениям</string>
     <string name="text_notify_client_connection_changes">Уведомлять об изменениях клиентов</string>
@@ -1913,14 +2004,17 @@
     <string name="text_offline_docs_unavailable">Офлайн-документация недоступна</string>
     <string name="text_offline_docs_unavailable_prompt">Установите или включите официальный плагин Offline Docs либо переключитесь на онлайн-документацию.</string>
     <string name="text_old_path">Старый путь</string>
+    <string name="text_open">Открыть</string>
     <string name="text_open_in_terminal">Открыть в терминале</string>
     <string name="text_open_in_three_block_compose_designer">Открыть в дизайнере 3-Block Compose</string>
     <string name="text_open_main_activity">Открыть главный экран</string>
     <string name="text_open_memory_diagnostics">Открыть диагностику памяти</string>
+    <string name="text_open_with">Открыть с помощью</string>
     <string name="text_operation">Операция</string>
     <string name="text_operation_aborted">Прервано</string>
     <string name="text_operation_completed">Завершено</string>
     <string name="text_operation_is_completed">Операция завершена</string>
+    <string name="text_operational">Работоспособна</string>
     <string name="text_options">Опции</string>
     <string name="text_organization">Название организации</string>
     <string name="text_organizational_unit">Организационная единица</string>
@@ -2254,6 +2348,22 @@
     <string name="text_privileged_edit_recovery">Файлы восстановления:\n%1$s</string>
     <string name="text_privileged_edit_unknown">Не удалось подтвердить результат сохранения. Ваши изменения и файлы восстановления сохранены. При следующем сохранении исходный файл будет проверен перед новой записью.</string>
     <string name="text_privileged_edit_unsupported">Этот файл или файловая система не поддерживает безопасную замену с сохранением атрибутов. Ваши изменения сохранены. Используйте Сохранить как для сохранения отдельной копии.</string>
+    <string name="text_process_exit_history">История завершений процессов</string>
+    <string name="text_process_exit_history_anr">Приложение не отвечает</string>
+    <string name="text_process_exit_history_crash">Сбой приложения</string>
+    <string name="text_process_exit_history_current_app">Текущее приложение: %1$s %2$s (%3$d)</string>
+    <string name="text_process_exit_history_empty">За этот период нет системных записей о завершениях.</string>
+    <string name="text_process_exit_history_failed">Не удалось прочитать историю завершений. Повторите попытку.</string>
+    <string name="text_process_exit_history_low_memory">Завершение из-за нехватки системной памяти</string>
+    <string name="text_process_exit_history_memory_limiter">Достигнут системный лимит памяти</string>
+    <string name="text_process_exit_history_no_description">Системное описание отсутствует.</string>
+    <string name="text_process_exit_history_record">%1$s\nПроцесс: %2$s (PID %3$d)\n%4$s\nСистемная причина: %5$s (%6$d), статус: %7$d\nPSS / RSS: %8$d / %9$d KiB\n%10$s</string>
+    <string name="text_process_exit_history_scope">До %1$d системных записей за последние %2$d дней с момента этой установки для процессов, связанных с приложением. Включены обычные завершения и остановки системой; запись не всегда означает сбой. История может быть неполной. PSS / RSS отражают последние системные замеры, а не память при завершении; 0 означает отсутствие замера. Записи могут относиться к предыдущей версии приложения.</string>
+    <string name="text_process_exit_history_self_exit">Процесс завершился самостоятельно</string>
+    <string name="text_process_exit_history_system">Системное завершение; см. причину и описание</string>
+    <string name="text_process_exit_history_unknown">Неклассифицированное завершение; см. причину и описание</string>
+    <string name="text_process_exit_history_unsupported">История завершений процессов требует Android 11 или новее.</string>
+    <string name="text_process_exit_history_user_stop">Остановка по запросу пользователя или системы</string>
     <string name="text_process_log">Журнал процесса</string>
     <string name="text_project">Проект</string>
     <string name="text_project_json_reloaded">project.json изменён в редакторе, на странице показано новое содержимое</string>
@@ -2286,6 +2396,7 @@
     <string name="text_redo">Повторить</string>
     <string name="text_redo_simplified">Повто</string>
     <string name="text_reference_state">Опорное состояние</string>
+    <string name="text_refresh">Обновить</string>
     <string name="text_refresh_explorer_may_needed">Может потребоваться пролистывание страницы проводника для обновления</string>
     <string name="text_regex">Regex</string>
     <string name="text_reinstall">Переустановить</string>
@@ -2355,6 +2466,7 @@
     <string name="text_restore_to_specified_path">Восстановить в указанный путь</string>
     <string name="text_restoring" tools:ignore="TypographyEllipsis">Восстановление...</string>
     <string name="text_result">Результат</string>
+    <string name="text_resume">Продолжить</string>
     <string name="text_retention_policies">Политики хранения</string>
     <string name="text_retrieving_changelog" tools:ignore="TypographyEllipsis">Получение списка изменений...</string>
     <string name="text_retrieving_plugin_list_data" tools:ignore="TypographyEllipsis">Получение данных списка плагинов...</string>
@@ -2364,6 +2476,9 @@
     <string name="text_revision_op_restore_pre">Перед восстановлением</string>
     <string name="text_revision_op_save_pre">Перед сохранением</string>
     <string name="text_rhino_java_primitive_wrap">Обёртка примитивов Java</string>
+    <string name="text_root_access">Root-доступ</string>
+    <string name="text_root_manager_apps">Приложения для управления root</string>
+    <string name="text_root_manager_apps_empty">Подходящие приложения не найдены. Можно добавить установленное приложение вручную.</string>
     <string name="text_root_mode_title">Проверка прав root</string>
     <string name="text_rotation_daily">Ежедневно в заданное время</string>
     <string name="text_rotation_interval">Интервал</string>
@@ -2416,6 +2531,7 @@
     <string name="text_script_module_debug_print">Отладочный вывод</string>
     <string name="text_script_module_debug_print_modules">Модули для вывода</string>
     <string name="text_script_states_hint">От %1$d до %2$d имён состояний через запятую; скрипты переключают их через colors.theme.state(name)</string>
+    <string name="text_search">Поиск</string>
     <string name="text_search_all_colors">Искать все цвета</string>
     <string name="text_search_color">Поиск цвета</string>
     <string name="text_search_help">Помощь по поиску</string>
@@ -2425,13 +2541,17 @@
     <string name="text_seed_from_color_palette" tools:ignore="TypographyEllipsis">Из цветовой палитры...</string>
     <string name="text_seed_state_night_mode">Ночной режим (ночные цвета заполнены)</string>
     <string name="text_seed_wallpaper_color">Цвет обоев %1$s</string>
+    <string name="text_select">Выберите</string>
     <string name="text_select_a_configuration_template">Выберите шаблон конфигурации</string>
     <string name="text_select_file_to_import">Выберите файл для импорта</string>
     <string name="text_select_icon">Выбрать значок</string>
+    <string name="text_select_image">Выбрать изображение</string>
+    <string name="text_self_check">Самопроверка</string>
     <string name="text_server_address">Адрес сервера</string>
     <string name="text_server_mode">Режим сервера</string>
     <string name="text_server_mode_manager">Менеджер режима сервера</string>
     <string name="text_service">Сервис</string>
+    <string name="text_service_status">Состояние службы</string>
     <string name="text_set_a_name_for_the_new_configuration">Задайте имя для новой конфигурации</string>
     <string name="text_set_as_working_dir">Как рабочий каталог</string>
     <string name="text_set_breakpoint">Установить точку останова</string>
@@ -2441,9 +2561,12 @@
     <string name="text_setup_wizards">Мастера настройки</string>
     <string name="text_setup_wizards_hint">Выберите мастера для запуска. Выбранные мастера запускаются по очереди</string>
     <string name="text_sha256_mismatch_multiline_expected_actual">Несовпадение SHA-256.\n\nОжидалось: %1$s\nФактически: %2$s</string>
+    <string name="text_shizuku_access">Разрешения Shizuku</string>
     <string name="text_shizuku_not_running">Shizuku не запущен</string>
     <string name="text_should_not_be_empty">Текст не может быть пустым</string>
     <string name="text_show">Показать</string>
+    <string name="text_show_less">Показать меньше</string>
+    <string name="text_show_more">Показать больше</string>
     <string name="text_sign">Подписать</string>
     <string name="text_signature_algorithm">Алгоритм подписи</string>
     <string name="text_signature_configuration">Конфигурация подписи</string>
@@ -2487,6 +2610,8 @@
     <string name="text_sort_strategy_version_release_time">Дата выпуска версии</string>
     <string name="text_source">Источник</string>
     <string name="text_source_file_path">Путь к исходному коду</string>
+    <string name="text_stable_mode_advice">При нестабильном анализе интерфейса попробуйте включить стабильный режим. Отключите его, если нужные элементы не обнаруживаются.\nПосле изменения перезапустите службу специальных возможностей. Предоставьте права root, изменения защищенных настроек или Shizuku для перезапуска из этого диспетчера либо перезапустите службу в системных настройках.</string>
+    <string name="text_start">Запустить</string>
     <string name="text_start_wizard">Запустить мастер</string>
     <string name="text_state_or_province">Штат или провинция</string>
     <string name="text_state_source">Источник состояния</string>
@@ -2514,6 +2639,7 @@
     <string name="text_system_download_manager_downloading">Системный диспетчер загрузок загружает файл. Установка продолжится после завершения.</string>
     <string name="text_system_download_manager_failed">Системному диспетчеру загрузок не удалось загрузить файл: %1$s</string>
     <string name="text_system_download_manager_unavailable">Системный диспетчер загрузок недоступен: %1$s</string>
+    <string name="text_system_settings">Системные настройки</string>
     <string name="text_tailor_made_developer">Индивидуальный разработчик</string>
     <string name="text_task">Задание</string>
     <string name="text_terminal_new_session">Новый сеанс</string>
@@ -2559,7 +2685,9 @@
     <string name="text_typescript_project_rename_applied">Символ переименован во всех затронутых файлах</string>
     <string name="text_typescript_project_rename_preview">Переименовать \"%1$s\" в \"%2$s\" в %3$d файлах (%4$d ссылок)? Все затронутые файлы будут сохранены одной транзакцией.</string>
     <string name="text_unable_to_build_apk_as_autojs6_does_not_include_selected_abi">Выбранный ABI \"%s\" не может быть использован для создания упакованного приложения, поскольку текущая версия AutoJs6 не включает указанный ABI.</string>
+    <string name="text_unavailable">Недоступно</string>
     <string name="text_unavailable_abi_for">ABI \"%s\" недоступен</string>
+    <string name="text_unbound">Не привязана</string>
     <string name="text_undo">Отменить</string>
     <string name="text_undo_auto_fill">Отменить заполнение</string>
     <string name="text_undo_script_change">Отменить изменение скрипта</string>
@@ -2584,6 +2712,7 @@
     <string name="text_updates_checked_states_cleared">Обновления проверенные состояния очищены</string>
     <string name="text_updates_snack_bar_act_later">Позже</string>
     <string name="text_updates_snack_bar_act_view">Просмотр</string>
+    <string name="text_uptime">Время работы</string>
     <string name="text_usage_instructions">Использование</string>
     <string name="text_usage_stats_permission">Доступ к статистике использования</string>
     <string name="text_use_android_n_shortcut">Использовать ярлык Android 7.0</string>
@@ -2628,6 +2757,8 @@
     <string name="text_weekly_task">Недельное задание</string>
     <string name="text_weekly_task_should_check_day_of_week">Должен быть выбран хотя бы один день</string>
     <string name="text_welcome_to_app">Добро пожаловать в %1$s</string>
+    <string name="text_window_state_changes_only">Только изменения состояния окна</string>
+    <string name="text_windows">Окна</string>
     <string name="text_wizard_profile">Профиль</string>
     <string name="text_wizard_profile_delete">Удалить профиль</string>
     <string name="text_wizard_profile_delete_confirm">Удалить профиль \"%1$s\"?</string>
@@ -2642,6 +2773,7 @@
     <string name="text_wizard_profile_update">Обновить этот профиль текущим выбором</string>
     <string name="text_working_dir_path">Путь к рабочему каталогу</string>
     <string name="text_working_dir_path_with_value">Рабочий каталог: %1$s</string>
+    <string name="text_write_secure_settings">Изменение защищенных настроек</string>
     <string name="text_write_system_settings">Запись системных настроек</string>
     <string name="text_writing_app_icon">Запись значка приложения</string>
     <string name="text_writing_resources_arsc">Запись resources.arsc</string>

@@ -7,7 +7,6 @@
     <string name="text_a11y_restricted_settings_alternatives_title">システムのスイッチを使わずに有効にする</string>
     <string name="text_a11y_restricted_settings_app_info_hint">右上の \"その他\" &gt; \"制限付き設定を許可\" をタップし, ユーザー補助設定に戻って AutoJs6 をオンにしてください</string>
     <string name="text_a11y_restricted_settings_auto_unlocked">ユーザー補助の設定制限を自動的に解除しました</string>
-    <string name="text_a11y_restricted_settings_checking">制限付き設定を確認中</string>
     <string name="text_a11y_restricted_settings_guide_content">インストール元によってユーザー補助のスイッチが制限され, グレー表示になったり有効にできなくなったりする場合があります. 自動解除はできませんでした.\n\nシステムのユーザー補助設定で AutoJs6 を一度タップし, アプリ情報 &gt; その他 &gt; 制限付き設定を許可をお試しください. メニュー名はシステムによって異なります. Shizuku または Root の権限を付与してから戻り, 再試行することもできます.</string>
     <string name="text_a11y_restricted_settings_guide_content_cleared">%1$s で確認しました: システムは AutoJs6 のユーザー補助スイッチを制限していません. ユーザー補助設定で AutoJs6 を直接オンにできます.</string>
     <string name="text_a11y_restricted_settings_guide_content_verified">%1$s で確認しました: システムが AutoJs6 のユーザー補助スイッチを制限しています (スイッチがグレー表示になるか, タップすると \"制限付き設定\" と表示されます).\n\n\"%1$s で制限を解除\" をタップすると, システムの画面に戻らずに制限を解除し, アクセシビリティサービスを有効にできます.\n\n手動で解除するには: \"アプリ情報\" を開き, 右上の \"その他\" &gt; \"制限付き設定を許可\" をタップしてから, ユーザー補助設定に戻って AutoJs6 をオンにしてください.</string>
@@ -15,14 +14,12 @@
     <string name="text_a11y_restricted_settings_hint">ユーザー補助スイッチがグレー表示になるか \"制限付き設定\" と表示される場合は, まず \"アプリ情報\" の右上にある \"その他\" から制限付き設定を許可してください</string>
     <string name="text_a11y_restricted_settings_item_adb">ADB で \"セキュリティ設定の書き込み\" 権限を付与</string>
     <string name="text_a11y_restricted_settings_item_shizuku">Shizuku を許可</string>
-    <string name="text_a11y_restricted_settings_not_restricted">ユーザー補助の設定は制限されていません</string>
     <string name="text_a11y_restricted_settings_unlock_failed">%1$s で制限付き設定を解除できませんでした: %2$s</string>
     <string name="text_a11y_restricted_settings_unlocked">制限付き設定を解除し, アクセシビリティサービスを有効にしました</string>
     <string name="text_a11y_restricted_settings_unlocked_not_started">制限付き設定を解除しましたが, アクセシビリティサービスは自動で起動しませんでした. ユーザー補助設定で AutoJs6 をオンにしてください</string>
     <string name="text_a11y_restricted_settings_unlocking">%1$s で制限付き設定を解除しています</string>
     <string name="text_restricted_settings">制限付き設定</string>
     <string name="text_restricted_settings_value_cleared">なし (%1$s で確認済み)</string>
-    <string name="text_restricted_settings_value_confirmed">制限あり, タップして解除を試す</string>
     <string name="text_restricted_settings_value_file">可能性あり (ファイルからインストール)</string>
     <string name="text_restricted_settings_value_store">なし (アプリストアからインストール)</string>
     <string name="text_restricted_settings_value_unknown">可能性あり (インストール元が不明)</string>

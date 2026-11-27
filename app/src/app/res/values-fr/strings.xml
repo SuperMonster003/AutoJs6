@@ -7,7 +7,12 @@
 <!-- Proofreader : [ JetBrains AI Assistant ] -->
 
 <resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="a11y_advanced_protection_explanation">La protection avancée Android 17 peut restreindre les services qui ne sont pas des outils d\'accessibilité, y compris ce service de compatibilité. Le mode global ne suffit pas à établir si ce service est bloqué. Vérifiez son état réel et les paramètres d\'accessibilité Android. Le droit de modifier les paramètres sécurisés ne contourne pas les restrictions système.</string>
+    <string name="a11y_advanced_protection_off">Désactivée</string>
+    <string name="a11y_advanced_protection_on">Activée</string>
+    <string name="a11y_advanced_protection_status">État actuel: %1$s</string>
     <string name="a11y_advanced_protection_title">Protection avancée</string>
+    <string name="a11y_advanced_protection_unknown">Indisponible</string>
     <string name="apk_info_components">Composants</string>
     <string name="apk_info_components_aab">Modules: %1$d</string>
     <string name="apk_info_components_apk">APK: %1$d, sélectionnés: %2$d, OBB: %3$d</string>
@@ -130,6 +135,7 @@
     <string name="description_release_history_preference">Consulter l\'historique des versions publiées d\'AutoJs6 sur GitHub ainsi que les statistiques des principales catégories.</string>
     <string name="description_restart_strategy">La stratégie de redémarrage n\'affecte que le bouton de redémarrage dans le tiroir de la page d\'accueil.\n\nRedémarrage rapide : redémarre rapidement l\'application. Si le redémarrage échoue ou qu\'un comportement inattendu survient, essayez de passer à \"Redémarrage planifié\".\nRedémarrage planifié : configure à l\'avance une tâche de courte durée. Après l\'arrêt de l\'application, elle redémarrera selon la planification afin de relancer l\'application.</string>
     <string name="description_rhino_java_primitive_wrap">Interrupteur activé (par défaut) : les valeurs retournées par les méthodes Java de type Number/Boolean/Character sont encapsulées comme objets Java et exposées au script (String exclu). typeof vaut \"object\", species vaut \"JavaObject\" ; les méthodes Java restent accessibles, ce qui permet de conserver les caractéristiques de type précises de Java et la résolution de surcharge.\n\nInterrupteur désactivé : les types ci-dessus ne sont plus encapsulés et sont exposés directement comme primitives JavaScript (number/boolean/chaîne à un seul caractère). typeof correspond au type JavaScript respectif, plus conforme à la sémantique/à l\'écosystème JavaScript. Il est toujours possible de déclarer explicitement un wrapper Java avec new, par ex. new java.lang.Boolean(true).\n\nVoir : http://issues.autojs6.com/435</string>
+    <string name="description_root_manager_apps">Applications installées pouvant gérer les droits root. Ouvrez une application pour vérifier ses autorisations, ou ajoutez un candidat manuellement.</string>
     <string name="description_root_mode_preference">Si l\'appareil utilise une méthode d\'accès Root non standard ou si la détection des droits Root donne un résultat incorrect, vous pouvez choisir \"Forcer le mode Root\" ou \"Forcer le mode sans Root\".</string>
     <string name="description_root_record_out_file_type_preference">Type binaire : non modifiable, avec l\'extension de fichier \"auto\".\nType JavaScript : peut être édité ou copié directement, avec l\'extension de fichier \"js\".</string>
     <string name="description_screen_capture_request_delay">Lors de la demande d\'autorisation de capture d\'écran, la fenêtre de demande affichée peut comporter une animation de fondu lors de sa disparition. Si `images.captureScreen` est appelé immédiatement, la capture obtenue peut contenir le contenu de cette fenêtre et être partiellement masquée.\n\nLa valeur de cette option ajoute un délai (en millisecondes) avant d\'effectuer la capture juste après l\'obtention de l\'autorisation, afin d\'éviter le problème de masquage ci-dessus.\n\nCette option ne s\'applique qu\'à la première capture après l\'obtention de l\'autorisation ; les captures suivantes ne seront plus affectées par cette valeur.</string>
@@ -151,13 +157,18 @@
     <string name="dialog_button_cancel_download">Annuler</string>
     <string name="dialog_button_choose_path">Choisir</string>
     <string name="dialog_button_clear">Effacer</string>
+    <string name="dialog_button_clear_items">Effacer</string>
+    <string name="dialog_button_close">Fermer</string>
     <string name="dialog_button_connect">Se connecter</string>
     <string name="dialog_button_convert">Convertir</string>
     <string name="dialog_button_copy_path">Copier</string>
     <string name="dialog_button_default_prefix">Préfixe def</string>
+    <string name="dialog_button_details">Détails</string>
+    <string name="dialog_button_disable">Désactiver</string>
     <string name="dialog_button_discard_changes">Ignorer</string>
     <string name="dialog_button_download_in_background">Arrière-plan</string>
     <string name="dialog_button_download_with_browser">Navigateur</string>
+    <string name="dialog_button_enable">Activer</string>
     <string name="dialog_button_file_information">Infos fichier</string>
     <string name="dialog_button_history">Historique</string>
     <string name="dialog_button_homepage">Accueil</string>
@@ -174,13 +185,16 @@
     <string name="dialog_button_remove">Supprimer</string>
     <string name="dialog_button_restore">@string/text_restore</string>
     <string name="dialog_button_retrieve">Récupérer</string>
+    <string name="dialog_button_retry">Réessayer</string>
     <string name="dialog_button_save_and_continue">Enregistrer et continuer</string>
     <string name="dialog_button_save_and_reload">Enregistrer et recharger</string>
     <string name="dialog_button_save_as">Enregistrer sous</string>
     <string name="dialog_button_system_settings_simplified">Système</string>
     <string name="dialog_button_update_now">Mise à jour</string>
+    <string name="dialog_button_use_default">Par défaut</string>
     <string name="dialog_button_use_palette">Utiliser la palette</string>
     <string name="dialog_button_view_matched_version">Voir la version compatible</string>
+    <string name="dialog_button_view_report">Voir le rapport</string>
     <string name="dialog_button_view_shortcuts">Voir les raccourcis</string>
     <string name="dialog_button_view_update">Voir la mise à jour</string>
     <string name="dialog_button_view_with_browser">@string/dialog_button_download_with_browser</string>
@@ -220,6 +234,7 @@
     <string name="entry_editor_theme_mode_unified">Utiliser un thème dans les deux modes</string>
     <string name="entry_editor_word_wrap_indent_style_classic">Continuation sans indentation</string>
     <string name="entry_editor_word_wrap_indent_style_continuation">Indentation de continuation</string>
+    <string name="entry_explorer_columns_auto">Auto</string>
     <string name="entry_explorer_pane_start_directory_custom">Répertoire personnalisé</string>
     <string name="entry_explorer_pane_start_directory_last">Dernier répertoire</string>
     <string name="entry_explorer_pane_start_directory_working">Répertoire de travail</string>
@@ -240,6 +255,9 @@
     <string name="entry_keep_screen_on_when_in_foreground_homepage_only">Page d\'accueil uniquement</string>
     <string name="entry_launcher_icon_adaptive">Icône adaptative</string>
     <string name="entry_launcher_icon_transparent_background">Icône à fond transparent</string>
+    <string name="entry_multi_column_mode_split">Scindé</string>
+    <string name="entry_multi_column_mode_split_tiled">Scindé + mosaïque</string>
+    <string name="entry_multi_column_mode_tiled">Mosaïque</string>
     <string name="entry_night_mode_always_off">Toujours désactivé</string>
     <string name="entry_night_mode_always_on">Toujours activé</string>
     <string name="entry_night_mode_follow_system">Suivre le système</string>
@@ -248,6 +266,7 @@
     <string name="entry_root_record_out_file_type_binary">Type binaire (non éditable)</string>
     <string name="entry_root_record_out_file_type_js">Type JavaScript (modifiable)</string>
     <string name="error_ace_editor_unavailable">L\'éditeur Ace est indisponible; JsDroidEditor reste actif</string>
+    <string name="error_an_error_occurred">Une erreur s\'est produite</string>
     <string name="error_android_package_archive_invalid">Package Android non valide: %1$s</string>
     <string name="error_apk_builder_remote_build_not_supported_by_plugin">Le plug-in APK Builder installé n\'annonce pas de capacité de construction d\'APK compatible. Installez une version du plug-in correspondant à cette version d\'AutoJs6.</string>
     <string name="error_apk_builder_template_host_version_outside_range">Le plugin APK Builder installé prend en charge les versionCode d\'hôte AutoJs6 %1$d-%2$d, mais l\'hôte actuel est %3$d. Installez la version correspondante du plugin.</string>
@@ -314,6 +333,7 @@
     <string name="error_failed_to_change_the_toggle_state">Échec de la modification de l\'état de l\'interrupteur</string>
     <string name="error_failed_to_create">Fail to create</string>
     <string name="error_failed_to_enable_the_plugin">Échec de l\'activation du plugin</string>
+    <string name="error_failed_to_go_to_access_settings">Échec d\'ouverture de la page des paramètres</string>
     <string name="error_failed_to_launch_manager">Échec du lancement du gestionnaire</string>
     <string name="error_failed_to_launch_system_settings">Échec du lancement des paramètres système</string>
     <string name="error_failed_to_load_plugins_with_reason">Échec du chargement des plugins.\nRaison : %1$s.</string>
@@ -327,6 +347,7 @@
     <string name="error_file_contains_unaccepted_decoding_replacements">L\'enregistrement est bloqué car des octets source non valides ont été remplacés. Ouvrez l\'encodage du fichier et utilisez explicitement Recharger ou Convertir.</string>
     <string name="error_file_state_unknown_reload_required">L\'état du fichier d\'origine est inconnu. Rechargez le fichier avant de continuer.</string>
     <string name="error_get_github_latest_release">Impossible d\'obtenir la dernière version GitHub</string>
+    <string name="error_illegal_url_argument" formatted="false">L\'URL doit commencer par un protocole comme \"https://\" et ainsi de suite</string>
     <string name="error_input_fields_check_failed">Échec de la vérification du champ de saisie</string>
     <string name="error_invalid_color">Couleur invalide</string>
     <string name="error_invalid_github_repo">Invalide le dépôt GitHub : %s</string>
@@ -679,6 +700,8 @@
     <string name="shortcut_backup_summary">Enregistrer les paramètres et les icônes, exporter et restaurer les raccourcis</string>
     <string name="shortcut_backup_title">Sauvegarde des raccourcis</string>
     <string name="shortcut_backup_waiting">Confirmez cet ajout dans le lanceur. Si vous avez annulé ou si aucune confirmation ne paraît, choisissez Ignorer ou Arrêter. La demande suivante attend la confirmation.</string>
+    <string name="summary_a11y_event_monitor">Liste en direct des derniers événements d\'accessibilité</string>
+    <string name="summary_a11y_service_self_check">Compter les nœuds racines des fenêtres et les nœuds, puis attendre un événement</string>
     <string name="summary_about_app_tips">Meilleure expérience utilisateur</string>
     <string name="summary_ace_custom_scrollbar_enabled">Utiliser les barres de défilement de l\'éditeur, qui signalent les erreurs et avertissements</string>
     <string name="summary_ace_font_ligatures_enabled">Afficher les combinaisons d\'opérateurs compatibles comme des ligatures de police de code</string>
@@ -732,6 +755,8 @@
     <string name="summary_editor_setting_unavailable_for_current_engine">Indisponible pour le moteur d\'éditeur actuel</string>
     <string name="summary_editor_shortcut_input_bar">Configurer les symboles de saisie rapide partagés par les moteurs d\'éditeur</string>
     <string name="summary_editor_word_wrap_indent_style">Choisir l\'indentation des lignes visuelles de continuation renvoyées</string>
+    <string name="summary_enable_a11y_service_with_secure_settings">Activer le service d\'accessibilité avec des paramètres sécurisés automatiquement lorsque cela est nécessaire.</string>
+    <string name="summary_enable_a11y_service_with_shizuku">Activer le service d\'accessibilité avec Shizuku automatiquement lorsque cela est nécessaire.</string>
     <string name="summary_explorer_customize_menu">Ordonner, afficher ou masquer et regrouper les éléments des menus de fichier et de dossier</string>
     <string name="summary_explorer_recent_records_directories">Les éléments récents incluent aussi les dossiers ouverts. Désactivé, seuls les fichiers sont enregistrés et les dossiers déjà enregistrés sont masqués</string>
     <string name="summary_extending_js_build_in_objects">Augmenter la flexibilité du code et permettre une fonctionnalité plus riche en étendant les objets intégrés JavaScript.</string>
@@ -797,7 +822,12 @@
     <string name="summary_use_volume_key_to_stop_running_scripts">Appuyez sur la touche \"Volume fort\" pour arrêter tous les scripts en cours d\'exécution.</string>
     <string name="symbol_colon_with_blank">" : "</string>
     <string name="term_internal_strorage">Stockage interne</string>
+    <string name="text_a11y_event_monitor">Moniteur d\'événements d\'accessibilité</string>
+    <string name="text_a11y_service_manager">Gestionnaire du service d\'accessibilité</string>
     <string name="text_a11y_service_may_be_needed">Un service d\'accessibilité peut être nécessaire</string>
+    <string name="text_a11y_service_restarted">Service d\'accessibilité redémarré</string>
+    <string name="text_a11y_service_started">Service d\'accessibilité démarré</string>
+    <string name="text_a11y_service_stopped">Service d\'accessibilité arrêté</string>
     <string name="text_aborting" tools:ignore="TypographyEllipsis">Interruption...</string>
     <string name="text_about">À propos</string>
     <string name="text_about_app_and_developer">A propos de l\'application et du développeur</string>
@@ -875,7 +905,9 @@
     <string name="text_act_by_set_text">Définir le texte (setText)</string>
     <string name="text_action">Action</string>
     <string name="text_activated_successfully">Activation réussie</string>
+    <string name="text_active_window_root">Nœud racine de la fenêtre active</string>
     <string name="text_add_all_to_color_library">Tout ajouter à une bibliothèque de couleurs</string>
+    <string name="text_add_application">Ajouter une application</string>
     <string name="text_add_bom">Ajouter un BOM</string>
     <string name="text_add_color_library">Ajouter une bibliothèque de couleurs</string>
     <string name="text_add_colors">Ajouter des couleurs</string>
@@ -886,12 +918,14 @@
     <string name="text_add_time">Ajouter une heure</string>
     <string name="text_add_to_color_library">Ajouter à une bibliothèque de couleurs</string>
     <string name="text_added_to_favorites">Ajoutée aux favoris</string>
+    <string name="text_adopted_by_first_event">adopté à partir de son premier événement (onServiceConnected non invoqué)</string>
     <string name="text_alias_cannot_be_empty">L\'alias ne peut pas être vide</string>
     <string name="text_alias_password">Mot de passe de l\'alias</string>
     <string name="text_all">Tous</string>
     <string name="text_all_history_entries">Toutes les entrées de l\'historique</string>
     <string name="text_all_items_cleared">Tous les éléments ont été effacés</string>
     <string name="text_all_settings">Tous les paramètres</string>
+    <string name="text_allow_setting_alarms_and_reminders_is_recommended">Il est recommandé d\'accorder l\'autorisation \"Autoriser la définition d\'alarmes et de rappels\" afin d\'assurer un déclenchement aussi ponctuel que possible, même écran éteint ou en veille</string>
     <string name="text_already_created">Créé</string>
     <string name="text_already_deleted">Supprimé</string>
     <string name="text_and_n_more">... et %d de plus</string>
@@ -943,6 +977,7 @@
     <string name="text_autojs4_comparison_identical">La sortie console est identique</string>
     <string name="text_autojs4_comparison_running_with" tools:ignore="TypographyEllipsis">Exécution avec %1$s...</string>
     <string name="text_autojs4_comparison_timed_out">%1$s a dépassé %2$d secondes et a été arrêté</string>
+    <string name="text_available">Disponible</string>
     <string name="text_batch_rename" tools:ignore="TypographyEllipsis">Renommer par lot...</string>
     <string name="text_batch_restore_summary">Restaurés %1$d, ignorés %2$d, échoués %3$d</string>
     <string name="text_battery_thresholds">Seuils de batterie</string>
@@ -1011,6 +1046,7 @@
     <string name="text_clear_explorer_recent_history">Effacer les éléments récents</string>
     <string name="text_clear_file_selection">Effacer la sélection de fichiers</string>
     <string name="text_clear_media_playback_history">Effacer l\'historique de lecture multimédia</string>
+    <string name="text_clear_node_cache">Vider le cache des nœuds</string>
     <string name="text_clear_plugin_center_cache">Vider le cache du centre des plugins</string>
     <string name="text_clear_pre_execute_script">Effacer le script de pré-exécution</string>
     <string name="text_clear_trash">Vider la corbeille</string>
@@ -1019,15 +1055,18 @@
     <string name="text_clear_version_history">Effacer l\'historique des versions</string>
     <string name="text_clear_version_history_confirm">Effacer tous les éléments de l\'historique des versions?</string>
     <string name="text_click_icon_to_add_launcher_shortcut">Appuyez sur l\'icône pour ajouter un raccourci au lanceur</string>
+    <string name="text_click_ok_to_go_to_settings">Cliquez sur \"OK\" pour accéder aux paramètres.</string>
     <string name="text_click_other_areas_to_exit_selection">Appuyez ailleurs pour quitter la sélection</string>
     <string name="text_client">Client</string>
     <string name="text_client_host">Hôte du client</string>
     <string name="text_client_mode">Mode client</string>
     <string name="text_client_mode_manager">Gestionnaire du mode client</string>
     <string name="text_client_version">Version du client</string>
+    <string name="text_clients">Clients</string>
     <string name="text_clone">Cloner</string>
     <string name="text_clone_color_library">Cloner une bibliothèque de couleurs</string>
     <string name="text_close_floating_button">Fermer le bouton flottant</string>
+    <string name="text_close_session">Fermer la session</string>
     <string name="text_code">Code</string>
     <string name="text_code_beautify">Formater le code</string>
     <string name="text_code_block_no_language">Langage non indiqué</string>
@@ -1221,6 +1260,7 @@
     <string name="text_confirm_to_remove">Êtes-vous sûr de supprimer ?</string>
     <string name="text_confirm_to_uninstall">Voulez-vous vraiment désinstaller ?</string>
     <string name="text_connect">Connecter</string>
+    <string name="text_connected">Connecté</string>
     <string name="text_connected_at">Connecté à</string>
     <string name="text_connected_clients">Clients connectés</string>
     <string name="text_connected_count_with_colon">Connectés : %1$d</string>
@@ -1234,6 +1274,7 @@
     <string name="text_contrast_below">sous %1$s</string>
     <string name="text_contrast_meets">atteint %1$s</string>
     <string name="text_contrast_nearest_hint">À côté de la couleur : la couleur la plus proche avec au moins 3:1 sur cet arrière-plan</string>
+    <string name="text_control">Contrôle</string>
     <string name="text_copy_ace_diagnostics">Copier les diagnostics Ace</string>
     <string name="text_copy_address">Copier l\'adresse</string>
     <string name="text_copy_all_files_to_new_directory">Copier tous les fichiers dans un nouveau répertoire</string>
@@ -1243,6 +1284,7 @@
     <string name="text_copy_download_link">Copier le lien de téléchargement</string>
     <string name="text_copy_file">Copier le fichier</string>
     <string name="text_copy_folder">Copier le dossier</string>
+    <string name="text_copy_info">Copier les informations</string>
     <string name="text_copy_line">Copier la ligne</string>
     <string name="text_copy_markdown">Copier le Markdown</string>
     <string name="text_copy_same_path_confirm">Le chemin source est identique au chemin de destination. Continuer la copie?\n\nNouveau nom : \"%1$s\".</string>
@@ -1408,6 +1450,8 @@
     <string name="text_elapsed_ago">il y a %s</string>
     <string name="text_emergency_drafts">Brouillons d\'urgence</string>
     <string name="text_empty_configuration">Config vide</string>
+    <string name="text_enable_a11y_service_with_secure_settings_automatically">Activer le service d\'accessibilité avec des paramètres sécurisés automatiquement.</string>
+    <string name="text_enable_a11y_service_with_shizuku_automatically">Activer le service d\'accessibilité avec Shizuku automatiquement.</string>
     <string name="text_encoding_cannot_decode_file">Impossible de décoder le fichier</string>
     <string name="text_encoding_cannot_represent_current_text">Impossible de représenter le texte actuel</string>
     <string name="text_encoding_compatible">Compatible</string>
@@ -1418,6 +1462,8 @@
     <string name="text_error">Erreur</string>
     <string name="text_error_copy_file" formatted="true">Échec de la copie du fichier: %s</string>
     <string name="text_estimated">Estimé</string>
+    <string name="text_events">Événements</string>
+    <string name="text_events_dropped_while_paused">%d événement(s) ignoré(s) pendant la pause</string>
     <string name="text_exception_info">Infos de l\'exception</string>
     <string name="text_exclude_dirs">Répertoires exclus</string>
     <string name="text_exclude_dirs_add">Ajouter un répertoire</string>
@@ -1461,6 +1507,11 @@
     <string name="text_explorer_click_action_dont_ask_again">Ne plus demander</string>
     <string name="text_explorer_click_action_open_file">Ouvrir le fichier</string>
     <string name="text_explorer_click_action_open_folder">Ouvrir le dossier</string>
+    <string name="text_explorer_columns_landscape">Colonnes en paysage</string>
+    <string name="text_explorer_columns_portrait">Colonnes en portrait</string>
+    <string name="text_explorer_columns_summary">Portrait %1$s, paysage %2$s</string>
+    <string name="text_explorer_columns_summary_auto">Auto (portrait %1$d, paysage %2$d)</string>
+    <string name="text_explorer_columns_summary_auto_value">auto (%1$d)</string>
     <string name="text_explorer_cross_pane_reason_archive">Une archive est en cours de consultation</string>
     <string name="text_explorer_cross_pane_reason_load_failed">Le répertoire ne peut pas être ouvert</string>
     <string name="text_explorer_cross_pane_reason_navigating">Ouverture du répertoire en cours</string>
@@ -1604,14 +1655,19 @@
     <string name="text_extracting_archive">Extraction de l\'archive</string>
     <string name="text_extracting_plugin_asset">Extraction d\'asset du plugin</string>
     <string name="text_failed_to_build">Échec de la compilation</string>
+    <string name="text_failed_to_clear_node_cache">Impossible de vider le cache des nœuds</string>
     <string name="text_failed_to_create_key_store">Échec de la création de la clé de signature</string>
     <string name="text_failed_to_delete">Échec de la suppression</string>
+    <string name="text_failed_to_disable_a11y_service">Échec de la désactivation du service d\'accessibilité</string>
     <string name="text_failed_to_download">Échec du téléchargement</string>
+    <string name="text_failed_to_enable_a11y_service">Impossible d\'activer le service d\'accessibilité</string>
     <string name="text_failed_to_export_color_libraries">Échec de l\'exportation des bibliothèques de couleurs</string>
     <string name="text_failed_to_format">Échec du formatage</string>
     <string name="text_failed_to_import">Échec de l\'importation</string>
     <string name="text_failed_to_install">Échec de l\'installation</string>
     <string name="text_failed_to_locate">Échec de la localisation</string>
+    <string name="text_failed_to_open_layout_file">Échec de l\'ouverture du fichier de mise en page</string>
+    <string name="text_failed_to_restart_a11y_service">Impossible de redémarrer le service d\'accessibilité</string>
     <string name="text_failed_to_retrieve">Échec de la récupération</string>
     <string name="text_failed_to_save_project_json">Échec de l\'enregistrement de project.json</string>
     <string name="text_failed_to_save_to_download">Échec de l\'enregistrement dans Download : %1$s</string>
@@ -1672,6 +1728,19 @@
     <string name="text_groups">Groupes</string>
     <string name="text_guard_mode">Mode garde</string>
     <string name="text_hang_auto_restart">Redémarrer en cas de blocage</string>
+    <string name="text_hang_duration_hours">%1$d h %2$d min</string>
+    <string name="text_hang_duration_minutes">%1$d min %2$d s</string>
+    <string name="text_hang_duration_seconds">%d s</string>
+    <string name="text_hang_freeze_record">Gelé pendant %2$s à partir du %1$s, scripts en cours : %3$d</string>
+    <string name="text_hang_freeze_records">Gels enregistrés (%d)</string>
+    <string name="text_hang_freeze_records_hint">AutoJs6 a été gelé ou suspendu par le système pendant les périodes ci-dessous (veille profonde de l\'appareil non comprise). Les gels prolongés sont généralement dus aux politiques d\'économie d\'énergie ou d\'arrière-plan du système.</string>
+    <string name="text_hang_notice_restart_content">Le %1$s, le thread principal d\'AutoJs6 n\'a pas répondu pendant %2$s ; AutoJs6 a donc redémarré automatiquement et les tâches déclenchées par \"Au démarrage d\'AutoJs6\" se sont exécutées à nouveau.\n\nLe rapport peut être consulté et partagé dans \"Réglages &gt; Les options du développeur &gt; Rapports de blocage\".</string>
+    <string name="text_hang_notice_restart_title">AutoJs6 a redémarré automatiquement</string>
+    <string name="text_hang_report_kind_restart">Redémarré automatiquement</string>
+    <string name="text_hang_report_kind_restart_skipped">Non redémarré (déjà 2 redémarrages en 10 minutes)</string>
+    <string name="text_hang_report_kind_unresponsive">Ne répond pas</string>
+    <string name="text_hang_reports">Rapports de blocage</string>
+    <string name="text_hang_reports_empty">Aucun rapport de blocage pour le moment. Un rapport est écrit ici lorsque le thread principal ne répond pas pendant 10 secondes.</string>
     <string name="text_harmony_analogous">Analogue</string>
     <string name="text_harmony_colors">Harmonies</string>
     <string name="text_harmony_complementary">Complémentaire</string>
@@ -1709,6 +1778,8 @@
     <string name="text_import_strategy_manual_rename">Renommage manuel</string>
     <string name="text_import_strategy_overwrite">Écraser le profil existant</string>
     <string name="text_import_succeed">Importation réussie</string>
+    <string name="text_in_process_instance">Instance dans le processus</string>
+    <string name="text_in_progress">En cours</string>
     <string name="text_in_use">Utilisé</string>
     <string name="text_inspect_layout">Inspecter la disposition</string>
     <string name="text_inspect_layout_bounds">Inspecter les limites de la mise en page</string>
@@ -1733,6 +1804,7 @@
     <string name="text_interval_value">Intervalle</string>
     <string name="text_interval_value_range">Intervalle (%1$d à %2$d)</string>
     <string name="text_invalid_battery_thresholds">Seuils invalides</string>
+    <string name="text_invalid_character_is_removed">Caractère invalide est supprimé</string>
     <string name="text_invalid_coordinates">Coordonnées invalides</string>
     <string name="text_invalid_month_day">Saisissez les dates au format MM-JJ, par exemple 12-24</string>
     <string name="text_invalid_package_name">Nom de paquet non valide</string>
@@ -1756,10 +1828,14 @@
     <string name="text_key_store_password">Mot de passe du magasin de clés</string>
     <string name="text_label">Libellé</string>
     <string name="text_label_name">Étiquette</string>
+    <string name="text_label_state">État</string>
     <string name="text_lan_discovery">Découverte sur le réseau local (mDNS)</string>
     <string name="text_last_activity">Dernière activité</string>
     <string name="text_last_error">Dernière erreur</string>
+    <string name="text_last_event">Dernier événement</string>
     <string name="text_last_updates_checked_time">Dernière vérification : %s</string>
+    <string name="text_latest_activity">Dernière activité</string>
+    <string name="text_latest_package">Dernier paquet</string>
     <string name="text_latitude_range">Latitude (-90 à 90, nord positif)</string>
     <string name="text_launch">Lancer</string>
     <string name="text_launch_config">Configuration de lancement</string>
@@ -1777,6 +1853,7 @@
     <string name="text_launcher_shortcuts_may_be_lost_after_launcher_icon_changed">Le changement de l\'icône du lanceur sur certains appareils peut entraîner la perte de tous les raccourcis AutoJs6 existants, veuillez procéder avec prudence</string>
     <string name="text_licenses">Licences open source</string>
     <string name="text_lines_and_size">%1$d lignes, %2$s</string>
+    <string name="text_listeners">Écouteurs</string>
     <string name="text_listening">En écoute</string>
     <string name="text_listening_address">Adresse d\'écoute</string>
     <string name="text_loading_with_dots" tools:ignore="TypographyEllipsis">Chargement...</string>
@@ -1795,6 +1872,7 @@
     <string name="text_mail_trigger_watch_any">Toute surveillance</string>
     <string name="text_mail_trigger_watch_none">Aucune surveillance en arrière-plan n\'est encore configurée ; ajoutez-en une sur la page des surveillances des réglages du plugin de messagerie</string>
     <string name="text_main_file_name">Nom du fichier du script principal</string>
+    <string name="text_malfunctioning">Dysfonctionnement</string>
     <string name="text_manage">Gestion</string>
     <string name="text_manage_ignored_updates">Gérer les mises à jour ignorées</string>
     <string name="text_manage_key_store">Gérer le magasin de clés</string>
@@ -1845,6 +1923,15 @@
     <string name="text_moved_to_trash">Déplacé vers la corbeille</string>
     <string name="text_moving" tools:ignore="TypographyEllipsis">Déplacement...</string>
     <string name="text_moving_to_trash" tools:ignore="TypographyEllipsis">Déplacement vers la corbeille...</string>
+    <string name="text_multi_column">Affichage multicolonne</string>
+    <string name="text_multi_column_bar_auto">Auto (%1$d)</string>
+    <string name="text_multi_column_mode">Mode d\'affichage</string>
+    <string name="text_multi_column_pane_columns_landscape">Colonnes par panneau en paysage</string>
+    <string name="text_multi_column_pane_columns_portrait">Colonnes par panneau en portrait</string>
+    <string name="text_multi_column_panes_landscape">Panneaux en paysage</string>
+    <string name="text_multi_column_panes_portrait">Panneaux en portrait</string>
+    <string name="text_multi_column_summary_split">Scindé: portrait %1$d, paysage %2$d</string>
+    <string name="text_multi_column_summary_split_tiled">Scindé + mosaïque: portrait %1$d x %2$d, paysage %3$d x %4$d</string>
     <string name="text_multiple_options">Options multiples</string>
     <string name="text_n_days">%d jours</string>
     <string name="text_n_days_n_hours_left">%1$d jours %2$d heures restants</string>
@@ -1879,7 +1966,9 @@
     <string name="text_no_available_groups">Aucun groupe disponible</string>
     <string name="text_no_available_plugins_found_hint">Aucun plugin disponible trouvé</string>
     <string name="text_no_broken_items">Aucun élément défectueux</string>
+    <string name="text_no_clients_connected">Aucun client connecté</string>
     <string name="text_no_colors_available">Aucune couleur disponible</string>
+    <string name="text_no_content">Pas de contenu</string>
     <string name="text_no_content_description">Aucune description de contenu</string>
     <string name="text_no_data">Aucune donnée</string>
     <string name="text_no_differences">Aucune différence</string>
@@ -1898,6 +1987,7 @@
     <string name="text_no_symbols_hint">La config actuelle est vide.\nAppuyez ici pour créer un symbole.</string>
     <string name="text_no_user_color_libraries">Aucune bibliothèque de couleurs personnelle pour le moment</string>
     <string name="text_no_version_history">Aucun historique des versions</string>
+    <string name="text_node_cache_cleared">Cache des nœuds vidé</string>
     <string name="text_nodejs_doctor">Diagnostic Node.js</string>
     <string name="text_nodejs_doctor_export_json">Rapport JSON</string>
     <string name="text_nodejs_doctor_export_text">Rapport texte</string>
@@ -1905,6 +1995,7 @@
     <string name="text_nodejs_doctor_generation_failed">Échec de la génération du rapport de diagnostic Node.js</string>
     <string name="text_nodejs_inspector_enabled">Autoriser Inspector pour les scripts Node.js</string>
     <string name="text_not_enough_color_libraries_to_reorder">La réorganisation nécessite au moins 2 bibliothèques de couleurs personnelles</string>
+    <string name="text_not_installed">Non installé</string>
     <string name="text_not_intelligent_confirm">Avec un seul état et un seul groupe, la couleur ne change jamais\n\nEnregistrer quand même?</string>
     <string name="text_notification_access_permission">Accès à la notification</string>
     <string name="text_notify_client_connection_changes">Notifier les changements de clients</string>
@@ -1913,14 +2004,17 @@
     <string name="text_offline_docs_unavailable">La documentation hors ligne est indisponible</string>
     <string name="text_offline_docs_unavailable_prompt">Installez ou activez le plugin officiel Offline Docs, ou passez à la documentation en ligne.</string>
     <string name="text_old_path">Ancien chemin</string>
+    <string name="text_open">Ouvrir</string>
     <string name="text_open_in_terminal">Ouvrir dans le terminal</string>
     <string name="text_open_in_three_block_compose_designer">Ouvrir dans le concepteur 3-Block Compose</string>
     <string name="text_open_main_activity">Ouvrir l\'activité principale</string>
     <string name="text_open_memory_diagnostics">Ouvrir le diagnostic de la mémoire</string>
+    <string name="text_open_with">Ouvrir avec</string>
     <string name="text_operation">Opération</string>
     <string name="text_operation_aborted">Interrompu</string>
     <string name="text_operation_completed">Terminé</string>
     <string name="text_operation_is_completed">L\'opération est terminée</string>
+    <string name="text_operational">Opérationnel</string>
     <string name="text_options">Options</string>
     <string name="text_organization">Nom de l\'organisation</string>
     <string name="text_organizational_unit">Unité organisationnelle</string>
@@ -2254,6 +2348,22 @@
     <string name="text_privileged_edit_recovery">Fichiers de récupération:\n%1$s</string>
     <string name="text_privileged_edit_unknown">Le résultat de l\'enregistrement n\'a pas pu être confirmé. Vos modifications et les fichiers de récupération ont été conservés. Au prochain enregistrement, l\'original sera vérifié avant toute nouvelle écriture.</string>
     <string name="text_privileged_edit_unsupported">Ce fichier ou système de fichiers ne permet pas un remplacement sûr conservant ses attributs. Vos modifications ont été conservées. Utilisez Enregistrer sous pour conserver une copie distincte.</string>
+    <string name="text_process_exit_history">Historique des arrêts de processus</string>
+    <string name="text_process_exit_history_anr">Application sans réponse</string>
+    <string name="text_process_exit_history_crash">Plantage de l’application</string>
+    <string name="text_process_exit_history_current_app">Application actuelle: %1$s %2$s (%3$d)</string>
+    <string name="text_process_exit_history_empty">Aucun arrêt système enregistré sur cette période.</string>
+    <string name="text_process_exit_history_failed">Impossible de lire l’historique des arrêts. Veuillez réessayer.</string>
+    <string name="text_process_exit_history_low_memory">Arrêt par manque de mémoire système</string>
+    <string name="text_process_exit_history_memory_limiter">Limite de mémoire système atteinte</string>
+    <string name="text_process_exit_history_no_description">Aucune description système.</string>
+    <string name="text_process_exit_history_record">%1$s\nProcessus: %2$s (PID %3$d)\n%4$s\nMotif système: %5$s (%6$d), état: %7$d\nPSS / RSS: %8$d / %9$d KiB\n%10$s</string>
+    <string name="text_process_exit_history_scope">Jusqu’à %1$d enregistrements système des %2$d derniers jours de cette installation, pour les processus associés à cette application. Les sorties normales et les arrêts système sont inclus; un enregistrement ne signifie pas toujours un plantage. L’historique peut être incomplet. PSS / RSS sont les derniers échantillons système, pas la mémoire utilisée à l’arrêt; 0 indique un échantillon absent. Les enregistrements peuvent provenir d’une version antérieure.</string>
+    <string name="text_process_exit_history_self_exit">Sortie volontaire du processus</string>
+    <string name="text_process_exit_history_system">Arrêt système; voir le motif et la description</string>
+    <string name="text_process_exit_history_unknown">Arrêt non classé; voir le motif et la description</string>
+    <string name="text_process_exit_history_unsupported">L’historique des arrêts nécessite Android 11 ou ultérieur.</string>
+    <string name="text_process_exit_history_user_stop">Arrêt demandé par l’utilisateur ou le système</string>
     <string name="text_process_log">Journal de processus</string>
     <string name="text_project">Projet</string>
     <string name="text_project_json_reloaded">project.json a été modifié dans l\'éditeur, la page affiche le nouveau contenu</string>
@@ -2286,6 +2396,7 @@
     <string name="text_redo">Refaire</string>
     <string name="text_redo_simplified">Refai</string>
     <string name="text_reference_state">État de référence</string>
+    <string name="text_refresh">Actualiser</string>
     <string name="text_refresh_explorer_may_needed">Il peut être nécessaire de faire glisser la page de l\'explorateur pour la rafraîchir</string>
     <string name="text_regex">Regex</string>
     <string name="text_reinstall">Réinstaller</string>
@@ -2355,6 +2466,7 @@
     <string name="text_restore_to_specified_path">Restaurer vers un chemin spécifique</string>
     <string name="text_restoring" tools:ignore="TypographyEllipsis">Restauration...</string>
     <string name="text_result">Résultat</string>
+    <string name="text_resume">Reprendre</string>
     <string name="text_retention_policies">Politiques de conservation</string>
     <string name="text_retrieving_changelog" tools:ignore="TypographyEllipsis">Récupération du journal des modifications...</string>
     <string name="text_retrieving_plugin_list_data" tools:ignore="TypographyEllipsis">Récupération des données de la liste des plugins...</string>
@@ -2364,6 +2476,9 @@
     <string name="text_revision_op_restore_pre">Avant restauration</string>
     <string name="text_revision_op_save_pre">Avant enregistrement</string>
     <string name="text_rhino_java_primitive_wrap">Encapsulation des types primitifs Java</string>
+    <string name="text_root_access">Accès root</string>
+    <string name="text_root_manager_apps">Applications de gestion root</string>
+    <string name="text_root_manager_apps_empty">Aucun candidat trouvé. Vous pouvez ajouter une application installée.</string>
     <string name="text_root_mode_title">Vérification de l\'accès root</string>
     <string name="text_rotation_daily">Heures quotidiennes</string>
     <string name="text_rotation_interval">Intervalle</string>
@@ -2416,6 +2531,7 @@
     <string name="text_script_module_debug_print">Affichage de débogage</string>
     <string name="text_script_module_debug_print_modules">Modules à afficher</string>
     <string name="text_script_states_hint">%1$d à %2$d noms d\'état séparés par des virgules ; les scripts les changent avec colors.theme.state(name)</string>
+    <string name="text_search">Recherche</string>
     <string name="text_search_all_colors">Rechercher toutes les couleurs</string>
     <string name="text_search_color">Rechercher une couleur</string>
     <string name="text_search_help">Aide à la recherche</string>
@@ -2425,13 +2541,17 @@
     <string name="text_seed_from_color_palette" tools:ignore="TypographyEllipsis">Depuis la palette de couleurs...</string>
     <string name="text_seed_state_night_mode">Mode nuit (couleurs de nuit remplies)</string>
     <string name="text_seed_wallpaper_color">Couleur du fond d\'écran %1$s</string>
+    <string name="text_select">Sélectionner</string>
     <string name="text_select_a_configuration_template">Choisir un modèle de config</string>
     <string name="text_select_file_to_import">Sélectionner le fichier à importer</string>
     <string name="text_select_icon">Sélectionner l\'icône</string>
+    <string name="text_select_image">Sélectionner une image</string>
+    <string name="text_self_check">Autovérification</string>
     <string name="text_server_address">Adresse du serveur</string>
     <string name="text_server_mode">Mode serveur</string>
     <string name="text_server_mode_manager">Gestionnaire du mode serveur</string>
     <string name="text_service">Service</string>
+    <string name="text_service_status">État du service</string>
     <string name="text_set_a_name_for_the_new_configuration">Nommer la nouvelle config</string>
     <string name="text_set_as_working_dir">Comme répertoire de travail</string>
     <string name="text_set_breakpoint">Définir un point d\'arrêt</string>
@@ -2441,9 +2561,12 @@
     <string name="text_setup_wizards">Assistants de configuration</string>
     <string name="text_setup_wizards_hint">Choisissez les assistants à lancer. Ils s\'exécutent l\'un après l\'autre</string>
     <string name="text_sha256_mismatch_multiline_expected_actual">Incohérence du SHA-256.\n\nAttendu : %1$s\nObtenu : %2$s</string>
+    <string name="text_shizuku_access">Permissions de Shizuku</string>
     <string name="text_shizuku_not_running">Shizuku n\'est pas en cours d\'exécution</string>
     <string name="text_should_not_be_empty">Le texte ne peut pas être vide</string>
     <string name="text_show">Afficher</string>
+    <string name="text_show_less">Afficher moins</string>
+    <string name="text_show_more">Afficher plus</string>
     <string name="text_sign">Signer</string>
     <string name="text_signature_algorithm">Algorithme de signature</string>
     <string name="text_signature_configuration">Configuration de la signature</string>
@@ -2487,6 +2610,8 @@
     <string name="text_sort_strategy_version_release_time">Date de publication de la version</string>
     <string name="text_source">Source</string>
     <string name="text_source_file_path">Chemin du code source</string>
+    <string name="text_stable_mode_advice">Si l\'analyse de la disposition est instable, essayez le mode stable. Désactivez-le si des éléments attendus sont absents.\nRedémarrez le service d\'accessibilité après modification. Accordez les droits root, de modification des paramètres sécurisés ou Shizuku pour le redémarrer depuis ce gestionnaire, ou utilisez les paramètres système.</string>
+    <string name="text_start">Démarrer</string>
     <string name="text_start_wizard">Lancer l\'assistant</string>
     <string name="text_state_or_province">État ou province</string>
     <string name="text_state_source">Source d\'état</string>
@@ -2514,6 +2639,7 @@
     <string name="text_system_download_manager_downloading">Le gestionnaire de téléchargements du système télécharge le fichier. L\'installation reprendra une fois le téléchargement terminé.</string>
     <string name="text_system_download_manager_failed">Échec du téléchargement par le gestionnaire de téléchargements du système : %1$s</string>
     <string name="text_system_download_manager_unavailable">Le gestionnaire de téléchargements du système n\'est pas disponible : %1$s</string>
+    <string name="text_system_settings">Paramètres système</string>
     <string name="text_tailor_made_developer">Développeur sur mesure</string>
     <string name="text_task">Tâche</string>
     <string name="text_terminal_new_session">Nouvelle session</string>
@@ -2559,7 +2685,9 @@
     <string name="text_typescript_project_rename_applied">Symbole renommé dans tous les fichiers concernés</string>
     <string name="text_typescript_project_rename_preview">Renommer \"%1$s\" en \"%2$s\" dans %3$d fichiers (%4$d références)? Tous les fichiers concernés seront enregistrés dans une seule transaction.</string>
     <string name="text_unable_to_build_apk_as_autojs6_does_not_include_selected_abi">L\'ABI sélectionné \"%s\" ne peut pas être utilisé pour créer une application packagée, car la version actuelle d\'AutoJs6 n\'inclut pas l\'ABI ci-dessus.</string>
+    <string name="text_unavailable">Indisponible</string>
     <string name="text_unavailable_abi_for">L\'ABI \"%s\" n\'est pas disponible</string>
+    <string name="text_unbound">Non lié</string>
     <string name="text_undo">Annuler</string>
     <string name="text_undo_auto_fill">Annuler le remplissage automatique</string>
     <string name="text_undo_script_change">Annuler la modification du script</string>
@@ -2584,6 +2712,7 @@
     <string name="text_updates_checked_states_cleared">Mise à jour des états vérifiés et effacés</string>
     <string name="text_updates_snack_bar_act_later">Plus tard</string>
     <string name="text_updates_snack_bar_act_view">Voir</string>
+    <string name="text_uptime">Durée de fonctionnement</string>
     <string name="text_usage_instructions">Utilisation</string>
     <string name="text_usage_stats_permission">Accès aux statistiques d\'utilisation</string>
     <string name="text_use_android_n_shortcut">Utiliser le raccourci Android 7.0</string>
@@ -2628,6 +2757,8 @@
     <string name="text_weekly_task">Tâche hebdomadaire</string>
     <string name="text_weekly_task_should_check_day_of_week">Au moins un jour doit être sélectionné</string>
     <string name="text_welcome_to_app">Bienvenue dans %1$s</string>
+    <string name="text_window_state_changes_only">Changements d\'état de fenêtre uniquement</string>
+    <string name="text_windows">Fenêtres</string>
     <string name="text_wizard_profile">Profil</string>
     <string name="text_wizard_profile_delete">Supprimer le profil</string>
     <string name="text_wizard_profile_delete_confirm">Supprimer le profil \"%1$s\" ?</string>
@@ -2642,6 +2773,7 @@
     <string name="text_wizard_profile_update">Mettre à jour ce profil avec la sélection</string>
     <string name="text_working_dir_path">Chemin du répertoire de travail.</string>
     <string name="text_working_dir_path_with_value">Chemin du répertoire de travail: %1$s</string>
+    <string name="text_write_secure_settings">Écriture des paramètres sécurisés</string>
     <string name="text_write_system_settings">Écrire les paramètres système</string>
     <string name="text_writing_app_icon">Écriture de l\'icône de l\'appli</string>
     <string name="text_writing_resources_arsc">Écriture de resources.arsc</string>

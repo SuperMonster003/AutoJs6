@@ -55,6 +55,15 @@
         <item quantity="other">تمت إضافة %d لون</item>
     </plurals>
 
+    <plurals name="text_n_columns">
+        <item quantity="zero">%d عمود</item>
+        <item quantity="one">%d عمود</item>
+        <item quantity="two">%d عمودان</item>
+        <item quantity="few">%d أعمدة</item>
+        <item quantity="many">%d عمودًا</item>
+        <item quantity="other">%d عمود</item>
+    </plurals>
+
     <plurals name="text_n_invalid_values_skipped">
         <item quantity="zero">سيتم تخطي %d قيمة غير صالحة</item>
         <item quantity="one">سيتم تخطي قيمة واحدة غير صالحة</item>
@@ -71,6 +80,15 @@
         <item quantity="few">%d أسطر</item>
         <item quantity="many">%d سطراً</item>
         <item quantity="other">%d سطر</item>
+    </plurals>
+
+    <plurals name="text_n_panes">
+        <item quantity="zero">%d جزء</item>
+        <item quantity="one">%d جزء</item>
+        <item quantity="two">%d جزءان</item>
+        <item quantity="few">%d أجزاء</item>
+        <item quantity="many">%d جزءًا</item>
+        <item quantity="other">%d جزء</item>
     </plurals>
 
     <plurals name="text_n_similar_colors_merged">

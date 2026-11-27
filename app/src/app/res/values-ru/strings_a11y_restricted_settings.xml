@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="text_a11y_restricted_settings_checking">Проверка ограниченных настроек</string>
+    <string name="text_a11y_restricted_settings_not_restricted">Настройки специальных возможностей не ограничены</string>
+    <string name="text_restricted_settings_value_confirmed">Ограничено, нажмите для попытки снятия</string>
+</resources>

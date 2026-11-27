@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="text_apk_build_script_modules_packaged">Libraries packaged from the plugin \"%1$s\": %2$s.</string>
+    <string name="warning_apk_build_script_modules_incompatible">Libraries not packaged: %2$s. This version of AutoJs6 cannot read the installed plugin \"%1$s\". Update AutoJs6 or the plugin, then build again.</string>
+    <string name="warning_apk_build_script_modules_library_disabled">Libraries not packaged: %2$s. They are switched off in the plugin \"%1$s\". Switch them on in AutoJs6 > Plugin center > %1$s, then build again.</string>
+    <string name="warning_apk_build_script_modules_not_authorized">Libraries not packaged: %2$s. The plugin \"%1$s\" is not authorized. Authorize it in AutoJs6 > Plugin center, then build again.</string>
+    <string name="warning_apk_build_script_modules_not_installed">Libraries not packaged: %2$s. The plugin \"%1$s\" is not installed. Install it in AutoJs6 > Plugin center, then build again.</string>
+    <string name="warning_apk_build_script_modules_plugin_disabled">Libraries not packaged: %2$s. The plugin \"%1$s\" is disabled. Enable it in AutoJs6 > Plugin center, then build again.</string>
+</resources>

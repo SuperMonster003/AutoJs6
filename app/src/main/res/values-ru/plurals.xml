@@ -58,13 +58,6 @@
         <item quantity="other">Итого: %d элемента</item>
     </plurals>
 
-    <plurals name="text_n_columns">
-        <item quantity="one">%d столбец</item>
-        <item quantity="few">%d столбца</item>
-        <item quantity="many">%d столбцов</item>
-        <item quantity="other">%d столбца</item>
-    </plurals>
-
     <plurals name="text_n_groups">
         <item quantity="one">%d группа</item>
         <item quantity="few">%d группы</item>
@@ -77,13 +70,6 @@
         <item quantity="few">%d замены</item>
         <item quantity="many">%d замен</item>
         <item quantity="other">%d замены</item>
-    </plurals>
-
-    <plurals name="text_n_panes">
-        <item quantity="one">%d панель</item>
-        <item quantity="few">%d панели</item>
-        <item quantity="many">%d панелей</item>
-        <item quantity="other">%d панели</item>
     </plurals>
 
     <plurals name="text_n_times_a_day">

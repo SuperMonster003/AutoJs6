@@ -1,11 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="text_lan_discovery_failed">LAN 검색을 시작하지 못했지만 서버 모드는 계속 연결을 기다립니다: %1$s</string>
-    <string name="text_server_mode_needs_local_network_permission">서버 모드에는 로컬 네트워크 권한이 필요합니다</string>
-    <string name="text_server_mode_needs_local_network_permission_content">Android 17부터 AutoJs6가 VS Code 등 LAN 기기의 연결을 받으려면 \"로컬 네트워크\" 권한이 필요합니다. 일부 시스템에서는 이 권한이 \"근처 기기\"에 포함되어 있습니다. \"권한 부여\"를 누르고 시스템 안내에 따라 허용하세요. 시스템에서 권한 요청을 더 이상 표시하지 않으면 대신 앱 정보 페이지가 열립니다. \"권한\"에서 허용한 후 서버 모드를 다시 켜세요.</string>
-    <string name="text_server_mode_port_in_use">%1$d 포트가 사용 중입니다</string>
-    <string name="text_server_mode_port_in_use_content">일반적인 원인: 다른 AutoJs6 (다른 버전 또는 패키징된 앱)에서 서버 모드가 켜져 있거나, 이전 AutoJs6 프로세스가 아직 완전히 종료되지 않았습니다. 다른 앱을 종료하거나 잠시 기다린 후 \"다시 시도\"를 누르세요.</string>
     <string name="text_server_mode_previous_not_stopped">이전 서버가 아직 중지 중입니다. 잠시 후 다시 시도하세요.</string>
-    <string name="text_server_mode_start_failed">서버 모드를 시작하지 못했습니다</string>
-    <string name="text_server_mode_stopped">서버 모드가 중지되었습니다</string>
 </resources>

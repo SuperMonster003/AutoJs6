@@ -2,7 +2,12 @@
 
 <resources xmlns:tools="http://schemas.android.com/tools">
 
+    <string name="a11y_advanced_protection_explanation">Android 17 Advanced Protection can restrict accessibility services that are not accessibility tools, including this compatibility service. The global mode alone does not establish whether this service is blocked. Check the actual service state and Android accessibility settings. Granting secure settings access does not bypass system restrictions.</string>
+    <string name="a11y_advanced_protection_off">Off</string>
+    <string name="a11y_advanced_protection_on">On</string>
+    <string name="a11y_advanced_protection_status">Current status: %1$s</string>
     <string name="a11y_advanced_protection_title">Advanced Protection</string>
+    <string name="a11y_advanced_protection_unknown">Unavailable</string>
     <string name="apk_info_components">Components</string>
     <string name="apk_info_components_aab">Modules: %1$d</string>
     <string name="apk_info_components_apk">APK: %1$d, selected: %2$d, OBB: %3$d</string>
@@ -125,6 +130,7 @@
     <string name="description_release_history_preference">View the release history and key category statistics of AutoJs6 on GitHub.</string>
     <string name="description_restart_strategy">The restart strategy only affects the restart button in the home page drawer.\n\nQuick restart: Quickly restarts the app. If the restart fails or unexpected situations occur, try switching to \"Scheduled restart\".\nScheduled restart: Sets up a short-timed task in advance. After the app stops, it will start again on schedule to achieve app restart.</string>
     <string name="description_rhino_java_primitive_wrap">Switch ON (default): results of Java methods that are instances of Number/Boolean/Character are wrapped as Java objects and exposed to scripts (String excluded). typeof is \"object\", species is \"JavaObject\"; Java methods remain accessible, which helps retain precise Java type traits and overload resolution.\n\nSwitch OFF: the above types are no longer wrapped and are exposed directly as JavaScript primitives (number/boolean/one-character string). typeof is the corresponding JavaScript type, aligning better with JavaScript semantics and ecosystem. You can still explicitly create a Java wrapper via new, e.g. new java.lang.Boolean(true).\n\nSee: http://issues.autojs6.com/435</string>
+    <string name="description_root_manager_apps">Installed apps that may manage root access. Open an app to review its authorization settings, or add a candidate manually.</string>
     <string name="description_root_mode_preference">If the device uses a nonstandard rooting method or Root permission detection gives an incorrect result, choose \"Force set root mode\" or \"Force set non-root mode\".</string>
     <string name="description_root_record_out_file_type_preference">Binary type: non-editable, with the file extension \"auto\"\nJavaScript type: can be edited or copied directly, with the file extension \"js\"</string>
     <string name="description_screen_capture_request_delay">When requesting screen capture permission, the permission request window may include a fade-out animation when it disappears. If `images.captureScreen` is called immediately, the captured screenshot may contain the permission request window content and be obstructed.\n\nThe current option value adds a delay (in milliseconds) before capturing the screen immediately after permission is granted, which can be used to avoid the obstruction issue described above.\n\nThis option only applies to the first screenshot after screen capture permission is granted; subsequent screenshots are not affected by this value.</string>
@@ -146,13 +152,18 @@
     <string name="dialog_button_cancel_download">Cancel</string>
     <string name="dialog_button_choose_path">Choose</string>
     <string name="dialog_button_clear">Clear</string>
+    <string name="dialog_button_clear_items">Clear</string>
+    <string name="dialog_button_close">Close</string>
     <string name="dialog_button_connect">Connect</string>
     <string name="dialog_button_convert">Convert</string>
     <string name="dialog_button_copy_path">Copy path</string>
     <string name="dialog_button_default_prefix">Def prefix</string>
+    <string name="dialog_button_details">Details</string>
+    <string name="dialog_button_disable">Disable</string>
     <string name="dialog_button_discard_changes">Discard changes</string>
     <string name="dialog_button_download_in_background">Background</string>
     <string name="dialog_button_download_with_browser">Browser</string>
+    <string name="dialog_button_enable">Enable</string>
     <string name="dialog_button_file_information">File info</string>
     <string name="dialog_button_history">History</string>
     <string name="dialog_button_homepage">Homepage</string>
@@ -169,13 +180,16 @@
     <string name="dialog_button_remove">Remove</string>
     <string name="dialog_button_restore">@string/text_restore</string>
     <string name="dialog_button_retrieve">Retrieve</string>
+    <string name="dialog_button_retry">Retry</string>
     <string name="dialog_button_save_and_continue">Save and continue</string>
     <string name="dialog_button_save_and_reload">Save and Reload</string>
     <string name="dialog_button_save_as">Save as</string>
     <string name="dialog_button_system_settings_simplified">System</string>
     <string name="dialog_button_update_now">Update</string>
+    <string name="dialog_button_use_default">Use default</string>
     <string name="dialog_button_use_palette">Use palette</string>
     <string name="dialog_button_view_matched_version">View matched version</string>
+    <string name="dialog_button_view_report">View report</string>
     <string name="dialog_button_view_shortcuts">View shortcuts</string>
     <string name="dialog_button_view_update">View update</string>
     <string name="dialog_button_view_with_browser">@string/dialog_button_download_with_browser</string>
@@ -215,6 +229,7 @@
     <string name="entry_editor_theme_mode_unified">Use one theme for both modes</string>
     <string name="entry_editor_word_wrap_indent_style_classic">Flush continuation</string>
     <string name="entry_editor_word_wrap_indent_style_continuation">Continuation indent</string>
+    <string name="entry_explorer_columns_auto">Auto</string>
     <string name="entry_explorer_pane_start_directory_custom">Custom directory</string>
     <string name="entry_explorer_pane_start_directory_last">Last directory</string>
     <string name="entry_explorer_pane_start_directory_working">Working directory</string>
@@ -235,6 +250,9 @@
     <string name="entry_keep_screen_on_when_in_foreground_homepage_only">Homepage only</string>
     <string name="entry_launcher_icon_adaptive">Adaptive icon</string>
     <string name="entry_launcher_icon_transparent_background">Transparent background icon</string>
+    <string name="entry_multi_column_mode_split">Split</string>
+    <string name="entry_multi_column_mode_split_tiled">Split + tiled</string>
+    <string name="entry_multi_column_mode_tiled">Tiled</string>
     <string name="entry_night_mode_always_off">Always off</string>
     <string name="entry_night_mode_always_on">Always on</string>
     <string name="entry_night_mode_follow_system">Follow system</string>
@@ -243,6 +261,7 @@
     <string name="entry_root_record_out_file_type_binary">Binary type (non-editable)</string>
     <string name="entry_root_record_out_file_type_js">JavaScript type (editable)</string>
     <string name="error_ace_editor_unavailable">Ace editor is unavailable; JsDroidEditor is still active</string>
+    <string name="error_an_error_occurred">An error occurred</string>
     <string name="error_android_package_archive_invalid">Invalid Android package: %1$s</string>
     <string name="error_apk_builder_remote_build_not_supported_by_plugin">The installed APK Builder plugin does not declare a compatible APK build capability. Install a plugin build that matches this AutoJs6 version.</string>
     <string name="error_apk_builder_template_host_version_outside_range">The installed APK Builder plugin supports AutoJs6 host versionCode %1$d-%2$d, but the current host is %3$d. Install the matching plugin version.</string>
@@ -309,6 +328,7 @@
     <string name="error_failed_to_change_the_toggle_state">Failed to change the toggle state</string>
     <string name="error_failed_to_create">Failed to create</string>
     <string name="error_failed_to_enable_the_plugin">Failed to enable the plugin</string>
+    <string name="error_failed_to_go_to_access_settings">Failed to open the settings page</string>
     <string name="error_failed_to_launch_manager">Failed to launcher manager</string>
     <string name="error_failed_to_launch_system_settings">Failed to launch system settings</string>
     <string name="error_failed_to_load_plugins_with_reason">Failed to load plugins.\nReason: %1$s.</string>
@@ -322,6 +342,7 @@
     <string name="error_file_contains_unaccepted_decoding_replacements">Saving is blocked because invalid source bytes were replaced. Use File encoding to Reload or Convert explicitly.</string>
     <string name="error_file_state_unknown_reload_required">The original file state is unknown. Reload the file before continuing.</string>
     <string name="error_get_github_latest_release">Cannot get latest GitHub release</string>
+    <string name="error_illegal_url_argument" formatted="false">URL must starts with a protocol like \"https://\" and so forth</string>
     <string name="error_input_fields_check_failed">Input fields check failed</string>
     <string name="error_invalid_color">Invalied color</string>
     <string name="error_invalid_github_repo">Invalid GitHub repository: %s</string>
@@ -674,6 +695,8 @@
     <string name="shortcut_backup_summary">Save shortcut settings and icons, export backups, and restore missing shortcuts</string>
     <string name="shortcut_backup_title">Shortcut backup</string>
     <string name="shortcut_backup_waiting">Confirm adding this shortcut in the launcher. If you cancelled or no confirmation appears, choose Skip to continue or Stop to end restoration. The next request is sent after this shortcut is confirmed.</string>
+    <string name="summary_a11y_event_monitor">Live list of the latest accessibility events</string>
+    <string name="summary_a11y_service_self_check">Count window roots and nodes, then wait for an event</string>
     <string name="summary_about_app_tips">Better user experience</string>
     <string name="summary_ace_custom_scrollbar_enabled">Use the editor\'s own scrollbars, which mark errors and warnings</string>
     <string name="summary_ace_font_ligatures_enabled">Render supported operator combinations as code-font ligatures</string>
@@ -727,6 +750,8 @@
     <string name="summary_editor_setting_unavailable_for_current_engine">Not available for the current editor engine</string>
     <string name="summary_editor_shortcut_input_bar">Configure shortcut input symbols shared by editor engines</string>
     <string name="summary_editor_word_wrap_indent_style">Choose how wrapped visual continuation lines are indented</string>
+    <string name="summary_enable_a11y_service_with_secure_settings">Enable accessibility service with secure settings automatically when needed</string>
+    <string name="summary_enable_a11y_service_with_shizuku">Enable accessibility service with Shizuku automatically when needed</string>
     <string name="summary_explorer_customize_menu">Reorder, show or hide and group the items of the file and folder menus</string>
     <string name="summary_explorer_recent_records_directories">Recent items also list the folders you opened. While this is off, only files are recorded and folder records are hidden</string>
     <string name="summary_extending_js_build_in_objects">Increase code flexibility and enable richer functionality by extending JavaScript built-in objects</string>
@@ -792,7 +817,12 @@
     <string name="summary_use_volume_key_to_stop_running_scripts">Press \"Volume Up\" key to stop all running scripts</string>
     <string name="symbol_colon_with_blank">": "</string>
     <string name="term_internal_strorage">Internal Storage</string>
+    <string name="text_a11y_event_monitor">Accessibility event monitor</string>
+    <string name="text_a11y_service_manager">Accessibility service manager</string>
     <string name="text_a11y_service_may_be_needed">Accessibility service may be needed</string>
+    <string name="text_a11y_service_restarted">Accessibility service restarted</string>
+    <string name="text_a11y_service_started">Accessibility service started</string>
+    <string name="text_a11y_service_stopped">Accessibility service stopped</string>
     <string name="text_aborting" tools:ignore="TypographyEllipsis">Aborting...</string>
     <string name="text_about">About</string>
     <string name="text_about_app_and_developer">About app and developer</string>
@@ -870,7 +900,9 @@
     <string name="text_act_by_set_text">Set text (setText)</string>
     <string name="text_action">Action</string>
     <string name="text_activated_successfully">Activated successfully</string>
+    <string name="text_active_window_root">Active window root</string>
     <string name="text_add_all_to_color_library">Add all to a color library</string>
+    <string name="text_add_application">Add app</string>
     <string name="text_add_bom">Add BOM</string>
     <string name="text_add_color_library">Add a color library</string>
     <string name="text_add_colors">Add colors</string>
@@ -881,12 +913,14 @@
     <string name="text_add_time">Add time</string>
     <string name="text_add_to_color_library">Add to a color library</string>
     <string name="text_added_to_favorites">Added to favorites</string>
+    <string name="text_adopted_by_first_event">adopted from its first event (onServiceConnected not invoked)</string>
     <string name="text_alias_cannot_be_empty">Alias cannot be empty</string>
     <string name="text_alias_password">Alias Password</string>
     <string name="text_all">All</string>
     <string name="text_all_history_entries">All history entries</string>
     <string name="text_all_items_cleared">All items have been cleared</string>
     <string name="text_all_settings">All settings</string>
+    <string name="text_allow_setting_alarms_and_reminders_is_recommended">Granting the \"Allow setting alarms and reminders\" permission is recommended to help tasks run as punctually as possible even when the screen is off or the device is idle</string>
     <string name="text_already_created">Created</string>
     <string name="text_already_deleted">Deleted</string>
     <string name="text_and_n_more">... and %d more</string>
@@ -938,6 +972,7 @@
     <string name="text_autojs4_comparison_identical">Console output is identical</string>
     <string name="text_autojs4_comparison_running_with" tools:ignore="TypographyEllipsis">Running with %1$s...</string>
     <string name="text_autojs4_comparison_timed_out">%1$s ran longer than %2$d seconds and was stopped</string>
+    <string name="text_available">Available</string>
     <string name="text_batch_rename" tools:ignore="TypographyEllipsis">Batch rename...</string>
     <string name="text_batch_restore_summary">Restored %1$d, skipped %2$d, failed %3$d</string>
     <string name="text_battery_thresholds">Battery thresholds</string>
@@ -1006,6 +1041,7 @@
     <string name="text_clear_explorer_recent_history">Clear recent items</string>
     <string name="text_clear_file_selection">Clear file selection</string>
     <string name="text_clear_media_playback_history">Clear media playback history</string>
+    <string name="text_clear_node_cache">Clear node cache</string>
     <string name="text_clear_plugin_center_cache">Clear plugin center cache</string>
     <string name="text_clear_pre_execute_script">Clear pre-execute script</string>
     <string name="text_clear_trash">Clear trash</string>
@@ -1014,15 +1050,18 @@
     <string name="text_clear_version_history">Clear version history</string>
     <string name="text_clear_version_history_confirm">Clear all version history items?</string>
     <string name="text_click_icon_to_add_launcher_shortcut">Click icon to add launcher shortcut</string>
+    <string name="text_click_ok_to_go_to_settings">Click \"OK\" to go to settings</string>
     <string name="text_click_other_areas_to_exit_selection">Click other areas to exit selection</string>
     <string name="text_client">Client</string>
     <string name="text_client_host">Client host</string>
     <string name="text_client_mode">Client mode</string>
     <string name="text_client_mode_manager">Client mode manager</string>
     <string name="text_client_version">Client version</string>
+    <string name="text_clients">Clients</string>
     <string name="text_clone">Clone</string>
     <string name="text_clone_color_library">Clone a color library</string>
     <string name="text_close_floating_button">Close floating button</string>
+    <string name="text_close_session">Close session</string>
     <string name="text_code">Code</string>
     <string name="text_code_beautify">Beautify code</string>
     <string name="text_code_block_no_language">No language</string>
@@ -1216,6 +1255,7 @@
     <string name="text_confirm_to_remove">Are you sure to remove?</string>
     <string name="text_confirm_to_uninstall">Are you sure to uninstall?</string>
     <string name="text_connect">Connect</string>
+    <string name="text_connected">Connected</string>
     <string name="text_connected_at">Connected at</string>
     <string name="text_connected_clients">Connected clients</string>
     <string name="text_connected_count_with_colon">Connected: %1$d</string>
@@ -1229,6 +1269,7 @@
     <string name="text_contrast_below">below %1$s</string>
     <string name="text_contrast_meets">meets %1$s</string>
     <string name="text_contrast_nearest_hint">Next to the color: the nearest color with at least 3:1 against that background</string>
+    <string name="text_control">Control</string>
     <string name="text_copy_ace_diagnostics">Copy Ace diagnostics</string>
     <string name="text_copy_address">Copy address</string>
     <string name="text_copy_all_files_to_new_directory">Copy all files to new directory</string>
@@ -1238,6 +1279,7 @@
     <string name="text_copy_download_link">Copy download link</string>
     <string name="text_copy_file">Copy file</string>
     <string name="text_copy_folder">Copy folder</string>
+    <string name="text_copy_info">Copy information</string>
     <string name="text_copy_line">Copy line</string>
     <string name="text_copy_markdown">Copy Markdown</string>
     <string name="text_copy_same_path_confirm">Source path is the same as destination path. Continue copying?\n\nNew name: \"%1$s\".</string>
@@ -1403,6 +1445,8 @@
     <string name="text_elapsed_ago">%s ago</string>
     <string name="text_emergency_drafts">Emergency drafts</string>
     <string name="text_empty_configuration">Empty configuration</string>
+    <string name="text_enable_a11y_service_with_secure_settings_automatically">Enable accessibility service with secure settings automatically</string>
+    <string name="text_enable_a11y_service_with_shizuku_automatically">Enable accessibility service with Shizuku automatically</string>
     <string name="text_encoding_cannot_decode_file">Cannot decode the file</string>
     <string name="text_encoding_cannot_represent_current_text">Cannot represent the current text</string>
     <string name="text_encoding_compatible">Compatible</string>
@@ -1413,6 +1457,8 @@
     <string name="text_error">Error</string>
     <string name="text_error_copy_file" formatted="true">Failed to copy file: %s</string>
     <string name="text_estimated">Estimated</string>
+    <string name="text_events">Events</string>
+    <string name="text_events_dropped_while_paused">%d event(s) dropped while paused</string>
     <string name="text_exception_info">Exception info</string>
     <string name="text_exclude_dirs">Excluded directories</string>
     <string name="text_exclude_dirs_add">Add a directory</string>
@@ -1456,6 +1502,11 @@
     <string name="text_explorer_click_action_dont_ask_again">Don\'t ask again</string>
     <string name="text_explorer_click_action_open_file">Open file</string>
     <string name="text_explorer_click_action_open_folder">Open folder</string>
+    <string name="text_explorer_columns_landscape">Columns in landscape</string>
+    <string name="text_explorer_columns_portrait">Columns in portrait</string>
+    <string name="text_explorer_columns_summary">Portrait %1$s, landscape %2$s</string>
+    <string name="text_explorer_columns_summary_auto">Auto (portrait %1$d, landscape %2$d)</string>
+    <string name="text_explorer_columns_summary_auto_value">auto (%1$d)</string>
     <string name="text_explorer_cross_pane_reason_archive">An archive is being browsed</string>
     <string name="text_explorer_cross_pane_reason_load_failed">The directory could not be opened</string>
     <string name="text_explorer_cross_pane_reason_navigating">The directory is still opening</string>
@@ -1599,14 +1650,19 @@
     <string name="text_extracting_archive">Extracting archive</string>
     <string name="text_extracting_plugin_asset">Extracting plugin asset</string>
     <string name="text_failed_to_build">Failed to build</string>
+    <string name="text_failed_to_clear_node_cache">Failed to clear node cache</string>
     <string name="text_failed_to_create_key_store">Failed to create signature key</string>
     <string name="text_failed_to_delete">Failed to delete</string>
+    <string name="text_failed_to_disable_a11y_service">Failed to disable accessibility service</string>
     <string name="text_failed_to_download">Failed to download</string>
+    <string name="text_failed_to_enable_a11y_service">Failed to enable accessibility service</string>
     <string name="text_failed_to_export_color_libraries">Failed to export color libraries</string>
     <string name="text_failed_to_format">Failed to format</string>
     <string name="text_failed_to_import">Failed to import</string>
     <string name="text_failed_to_install">Failed to install</string>
     <string name="text_failed_to_locate">Failed to locate</string>
+    <string name="text_failed_to_open_layout_file">Failed to open layout file</string>
+    <string name="text_failed_to_restart_a11y_service">Failed to restart accessibility service</string>
     <string name="text_failed_to_retrieve">Failed to retrieve</string>
     <string name="text_failed_to_save_project_json">Failed to save project.json</string>
     <string name="text_failed_to_save_to_download">Failed to save to Download: %1$s</string>
@@ -1667,6 +1723,19 @@
     <string name="text_groups">Groups</string>
     <string name="text_guard_mode">Guard mode</string>
     <string name="text_hang_auto_restart">Restart when not responding</string>
+    <string name="text_hang_duration_hours">%1$d h %2$d min</string>
+    <string name="text_hang_duration_minutes">%1$d min %2$d s</string>
+    <string name="text_hang_duration_seconds">%d s</string>
+    <string name="text_hang_freeze_record">Frozen for %2$s from %1$s, running scripts: %3$d</string>
+    <string name="text_hang_freeze_records">Freeze records (%d)</string>
+    <string name="text_hang_freeze_records_hint">AutoJs6 was frozen or suspended by the system during the periods below (deep sleep of the device is not included). Long freezes are usually caused by the power saving or background policies of the system.</string>
+    <string name="text_hang_notice_restart_content">At %1$s, the main thread of AutoJs6 did not respond for %2$s, so AutoJs6 restarted automatically and the tasks triggered by \"On AutoJs6 started up\" ran again.\n\nThe report can be viewed and shared in \"Settings &gt; Developer options &gt; Hang reports\".</string>
+    <string name="text_hang_notice_restart_title">AutoJs6 restarted automatically</string>
+    <string name="text_hang_report_kind_restart">Restarted automatically</string>
+    <string name="text_hang_report_kind_restart_skipped">Not restarted (already restarted 2 times in 10 minutes)</string>
+    <string name="text_hang_report_kind_unresponsive">Not responding</string>
+    <string name="text_hang_reports">Hang reports</string>
+    <string name="text_hang_reports_empty">No hang reports yet. A report is written here when the main thread does not respond for 10 seconds.</string>
     <string name="text_harmony_analogous">Analogous</string>
     <string name="text_harmony_colors">Harmonies</string>
     <string name="text_harmony_complementary">Complementary</string>
@@ -1704,6 +1773,8 @@
     <string name="text_import_strategy_manual_rename">Manual rename</string>
     <string name="text_import_strategy_overwrite">Overwrite existing profile</string>
     <string name="text_import_succeed">Import succeeded</string>
+    <string name="text_in_process_instance">In-process instance</string>
+    <string name="text_in_progress">In progress</string>
     <string name="text_in_use">In use</string>
     <string name="text_inspect_layout">Inspect layout</string>
     <string name="text_inspect_layout_bounds">Inspect layout bounds</string>
@@ -1728,6 +1799,7 @@
     <string name="text_interval_value">Interval</string>
     <string name="text_interval_value_range">Interval (%1$d to %2$d)</string>
     <string name="text_invalid_battery_thresholds">Invalid thresholds</string>
+    <string name="text_invalid_character_is_removed">Invalid character is removed</string>
     <string name="text_invalid_coordinates">Invalid coordinates</string>
     <string name="text_invalid_month_day">Enter dates as MM-DD, such as 12-24</string>
     <string name="text_invalid_package_name">Invalid package name</string>
@@ -1751,10 +1823,14 @@
     <string name="text_key_store_password">Key Store Password</string>
     <string name="text_label">Label</string>
     <string name="text_label_name">Label</string>
+    <string name="text_label_state">State</string>
     <string name="text_lan_discovery">LAN discovery (mDNS)</string>
     <string name="text_last_activity">Last activity</string>
     <string name="text_last_error">Last error</string>
+    <string name="text_last_event">Last event</string>
     <string name="text_last_updates_checked_time">Last checked: %s</string>
+    <string name="text_latest_activity">Latest activity</string>
+    <string name="text_latest_package">Latest package</string>
     <string name="text_latitude_range">Latitude (-90 to 90, north positive)</string>
     <string name="text_launch">Launch</string>
     <string name="text_launch_config">Launch config</string>
@@ -1772,6 +1848,7 @@
     <string name="text_launcher_shortcuts_may_be_lost_after_launcher_icon_changed">Switching launcher icons on some devices may cause all existing AutoJs6 shortcuts to be lost, please proceed with caution</string>
     <string name="text_licenses">Open Sources Licenses</string>
     <string name="text_lines_and_size">%1$d lines, %2$s</string>
+    <string name="text_listeners">Listeners</string>
     <string name="text_listening">Listening</string>
     <string name="text_listening_address">Listening address</string>
     <string name="text_loading_with_dots" tools:ignore="TypographyEllipsis">Loading...</string>
@@ -1790,6 +1867,7 @@
     <string name="text_mail_trigger_watch_any">Any watch</string>
     <string name="text_mail_trigger_watch_none">No background watch is configured yet; add one on the Watches page of the mail plugin settings</string>
     <string name="text_main_file_name">Main script file name</string>
+    <string name="text_malfunctioning">Malfunctioning</string>
     <string name="text_manage">Manage</string>
     <string name="text_manage_ignored_updates">Manage ignored updates</string>
     <string name="text_manage_key_store">Manage Keystore</string>
@@ -1840,6 +1918,15 @@
     <string name="text_moved_to_trash">Moved to trash</string>
     <string name="text_moving" tools:ignore="TypographyEllipsis">Moving...</string>
     <string name="text_moving_to_trash" tools:ignore="TypographyEllipsis">Moving to trash...</string>
+    <string name="text_multi_column">Multi-column</string>
+    <string name="text_multi_column_bar_auto">Auto (%1$d)</string>
+    <string name="text_multi_column_mode">Display mode</string>
+    <string name="text_multi_column_pane_columns_landscape">Columns per pane in landscape</string>
+    <string name="text_multi_column_pane_columns_portrait">Columns per pane in portrait</string>
+    <string name="text_multi_column_panes_landscape">Panes in landscape</string>
+    <string name="text_multi_column_panes_portrait">Panes in portrait</string>
+    <string name="text_multi_column_summary_split">Split: portrait %1$d, landscape %2$d</string>
+    <string name="text_multi_column_summary_split_tiled">Split + tiled: portrait %1$d x %2$d, landscape %3$d x %4$d</string>
     <string name="text_multiple_options">Multiple options</string>
     <string name="text_n_days">%d days</string>
     <string name="text_n_days_n_hours_left">%1$d days %2$d hours left</string>
@@ -1874,7 +1961,9 @@
     <string name="text_no_available_groups">No available groups</string>
     <string name="text_no_available_plugins_found_hint">No available plugins found</string>
     <string name="text_no_broken_items">No broken items</string>
+    <string name="text_no_clients_connected">No client is connected</string>
     <string name="text_no_colors_available">No colors available</string>
+    <string name="text_no_content">No content</string>
     <string name="text_no_content_description">No content description</string>
     <string name="text_no_data">No data</string>
     <string name="text_no_differences">No differences</string>
@@ -1893,6 +1982,7 @@
     <string name="text_no_symbols_hint">Current configuration is empty.\nTap here to create a symbol.</string>
     <string name="text_no_user_color_libraries">No color libraries of your own yet</string>
     <string name="text_no_version_history">No version history</string>
+    <string name="text_node_cache_cleared">Node cache cleared</string>
     <string name="text_nodejs_doctor">Node.js Doctor</string>
     <string name="text_nodejs_doctor_export_json">JSON report</string>
     <string name="text_nodejs_doctor_export_text">Text report</string>
@@ -1900,6 +1990,7 @@
     <string name="text_nodejs_doctor_generation_failed">Failed to generate Node.js Doctor report</string>
     <string name="text_nodejs_inspector_enabled">Allow Inspector for Node.js scripts</string>
     <string name="text_not_enough_color_libraries_to_reorder">Reordering needs at least 2 color libraries of your own</string>
+    <string name="text_not_installed">Not installed</string>
     <string name="text_not_intelligent_confirm">With one state and one group, the color never changes\n\nSave anyway?</string>
     <string name="text_notification_access_permission">Notification access</string>
     <string name="text_notify_client_connection_changes">Notify on client changes</string>
@@ -1908,14 +1999,17 @@
     <string name="text_offline_docs_unavailable">Offline documentation is unavailable</string>
     <string name="text_offline_docs_unavailable_prompt">Install or enable the official Offline Docs plugin, or switch to online documentation.</string>
     <string name="text_old_path">Old path</string>
+    <string name="text_open">Open</string>
     <string name="text_open_in_terminal">Open in terminal</string>
     <string name="text_open_in_three_block_compose_designer">Open in 3-Block Compose designer</string>
     <string name="text_open_main_activity">Open main activity</string>
     <string name="text_open_memory_diagnostics">Open memory diagnostics</string>
+    <string name="text_open_with">Open with</string>
     <string name="text_operation">Operation</string>
     <string name="text_operation_aborted">Aborted</string>
     <string name="text_operation_completed">Completed</string>
     <string name="text_operation_is_completed">Operation is completed</string>
+    <string name="text_operational">Operational</string>
     <string name="text_options">Options</string>
     <string name="text_organization">Organization Name</string>
     <string name="text_organizational_unit">Organizational Unit</string>
@@ -2249,6 +2343,22 @@
     <string name="text_privileged_edit_recovery">Recovery files:\n%1$s</string>
     <string name="text_privileged_edit_unknown">The save result could not be confirmed. Your edits and recovery files have been kept. On the next save, the original will be checked before any further write.</string>
     <string name="text_privileged_edit_unsupported">This file or filesystem does not support a safe replacement that preserves its attributes. Your edits have been kept. Use Save as to keep a separate copy.</string>
+    <string name="text_process_exit_history">Process exit history</string>
+    <string name="text_process_exit_history_anr">App not responding</string>
+    <string name="text_process_exit_history_crash">App crash</string>
+    <string name="text_process_exit_history_current_app">Current app: %1$s %2$s (%3$d)</string>
+    <string name="text_process_exit_history_empty">No system exit records in this time range.</string>
+    <string name="text_process_exit_history_failed">Could not read system exit history. Please try again.</string>
+    <string name="text_process_exit_history_low_memory">System low-memory termination</string>
+    <string name="text_process_exit_history_memory_limiter">System memory limit reached</string>
+    <string name="text_process_exit_history_no_description">No system description.</string>
+    <string name="text_process_exit_history_record">%1$s\nProcess: %2$s (PID %3$d)\n%4$s\nSystem reason: %5$s (%6$d), status: %7$d\nPSS / RSS: %8$d / %9$d KiB\n%10$s</string>
+    <string name="text_process_exit_history_scope">Up to %1$d system records from the last %2$d days of this installation, across processes associated with this app. Normal exits and system stops are included; a record does not always indicate a crash. History may be incomplete. PSS / RSS are the last system samples, not memory usage at exit; 0 means no sample. Records may belong to an earlier app version.</string>
+    <string name="text_process_exit_history_self_exit">Process exited on its own</string>
+    <string name="text_process_exit_history_system">System termination; see the reason and description</string>
+    <string name="text_process_exit_history_unknown">Unclassified exit; see the reason and description</string>
+    <string name="text_process_exit_history_unsupported">Process exit history requires Android 11 or later.</string>
+    <string name="text_process_exit_history_user_stop">User or system stop request</string>
     <string name="text_process_log">Process log</string>
     <string name="text_project">Project</string>
     <string name="text_project_json_reloaded">project.json was changed in the editor, the page shows the new content</string>
@@ -2281,6 +2391,7 @@
     <string name="text_redo">Redo</string>
     <string name="text_redo_simplified">Redo</string>
     <string name="text_reference_state">Reference state</string>
+    <string name="text_refresh">Refresh</string>
     <string name="text_refresh_explorer_may_needed">An explorer page swipe-to-refresh may be needed</string>
     <string name="text_regex">Regex</string>
     <string name="text_reinstall">Reinstall</string>
@@ -2350,6 +2461,7 @@
     <string name="text_restore_to_specified_path">Restore to specified path</string>
     <string name="text_restoring" tools:ignore="TypographyEllipsis">Restoring...</string>
     <string name="text_result">Result</string>
+    <string name="text_resume">Resume</string>
     <string name="text_retention_policies">Retention policies</string>
     <string name="text_retrieving_changelog" tools:ignore="TypographyEllipsis">Retrieving changelog...</string>
     <string name="text_retrieving_plugin_list_data" tools:ignore="TypographyEllipsis">Retrieving plugin list data...</string>
@@ -2359,6 +2471,9 @@
     <string name="text_revision_op_restore_pre">Before restore</string>
     <string name="text_revision_op_save_pre">Before save</string>
     <string name="text_rhino_java_primitive_wrap">Java primitive wrapping</string>
+    <string name="text_root_access">Root access</string>
+    <string name="text_root_manager_apps">Root management apps</string>
+    <string name="text_root_manager_apps_empty">No candidates found. You can add an installed app.</string>
     <string name="text_root_mode_title">Root access check</string>
     <string name="text_rotation_daily">Daily times</string>
     <string name="text_rotation_interval">Interval</string>
@@ -2411,6 +2526,7 @@
     <string name="text_script_module_debug_print">Debug printing</string>
     <string name="text_script_module_debug_print_modules">Modules to print</string>
     <string name="text_script_states_hint">%1$d to %2$d state names separated by commas; scripts switch them with colors.theme.state(name)</string>
+    <string name="text_search">Search</string>
     <string name="text_search_all_colors">Search all colors</string>
     <string name="text_search_color">Search color</string>
     <string name="text_search_help">Search help</string>
@@ -2420,13 +2536,17 @@
     <string name="text_seed_from_color_palette" tools:ignore="TypographyEllipsis">From the color palette...</string>
     <string name="text_seed_state_night_mode">Night mode (night colors filled in)</string>
     <string name="text_seed_wallpaper_color">Wallpaper color %1$s</string>
+    <string name="text_select">Select</string>
     <string name="text_select_a_configuration_template">Select a configuration template</string>
     <string name="text_select_file_to_import">Select file to import</string>
     <string name="text_select_icon">Select icon</string>
+    <string name="text_select_image">Select an image</string>
+    <string name="text_self_check">Self-check</string>
     <string name="text_server_address">Server address</string>
     <string name="text_server_mode">Server mode</string>
     <string name="text_server_mode_manager">Server mode manager</string>
     <string name="text_service">Service</string>
+    <string name="text_service_status">Service status</string>
     <string name="text_set_a_name_for_the_new_configuration">Set a name for the new configuration</string>
     <string name="text_set_as_working_dir">Set as working dir</string>
     <string name="text_set_breakpoint">Set a breakpoint</string>
@@ -2436,9 +2556,12 @@
     <string name="text_setup_wizards">Setup wizards</string>
     <string name="text_setup_wizards_hint">Choose the wizards to run. The chosen wizards run one after another</string>
     <string name="text_sha256_mismatch_multiline_expected_actual">SHA-256 mismatch.\n\nExpected: %1$s\nActual: %2$s</string>
+    <string name="text_shizuku_access">Shizuku access</string>
     <string name="text_shizuku_not_running">Shizuku is not running</string>
     <string name="text_should_not_be_empty">Text cannot be empty</string>
     <string name="text_show">Show</string>
+    <string name="text_show_less">Show less</string>
+    <string name="text_show_more">Show more</string>
     <string name="text_sign">Sign</string>
     <string name="text_signature_algorithm">Signature Algorithm</string>
     <string name="text_signature_configuration">Signature Configuration</string>
@@ -2482,6 +2605,8 @@
     <string name="text_sort_strategy_version_release_time">Version release time</string>
     <string name="text_source">Source</string>
     <string name="text_source_file_path">Source code path</string>
+    <string name="text_stable_mode_advice">If layout analysis is unstable, try enabling stable mode. Disable it if expected UI elements are missing.\nAfter changing it, restart the accessibility service. Grant root, secure settings or Shizuku access to restart it from this manager; otherwise restart it in system settings.</string>
+    <string name="text_start">Start</string>
     <string name="text_start_wizard">Start wizard</string>
     <string name="text_state_or_province">State or Province</string>
     <string name="text_state_source">State source</string>
@@ -2509,6 +2634,7 @@
     <string name="text_system_download_manager_downloading">The system download manager is downloading. Installation continues when it finishes.</string>
     <string name="text_system_download_manager_failed">The system download manager failed: %1$s</string>
     <string name="text_system_download_manager_unavailable">The system download manager is unavailable: %1$s</string>
+    <string name="text_system_settings">System settings</string>
     <string name="text_tailor_made_developer">Tailor-made developer</string>
     <string name="text_task">Task</string>
     <string name="text_terminal_new_session">New session</string>
@@ -2554,7 +2680,9 @@
     <string name="text_typescript_project_rename_applied">Project symbol renamed in all affected files</string>
     <string name="text_typescript_project_rename_preview">Rename \"%1$s\" to \"%2$s\" in %3$d files (%4$d references)? All affected files will be saved as one transaction.</string>
     <string name="text_unable_to_build_apk_as_autojs6_does_not_include_selected_abi">The selected ABI \"%s\" cannot be used to create a packaged application, because the current version of AutoJs6 does not include the above ABI.</string>
+    <string name="text_unavailable">Unavailable</string>
     <string name="text_unavailable_abi_for">ABI \"%s\" is unavailable</string>
+    <string name="text_unbound">Unbound</string>
     <string name="text_undo">Undo</string>
     <string name="text_undo_auto_fill">Undo auto fill</string>
     <string name="text_undo_script_change">Undo script change</string>
@@ -2579,6 +2707,7 @@
     <string name="text_updates_checked_states_cleared">Updates checked states cleared</string>
     <string name="text_updates_snack_bar_act_later">Later</string>
     <string name="text_updates_snack_bar_act_view">View</string>
+    <string name="text_uptime">Uptime</string>
     <string name="text_usage_instructions">Usage</string>
     <string name="text_usage_stats_permission">Usage stats access</string>
     <string name="text_use_android_n_shortcut">Use Android 7.0 shortcut</string>
@@ -2623,6 +2752,8 @@
     <string name="text_weekly_task">Weekly task</string>
     <string name="text_weekly_task_should_check_day_of_week">At least one day must be selected</string>
     <string name="text_welcome_to_app">Welcome to %1$s</string>
+    <string name="text_window_state_changes_only">Window state changes only</string>
+    <string name="text_windows">Windows</string>
     <string name="text_wizard_profile">Profile</string>
     <string name="text_wizard_profile_delete">Delete profile</string>
     <string name="text_wizard_profile_delete_confirm">Delete profile \"%1$s\"?</string>
@@ -2637,6 +2768,7 @@
     <string name="text_wizard_profile_update">Update this profile with the selection</string>
     <string name="text_working_dir_path">Working directory path</string>
     <string name="text_working_dir_path_with_value">Working directory: %1$s</string>
+    <string name="text_write_secure_settings">Write secure settings</string>
     <string name="text_write_system_settings">Write system settings</string>
     <string name="text_writing_app_icon">Writing app icon</string>
     <string name="text_writing_resources_arsc">Writing resources.arsc</string>

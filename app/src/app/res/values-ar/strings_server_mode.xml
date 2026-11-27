@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="text_server_mode_needs_local_network_permission">يحتاج وضع الخادم إلى إذن الشبكة المحلية</string>
+    <string name="text_server_mode_needs_local_network_permission_content">بدءا من Android 17, يحتاج AutoJs6 إلى إذن \"الشبكة المحلية\" لقبول الاتصالات من الأجهزة على الشبكة المحلية مثل VS Code. تدرج بعض الأنظمة هذا الإذن ضمن \"الأجهزة القريبة\". اضغط على \"تفويض\" واسمح بالوصول عندما يطلب النظام ذلك. إذا لم يعد النظام يعرض طلب الإذن, فستفتح صفحة معلومات التطبيق بدلا من ذلك: اسمح بالوصول ضمن \"الأذونات\", ثم شغل وضع الخادم مجددا.</string>
+    <string name="text_server_mode_port_in_use">المنفذ %1$d قيد الاستخدام</string>
+    <string name="text_server_mode_port_in_use_content">الأسباب الشائعة: وضع الخادم مفعل في نسخة أخرى من AutoJs6 (إصدار آخر أو تطبيق تم تحزيمه), أو أن عملية AutoJs6 السابقة لم تنته تماما بعد. أغلق النسخة الأخرى أو انتظر قليلا, ثم اضغط على \"إعادة المحاولة\".</string>
+    <string name="text_server_mode_start_failed">تعذر بدء وضع الخادم</string>
+    <string name="text_server_mode_stopped">تم إيقاف وضع الخادم</string>
+</resources>
