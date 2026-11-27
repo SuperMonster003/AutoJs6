@@ -377,6 +377,35 @@ def check_compact(serial, values, density, label, shots=None, menu_shot=None):
     width look the same. When the buttons are collapsed, the more menu lists "Run" and "Edit" first."""
     nodes = base.dump(serial)
     cells = file_cells(nodes)
+    # Where the folder cards fill the list (a phone in landscape lays out two columns of three folder rows), the script
+    # rows lie below: scroll the list to them, and back to its top afterwards for the steps that follow.
+    # zh-CN: 文件夹卡片占满列表时 (横屏手机两列, 三行文件夹), 脚本行在下方: 滚动列表到那里, 检查后滚回顶部供后续步骤使用.
+    scrolled = 0
+    while not cells and scrolled < 4 and scroll_list(serial, nodes, down=True):
+        scrolled += 1
+        nodes = base.dump(serial)
+        cells = file_cells(nodes)
+    try:
+        return compact_rows(serial, values, density, label, cells, shots, menu_shot)
+    finally:
+        for _ in range(scrolled):
+            scroll_list(serial, base.dump(serial), down=False)
+
+
+def scroll_list(serial, nodes, down):
+    """Swipes the list by half its height: [down] shows the rows below. False when the list is not found."""
+    box = list_box(nodes)
+    if box is None:
+        return False
+    left, top, right, bottom = box.bounds
+    x, near, far = (left + right) // 2, top + (bottom - top) // 4, bottom - (bottom - top) // 4
+    start, end = (far, near) if down else (near, far)
+    base.shell(serial, f"input swipe {x} {start} {x} {end} 500")
+    time.sleep(1)
+    return True
+
+
+def compact_rows(serial, values, density, label, cells, shots=None, menu_shot=None):
     if not cells:
         return base.report(f"{label}: narrow rows", False, "no file rows found")
     patterns = []
