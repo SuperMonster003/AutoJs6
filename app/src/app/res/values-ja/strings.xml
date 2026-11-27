@@ -1248,6 +1248,7 @@
     <string name="text_copy_markdown">Markdown をコピー</string>
     <string name="text_copy_same_path_confirm">ソースパスと宛先パスが同じです. コピーを続行しますか?\n\n新しい名前: \"%1$s\".</string>
     <string name="text_copy_to_clip">クリップボードにコピーする</string>
+    <string name="text_copy_to_other_pane">別のペインにコピー</string>
     <string name="text_copy_value">値をコピーする</string>
     <string name="text_copying" tools:ignore="TypographyEllipsis">コピー中...</string>
     <string name="text_copying_native_libraries">ネイティブライブラリをコピー中</string>
@@ -1462,6 +1463,12 @@
     <string name="text_explorer_click_action_dont_ask_again">今後確認しない</string>
     <string name="text_explorer_click_action_open_file">ファイルを開く</string>
     <string name="text_explorer_click_action_open_folder">フォルダーを開く</string>
+    <string name="text_explorer_cross_pane_reason_archive">アーカイブを閲覧中です</string>
+    <string name="text_explorer_cross_pane_reason_load_failed">ディレクトリを開けませんでした</string>
+    <string name="text_explorer_cross_pane_reason_navigating">ディレクトリを開いている途中です</string>
+    <string name="text_explorer_cross_pane_reason_not_writable">ディレクトリに書き込めません</string>
+    <string name="text_explorer_cross_pane_reason_sample">サンプルディレクトリは読み取り専用です</string>
+    <string name="text_explorer_cross_pane_unavailable">宛先のペインはファイルを受け取れません: %1$s</string>
     <string name="text_explorer_extensions_except_scripts">スクリプトを除く</string>
     <string name="text_explorer_extensions_hidden">すべて非表示</string>
     <string name="text_explorer_extensions_visible">すべて表示</string>
@@ -1587,6 +1594,7 @@
     <string name="text_explorer_stream_expired">ファイルリンクの有効期限が切れました. ファイルマネージャーから開き直してください</string>
     <string name="text_explorer_stream_read_only">このリンクは読み取り専用です</string>
     <string name="text_explorer_stream_unsupported">この端末ではシーク可能なオンデマンド読み取りを利用できません. 代わりに一時コピーで開けます</string>
+    <string name="text_explorer_transfer_into_itself">ディレクトリをそれ自身またはそのサブディレクトリにコピーまたは移動することはできません.</string>
     <string name="text_explorer_unfavorite_current">現在のディレクトリをお気に入りから削除</string>
     <string name="text_explorer_unpin">ピン留めを解除</string>
     <string name="text_explorer_up">上へ</string>
@@ -1835,6 +1843,7 @@
     <string name="text_move_folder">フォルダーを移動</string>
     <string name="text_move_folder_to_trash">フォルダーをゴミ箱に移動</string>
     <string name="text_move_items_to_trash">項目をゴミ箱へ移動</string>
+    <string name="text_move_to_other_pane">別のペインに移動</string>
     <string name="text_move_to_trash_failed">ゴミ箱への移動に失敗しました</string>
     <string name="text_moved_to_trash">ゴミ箱に移動しました</string>
     <string name="text_moving" tools:ignore="TypographyEllipsis">移動中...</string>

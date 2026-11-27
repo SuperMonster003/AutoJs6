@@ -55,6 +55,7 @@ import org.autojs.autojs.model.explorer.ExplorerFavoriteList
 import org.autojs.autojs.model.explorer.ExplorerFileItem
 import org.autojs.autojs.model.explorer.ExplorerItem
 import org.autojs.autojs.model.explorer.ExplorerPage
+import org.autojs.autojs.model.explorer.ExplorerSamplePage
 import org.autojs.autojs.model.explorer.Explorers
 import org.autojs.autojs.model.explorer.PrivilegedAccessMode
 import org.autojs.autojs.model.explorer.PrivilegedExplorerAccess
@@ -820,6 +821,13 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
                     }
                 }
                 ExplorerChangeEvent.CREATE -> {
+                    // A copy or move that replaced an item reports it as created again: reload rather than list it twice
+                    // (docs/multi-column/ROADMAP.md T55).
+                    // zh-CN: 覆盖了已有条目的复制或移动会再次报告其创建: 重新加载, 而不是列出两次 (docs/multi-column/ROADMAP.md T55).
+                    if (listsPath(event.newItem?.path)) {
+                        refreshCurrentPage()
+                        return
+                    }
                     explorerItemManager.insertAtFront(event.newItem)
                     mExplorerAdapter.notifyItemInserted(event.newItem, 0)
                     mExplorerAdapter.notifyItemChanged(mExplorerAdapter.positionOfDirectoryCategory)
@@ -982,6 +990,40 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
 
     /** Ends the selection mode, if any. zh-CN: 结束多选 (如有). */
     internal fun exitSelectionMode() = clearSelection()
+
+    /**
+     * "Copy to other pane" and "Move to other pane" from this pane (docs/multi-column/ROADMAP.md P6.1).
+     * zh-CN: 从本栏执行的 "复制到另一栏" 与 "移动到另一栏" (docs/multi-column/ROADMAP.md P6.1).
+     */
+    internal val crossPaneTransfer by lazy { ExplorerCrossPaneTransfer(this) }
+
+    /**
+     * The current directory of this pane as the target of "Copy to other pane" or "Move to other pane" from another
+     * pane, with the reason it cannot take files now, if any (docs/multi-column/ROADMAP.md P6.1, D4, T52).
+     * zh-CN: 本栏当前目录作为其他栏 "复制到另一栏" 或 "移动到另一栏" 的目标, 以及当前不能接收文件的原因 (如有)
+     * (docs/multi-column/ROADMAP.md P6.1, D4, T52).
+     */
+    internal fun crossPaneTarget(): ExplorerCrossPane.Target {
+        val page = currentPageState.page
+        val directory = page?.path.orEmpty()
+        val inArchive = mArchiveNavigationState != null
+        val accessMode = (page as? PrivilegedExplorerItem)?.accessMode ?: mDirectoryAccessMode
+        val folder = File(directory)
+        val restriction = ExplorerCrossPane.restrictionOf(
+            navigating = mDirectoryNavigationPending || page == null || directory.isEmpty(),
+            loadFailed = mDirectoryAccessFailed,
+            inArchive = inArchive,
+            inSampleFolder = page is ExplorerSamplePage || ExplorerFileItem.isInSampleDir(folder),
+            privileged = accessMode != null,
+            writable = folder.canWrite(),
+        )
+        return ExplorerCrossPane.Target(paneIndex, directory, accessMode, restriction)
+    }
+
+    internal fun transferPrivilegedTo(items: List<ExplorerItem>, move: Boolean, directory: String, route: ExplorerCrossPane.Route.Privileged) =
+        mPrivilegedOperations.transferTo(items, move, directory, route)
+
+    internal fun showTransferError(error: Throwable, titleRes: Int) = showErrorDialog(error, titleRes)
 
     /** Whether items are being selected. zh-CN: 是否处于多选状态. */
     internal val isSelecting: Boolean
@@ -2538,6 +2580,13 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
     }
 
     private fun positionOfCategoryFile() = mExplorerAdapter.positionOfFileCategory
+
+    private fun listsPath(path: String?): Boolean {
+        path ?: return false
+        val manager = explorerItemManager
+        return (0 until manager.groupCount()).any { manager.getDirItem(it).path == path } ||
+            (0 until manager.itemCount()).any { manager.getFileItem(it).path == path }
+    }
 
     private fun refreshCurrentPage() {
         val explorer = mExplorer ?: return

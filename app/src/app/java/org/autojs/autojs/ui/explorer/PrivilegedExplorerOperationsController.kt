@@ -250,6 +250,21 @@ internal class PrivilegedExplorerOperationsController(
         prepare(items, title, mode) { snapshots -> chooseDestination(snapshots, mode, move, title) }
     }
 
+    /**
+     * Copies or moves [items] into [destinationDirectory] without the folder chooser ("Copy to other pane" and "Move to
+     * other pane", docs/multi-column/ROADMAP.md P6.1, T53). [route] tells which mode checks the sources and which one
+     * performs the transfer; an existing destination stops the operation as with "Copy to".
+     * zh-CN: 不经目录选择, 把 [items] 复制或移动到 [destinationDirectory] ("复制到另一栏" 与 "移动到另一栏",
+     * docs/multi-column/ROADMAP.md P6.1, T53). [route] 指明核对源条目与执行传输各用哪种模式; 目标已存在时与 "复制到" 一样中止.
+     */
+    fun transferTo(items: List<ExplorerItem>, move: Boolean, destinationDirectory: String, route: ExplorerCrossPane.Route.Privileged) {
+        if (isBusy || items.isEmpty()) return
+        val title = if (move) R.string.text_move_to_other_pane else R.string.text_copy_to_other_pane
+        prepare(items, title, route.sourceMode) { snapshots ->
+            perform(snapshots, if (move) "move" else "copy", title, route.operationMode) { File(destinationDirectory, it.name).path }
+        }
+    }
+
     private fun chooseDestination(snapshots: List<Snapshot>, mode: PrivilegedAccessMode, move: Boolean, title: Int) {
         val chooser = FileChooserDialogBuilder(context)
             .title(title)
@@ -312,11 +327,17 @@ internal class PrivilegedExplorerOperationsController(
             selected.map { item ->
                 val metadata = PrivilegedFileOperations.stat(context.applicationContext, mode, item.path)
                 val kind = metadata.getString("kind")
+                // Items listed through normal access ("Copy to other pane" into a privileged pane) keep milliseconds,
+                // the engine reports whole seconds (T53).
+                // zh-CN: 经普通访问列出的条目 (向特权栏 "复制到另一栏") 保留毫秒, 引擎只报告整秒 (T53).
+                val listedNormally = item !is PrivilegedExplorerItem
+                val modified = metadata.getLong("modified")
+                val sameModified = if (listedNormally) ExplorerCrossPane.sameSecond(item.lastModified(), modified) else item.lastModified() == modified
                 if ((kind == "directory" && item !is ExplorerPage) || (kind == "file" && item is ExplorerPage) ||
-                    (kind == "directory" && item.lastModified() != metadata.getLong("modified"))) {
+                    (kind == "directory" && !sameModified)) {
                     throw PrivilegedFileOperationException("SOURCE_CHANGED", item.path)
                 }
-                if (metadata.optString("kind") == "file" && (item.size != metadata.getLong("size") || item.lastModified() != metadata.getLong("modified"))) {
+                if (metadata.optString("kind") == "file" && (item.size != metadata.getLong("size") || !sameModified)) {
                     throw PrivilegedFileOperationException("SOURCE_CHANGED", item.path)
                 }
                 Snapshot(item, metadata)

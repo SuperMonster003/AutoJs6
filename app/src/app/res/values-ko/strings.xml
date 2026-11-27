@@ -1249,6 +1249,7 @@
     <string name="text_copy_markdown">Markdown 복사</string>
     <string name="text_copy_same_path_confirm">원본 경로와 대상 경로가 같습니다. 계속 복사하시겠습니까?\n\n새 이름: \"%1$s\".</string>
     <string name="text_copy_to_clip">클립 보드에 복사</string>
+    <string name="text_copy_to_other_pane">다른 분할 창으로 복사</string>
     <string name="text_copy_value">값을 복사하십시오</string>
     <string name="text_copying" tools:ignore="TypographyEllipsis">복사 중...</string>
     <string name="text_copying_native_libraries">네이티브 라이브러리 복사 중</string>
@@ -1463,6 +1464,12 @@
     <string name="text_explorer_click_action_dont_ask_again">다시 묻지 않기</string>
     <string name="text_explorer_click_action_open_file">파일 열기</string>
     <string name="text_explorer_click_action_open_folder">폴더 열기</string>
+    <string name="text_explorer_cross_pane_reason_archive">압축 파일을 탐색하는 중입니다</string>
+    <string name="text_explorer_cross_pane_reason_load_failed">디렉터리를 열 수 없습니다</string>
+    <string name="text_explorer_cross_pane_reason_navigating">디렉터리를 여는 중입니다</string>
+    <string name="text_explorer_cross_pane_reason_not_writable">디렉터리에 쓸 수 없습니다</string>
+    <string name="text_explorer_cross_pane_reason_sample">샘플 디렉터리는 읽기 전용입니다</string>
+    <string name="text_explorer_cross_pane_unavailable">대상 분할 창에 파일을 넣을 수 없습니다: %1$s</string>
     <string name="text_explorer_extensions_except_scripts">스크립트 제외</string>
     <string name="text_explorer_extensions_hidden">모두 숨기기</string>
     <string name="text_explorer_extensions_visible">모두 표시</string>
@@ -1588,6 +1595,7 @@
     <string name="text_explorer_stream_expired">파일 링크가 만료되었습니다. 파일 관리자에서 파일을 다시 여세요</string>
     <string name="text_explorer_stream_read_only">이 링크는 읽기 전용입니다</string>
     <string name="text_explorer_stream_unsupported">이 기기는 위치를 이동하며 필요한 부분만 읽는 기능을 제공할 수 없습니다. 대신 임시 복사본을 사용할 수 있습니다</string>
+    <string name="text_explorer_transfer_into_itself">디렉터리를 자기 자신이나 하위 디렉터리로 복사하거나 이동할 수 없습니다.</string>
     <string name="text_explorer_unfavorite_current">현재 디렉터리를 즐겨찾기에서 제거</string>
     <string name="text_explorer_unpin">고정 해제</string>
     <string name="text_explorer_up">위로</string>
@@ -1836,6 +1844,7 @@
     <string name="text_move_folder">폴더 이동</string>
     <string name="text_move_folder_to_trash">폴더를 휴지통으로 이동</string>
     <string name="text_move_items_to_trash">항목을 휴지통으로 이동</string>
+    <string name="text_move_to_other_pane">다른 분할 창으로 이동</string>
     <string name="text_move_to_trash_failed">휴지통으로 이동하지 못했습니다</string>
     <string name="text_moved_to_trash">휴지통으로 이동했습니다</string>
     <string name="text_moving" tools:ignore="TypographyEllipsis">이동 중...</string>

@@ -64,4 +64,12 @@ internal interface ExplorerColumnHost {
      * zh-CN: [view] 加载了一个目录: 页面把它记作该栏上次的目录, 供 "第 2 栏起的启动目录" 的 "上次的目录" 使用 (P5.4).
      */
     fun onDirectoryLoaded(view: ExplorerView) = Unit
+
+    /**
+     * The panes laid out next to [view] now, in pane order: the targets of "Copy to other pane" and "Move to other
+     * pane" (docs/multi-column/ROADMAP.md P6.1); empty while [view] is the only pane laid out.
+     * zh-CN: 当前与 [view] 并排的各栏, 按栏的顺序: "复制到另一栏" 与 "移动到另一栏" 的目标 (docs/multi-column/ROADMAP.md P6.1);
+     * [view] 是唯一排列的栏时为空.
+     */
+    fun otherPanes(view: ExplorerView): List<ExplorerView> = emptyList()
 }

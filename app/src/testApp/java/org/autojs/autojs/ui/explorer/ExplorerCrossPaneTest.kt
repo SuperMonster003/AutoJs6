@@ -1,0 +1,161 @@
+package org.autojs.autojs.ui.explorer
+
+import org.autojs.autojs.model.explorer.PrivilegedAccessMode
+import org.autojs.autojs.ui.explorer.ExplorerCrossPane.Plan
+import org.autojs.autojs.ui.explorer.ExplorerCrossPane.Restriction
+import org.autojs.autojs.ui.explorer.ExplorerCrossPane.Route
+import org.autojs.autojs.ui.explorer.ExplorerCrossPane.Target
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
+
+/**
+ * Rules of "Copy to other pane" and "Move to other pane" (docs/multi-column/ROADMAP.md P6.1, D4, T13, T50 - T53).
+ * zh-CN: "复制到另一栏" 与 "移动到另一栏" 的规则 (docs/multi-column/ROADMAP.md P6.1, D4, T13, T50 - T53).
+ */
+class ExplorerCrossPaneTest {
+
+    @get:Rule
+    val temp = TemporaryFolder()
+
+    private fun restriction(
+        navigating: Boolean = false,
+        loadFailed: Boolean = false,
+        inArchive: Boolean = false,
+        inSampleFolder: Boolean = false,
+        privileged: Boolean = false,
+        writable: Boolean = true,
+    ) = ExplorerCrossPane.restrictionOf(navigating, loadFailed, inArchive, inSampleFolder, privileged, writable)
+
+    private fun target(index: Int, restriction: Restriction? = null, mode: PrivilegedAccessMode? = null) =
+        Target(index, "/storage/emulated/0/pane$index", mode, restriction)
+
+    @Test
+    fun `a writable directory that finished loading takes files`() {
+        assertNull(restriction())
+    }
+
+    @Test
+    fun `each restricted state of the target pane has its own reason`() {
+        assertEquals(Restriction.NAVIGATING, restriction(navigating = true))
+        assertEquals(Restriction.LOAD_FAILED, restriction(loadFailed = true))
+        assertEquals(Restriction.ARCHIVE, restriction(inArchive = true))
+        assertEquals(Restriction.SAMPLE, restriction(inSampleFolder = true))
+        assertEquals(Restriction.NOT_WRITABLE, restriction(writable = false))
+    }
+
+    @Test
+    fun `the earlier reason wins when several hold`() {
+        assertEquals(Restriction.NAVIGATING, restriction(navigating = true, loadFailed = true, inArchive = true, inSampleFolder = true, writable = false))
+        assertEquals(Restriction.LOAD_FAILED, restriction(loadFailed = true, inArchive = true, inSampleFolder = true, writable = false))
+        assertEquals(Restriction.ARCHIVE, restriction(inArchive = true, inSampleFolder = true, writable = false))
+        // The sample folder is read-only by nature; it is named as such rather than as "not writable".
+        // zh-CN: 示例目录本来就是只读的; 说明为示例目录, 而不是 "不可写入".
+        assertEquals(Restriction.SAMPLE, restriction(inSampleFolder = true, writable = false))
+    }
+
+    @Test
+    fun `a privileged pane is not restricted for being unwritable to normal access (T53)`() {
+        assertNull(restriction(privileged = true, writable = false))
+        // Opening, a failed load and archives still restrict it.
+        // zh-CN: 正在打开, 加载失败与压缩包仍然使其受限.
+        assertEquals(Restriction.NAVIGATING, restriction(navigating = true, privileged = true))
+        assertEquals(Restriction.LOAD_FAILED, restriction(loadFailed = true, privileged = true))
+        assertEquals(Restriction.ARCHIVE, restriction(inArchive = true, privileged = true))
+    }
+
+    @Test
+    fun `every reason has a text`() {
+        val texts = Restriction.entries.map { it.reasonRes }
+        assertEquals(Restriction.entries.size, texts.toSet().size)
+        assertTrue(texts.all { it != 0 })
+    }
+
+    @Test
+    fun `a single pane offers no cross-pane action`() {
+        assertEquals(Plan.None, ExplorerCrossPane.plan(emptyList()))
+        assertFalse(ExplorerCrossPane.isEnabled(emptyList()))
+    }
+
+    @Test
+    fun `two panes go straight to the other pane, or explain why they cannot (D4, T50)`() {
+        val other = target(1)
+        assertEquals(Plan.Direct(other), ExplorerCrossPane.plan(listOf(other)))
+        assertTrue(ExplorerCrossPane.isEnabled(listOf(other)))
+
+        val restricted = target(1, Restriction.ARCHIVE)
+        assertEquals(Plan.Unavailable(Restriction.ARCHIVE), ExplorerCrossPane.plan(listOf(restricted)))
+        assertFalse(ExplorerCrossPane.isEnabled(listOf(restricted)))
+    }
+
+    @Test
+    fun `three or more panes let the user pick, restricted ones included with their reason (D4, T50)`() {
+        val targets = listOf(target(0), target(2, Restriction.LOAD_FAILED))
+        assertEquals(Plan.Choose(targets), ExplorerCrossPane.plan(targets))
+        assertTrue(ExplorerCrossPane.isEnabled(targets))
+        assertTrue(targets[0].isAvailable)
+        assertFalse(targets[1].isAvailable)
+
+        val allRestricted = listOf(target(0, Restriction.NAVIGATING), target(2, Restriction.SAMPLE), target(3, Restriction.NOT_WRITABLE))
+        assertEquals(Plan.Choose(allRestricted), ExplorerCrossPane.plan(allRestricted))
+        assertFalse(ExplorerCrossPane.isEnabled(allRestricted))
+    }
+
+    @Test
+    fun `normal access on both sides keeps the normal route`() {
+        assertEquals(Route.Normal, ExplorerCrossPane.route(null, null))
+    }
+
+    @Test
+    fun `privileged access on either side takes the privileged route, the target mode performing (T53)`() {
+        assertEquals(Route.Privileged(PrivilegedAccessMode.ROOT, PrivilegedAccessMode.ROOT), ExplorerCrossPane.route(PrivilegedAccessMode.ROOT, null))
+        assertEquals(Route.Privileged(PrivilegedAccessMode.SHIZUKU, PrivilegedAccessMode.SHIZUKU), ExplorerCrossPane.route(null, PrivilegedAccessMode.SHIZUKU))
+        assertEquals(Route.Privileged(PrivilegedAccessMode.ROOT, PrivilegedAccessMode.SHIZUKU), ExplorerCrossPane.route(PrivilegedAccessMode.ROOT, PrivilegedAccessMode.SHIZUKU))
+        assertEquals(Route.Privileged(PrivilegedAccessMode.SHIZUKU, PrivilegedAccessMode.ROOT), ExplorerCrossPane.route(PrivilegedAccessMode.SHIZUKU, PrivilegedAccessMode.ROOT))
+    }
+
+    @Test
+    fun `a folder cannot go into itself or below itself (T51)`() {
+        assertTrue(ExplorerCrossPane.isSameOrInside("/sdcard/a", "/sdcard/a"))
+        assertTrue(ExplorerCrossPane.isSameOrInside("/sdcard/a/", "/sdcard/a"))
+        assertTrue(ExplorerCrossPane.isSameOrInside("/sdcard/a/b/c", "/sdcard/a"))
+        assertTrue(ExplorerCrossPane.isSameOrInside("/sdcard/a/b", "/sdcard/a/"))
+        assertTrue(ExplorerCrossPane.isSameOrInside("/sdcard", "/"))
+        // A sibling that only shares the name prefix, and the parent, are fine.
+        // zh-CN: 只是名称前缀相同的同级目录与上级目录不受影响.
+        assertFalse(ExplorerCrossPane.isSameOrInside("/sdcard/ab", "/sdcard/a"))
+        assertFalse(ExplorerCrossPane.isSameOrInside("/sdcard", "/sdcard/a"))
+        assertFalse(ExplorerCrossPane.isSameOrInside("/sdcard/b", "/sdcard/a"))
+    }
+
+    @Test
+    fun `the folder check resolves links and dots, and never matches plain files (T51)`() {
+        val root = temp.newFolder("root")
+        val folder = File(root, "a").apply { mkdirs() }
+        val child = File(folder, "b").apply { mkdirs() }
+        val plain = File(root, "a.txt").apply { writeText("x") }
+        val sibling = File(root, "ab").apply { mkdirs() }
+
+        assertTrue(ExplorerCrossPane.isSameOrInside(folder, folder))
+        assertTrue(ExplorerCrossPane.isSameOrInside(child, folder))
+        assertTrue(ExplorerCrossPane.isSameOrInside(File(child, ".."), folder))
+        assertFalse(ExplorerCrossPane.isSameOrInside(sibling, folder))
+        assertFalse(ExplorerCrossPane.isSameOrInside(root, folder))
+        assertFalse(ExplorerCrossPane.isSameOrInside(root, plain))
+    }
+
+    @Test
+    fun `modification times listed in milliseconds match the whole seconds of the privileged engine (T53)`() {
+        assertTrue(ExplorerCrossPane.sameSecond(1_700_000_000_123L, 1_700_000_000_000L))
+        assertTrue(ExplorerCrossPane.sameSecond(1_700_000_000_999L, 1_700_000_000_000L))
+        assertTrue(ExplorerCrossPane.sameSecond(1_700_000_000_000L, 1_700_000_000_000L))
+        assertFalse(ExplorerCrossPane.sameSecond(1_700_000_001_000L, 1_700_000_000_000L))
+        assertFalse(ExplorerCrossPane.sameSecond(1_699_999_999_999L, 1_700_000_000_000L))
+        assertTrue(ExplorerCrossPane.sameSecond(-1L, -1_000L))
+    }
+}

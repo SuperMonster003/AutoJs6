@@ -86,6 +86,10 @@ public class Explorer {
         ExplorerPage parent = getParent(item);
         ExplorerPage cachedParent = getFromCache(parent);
         if (cachedParent != null) {
+            // A copy or move that replaced an item creates it again; the cached page keeps one entry per path
+            // (docs/multi-column/ROADMAP.md T55).
+            // zh-CN: 覆盖已有条目的复制或移动会再次创建它; 缓存的页面每个路径只保留一项 (docs/multi-column/ROADMAP.md T55).
+            cachedParent.removeChild(item);
             cachedParent.addChild(item);
         }
         mEventBus.post(new ExplorerChangeEvent(parent, CREATE, item, item));

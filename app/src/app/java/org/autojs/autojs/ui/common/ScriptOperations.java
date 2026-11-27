@@ -45,6 +45,7 @@ import org.autojs.autojs.storage.history.TrashRepository;
 import com.google.android.material.snackbar.Snackbar;
 import org.autojs.autojs.storage.history.FileProgressCallback;
 import org.autojs.autojs.storage.history.ProgressCallback;
+import org.autojs.autojs.ui.explorer.ExplorerCrossPane;
 import org.autojs.autojs.ui.explorer.ExplorerRenameDialogMenu;
 import org.autojs.autojs.ui.filechooser.FileChooserDialogBuilder;
 import org.autojs.autojs.ui.shortcut.ShortcutCreateActivity;
@@ -433,6 +434,43 @@ public class ScriptOperations {
         return copyOrMoveInternal(sources, true);
     }
 
+    /**
+     * Copies {@code source} into {@code destDir} without asking for a folder: same-path copies get a numbered name
+     * after confirmation, an existing destination is replaced after confirmation (with a version snapshot), and the
+     * progress dialog can abort (docs/multi-column/ROADMAP.md P6.1, T13).
+     * zh-CN: 不弹出目录选择, 直接把 {@code source} 复制到 {@code destDir}: 同路径时确认后自动编号, 目标已存在时确认后覆盖
+     * (并留版本快照), 进度对话框可以中止 (docs/multi-column/ROADMAP.md P6.1, T13).
+     */
+    public Observable<ScriptFile> copyTo(@NonNull ScriptFile source, @NonNull File destDir) {
+        return transferInto(source, destDir, false);
+    }
+
+    /**
+     * Moves {@code source} into {@code destDir} without asking for a folder; a same-path move is aborted with a dialog.
+     * zh-CN: 不弹出目录选择, 直接把 {@code source} 移动到 {@code destDir}; 同路径时弹窗说明并中止.
+     */
+    public Observable<ScriptFile> moveTo(@NonNull ScriptFile source, @NonNull File destDir) {
+        return transferInto(source, destDir, true);
+    }
+
+    /**
+     * Copies {@code sources} into {@code destDir} without asking for a folder: same-path items get numbered names,
+     * existing destinations are replaced after one confirmation (with version snapshots).
+     * zh-CN: 不弹出目录选择, 直接把 {@code sources} 复制到 {@code destDir}: 同路径的条目自动编号, 已存在的目标一次确认后覆盖
+     * (并留版本快照).
+     */
+    public Observable<List<ScriptFile>> copyTo(@NonNull List<ScriptFile> sources, @NonNull File destDir) {
+        return transferInto(sources, destDir, false);
+    }
+
+    /**
+     * Moves {@code sources} into {@code destDir} without asking for a folder; any same-path item aborts the whole move.
+     * zh-CN: 不弹出目录选择, 直接把 {@code sources} 移动到 {@code destDir}; 任一条目同路径时整体中止.
+     */
+    public Observable<List<ScriptFile>> moveTo(@NonNull List<ScriptFile> sources, @NonNull File destDir) {
+        return transferInto(sources, destDir, true);
+    }
+
     private Observable<ScriptFile> copyOrMoveInternal(@NonNull ScriptFile source, boolean isMove) {
         int titleRes = isMove ? R.string.text_move_to : R.string.text_copy_to;
         String currentDir = isInSampleDir(source) ? WorkingDirectoryUtils.getPath() : getCurrentDirectoryPath();
@@ -441,7 +479,12 @@ public class ScriptOperations {
                 .dir(currentDir)
                 .chooseDir()
                 .singleChoice()
-                .map(destDir -> new File(destDir.getPath(), source.getName()))
+                .flatMap(destDir -> transferInto(source, new File(destDir.getPath()), isMove));
+    }
+
+    private Observable<ScriptFile> transferInto(@NonNull ScriptFile source, @NonNull File destDir, boolean isMove) {
+        return rejectTransferIntoItself(Collections.singletonList(source), destDir)
+                .map(ok -> new File(destDir, source.getName()))
                 .flatMap(dest -> resolveSamePathIfNeeded(source, dest, isMove))
                 .flatMap(dest -> confirmOverwriteIfNeeded(dest).map(ok -> dest))
                 .flatMap(dest -> Observable
@@ -541,9 +584,46 @@ public class ScriptOperations {
                 .dir(currentDir)
                 .chooseDir()
                 .singleChoice()
-                .map(destDir -> new File(destDir.getPath()))
-                .flatMap(destDir -> prepareCopyMovePlans(sources, destDir, isMove))
+                .flatMap(destDir -> transferInto(sources, new File(destDir.getPath()), isMove));
+    }
+
+    private Observable<List<ScriptFile>> transferInto(@NonNull List<ScriptFile> sources, @NonNull File destDir, boolean isMove) {
+        if (sources.isEmpty()) {
+            return Observable.just(Collections.emptyList());
+        }
+        return rejectTransferIntoItself(sources, destDir)
+                .flatMap(ok -> prepareCopyMovePlans(sources, destDir, isMove))
                 .flatMap(plans -> plans.isEmpty() ? Observable.empty() : executeCopyMovePlans(plans, isMove));
+    }
+
+    /**
+     * Emits once unless a source folder is {@code destDir} itself or one of its ancestors, in which case a dialog
+     * explains it and nothing is emitted (copying or moving a folder into itself would never end, T51).
+     * zh-CN: 除非某个源文件夹就是 {@code destDir} 或其上级 (此时弹窗说明且不发射任何值), 否则发射一次
+     * (把文件夹复制或移动到自身之中会无限递归, T51).
+     */
+    private Observable<Boolean> rejectTransferIntoItself(@NonNull List<ScriptFile> sources, @NonNull File destDir) {
+        return Observable.fromCallable(() -> {
+                    for (ScriptFile source : sources) {
+                        if (ExplorerCrossPane.isSameOrInside(destDir, source)) {
+                            return false;
+                        }
+                    }
+                    return true;
+                })
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread())
+                .flatMap(allowed -> {
+                    if (allowed) {
+                        return Observable.just(true);
+                    }
+                    DialogUtils.showAdaptive(new MaterialDialog.Builder(mContext)
+                            .title(R.string.text_prompt)
+                            .content(R.string.text_explorer_transfer_into_itself)
+                            .positiveText(R.string.dialog_button_dismiss)
+                            .build());
+                    return Observable.empty();
+                });
     }
 
     private Observable<List<CopyMovePlan>> prepareCopyMovePlans(@NonNull List<ScriptFile> sources, @NonNull File destDir, boolean isMove) {

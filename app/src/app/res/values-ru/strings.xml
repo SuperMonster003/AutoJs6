@@ -1247,6 +1247,7 @@
     <string name="text_copy_markdown">Скопировать Markdown</string>
     <string name="text_copy_same_path_confirm">Исходный путь совпадает с путем назначения. Продолжить копирование?\n\nНовое имя: \"%1$s\".</string>
     <string name="text_copy_to_clip">Копировать в буфер обмена</string>
+    <string name="text_copy_to_other_pane">Копировать в другую панель</string>
     <string name="text_copy_value">Копировать значение</string>
     <string name="text_copying" tools:ignore="TypographyEllipsis">Копирование...</string>
     <string name="text_copying_native_libraries">Копирование нативных библиотек</string>
@@ -1461,6 +1462,12 @@
     <string name="text_explorer_click_action_dont_ask_again">Больше не спрашивать</string>
     <string name="text_explorer_click_action_open_file">Открыть файл</string>
     <string name="text_explorer_click_action_open_folder">Открыть папку</string>
+    <string name="text_explorer_cross_pane_reason_archive">Просматривается архив</string>
+    <string name="text_explorer_cross_pane_reason_load_failed">Не удалось открыть папку</string>
+    <string name="text_explorer_cross_pane_reason_navigating">Папка еще открывается</string>
+    <string name="text_explorer_cross_pane_reason_not_writable">Запись в папку невозможна</string>
+    <string name="text_explorer_cross_pane_reason_sample">Папка примеров доступна только для чтения</string>
+    <string name="text_explorer_cross_pane_unavailable">Целевая панель не может принять файлы: %1$s</string>
     <string name="text_explorer_extensions_except_scripts">Кроме скриптов</string>
     <string name="text_explorer_extensions_hidden">Скрывать все</string>
     <string name="text_explorer_extensions_visible">Показывать все</string>
@@ -1586,6 +1593,7 @@
     <string name="text_explorer_stream_expired">Ссылка на файл истекла. Откройте файл повторно из файлового менеджера</string>
     <string name="text_explorer_stream_read_only">Эта ссылка доступна только для чтения</string>
     <string name="text_explorer_stream_unsupported">Устройство не поддерживает чтение по запросу с переходом по файлу. Вместо этого можно использовать временную копию</string>
+    <string name="text_explorer_transfer_into_itself">Нельзя скопировать или переместить папку в саму себя или в одну из ее вложенных папок.</string>
     <string name="text_explorer_unfavorite_current">Убрать текущий каталог из избранного</string>
     <string name="text_explorer_unpin">Открепить</string>
     <string name="text_explorer_up">Вверх</string>
@@ -1834,6 +1842,7 @@
     <string name="text_move_folder">Переместить папку</string>
     <string name="text_move_folder_to_trash">Переместить папку в корзину</string>
     <string name="text_move_items_to_trash">Переместить элементы в корзину</string>
+    <string name="text_move_to_other_pane">Переместить в другую панель</string>
     <string name="text_move_to_trash_failed">Не удалось переместить в корзину</string>
     <string name="text_moved_to_trash">Перемещено в корзину</string>
     <string name="text_moving" tools:ignore="TypographyEllipsis">Перемещение...</string>

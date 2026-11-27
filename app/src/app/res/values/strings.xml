@@ -1242,6 +1242,7 @@
     <string name="text_copy_markdown">Copy Markdown</string>
     <string name="text_copy_same_path_confirm">Source path is the same as destination path. Continue copying?\n\nNew name: \"%1$s\".</string>
     <string name="text_copy_to_clip">Copy to clipboard</string>
+    <string name="text_copy_to_other_pane">Copy to other pane</string>
     <string name="text_copy_value">Copy value</string>
     <string name="text_copying" tools:ignore="TypographyEllipsis">Copying...</string>
     <string name="text_copying_native_libraries">Copying native libraries</string>
@@ -1456,6 +1457,12 @@
     <string name="text_explorer_click_action_dont_ask_again">Don\'t ask again</string>
     <string name="text_explorer_click_action_open_file">Open file</string>
     <string name="text_explorer_click_action_open_folder">Open folder</string>
+    <string name="text_explorer_cross_pane_reason_archive">An archive is being browsed</string>
+    <string name="text_explorer_cross_pane_reason_load_failed">The directory could not be opened</string>
+    <string name="text_explorer_cross_pane_reason_navigating">The directory is still opening</string>
+    <string name="text_explorer_cross_pane_reason_not_writable">The directory is not writable</string>
+    <string name="text_explorer_cross_pane_reason_sample">The sample directory is read-only</string>
+    <string name="text_explorer_cross_pane_unavailable">The target pane cannot receive files: %1$s</string>
     <string name="text_explorer_extensions_except_scripts">Except scripts</string>
     <string name="text_explorer_extensions_hidden">Hide all</string>
     <string name="text_explorer_extensions_visible">Show all</string>
@@ -1581,6 +1588,7 @@
     <string name="text_explorer_stream_expired">The file link expired. Open the file again from the file manager</string>
     <string name="text_explorer_stream_read_only">This link is read only</string>
     <string name="text_explorer_stream_unsupported">This device cannot provide seekable on-demand access. A temporary copy can be used instead</string>
+    <string name="text_explorer_transfer_into_itself">A directory cannot be copied or moved into itself or one of its subdirectories.</string>
     <string name="text_explorer_unfavorite_current">Remove current directory from favorites</string>
     <string name="text_explorer_unpin">Unpin</string>
     <string name="text_explorer_up">Up</string>
@@ -1829,6 +1837,7 @@
     <string name="text_move_folder">Move folder</string>
     <string name="text_move_folder_to_trash">Move folder to trash</string>
     <string name="text_move_items_to_trash">Move items to trash</string>
+    <string name="text_move_to_other_pane">Move to other pane</string>
     <string name="text_move_to_trash_failed">Failed to move to trash</string>
     <string name="text_moved_to_trash">Moved to trash</string>
     <string name="text_moving" tools:ignore="TypographyEllipsis">Moving...</string>

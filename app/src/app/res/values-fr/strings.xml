@@ -1247,6 +1247,7 @@
     <string name="text_copy_markdown">Copier le Markdown</string>
     <string name="text_copy_same_path_confirm">Le chemin source est identique au chemin de destination. Continuer la copie?\n\nNouveau nom : \"%1$s\".</string>
     <string name="text_copy_to_clip">Copier dans le presse-papiers</string>
+    <string name="text_copy_to_other_pane">Copier vers un autre panneau</string>
     <string name="text_copy_value">Copier la valeur</string>
     <string name="text_copying" tools:ignore="TypographyEllipsis">Copie...</string>
     <string name="text_copying_native_libraries">Copie des bibliothèques natives</string>
@@ -1461,6 +1462,12 @@
     <string name="text_explorer_click_action_dont_ask_again">Ne plus demander</string>
     <string name="text_explorer_click_action_open_file">Ouvrir le fichier</string>
     <string name="text_explorer_click_action_open_folder">Ouvrir le dossier</string>
+    <string name="text_explorer_cross_pane_reason_archive">Une archive est en cours de consultation</string>
+    <string name="text_explorer_cross_pane_reason_load_failed">Le répertoire ne peut pas être ouvert</string>
+    <string name="text_explorer_cross_pane_reason_navigating">Ouverture du répertoire en cours</string>
+    <string name="text_explorer_cross_pane_reason_not_writable">Le répertoire est protégé en écriture</string>
+    <string name="text_explorer_cross_pane_reason_sample">Le répertoire des exemples est en lecture seule</string>
+    <string name="text_explorer_cross_pane_unavailable">Le panneau cible ne peut pas recevoir de fichiers: %1$s</string>
     <string name="text_explorer_extensions_except_scripts">Sauf les scripts</string>
     <string name="text_explorer_extensions_hidden">Tout masquer</string>
     <string name="text_explorer_extensions_visible">Tout afficher</string>
@@ -1586,6 +1593,7 @@
     <string name="text_explorer_stream_expired">Le lien du fichier a expiré. Ouvrez-le à nouveau depuis le gestionnaire de fichiers</string>
     <string name="text_explorer_stream_read_only">Ce lien est en lecture seule</string>
     <string name="text_explorer_stream_unsupported">Cet appareil ne peut pas fournir une lecture à la demande avec déplacement dans le fichier. Une copie temporaire peut être utilisée à la place</string>
+    <string name="text_explorer_transfer_into_itself">Un répertoire ne peut pas être copié ou déplacé dans lui-même ni dans ses sous-répertoires.</string>
     <string name="text_explorer_unfavorite_current">Retirer le répertoire actuel des favoris</string>
     <string name="text_explorer_unpin">Désépingler</string>
     <string name="text_explorer_up">Remonter</string>
@@ -1834,6 +1842,7 @@
     <string name="text_move_folder">Déplacer le dossier</string>
     <string name="text_move_folder_to_trash">Déplacer le dossier vers la corbeille</string>
     <string name="text_move_items_to_trash">Déplacer les éléments vers la corbeille</string>
+    <string name="text_move_to_other_pane">Déplacer vers un autre panneau</string>
     <string name="text_move_to_trash_failed">Échec du déplacement vers la corbeille</string>
     <string name="text_moved_to_trash">Déplacé vers la corbeille</string>
     <string name="text_moving" tools:ignore="TypographyEllipsis">Déplacement...</string>

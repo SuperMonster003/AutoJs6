@@ -1249,6 +1249,7 @@
     <string name="text_copy_markdown">نسخ Markdown</string>
     <string name="text_copy_same_path_confirm">مسار المصدر هو نفسه مسار الوجهة. هل تريد متابعة النسخ?\n\nالاسم الجديد: \"%1$s\".</string>
     <string name="text_copy_to_clip">نسخ إلى الحافظة</string>
+    <string name="text_copy_to_other_pane">نسخ إلى جزء آخر</string>
     <string name="text_copy_value">نسخ القيمة</string>
     <string name="text_copying" tools:ignore="TypographyEllipsis">جارٍ النسخ...</string>
     <string name="text_copying_native_libraries">جارٍ نسخ المكتبات الأصلية</string>
@@ -1463,6 +1464,12 @@
     <string name="text_explorer_click_action_dont_ask_again">عدم السؤال مرة أخرى</string>
     <string name="text_explorer_click_action_open_file">فتح الملف</string>
     <string name="text_explorer_click_action_open_folder">فتح المجلد</string>
+    <string name="text_explorer_cross_pane_reason_archive">يتم تصفح أرشيف</string>
+    <string name="text_explorer_cross_pane_reason_load_failed">تعذر فتح المجلد</string>
+    <string name="text_explorer_cross_pane_reason_navigating">لا يزال المجلد قيد الفتح</string>
+    <string name="text_explorer_cross_pane_reason_not_writable">لا يمكن الكتابة في المجلد</string>
+    <string name="text_explorer_cross_pane_reason_sample">مجلد الأمثلة للقراءة فقط</string>
+    <string name="text_explorer_cross_pane_unavailable">لا يمكن للجزء الهدف استقبال الملفات: %1$s</string>
     <string name="text_explorer_extensions_except_scripts">باستثناء البرامج النصية</string>
     <string name="text_explorer_extensions_hidden">إخفاء الكل</string>
     <string name="text_explorer_extensions_visible">إظهار الكل</string>
@@ -1588,6 +1595,7 @@
     <string name="text_explorer_stream_expired">انتهت صلاحية رابط الملف. افتح الملف مجددا من مدير الملفات</string>
     <string name="text_explorer_stream_read_only">يسمح هذا الرابط بالقراءة فقط</string>
     <string name="text_explorer_stream_unsupported">لا يستطيع هذا الجهاز توفير قراءة عند الطلب مع الانتقال داخل الملف. يمكن استخدام نسخة مؤقتة بدلا من ذلك</string>
+    <string name="text_explorer_transfer_into_itself">لا يمكن نسخ مجلد أو نقله إلى نفسه أو إلى أحد مجلداته الفرعية.</string>
     <string name="text_explorer_unfavorite_current">إزالة الدليل الحالي من المفضلة</string>
     <string name="text_explorer_unpin">إلغاء التثبيت</string>
     <string name="text_explorer_up">إلى الأعلى</string>
@@ -1836,6 +1844,7 @@
     <string name="text_move_folder">نقل المجلد</string>
     <string name="text_move_folder_to_trash">نقل المجلد إلى سلة المحذوفات</string>
     <string name="text_move_items_to_trash">نقل العناصر إلى سلة المحذوفات</string>
+    <string name="text_move_to_other_pane">نقل إلى جزء آخر</string>
     <string name="text_move_to_trash_failed">فشل النقل إلى سلة المحذوفات</string>
     <string name="text_moved_to_trash">تم النقل إلى سلة المحذوفات</string>
     <string name="text_moving" tools:ignore="TypographyEllipsis">جارٍ النقل...</string>

@@ -1243,6 +1243,7 @@
     <string name="text_copy_markdown">复制 Markdown</string>
     <string name="text_copy_same_path_confirm">源路径与目标路径相同, 是否继续复制.\n\n新名称: \"%1$s\"</string>
     <string name="text_copy_to_clip">复制到剪贴板</string>
+    <string name="text_copy_to_other_pane">复制到另一栏</string>
     <string name="text_copy_value">复制值</string>
     <string name="text_copying" tools:ignore="TypographyEllipsis">复制中...</string>
     <string name="text_copying_native_libraries">正在复制原生库</string>
@@ -1457,6 +1458,12 @@
     <string name="text_explorer_click_action_dont_ask_again">不再询问</string>
     <string name="text_explorer_click_action_open_file">打开文件</string>
     <string name="text_explorer_click_action_open_folder">进入文件夹</string>
+    <string name="text_explorer_cross_pane_reason_archive">正在浏览压缩包</string>
+    <string name="text_explorer_cross_pane_reason_load_failed">目录无法打开</string>
+    <string name="text_explorer_cross_pane_reason_navigating">目录仍在打开中</string>
+    <string name="text_explorer_cross_pane_reason_not_writable">目录不可写入</string>
+    <string name="text_explorer_cross_pane_reason_sample">示例目录是只读的</string>
+    <string name="text_explorer_cross_pane_unavailable">目标栏无法接收文件: %1$s</string>
     <string name="text_explorer_extensions_except_scripts">脚本除外</string>
     <string name="text_explorer_extensions_hidden">全部隐藏</string>
     <string name="text_explorer_extensions_visible">全部显示</string>
@@ -1582,6 +1589,7 @@
     <string name="text_explorer_stream_expired">打开链接已失效, 请回到文件管理器重新打开</string>
     <string name="text_explorer_stream_read_only">此链接只允许读取</string>
     <string name="text_explorer_stream_unsupported">当前设备无法提供支持跳转的按需读取, 可改用临时副本打开</string>
+    <string name="text_explorer_transfer_into_itself">不能把目录复制或移动到它自身或其子目录中.</string>
     <string name="text_explorer_unfavorite_current">取消收藏当前目录</string>
     <string name="text_explorer_unpin">取消置顶</string>
     <string name="text_explorer_up">向上</string>
@@ -1830,6 +1838,7 @@
     <string name="text_move_folder">移动文件夹</string>
     <string name="text_move_folder_to_trash">将文件夹移入回收站</string>
     <string name="text_move_items_to_trash">将项目移入回收站</string>
+    <string name="text_move_to_other_pane">移动到另一栏</string>
     <string name="text_move_to_trash_failed">移入回收站失败</string>
     <string name="text_moved_to_trash">已移入回收站</string>
     <string name="text_moving" tools:ignore="TypographyEllipsis">移动中...</string>

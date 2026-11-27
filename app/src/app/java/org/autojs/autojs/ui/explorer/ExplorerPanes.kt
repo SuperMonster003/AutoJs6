@@ -242,6 +242,11 @@ internal class ExplorerPanes(
 
     override fun onSelectionToolbarChanged(view: ExplorerView) = updateCoveredListBottoms()
 
+    override fun otherPanes(view: ExplorerView): List<ExplorerView> {
+        val shown = panes
+        return if (shown.size > 1 && shown.any { it === view }) shown.filter { it !== view } else emptyList()
+    }
+
     override fun onDirectoryLoaded(view: ExplorerView) {
         val index = view.paneIndex
         if (index < 1) return
