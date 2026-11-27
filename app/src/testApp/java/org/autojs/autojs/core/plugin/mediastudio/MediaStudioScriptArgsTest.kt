@@ -2,7 +2,7 @@ package org.autojs.autojs.core.plugin.mediastudio
 
 import org.autojs.autojs.core.plugin.mediastudio.MediaStudioScriptArgs.Answer
 import org.autojs.autojs.core.plugin.mediastudio.MediaStudioScriptArgs.Call
-import org.autojs.autojs.core.record.RecordingAudioSource
+import org.autojs.autojs.runtime.api.modules.mediastudio.MediaRecordingScriptArgs
 import org.autojs.autojs.runtime.api.modules.mediastudio.MediaStudioPluginException
 import org.autojs.plugin.mediastudio.api.MediaStudioErrorCodes
 import org.autojs.plugin.mediastudio.api.MediaStudioOps
@@ -10,19 +10,20 @@ import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.TimeZone
 
 /**
- * The Node / Bun mapping of `video` / `audio` (3-Slate Studio roadmap P1.6, board Q22 (B)): the method surface, the Rhino
- * argument rules of board Q27 (a string after the required arguments is the output, an object the options, a second of
- * either is INVALID_OPTIONS), the callback marker and the sound source of record calls for the grant checks.
+ * The Node / Bun mapping of the processing part of `video` / `audio` (3-Slate Studio roadmap P1.6, board Q22 (B)): the
+ * Rhino argument rules of board Q27 (a string after the required arguments is the output, an object the options, a second
+ * of either is INVALID_OPTIONS) and the copy of the processing methods packaged apps keep. The surface, the recording
+ * methods and the callback marker are in `MediaRecordingScriptArgsTest` (docs/inrt-slim/ROADMAP.md P6.26, D55).
  *
- * zh-CN: `video` / `audio` 在 Node / Bun 中的映射 (3-Slate Studio 路线图 P1.6, 看板 Q22 (B)): 方法表面, 看板 Q27 的 Rhino 参数规则 (必需参数之后
- * 字符串为输出, 对象为选项, 任一种出现第二个为 INVALID_OPTIONS), 回调标记, 以及授权检查所用的录制声音来源.
+ * zh-CN: `video` / `audio` 加工部分在 Node / Bun 中的映射 (3-Slate Studio 路线图 P1.6, 看板 Q22 (B)): 看板 Q27 的 Rhino 参数规则 (必需参数之后
+ * 字符串为输出, 对象为选项, 任一种出现第二个为 INVALID_OPTIONS), 以及打包应用保留的加工方法副本. 方法表面, 录制方法与回调标记在
+ * `MediaRecordingScriptArgsTest` 中 (docs/inrt-slim/ROADMAP.md P6.26, D55).
  */
 class MediaStudioScriptArgsTest {
 
@@ -31,7 +32,7 @@ class MediaStudioScriptArgsTest {
     /** 2026-11-06 01:02:03 UTC. */
     private val now = 1_793_926_923_000L
 
-    private val env = MediaStudioScriptArgs.Env(
+    private val env = MediaRecordingScriptArgs.Env(
         hostToken = "node:token",
         storageRoot = "/storage/emulated/0",
         resolve = { if (it.startsWith("/")) it else "/storage/emulated/0/Scripts/$it" },
@@ -40,7 +41,7 @@ class MediaStudioScriptArgsTest {
         zone = { utc },
     )
 
-    private val callback = JSONObject().put(MediaStudioScriptArgs.CALLBACK_MARKER, true)
+    private val callback = JSONObject().put(MediaRecordingScriptArgs.CALLBACK_MARKER, true)
 
     private fun map(method: String, vararg args: Any?): Call = MediaStudioScriptArgs.map(method, JSONArray().apply { args.forEach { put(it ?: JSONObject.NULL) } }, env)
 
@@ -48,35 +49,34 @@ class MediaStudioScriptArgsTest {
         assertThrows(MediaStudioPluginException::class.java) { map(method, *args) }
 
     @Test
-    fun theSurfaceIsTheRhinoSurface() {
-        val methods = MediaStudioScriptArgs.METHODS
-        listOf("video.trim", "video.trimAsync", "video.probe", "video.probeAsync", "video.subtitles.parseAsync", "audio.mixAsync",
-            "video.record", "audio.record", "video.isAvailable", "audio.version", "video.tasks", "audio.cancelAll",
-            "record.stop", "record.cancel", "record.status", "record.capture").forEach { assertTrue(it, it in methods) }
-        // ffmpeg waits for plugin 1.1.0; recordings and host methods have no Async form. zh-CN: ffmpeg 等待插件 1.1.0; 录制与宿主方法没有 Async 形态.
-        listOf("video.ffmpeg", "video.ffmpegAsync", "video.recordAsync", "audio.tasksAsync", "video.Async").forEach { assertFalse(it, it in methods) }
-        assertEquals("video.trim", MediaStudioScriptArgs.canonical("video.trimAsync"))
-        assertEquals("video.recordAsync", MediaStudioScriptArgs.canonical("video.recordAsync"))
-        assertEquals(MediaStudioScriptArgs.SUBTITLES, MediaStudioScriptArgs.moduleOf("video.subtitles.write"))
-        assertEquals(MediaStudioScriptArgs.AUDIO, MediaStudioScriptArgs.moduleOf("audio.trim"))
-        assertEquals(MediaStudioScriptArgs.VIDEO, MediaStudioScriptArgs.moduleOf("video.burnSubtitles"))
-        assertEquals(MediaStudioErrorCodes.INVALID_OPTIONS, failure("video.nothing").code)
+    fun packagedAppsKeepACopyOfTheProcessingMethods() {
+        // The packaged app's surface (MediaRecordingScriptArgs) cannot read the plugin contract. zh-CN: 打包应用的方法表面无法读取插件契约.
+        assertEquals(MediaStudioScriptArgs.PROCESSING_METHODS, MediaRecordingScriptArgs.PROCESSING_METHODS)
+        assertEquals(24, MediaStudioScriptArgs.PROCESSING_METHODS.size)
+        assertFalse("video.ffmpeg" in MediaStudioScriptArgs.PROCESSING_METHODS)
     }
 
     @Test
-    fun hostMethodsAndRecordingControlsTakeTheirOwnArguments() {
+    fun recordingsAndUnknownMethodsAreNotProcessing() {
+        // The bridge answers recordings itself. zh-CN: 录制由桥接自己应答.
+        listOf("video.record", "audio.record", "record.stop", "video.nothing").forEach { method ->
+            val error = failure(method, "recording-1").error
+            assertEquals(method, MediaStudioErrorCodes.INVALID_OPTIONS, error.code)
+            assertEquals("unknown media studio processing method $method", error.message)
+        }
+    }
+
+    @Test
+    fun hostMethodsTakeNoArguments() {
         assertEquals(Call.Host("video", "tasks"), map("video.tasks"))
         assertEquals(Call.Host("audio", "cancelAll"), map("audio.cancelAll"))
         assertEquals("video.version takes 0 arguments, got 1", failure("video.version", "x").error.message)
-        assertEquals(Call.Control(MediaStudioScriptArgs.RECORD_STOP, "recording-1"), map("record.stop", "recording-1"))
-        assertEquals("record.status needs the recording id, got 1", failure("record.status", 1).error.message)
-        assertEquals(MediaStudioErrorCodes.INVALID_OPTIONS, failure("record.cancel").code)
     }
 
     @Test
     fun aStringIsTheOutputAndAnObjectTheOptions() {
         val call = map("video.trimAsync", "clips/in.mp4", "/sdcard/out.mp4", JSONObject().put("start", 0).put("end", 1500).put("onProgress", callback)) as Call.Task
-        assertEquals(MediaStudioScriptArgs.VIDEO, call.module)
+        assertEquals(MediaRecordingScriptArgs.VIDEO, call.module)
         assertEquals(MediaStudioOps.TRIM, call.request.op)
         assertEquals(listOf("/storage/emulated/0/Scripts/clips/in.mp4"), call.request.inputs)
         assertEquals("/sdcard/out.mp4", call.request.output)
@@ -149,47 +149,7 @@ class MediaStudioScriptArgsTest {
         assertEquals("options.times[1] must be at least 0 and at most 9007199254740992, got -1",
             failure("video.frames", "/sdcard/in.mp4", JSONObject().put("times", JSONArray().put(0).put(-1))).error.message)
         val cues = map("video.subtitles.parse", "/sdcard/a.srt") as Call.Task
-        assertEquals(MediaStudioScriptArgs.SUBTITLES, cues.module)
+        assertEquals(MediaRecordingScriptArgs.SUBTITLES, cues.module)
         assertEquals(Answer.CUES, cues.answer)
-    }
-
-    @Test
-    fun recordCallsKeepOnStopAndTheirOptions() {
-        val video = map("video.record", "/sdcard/rec.mp4", JSONObject().put("audio", "mic").put("onStop", callback)) as Call.Record
-        assertFalse(video.audio)
-        assertTrue(video.tail.onStop)
-        assertFalse(video.tail.onProgress)
-        assertEquals("/sdcard/rec.mp4", video.tail.output)
-        assertEquals(mapOf("audio" to "mic"), video.tail.options)
-        val audio = map("audio.record") as Call.Record
-        assertTrue(audio.audio)
-        assertNull(audio.tail.output)
-        assertEquals("video.record takes 0 to 2 arguments, got 3", failure("video.record", null, null, null).error.message)
-    }
-
-    @Test
-    fun theSoundSourceOfARecordDrivesTheGrants() {
-        fun source(method: String, options: JSONObject?) = MediaStudioScriptArgs.recordSource(method, JSONArray().apply { if (options != null) put(options) })
-        assertEquals(RecordingAudioSource.NONE, source("video.record", null))
-        assertEquals(RecordingAudioSource.MICROPHONE, source("video.record", JSONObject().put("audio", true)))
-        assertEquals(RecordingAudioSource.PLAYBACK, source("video.record", JSONObject().put("audio", JSONObject().put("source", "playback"))))
-        assertEquals(RecordingAudioSource.MICROPHONE, source("audio.record", null))
-        assertEquals(RecordingAudioSource.MIXED, source("audio.record", JSONObject().put("source", "mixed")))
-        // A value the options reject asks for every grant. zh-CN: 选项会拒绝的值要求全部授权.
-        assertEquals(RecordingAudioSource.MIXED, source("video.record", JSONObject().put("audio", "loud")))
-        assertNull(source("video.trim", null))
-        assertEquals("mic", MediaStudioScriptArgs.recordAudioOption("video.record", JSONArray().put("/sdcard/a.mp4").put(JSONObject().put("audio", "mic"))))
-        assertNull(MediaStudioScriptArgs.recordAudioOption("audio.record", JSONArray().put(JSONObject().put("source", "mic"))))
-    }
-
-    @Test
-    fun theTreeOfAJsonArgument() {
-        assertEquals(MediaStudioScriptArgs.Callback, MediaStudioScriptArgs.tree(callback))
-        assertEquals(mapOf("a" to 1.0, "b" to listOf("x", null), "c" to mapOf(MediaStudioScriptArgs.CALLBACK_MARKER to true, "d" to 2.0)),
-            MediaStudioScriptArgs.tree(JSONObject().put("a", 1).put("b", JSONArray().put("x").put(JSONObject.NULL))
-                .put("c", JSONObject().put(MediaStudioScriptArgs.CALLBACK_MARKER, true).put("d", 2))))
-        var deep: Any = JSONObject()
-        repeat(40) { deep = JSONObject().put("x", deep) }
-        assertEquals(MediaStudioErrorCodes.INVALID_OPTIONS, assertThrows(MediaStudioPluginException::class.java) { MediaStudioScriptArgs.tree(deep) }.code)
     }
 }

@@ -1,12 +1,12 @@
 package org.autojs.autojs.runtime.api.modules.mediastudio
 
-import org.autojs.autojs.core.plugin.mediastudio.MediaStudioScriptCapabilities
 import org.autojs.autojs.core.record.AudioOutputFormat
 import org.autojs.autojs.core.record.RecordingAudioSource
 import org.autojs.autojs.core.record.RecordingOptions
 import org.autojs.autojs.core.record.VideoEncoderLimits
 import org.autojs.autojs.core.record.VideoEncoderSource
 import org.autojs.autojs.engine.NodeBridgePermissionManifest
+import org.autojs.autojs.engine.RuntimeMediaStudioBridge
 import org.autojs.plugin.mediastudio.api.MediaStudioErrorCodes
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -178,20 +178,17 @@ class MediaStudioRecordingOptionsTest {
         val screenCapture = NodeBridgePermissionManifest.SCREEN_CAPTURE
         val media = NodeBridgePermissionManifest.MEDIA
         val recording = NodeBridgePermissionManifest.MEDIA_RECORDING
-        assertEquals(listOf(screenCapture), MediaStudioScriptCapabilities.requiredFor("video.record"))
-        assertEquals(listOf(screenCapture), MediaStudioScriptCapabilities.requiredFor("video.record", "none"))
-        assertEquals(listOf(screenCapture, media, recording), MediaStudioScriptCapabilities.requiredFor("video.record", "mic"))
-        assertEquals(listOf(screenCapture, media, recording), MediaStudioScriptCapabilities.requiredFor("video.record", mapOf("channels" to 1.0)))
-        assertEquals(listOf(screenCapture), MediaStudioScriptCapabilities.requiredFor("video.record", mapOf("source" to "none")))
-        assertEquals(listOf(media, recording), MediaStudioScriptCapabilities.requiredFor("audio.record"))
-        assertEquals(listOf(media), MediaStudioScriptCapabilities.requiredFor("video.trim"))
-        assertEquals(listOf(media), MediaStudioScriptCapabilities.requiredFor("audio.mix"))
-        assertEquals(listOf(media), MediaStudioScriptCapabilities.requiredFor("video.subtitles.parse"))
-        assertEquals(listOf(media), MediaStudioScriptCapabilities.requiredFor("audio.cancelAll"))
-        assertEquals(emptyList<String>(), MediaStudioScriptCapabilities.requiredFor("video.ffmpeg"))
-        assertEquals(emptyList<String>(), MediaStudioScriptCapabilities.requiredFor("video.isAvailable"))
-        assertTrue("video.record" in MediaStudioScriptCapabilities.METHODS)
-        assertFalse("video.ffmpeg" in MediaStudioScriptCapabilities.METHODS)
-        assertEquals(2 + 24 + 4, MediaStudioScriptCapabilities.METHODS.size)
+        assertEquals(listOf(screenCapture), RuntimeMediaStudioBridge.requiredFor("video.record"))
+        assertEquals(listOf(screenCapture), RuntimeMediaStudioBridge.requiredFor("video.record", "none"))
+        assertEquals(listOf(screenCapture, media, recording), RuntimeMediaStudioBridge.requiredFor("video.record", "mic"))
+        assertEquals(listOf(screenCapture, media, recording), RuntimeMediaStudioBridge.requiredFor("video.record", mapOf("channels" to 1.0)))
+        assertEquals(listOf(screenCapture), RuntimeMediaStudioBridge.requiredFor("video.record", mapOf("source" to "none")))
+        assertEquals(listOf(media, recording), RuntimeMediaStudioBridge.requiredFor("audio.record"))
+        assertEquals(listOf(media), RuntimeMediaStudioBridge.requiredFor("video.trim"))
+        assertEquals(listOf(media), RuntimeMediaStudioBridge.requiredFor("audio.mix"))
+        assertEquals(listOf(media), RuntimeMediaStudioBridge.requiredFor("video.subtitles.parse"))
+        assertEquals(listOf(media), RuntimeMediaStudioBridge.requiredFor("audio.cancelAll"))
+        assertEquals(emptyList<String>(), RuntimeMediaStudioBridge.requiredFor("video.ffmpeg"))
+        assertEquals(emptyList<String>(), RuntimeMediaStudioBridge.requiredFor("video.isAvailable"))
     }
 }

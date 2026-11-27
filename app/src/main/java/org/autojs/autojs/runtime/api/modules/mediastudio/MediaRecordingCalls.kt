@@ -36,12 +36,12 @@ internal class MediaStudioTail(val options: Map<String, Any?>, val output: Strin
  * The Rhino-side plumbing that `video.record` / `audio.record` ([MediaRecordings]) and the processing methods share
  * (docs/inrt-slim/ROADMAP.md P6.26, D55): every failure leaves as `MediaStudioError`, a form that may block refuses the UI
  * thread, paths resolve against the script's working directory, and the arguments after the required ones are mapped by
- * type (3-Slate Studio board Q27). Packaged apps use it as it is, since recording needs no plugin; [MediaStudioCalls] adds
+ * type (3-Slate Studio board Q27). Packaged apps use it as it is, since recording needs no plugin; `MediaStudioCalls` adds
  * the plugin calls of AutoJs6 and makes [isTaken] also see the outputs of its unfinished calls.
  *
  * zh-CN: `video.record` / `audio.record` ([MediaRecordings]) 与加工方法共用的 Rhino 侧管道 (docs/inrt-slim/ROADMAP.md P6.26, D55): 每个失败都以
  * `MediaStudioError` 离开, 可能阻塞的形态拒绝 UI 线程, 路径按脚本工作目录解析, 必需参数之后的参数按类型映射 (3-Slate Studio 看板 Q27).
- * 打包应用直接使用它, 因为录制不需要插件; [MediaStudioCalls] 加上 AutoJs6 的插件调用, 并让 [isTaken] 也能看到其未完成调用的输出.
+ * 打包应用直接使用它, 因为录制不需要插件; `MediaStudioCalls` 加上 AutoJs6 的插件调用, 并让 [isTaken] 也能看到其未完成调用的输出.
  */
 internal open class MediaRecordingCalls(val scriptRuntime: ScriptRuntime) {
 

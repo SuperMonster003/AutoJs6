@@ -4,7 +4,7 @@ import android.content.Context
 import android.os.Build
 import android.os.SystemClock
 import org.autojs.autojs.core.plugin.bun.BunHostCapabilityGrants as Grants
-import org.autojs.autojs.core.plugin.mediastudio.MediaStudioScriptArgs
+import org.autojs.autojs.runtime.api.modules.mediastudio.MediaRecordingScriptArgs
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.Closeable
@@ -242,8 +242,8 @@ internal class BunAutomationBridge(
          */
         fun checkMediaStudio(grants: List<String>, args: JSONArray) {
             val operation = args.optString(1)
-            val source = MediaStudioScriptArgs.recordSource(operation, args.optJSONArray(2) ?: JSONArray()) ?: return
-            if (MediaStudioScriptArgs.canonical(operation) == MediaStudioScriptArgs.VIDEO_RECORD && (Grants.SCREEN_CAPTURE !in grants || Grants.SCREEN_RECORD !in grants))
+            val source = MediaRecordingScriptArgs.recordSource(operation, args.optJSONArray(2) ?: JSONArray()) ?: return
+            if (MediaRecordingScriptArgs.canonical(operation) == MediaRecordingScriptArgs.VIDEO_RECORD && (Grants.SCREEN_CAPTURE !in grants || Grants.SCREEN_RECORD !in grants))
                 throw SecurityException("video.record requires the screen.capture and screen.record grants")
             if (source.usesMicrophone && Grants.SCREEN_RECORD_MICROPHONE !in grants)
                 throw SecurityException("Recording the microphone requires the screen.record.microphone grant")

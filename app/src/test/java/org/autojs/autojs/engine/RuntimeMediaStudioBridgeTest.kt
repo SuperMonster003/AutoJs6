@@ -2,7 +2,7 @@ package org.autojs.autojs.engine
 
 import org.autojs.autojs.core.image.capture.ScreenCaptureRecordingBusyException
 import org.autojs.autojs.core.plugin.bun.BunHostCapabilityGrants as Grants
-import org.autojs.autojs.core.plugin.mediastudio.MediaStudioScriptCapabilities
+import org.autojs.autojs.runtime.api.modules.mediastudio.MediaRecordingScriptArgs
 import org.autojs.autojs.runtime.api.modules.mediastudio.MediaStudioRecordingOptions
 import org.autojs.plugin.mediastudio.api.MediaStudioErrorCodes
 import org.json.JSONArray
@@ -40,9 +40,15 @@ class RuntimeMediaStudioBridgeTest {
         assertEquals(listOf("screen_capture", "media", "media.recording"), required("video.record", JSONObject().put("audio", "mic")))
         assertEquals(listOf("screen_capture"), required("video.record", JSONObject().put("audio", JSONObject().put("source", "none"))))
         assertEquals(listOf("media", "media.recording"), required("audio.record"))
-        // The same table as Rhino's declarations. zh-CN: 与 Rhino 的声明为同一张表.
-        for (method in MediaStudioScriptCapabilities.METHODS) {
-            assertEquals(method, MediaStudioScriptCapabilities.requiredFor(method), required(method))
+        // The same table as Rhino's declarations (`MediaStudioScriptCapabilities` reads it). zh-CN: 与 Rhino 的声明为同一张表 (`MediaStudioScriptCapabilities` 读取它).
+        val declared = listOf(MediaRecordingScriptArgs.VIDEO_RECORD, MediaRecordingScriptArgs.AUDIO_RECORD) +
+            MediaRecordingScriptArgs.PROCESSING_METHODS + MediaRecordingScriptArgs.TASK_METHODS
+        for (method in declared) {
+            assertEquals(method, RuntimeMediaStudioBridge.requiredFor(method), required(method))
+            assertTrue(method, required(method).isNotEmpty())
+        }
+        for (method in MediaRecordingScriptArgs.HOST_METHODS - MediaRecordingScriptArgs.TASK_METHODS.toSet() + MediaRecordingScriptArgs.RECORD_CONTROLS) {
+            assertEquals(method, emptyList<String>(), required(method))
         }
         // An unknown operation still declares media, so a broken request cannot pass a manifest without it.
         // zh-CN: 未知操作仍声明 media, 使错误请求无法绕过缺少它的清单.

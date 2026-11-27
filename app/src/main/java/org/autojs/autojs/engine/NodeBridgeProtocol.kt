@@ -1101,7 +1101,11 @@ class AndroidNodeBridgeCapabilityProvider(
     private val mediaStudioScopeLock = Any()
     private var mediaStudioScopeClosed = false
     private val mediaStudioBridge = lazy {
-        RuntimeMediaStudioBridge(appContext, ::resolveAndroidFile, engineInfo.engineName, screenCapture) { bitmap, source -> registerImage(bitmap, source).toJson() }
+        val imageHandle = { bitmap: Bitmap, source: String -> registerImage(bitmap, source).toJson() }
+        RuntimeMediaStudioBridge(
+            appContext, ::resolveAndroidFile, engineInfo.engineName, screenCapture, imageHandle,
+            RuntimeMediaStudioPluginProcessing(appContext, imageHandle),
+        )
     }
     internal fun closeMediaStudioClient(id: String) { if (mediaStudioBridge.isInitialized()) mediaStudioBridge.value.closeClient(id) }
     private val pdfScopeLock = Any()
