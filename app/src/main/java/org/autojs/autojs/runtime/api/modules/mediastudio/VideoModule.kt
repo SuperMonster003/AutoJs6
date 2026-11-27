@@ -7,18 +7,19 @@ import org.autojs.autojs.runtime.api.modules.ScriptInstall
 import org.autojs.autojs.runtime.api.modules.ScriptInstallNames
 import org.autojs.autojs.runtime.api.modules.ScriptModule
 import org.autojs.autojs.runtime.api.modules.ScriptModuleInstallation
+import org.autojs.autojs.runtime.api.modules.ScriptPluginBackends
 
 /**
- * `video` / `$video` (functions; MediaStudioError as a data property; sub-module `subtitles`, [VideoSubtitlesModule]) of
- * 3-Slate Studio (roadmap P1.3, appendix B.1; Rhino only, board Q22). Every member hands its arguments to [Video].
+ * `video` / `$video` (functions; MediaStudioError as a data property; sub-module `subtitles`, `VideoSubtitlesModule`) of
+ * 3-Slate Studio (roadmap P1.3, appendix B.1; Rhino only, board Q22). Every member hands its arguments to `Video`.
  *
- * zh-CN: 3-Slate Studio 的 `video` / `$video` (函数; MediaStudioError 为数据属性; 子模块 `subtitles`, 见 [VideoSubtitlesModule]) (路线图 P1.3,
- * 附录 B.1; 仅 Rhino, 看板 Q22). 每个成员把参数交给 [Video].
+ * zh-CN: 3-Slate Studio 的 `video` / `$video` (函数; MediaStudioError 为数据属性; 子模块 `subtitles`, 见 `VideoSubtitlesModule`) (路线图 P1.3,
+ * 附录 B.1; 仅 Rhino, 看板 Q22). 每个成员把参数交给 `Video`.
  */
 @ScriptModule(name = "video")
 class VideoModule(private val runtime: ScriptRuntime) {
 
-    private val impl: VideoBackend by lazy { Video(runtime) }
+    private val impl: VideoBackend by lazy { ScriptPluginBackends.delegate.video(runtime) }
 
     @ScriptInstall(names = [ScriptInstallNames(["MediaStudioError"])])
     fun install(installation: ScriptModuleInstallation) = installation.onBuilt { AugmentMembers.defineProperties(impl.scriptProperties, it) }

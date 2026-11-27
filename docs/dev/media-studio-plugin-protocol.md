@@ -19,9 +19,11 @@ Division of work (plugin roadmap D6, D8, D14, D26 - D28):
 
 The contract lives in the host module `plugin-api/media-studio-api` (package `org.autojs.plugin.mediastudio.api`); its
 literals are frozen by `MediaStudioContractTest`, its transaction order by `MediaStudioAidlOrderTest`. The host client
-is `core/plugin/mediastudio` (`MediaStudioPluginHost`, `MediaStudioRequests`, `MediaStudioOptionRules`,
-`MediaStudioOutputPaths`, `MediaStudioBundles`, `MediaStudioErrorMapper`, `MediaStudioRecordingOptions`,
-`MediaStudioScriptCapabilities`, `MediaStudioScriptPolicy`); the script layer is `runtime/api/modules/mediastudio`.
+is `core/plugin/mediastudio` in the app flavor (`MediaStudioPluginHost`, `MediaStudioRequests`, `MediaStudioOptionRules`,
+`MediaStudioBundles`, `MediaStudioScriptCapabilities`); the script layer is `runtime/api/modules/mediastudio`, whose
+shared part (the module shells, the recordings, `MediaStudioOutputPaths`, `MediaStudioErrorMapper`,
+`MediaStudioRecordingOptions`, `MediaStudioScriptPolicy`) packaged apps also have, while the processing members live in
+the app flavor (`Video`, `Audio`, `MediaStudioCalls`; docs/inrt-slim/ROADMAP.md P6.26, D55).
 
 ## Discovery and binding
 

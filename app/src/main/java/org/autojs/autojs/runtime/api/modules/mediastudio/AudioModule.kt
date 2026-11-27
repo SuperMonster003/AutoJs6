@@ -7,17 +7,18 @@ import org.autojs.autojs.runtime.api.modules.ScriptInstall
 import org.autojs.autojs.runtime.api.modules.ScriptInstallNames
 import org.autojs.autojs.runtime.api.modules.ScriptModule
 import org.autojs.autojs.runtime.api.modules.ScriptModuleInstallation
+import org.autojs.autojs.runtime.api.modules.ScriptPluginBackends
 
 /**
  * `audio` / `$audio` (functions; MediaStudioError as a data property) of 3-Slate Studio (roadmap P1.3, appendix B.2; Rhino
- * only, board Q22). Every member hands its arguments to [Audio].
+ * only, board Q22). Every member hands its arguments to `Audio`.
  *
- * zh-CN: 3-Slate Studio 的 `audio` / `$audio` (函数; MediaStudioError 为数据属性) (路线图 P1.3, 附录 B.2; 仅 Rhino, 看板 Q22). 每个成员把参数交给 [Audio].
+ * zh-CN: 3-Slate Studio 的 `audio` / `$audio` (函数; MediaStudioError 为数据属性) (路线图 P1.3, 附录 B.2; 仅 Rhino, 看板 Q22). 每个成员把参数交给 `Audio`.
  */
 @ScriptModule(name = "audio")
 class AudioModule(private val runtime: ScriptRuntime) {
 
-    private val impl: AudioBackend by lazy { Audio(runtime) }
+    private val impl: AudioBackend by lazy { ScriptPluginBackends.delegate.audio(runtime) }
 
     @ScriptInstall(names = [ScriptInstallNames(["MediaStudioError"])])
     fun install(installation: ScriptModuleInstallation) = installation.onBuilt { AugmentMembers.defineProperties(impl.scriptProperties, it) }

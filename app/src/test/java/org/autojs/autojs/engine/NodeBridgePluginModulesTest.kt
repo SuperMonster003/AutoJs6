@@ -124,6 +124,24 @@ class NodeBridgePluginModulesTest {
         yolo.close()
     }
 
+    /**
+     * The plugin parts of the modules packaged apps can partly use (P6.26, D55): the processing of `video` / `audio` is the
+     * packaged app's, `batch_rename` opens clients (its history members answer the empty journal, Q222,
+     * PackagedAppBatchRenameBridgeTest) and the `ai.agent` runs are never created outside AutoJs6.
+     * zh-CN: 打包应用中也能部分使用的模块的插件部分 (P6.26, D55): `video` / `audio` 的加工是打包应用的实现, `batch_rename` 照常打开客户端 (历史成员按空日志应答, Q222,
+     * 见 PackagedAppBatchRenameBridgeTest), `ai.agent` 的运行在 AutoJs6 之外不会被创建.
+     */
+    @Test
+    fun partiallyUsableModulesAnswerAsPackagedApps() {
+        assertSame(RuntimeMediaStudioProcessing.PACKAGED_APP, modules.mediaStudioProcessing(context) { _, _ -> JSONObject() })
+        val batchRename = modules.batchRename(context, noFile)
+        val replies = mutableListOf<NodeBridgeResponse>()
+        batchRename.dispatch(request("batch_rename", "open")) { replies += it }
+        assertTrue(replies.single().ok)
+        batchRename.close()
+        assertThrows(IllegalStateException::class.java) { modules.agentHostRuns().create(context, "/sdcard", null) }
+    }
+
     @Test
     fun theRegisteredDelegateReplacesTheDefault() {
         val previous = NodeBridgePluginModules.delegate

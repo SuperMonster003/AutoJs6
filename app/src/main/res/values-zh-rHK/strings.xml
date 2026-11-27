@@ -996,15 +996,6 @@
     <string name="text_symbols_profile">符號配置</string>
     <string name="text_text_size_current_value" formatted="true">字體大小: %d</string>
     <string name="text_theme_preview_unavailable_for_filter">不在目前篩選範圍內</string>
-    <string name="text_three_stove_agent_link_unavailable">3-Stove Agent 未能連接 AutoJs6 (%1$s). %2$s</string>
-    <string name="text_three_stove_agent_unavailable_disabled">請在插件中心啟用 3-Stove Agent, 並確認系統設定中沒有停用該應用程式.</string>
-    <string name="text_three_stove_agent_unavailable_incompatible">3-Stove Agent 與目前版本的 AutoJs6 不兼容. 請將兩者都更新至最新版本.</string>
-    <string name="text_three_stove_agent_unavailable_no_response">3-Stove Agent 的服務沒有回應. 請在系統設定中允許 3-Stove Agent 自動啟動及在背景運行, 然後重試.</string>
-    <string name="text_three_stove_agent_unavailable_not_activated">請先開啟一次 3-Stove Agent 應用程式, 然後重試.</string>
-    <string name="text_three_stove_agent_unavailable_not_installed">請在插件中心安裝 3-Stove Agent.</string>
-    <string name="text_three_stove_agent_unavailable_not_trusted">請在插件中心授權 3-Stove Agent. 如果其簽名未被識別, 請在 3-Stove Agent 中開啟 AutoJs6 以確認簽名.</string>
-    <string name="text_three_stove_agent_unavailable_request_dropped">連接請求未通過驗證, 或腳本目錄設定無效. 請將 3-Stove Agent 更新至最新版本後重試.</string>
-    <string name="text_three_stove_agent_unavailable_roots_rejected">3-Stove Agent 設定的腳本目錄未獲接受: 每個目錄必須已存在且位於共用儲存空間中 (不在隱藏目錄或 Android/data, Android/obb 下), 並且不是 AutoJs6 工作目錄的上級目錄. 請在 3-Stove Agent 的設定中修改腳本目錄後重試.</string>
     <string name="text_time">時間</string>
     <string name="text_time_format">時間格式</string>
     <string name="text_time_format_pattern_hint">例如 HH:mm:ss.SSS</string>

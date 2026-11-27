@@ -2,7 +2,7 @@
 
 由 `tools/settings/inventory.py` 生成, 不要手工编辑; kind / 分类 id / 备注来自 `tools/settings/classification.json`. 路线图见 [ROADMAP.md](ROADMAP.md) (P0.2 / P0.3).
 
-- 生成日期: 2026-11-27, 扫描基线: `master@f0326afee` (扫描范围内未提交文件 14 个)
+- 生成日期: 2026-11-27, 扫描基线: `master@791f2a087` (扫描范围内未提交文件 58 个)
 - 源码路径相对 `org/autojs/autojs/` (`app/src/main/java` 与 app 风味源集 `app/src/app/java`, 后者自 inrt-slim P4.3 起放宿主界面簇; 其他包保留 `com/...` 等前缀); 资源路径相对 `app/src/main/`.
 - 引用处只计非注释行; 超过 6 处时只列前 6 处, 完整列表见 JSON 基线.
 - kind: Setting (用户设置), State (记忆型状态, 归 `other`), Cache (缓存, 不可导出), ValueConstant (设置值常量, 列表项候选值或默认值别名), Excluded (不是偏好键或永久排除, 见 ROADMAP 附录 A.2).
@@ -529,7 +529,7 @@ kind 统计 (`key_*` 资源): Setting 156, State 42, Cache 1, ValueConstant 109,
 | `ace_editor_font_ui_preferences` | 登记 `NamedStores.ACE_EDITOR_FONT_UI_PREFERENCES` (core/pref/keys/NamedStores.kt:37) | core/pref/keys/EditorKeyboardKeys.kt:65, core/pref/keys/EditorKeyboardKeys.kt:71, core/pref/keys/EditorKeyboardKeys.kt:78, core/pref/keys/EditorKeyboardKeys.kt:86 等 7 处 | Setting | `editor_keyboard` | 字体选择界面的排序 / 预览 / 变体偏好 (附录 A); P3.2 登记为 NamedStores, 键声明在 EditorKeyboardKeys |
 | `agent_runtime_access` | 排除登记 `NamedStores.AGENT_RUNTIME_ACCESS` (core/pref/keys/NamedStores.kt:152); 字面量 | engine/RuntimeAgentAccessStore.kt:17 | Excluded |  | Agent consent and run ownership bind the current package, UID, signer and installation; never import or export them as portable settings |
 | `autojs.localstorage.*` | 排除登记 `NamedStores.SCRIPT_LOCAL_STORAGES` (core/pref/keys/NamedStores.kt:132); 人工: `.let` 的接收者是 `LocalStorage.NAME_PREFIX + name`; 拼接 | core/storage/LocalStorage.java:28, runtime/api/modules/storages/Storages.kt:41, runtime/api/modules/storages/Storages.kt:54 | Excluded |  | 脚本自己的数据 (附录 A.2) |
-| `autojs.node.storage.*.*.*` | 排除登记 `NamedStores.NODE_SCRIPT_STORAGES` (core/pref/keys/NamedStores.kt:136); 函数 storagePreferencesName (engine/NodeBridgeProtocol.kt:3821) | engine/NodeBridgeProtocol.kt:3706 | Excluded |  | Node.js 运行时 storage 桥的脚本数据, 理由同 `autojs.localstorage.*` (附录 A.2, Q13 (e) 已拍板) |
+| `autojs.node.storage.*.*.*` | 排除登记 `NamedStores.NODE_SCRIPT_STORAGES` (core/pref/keys/NamedStores.kt:136); 函数 storagePreferencesName (engine/NodeBridgeProtocol.kt:3825) | engine/NodeBridgeProtocol.kt:3710 | Excluded |  | Node.js 运行时 storage 桥的脚本数据, 理由同 `autojs.localstorage.*` (附录 A.2, Q13 (e) 已拍板) |
 | `build_apk_config_profiles` | 登记 `NamedStores.BUILD_APK_CONFIG_PROFILES` (core/pref/keys/NamedStores.kt:48) | core/pref/keys/ApkBuildKeys.kt:33, core/pref/keys/ApkBuildKeys.kt:40 | Setting | `apk_build` | APK 构建配置档; P3.3 登记为 NamedStores, 键声明在 ApkBuildKeys |
 | `bun_host_capability_grants` | 登记 `NamedStores.BUN_HOST_CAPABILITY_GRANTS` (core/pref/keys/NamedStores.kt:121) | core/pref/keys/CredentialKeys.kt:55 | Setting | `credentials` | Bun 宿主能力授权, sensitive; P3.4 登记为 NamedStores, 键声明在 CredentialKeys |
 | `device_id_prefs` | 排除登记 `NamedStores.DEVICE_ID_PREFS` (core/pref/keys/NamedStores.kt:128); 常量 SP_NAME (deviceid/DeviceIdProvider.kt:20) | deviceid/DeviceIdProvider.kt:33 | Excluded |  | 设备标识 (附录 A.2) |
@@ -564,7 +564,7 @@ kind 统计 (`key_*` 资源): Setting 156, State 42, Cache 1, ValueConstant 109,
 | 源文件 | JSON 文件名 | 目录引用行 | 登记 (`JsonFileStores`) | kind | 分类 id | 备注 |
 | --- | --- | --- | --- | --- | --- | --- |
 | core/accessibility/codegen/store/ModelStore.kt | `registry.json` | 目录来自 ui/settings/codegen/CodegenModelStoreFactory.kt | `../no_backup/codegen_models*/registry.json` `CODEGEN_MODEL_REGISTRY` | Cache |  | 布局代码生成模型的登记表 (及 .bak), 目录由 CodegenModelStoreFactory 传入, 启发式不命中 (MANUAL_JSON_FILE_SOURCES); 模型文件可重新下载 (附录 A.2) |
-| core/plugin/alarm/AlarmBindingStore.kt | `bindings.json` | 304 | `alarm/bindings.json` `ALARM_BINDINGS` | Excluded |  | 3-Chime 闹钟与脚本的绑定表: 闹钟 id 属于本机插件, 脚本为本机绝对路径, 只在本机有效 (附录 A.2) |
+| core/plugin/alarm/AlarmBindingStore.kt | `bindings.json` | 306 | `alarm/bindings.json` `ALARM_BINDINGS` | Excluded |  | 3-Chime 闹钟与脚本的绑定表: 闹钟 id 属于本机插件, 脚本为本机绝对路径, 只在本机有效 (附录 A.2) |
 | core/plugin/center/InstalledPluginMetadataStore.kt | `autojs6_installed_plugin_metadata_v1.json` | 103 | `plugin_center/autojs6_installed_plugin_metadata_v1.json` `INSTALLED_PLUGIN_METADATA` | Cache |  | 已安装插件元数据缓存 (附录 A.2) |
 | core/plugin/center/PluginIndexRepository.kt | `autojs6_plugin_index_v10.json`, `autojs6_plugin_index_v11.json`, `autojs6_plugin_index_v12.json`, `compat-matrix.json`, `plugins.generated.json`, `plugins.official.generated.json` | 104,937 | `plugin_center/autojs6_plugin_index_v12.json` `PLUGIN_INDEX` | Cache |  | 插件索引缓存; v10 与 v11 是旧格式缓存的文件名, 只用于删除 (feedback-680 P31.1); 另外三个 .json 是索引仓库内的路径 |
 | core/plugin/python/PythonPrivateExecutionSnapshot.kt | `.json` | 501 | `../no_backup/python-runtime-preview/host-capabilities-*.json` `PYTHON_EXECUTION_SNAPSHOTS` | Excluded |  | 运行时快照, 进程结束即失效 (附录 A.2) |

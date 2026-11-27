@@ -79,9 +79,11 @@ class ScriptModuleArityTest {
             }
         }
         assertTrue("Declared arities differ from the checks in the source:\n" + failures.joinToString("\n"), failures.isEmpty())
-        // The packaged app has no camera, gallery, terminal, yolo, installer or plugins.tools module (inrt-slim P6.25): 46 fewer.
-        // zh-CN: 打包应用没有 camera, gallery, terminal, yolo, installer 与 plugins.tools 模块 (inrt-slim P6.25): 少 46 个.
-        assertEquals("arities checked in the source", 413 - if (BuildConfig.isInrt) 46 else 0, declared.size)
+        // The packaged app has no camera, gallery, terminal, yolo, installer or plugins.tools module (inrt-slim P6.25): 46 fewer;
+        // nor alarms.ringtones, alarms.timers, alarms.stopwatch, alarms.holidays or video.subtitles (P6.26): 27 fewer.
+        // zh-CN: 打包应用没有 camera, gallery, terminal, yolo, installer 与 plugins.tools 模块 (inrt-slim P6.25): 少 46 个; 也没有 alarms.ringtones,
+        // alarms.timers, alarms.stopwatch, alarms.holidays 与 video.subtitles (P6.26): 少 27 个.
+        assertEquals("arities checked in the source", 413 - if (BuildConfig.isInrt) 46 + 27 else 0, declared.size)
     }
 
     /**
@@ -107,9 +109,11 @@ class ScriptModuleArityTest {
             assertTrue("Sampled argument checks differ from the declared arities:\n" + failures.joinToString("\n"), failures.isEmpty())
         }
         assertEquals("arities sampled on the JVM", 95, SAMPLES.size)
-        // The packaged app has no camera, gallery, terminal, yolo, installer or plugins.tools module (inrt-slim P6.25): 50 fewer.
-        // zh-CN: 打包应用没有 camera, gallery, terminal, yolo, installer 与 plugins.tools 模块 (inrt-slim P6.25): 少 50 个.
-        assertEquals("declared arities (overloads and install functions)", 435 + 77 - if (BuildConfig.isInrt) 50 else 0, declared.size)
+        // The packaged app has no camera, gallery, terminal, yolo, installer or plugins.tools module (inrt-slim P6.25): 50 fewer;
+        // nor the five sub-modules of alarms and video that need their plugins (P6.26): 27 fewer.
+        // zh-CN: 打包应用没有 camera, gallery, terminal, yolo, installer 与 plugins.tools 模块 (inrt-slim P6.25): 少 50 个; 也没有 alarms 与 video
+        // 需要插件的五个子模块 (P6.26): 少 27 个.
+        assertEquals("declared arities (overloads and install functions)", 435 + 77 - if (BuildConfig.isInrt) 50 + 27 else 0, declared.size)
     }
 
     private fun sampled(rhino: DifferentialRhino, d: Declared, sample: Sample): List<String> {
@@ -266,13 +270,36 @@ class ScriptModuleArityTest {
          */
         private fun augmentClass(file: File, receiver: String): File? {
             val source = text(file)
+            pluginBackend(source, receiver)?.let { return it }
             val type = if (receiver[0].isUpperCase()) receiver else Regex("""\bval $receiver\b[^\n]*?\b([A-Z]\w*)\(""").find(source)?.groupValues?.get(1) ?: return null
-            val target = File(file.parentFile, "$type.kt").takeIf { it.isFile } ?: run {
+            val target = classFile(Regex("""^package ([\w.]+)$""", RegexOption.MULTILINE).find(source)!!.groupValues[1], type) ?: run {
                 val import = Regex("""^import (org\.autojs\.autojs\.runtime\.api\.(?:augment|modules\.\w+)(?:\.\w+)*)\.$type$""", RegexOption.MULTILINE).find(source) ?: return null
-                File(ROOT, "app/src/main/java/" + import.groupValues[1].replace('.', '/') + "/$type.kt").also { assertTrue("no file of $type", it.isFile) }
+                classFile(import.groupValues[1], type).also { assertTrue("no file of $type", it != null) }
             }
-            return target.takeIf { it != file && "@ScriptModule" !in text(it) }
+            return target?.takeIf { it != file && "@ScriptModule" !in text(it) }
         }
+
+        /**
+         * The AutoJs6 backend of [receiver] when the module takes it from `ScriptPluginBackends` (`alarms`, `video`, `audio`,
+         * `files.batchRename`, `ai.agent`; docs/inrt-slim/ROADMAP.md P6.26): the class `HostScriptPluginBackends` of the app
+         * flavor gives. Its checks are the declared counts in both flavors; in packaged apps the members that need the
+         * plugin throw `PACKAGED_APP_UNAVAILABLE` whatever the arguments.
+         *
+         * zh-CN: 模块从 `ScriptPluginBackends` 取后端时 (`alarms`, `video`, `audio`, `files.batchRename`, `ai.agent`; docs/inrt-slim/ROADMAP.md
+         * P6.26), [receiver] 在 AutoJs6 中的后端: app 风味的 `HostScriptPluginBackends` 给出的类. 两个风味都以它的检查为声明的个数; 打包应用中需要插件的
+         * 成员不论参数如何都抛出 `PACKAGED_APP_UNAVAILABLE`.
+         */
+        private fun pluginBackend(source: String, receiver: String): File? {
+            val name = Regex("""\bval $receiver\b[^\n]*\bScriptPluginBackends\.delegate\.(\w+)\(""").find(source)?.groupValues?.get(1) ?: return null
+            val hosts = text(File(ROOT, "app/src/app/java/org/autojs/autojs/runtime/api/modules/HostScriptPluginBackends.kt"))
+            val type = Regex("""\bfun $name\([^)]*\)[^=\n]*=\s*([A-Z]\w*)\(""").find(hosts)?.groupValues?.get(1) ?: return null
+            val import = Regex("""^import ([\w.]+)\.$type$""", RegexOption.MULTILINE).find(hosts) ?: return null
+            return classFile(import.groupValues[1], type).also { assertTrue("no file of $type", it != null) }
+        }
+
+        /** The file of class [type] of package [pkg], in main or in the app flavor (where P6.21 - P6.26 moved a part of the classes). */
+        private fun classFile(pkg: String, type: String): File? =
+            SOURCE_SETS.map { File(ROOT, "app/src/$it/java/" + pkg.replace('.', '/') + "/$type.kt") }.firstOrNull { it.isFile }
 
         private fun named(file: File, name: String): Pair<String, String>? = declaration(file, name)?.let { function(file, it) }
 
@@ -305,6 +332,9 @@ class ScriptModuleArityTest {
 
         /** The host root: unit tests run in `app`. */
         val ROOT = File("..")
+
+        /** The source sets of the host classes a check can be in. */
+        val SOURCE_SETS = listOf("main", "app")
 
         const val PASSED = "passed"
         const val OTHER = "other: "

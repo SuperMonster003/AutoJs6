@@ -797,8 +797,12 @@ dependencies /* Unclassified */ {
     // Plugin API: host capability broker (shared)
     implementation(project(":plugin-api:host-capability-api"))
 
-    // Plugin API: 3-Stove Agent
-    implementation(project(":plugin-api:three-stove-agent-api"))
+    // Plugin API: 3-Stove Agent: the shared code uses only its constants, which are inlined (the error codes and run states
+    // it needs at run time are copied into AiAgentContractValues); the host packs it with the agent client (flavored block
+    // below, inrt-slim P6.26, D55).
+    // zh-CN: Plugin API: 3-Stove Agent: 共用代码只用到它的常量 (编译时内联; 运行时要用的错误码与运行状态拷贝在 AiAgentContractValues 中);
+    // 宿主与 Agent 客户端一起打包它 (见下方的风味依赖块, inrt-slim P6.26, D55).
+    compileOnly(project(":plugin-api:three-stove-agent-api"))
 
     // Plugin API: AI Common API
     implementation(project(":plugin-api:ai-common-api"))
@@ -913,21 +917,23 @@ dependencies /* Unclassified */ {
     // zh-CN: 供 3-Block Compose 设计器使用的 ui 模式布局预览契约 (路线图 P10.2)
     implementation(project(":plugin-api:ui-preview-api"))
 
-    // Plugin API: Batch Rename (files.batchRename and the file manager rename actions)
-    // zh-CN: 批量重命名插件契约 (files.batchRename 与文件管理器重命名动作)
-    implementation(project(":plugin-api:batch-rename-api"))
-
     // Plugin API: speech (3-Macaw Speech roadmap D21, docs/dev/speech-plugin-protocol-v1.md)
     // zh-CN: 语音插件契约 (3-Macaw Speech 路线图 D21)
     implementation(project(":plugin-api:speech-api"))
 
-    // Plugin API: alarms (3-Chime Alarm roadmap T24, T25, docs/dev/alarm-plugin-protocol-v1.md)
-    // zh-CN: 闹钟插件契约 (3-Chime Alarm 路线图 T24, T25)
-    implementation(project(":plugin-api:alarm-api"))
+    // Plugin API: alarms (3-Chime Alarm roadmap T24, T25, docs/dev/alarm-plugin-protocol-v1.md): `alarms.system` in the
+    // shared code uses only its constants, which are inlined; the host packs it with the alarm client (flavored block below,
+    // inrt-slim P6.26, D55).
+    // zh-CN: 闹钟插件契约 (3-Chime Alarm 路线图 T24, T25): 共用代码中的 `alarms.system` 只用到它的常量 (编译时内联); 宿主与闹钟客户端一起
+    // 打包它 (见下方的风味依赖块, inrt-slim P6.26, D55).
+    compileOnly(project(":plugin-api:alarm-api"))
 
-    // Plugin API: media studio for the video and audio modules (3-Slate Studio roadmap D20, D28)
-    // zh-CN: 媒体工作室插件契约, 承载 video 与 audio 模块 (3-Slate Studio 路线图 D20, D28)
-    implementation(project(":plugin-api:media-studio-api"))
+    // Plugin API: media studio for the video and audio modules (3-Slate Studio roadmap D20, D28): the recordings in the shared
+    // code use only its constants, which are inlined; the host packs it with the processing client (flavored block below,
+    // inrt-slim P6.26, D55).
+    // zh-CN: 媒体工作室插件契约, 承载 video 与 audio 模块 (3-Slate Studio 路线图 D20, D28): 共用代码中的录制部分只用到它的常量 (编译时内联);
+    // 宿主与加工客户端一起打包它 (见下方的风味依赖块, inrt-slim P6.26, D55).
+    compileOnly(project(":plugin-api:media-studio-api"))
 
     // Plugin API: spreadsheets (3-Tally Sheet roadmap D29, docs/dev/plugin-xlsx-contract.md)
     // zh-CN: 表格插件契约 (3-Tally Sheet 路线图 D29)
@@ -965,6 +971,13 @@ dependencies /* Test */ {
     // The Explorer Action API for the shared tests of the plugin center and of the explorer code left in main (compileOnly there).
     // zh-CN: 插件中心与留在 main 的文件管理代码的共用测试用到的 Explorer Action API (main 源集只在编译时引用它).
     testImplementation(project(":plugin-api:explorer-action-api"))
+    // The 3-Chime Alarm, 3-Slate Studio and 3-Stove Agent APIs for the shared tests of the parts left in main (compileOnly
+    // there, inrt-slim P6.26).
+    // zh-CN: 留在 main 的部分的共用测试用到的 3-Chime Alarm, 3-Slate Studio 与 3-Stove Agent API (main 源集只在编译时引用它们,
+    // inrt-slim P6.26).
+    testImplementation(project(":plugin-api:alarm-api"))
+    testImplementation(project(":plugin-api:media-studio-api"))
+    testImplementation(project(":plugin-api:three-stove-agent-api"))
     androidTestImplementation(libs.bcpkix.jdk15on)
     androidTestImplementation(libs.test.runner)
     androidTestImplementation(libs.test.ext.junit)
@@ -1536,6 +1549,20 @@ dependencies /* Flavored (after the android block, which creates the flavor conf
     "appImplementation"(project(":plugin-api:yolo-api"))
     "appImplementation"(project(":plugin-api:installer-api"))
     "appImplementation"(project(":plugin-api:plugin-tool-api"))
+
+    // The plugin parts of alarms, video / audio, files.batchRename and ai.agent with their plugin hosts (D55, P6.26): the API
+    // stubs of 3-Chime Alarm, 3-Slate Studio, Batch Rename and 3-Stove Agent. A packaged app keeps alarms.system, the
+    // recordings, the empty batch rename journal and the Agent of Node / Bun delegated to AutoJs6, and answers the plugin members
+    // with PACKAGED_APP_UNAVAILABLE (ScriptPluginBackends / NodeBridgePluginModules defaults); the shared code compiles against
+    // three of the stubs for their constants only.
+    // zh-CN: alarms, video / audio, files.batchRename 与 ai.agent 的插件部分及其插件宿主 (D55, P6.26): 3-Chime Alarm, 3-Slate Studio,
+    // Batch Rename 与 3-Stove Agent 的 API 存根. 打包应用保留 alarms.system, 录制, 空的批量重命名日志与委托给 AutoJs6 的 Node / Bun
+    // Agent, 插件成员以 PACKAGED_APP_UNAVAILABLE 应答 (ScriptPluginBackends / NodeBridgePluginModules 的默认实现); 共用代码只为常量在编译时
+    // 引用其中三个存根.
+    "appImplementation"(project(":plugin-api:alarm-api"))
+    "appImplementation"(project(":plugin-api:media-studio-api"))
+    "appImplementation"(project(":plugin-api:batch-rename-api"))
+    "appImplementation"(project(":plugin-api:three-stove-agent-api"))
 
 }
 

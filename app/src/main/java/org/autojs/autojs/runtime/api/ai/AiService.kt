@@ -12,13 +12,13 @@ import org.autojs.autojs.core.plugin.ai.AiProviderComponent
 import org.autojs.autojs.core.plugin.ai.AndroidAiPluginAskRunner
 import org.autojs.autojs.runtime.ScriptRuntime
 import org.autojs.autojs.runtime.api.ScriptPromiseAdapter
+import org.autojs.autojs.runtime.api.modules.ScriptPluginBackends
 import org.autojs.autojs.runtime.api.modules.ai.AiAsyncDispatcher
 import org.autojs.autojs.runtime.api.modules.ai.AiSessionNativeObject
 import org.autojs.autojs.runtime.api.modules.ai.AiStream
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import org.autojs.autojs.runtime.api.modules.ai.AiAgentBackend
-import org.autojs.autojs.runtime.api.modules.ai.AiAgentPlugin
 
 data class AiRequestInput(
     val messages: JsonArray,
@@ -115,7 +115,7 @@ class AiService private constructor(
     )
 
     private val closed = AtomicBoolean(false)
-    private val agentDelegate = lazy<AiAgentBackend> { AiAgentPlugin(scriptRuntime) }
+    private val agentDelegate = lazy<AiAgentBackend> { ScriptPluginBackends.delegate.aiAgent(scriptRuntime) }
     internal val agent: AiAgentBackend get() = agentDelegate.value
     private val activePluginSessions = ConcurrentHashMap.newKeySet<AiSessionNativeObject>()
     private val pluginAskRuntimeDelegate = lazy(LazyThreadSafetyMode.SYNCHRONIZED) {

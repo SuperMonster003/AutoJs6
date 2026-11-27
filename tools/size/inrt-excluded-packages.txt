@@ -89,3 +89,12 @@ org.autojs.plugin.terminal.api
 org.autojs.plugin.yolo.api
 org.autojs.plugin.installer.api
 org.autojs.plugin.tool.api
+
+# P6.26 (D55): the API stubs of 3-Chime Alarm, 3-Slate Studio, Batch Rename and 3-Stove Agent; the alarm, media studio and
+# agent ones stay compileOnly in main (constants only).
+# zh-CN: P6.26 (D55): 3-Chime Alarm, 3-Slate Studio, Batch Rename 与 3-Stove Agent 的 API 存根; 其中闹钟, 媒体工作室与 Agent 的存根在 main
+# 中为 compileOnly (只用常量).
+org.autojs.plugin.alarm
+org.autojs.plugin.mediastudio
+org.autojs.plugin.batchrename
+org.autojs.plugin.three.stove.agent

@@ -999,15 +999,6 @@
     <string name="text_symbols_profile">Perfil de símbolos</string>
     <string name="text_text_size_current_value" formatted="true">Tamaño del texto: %d</string>
     <string name="text_theme_preview_unavailable_for_filter">No disponible para el filtro actual</string>
-    <string name="text_three_stove_agent_link_unavailable">3-Stove Agent no pudo conectarse a AutoJs6 (%1$s). %2$s</string>
-    <string name="text_three_stove_agent_unavailable_disabled">Habilita 3-Stove Agent en el centro de complementos y comprueba que la aplicación no esté deshabilitada en los ajustes del sistema.</string>
-    <string name="text_three_stove_agent_unavailable_incompatible">3-Stove Agent y esta versión de AutoJs6 no son compatibles. Actualiza ambos a la última versión.</string>
-    <string name="text_three_stove_agent_unavailable_no_response">El servicio de 3-Stove Agent no respondió. Permite que 3-Stove Agent se inicie automáticamente y se ejecute en segundo plano en los ajustes del sistema, y vuelve a intentarlo.</string>
-    <string name="text_three_stove_agent_unavailable_not_activated">Abre la aplicación 3-Stove Agent una vez y vuelve a intentarlo.</string>
-    <string name="text_three_stove_agent_unavailable_not_installed">Instala 3-Stove Agent desde el centro de complementos.</string>
-    <string name="text_three_stove_agent_unavailable_not_trusted">Autoriza 3-Stove Agent en el centro de complementos. Si su firma no se reconoce, abre AutoJs6 desde 3-Stove Agent para confirmarla.</string>
-    <string name="text_three_stove_agent_unavailable_request_dropped">La solicitud de conexión no superó la verificación o tenía una configuración de directorios de scripts no válida. Actualiza 3-Stove Agent a la última versión y vuelve a intentarlo.</string>
-    <string name="text_three_stove_agent_unavailable_roots_rejected">Los directorios de scripts configurados en 3-Stove Agent no se aceptaron: cada directorio debe existir en el almacenamiento compartido (no en un directorio oculto ni bajo Android/data o Android/obb) y no debe ser un directorio superior del directorio de trabajo de AutoJs6. Cambia los directorios de scripts en los ajustes de 3-Stove Agent y vuelve a intentarlo.</string>
     <string name="text_time">Tiempo</string>
     <string name="text_time_format">Formato de hora</string>
     <string name="text_time_format_pattern_hint">p. ej. HH:mm:ss.SSS</string>

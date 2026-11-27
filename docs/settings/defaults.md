@@ -2,7 +2,7 @@
 
 由 `tools/settings/inventory.py` 生成, 不要手工编辑; 人工补充的来源写在 `tools/settings/classification.json` 的 `extraDefaults`. 路线图见 [ROADMAP.md](ROADMAP.md) (P0.4, 红线 R2).
 
-- 生成日期: 2026-11-27, 扫描基线: `master@f0326afee`
+- 生成日期: 2026-11-27, 扫描基线: `master@791f2a087`
 - 来源形式: `R.bool` / `R.integer` / `R.string` (含 `default_key_*` 别名) / 伴生常量 / 调用处字面量 / XML 字面量 (设置页 `app:defaultValue`); "表达式" 表示运行时计算, 取值列写明依据.
 - 自动提取规则: `getBoolean` / `getInt` / `getLong` / `getFloat` / `getString` / `getStringSet` 等调用的第一个参数解析为键 (`R.string.key_*`, 常量或局部变量), 第二个参数经资源, 常量与局部变量求值; 设置页的 `app:defaultValue` 与 `app:itemDefaultKey` 单独成行. 人工补充行标 "(人工)".
 - 范围: kind 为 Setting 的 `key_*` 键与默认偏好中的字面量键; 命名存储整份作为条目, 其内部默认值不在本表.
@@ -60,7 +60,7 @@
 | `key_auto_check_for_updates` | Boolean | R.bool | `app:defaultValue="@bool/pref_auto_check_for_updates"` | `true` | res/xml/fragment_preferences.xml:427 |  |
 | `key_auto_night_mode_enabled` | Boolean | 表达式 (人工) | `AutoNightMode.isFunctional()` | `运行时: AutoNightMode.isFunctional()` | core/pref/keys/AppearanceKeys.kt:74 |  |
 | `key_auto_night_mode_enabled` | Boolean | 表达式 (人工) | `ViewUtils.isAutoNightModeEnabled = isFunctional()` | `运行时: 缺键时 Pref 初始化写入 isFunctional()` | core/pref/Pref.kt:49 |  |
-| `key_batch_rename_history_retention` | Int | 伴生常量 | `SettingDefault.of(BatchRenameJournalStore.MAX_BATCHES) (经 常量 MAX_BATCHES (core/plugin/batchrename/BatchRenameJournalStore.kt:231))` | `20` | core/pref/keys/ExplorerKeys.kt:121 |  |
+| `key_batch_rename_history_retention` | Int | 伴生常量 | `SettingDefault.of(BatchRenameJournalLimits.MAX_BATCHES) (经 常量 MAX_BATCHES (runtime/api/modules/files/BatchRenameJournalLimits.kt:16))` | `20` | core/pref/keys/ExplorerKeys.kt:121 |  |
 | `key_client_mode_auto_reconnect` | Boolean | R.bool | `boolResource(R.bool.pref_client_mode_auto_reconnect, "pref_client_mode_auto_reconnect")` | `true` | core/pref/keys/ConnectionKeys.kt:33 |  |
 | `key_client_mode_reconnect_on_network_change` | Boolean | R.bool | `boolResource(R.bool.pref_client_mode_reconnect_on_network_change, "pref_client_mode_reconnect_on_network_change")` | `true` | core/pref/keys/ConnectionKeys.kt:40 |  |
 | `key_client_mode_restore_on_launch` | Boolean | R.bool | `boolResource(R.bool.pref_client_mode_restore_on_launch, "pref_client_mode_restore_on_launch")` | `true` | core/pref/keys/ConnectionKeys.kt:47 |  |

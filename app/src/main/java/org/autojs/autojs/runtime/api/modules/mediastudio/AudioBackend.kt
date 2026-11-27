@@ -4,12 +4,12 @@ import org.autojs.autojs.runtime.ScriptRuntime
 
 /**
  * The members of the `audio` module object that [AudioModule] hands its arguments to (docs/inrt-slim/ROADMAP.md P6.26,
- * D55): [Audio] in AutoJs6, whose processing methods call the 3-Slate Studio plugin, and [PackagedAppAudio] in packaged
+ * D55): `Audio` in AutoJs6, whose processing methods call the 3-Slate Studio plugin, and [PackagedAppAudio] in packaged
  * apps, where `record` works as in AutoJs6 and the members that need the plugin fail with the code
  * `PACKAGED_APP_UNAVAILABLE`.
  *
  * zh-CN: [AudioModule] 把参数交给的 `audio` 模块对象成员 (docs/inrt-slim/ROADMAP.md P6.26, D55): AutoJs6 中为加工方法调用 3-Slate Studio 插件的
- * [Audio], 打包应用中为 [PackagedAppAudio], 其 `record` 与 AutoJs6 中相同, 需要插件的成员以错误码 `PACKAGED_APP_UNAVAILABLE` 失败.
+ * `Audio`, 打包应用中为 [PackagedAppAudio], 其 `record` 与 AutoJs6 中相同, 需要插件的成员以错误码 `PACKAGED_APP_UNAVAILABLE` 失败.
  */
 interface AudioBackend {
 

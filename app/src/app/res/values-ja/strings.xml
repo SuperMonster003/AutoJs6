@@ -2688,6 +2688,15 @@
     <string name="text_theme_preview_previous">前へ</string>
     <string name="text_theme_preview_use">使用</string>
     <string name="text_theme_previewer">テーマプレビュー</string>
+    <string name="text_three_stove_agent_link_unavailable">3-Stove Agent を AutoJs6 に接続できませんでした (%1$s). %2$s</string>
+    <string name="text_three_stove_agent_unavailable_disabled">プラグインセンターで 3-Stove Agent を有効にし, システム設定でアプリが無効になっていないか確認してください.</string>
+    <string name="text_three_stove_agent_unavailable_incompatible">3-Stove Agent と現在の AutoJs6 のバージョンには互換性がありません. 両方を最新バージョンに更新してください.</string>
+    <string name="text_three_stove_agent_unavailable_no_response">3-Stove Agent のサービスが応答しませんでした. システム設定で 3-Stove Agent の自動起動とバックグラウンド実行を許可してから, もう一度お試しください.</string>
+    <string name="text_three_stove_agent_unavailable_not_activated">3-Stove Agent アプリを一度開いてから, もう一度お試しください.</string>
+    <string name="text_three_stove_agent_unavailable_not_installed">プラグインセンターから 3-Stove Agent をインストールしてください.</string>
+    <string name="text_three_stove_agent_unavailable_not_trusted">プラグインセンターで 3-Stove Agent を承認してください. 署名が認識されない場合は, 3-Stove Agent から AutoJs6 を開いて署名を確認してください.</string>
+    <string name="text_three_stove_agent_unavailable_request_dropped">接続リクエストが検証に失敗したか, スクリプトディレクトリの設定が無効です. 3-Stove Agent を最新バージョンに更新してから, もう一度お試しください.</string>
+    <string name="text_three_stove_agent_unavailable_roots_rejected">3-Stove Agent で設定されたスクリプトディレクトリは受け付けられませんでした: 各ディレクトリは共有ストレージ内に存在し (隠しディレクトリや Android/data, Android/obb の下は不可), AutoJs6 の作業ディレクトリの親ディレクトリでないことが必要です. 3-Stove Agent の設定でスクリプトディレクトリを変更してから, もう一度お試しください.</string>
     <string name="text_time_count_limit">時刻は最大 %1$d 個です</string>
     <string name="text_time_list_hint">時刻をタップすると変更, 長押しすると削除できます</string>
     <string name="text_timed_task_backend_title">定時タスクのスケジューリングエンジン</string>

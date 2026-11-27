@@ -494,3 +494,39 @@ engine.NodeBridgePluginToolsBridge  # P6.25. zh-CN: P6.25
 engine.PluginToolPaths  # P6.25: declared in NodeBridgePluginToolsBridge.kt. zh-CN: P6.25: 声明在 NodeBridgePluginToolsBridge.kt 中
 engine.PluginToolOutputTree  # P6.25. zh-CN: P6.25
 engine.HostNodeBridgePluginModules  # P6.25 (D63): the Node / Bun bridge adapter of the six modules, registered by the app flavor's FlavorRegistrations.install; a packaged app answers with the defaults of NodeBridgePluginModules. zh-CN: P6.25 (D63): 六个模块的 Node / Bun 桥适配器, 由 app 风味的 FlavorRegistrations.install 登记; 打包应用以 NodeBridgePluginModules 的默认值应答
+core.plugin.alarm  # P6.26 (D55): the plugin parts of the four modules that packaged apps can partly use (alarms, video / audio, files.batchRename, ai.agent) and their plugin hosts; the module shells, alarms.system, the recordings, the batch rename journal answers and the Agent of Node / Bun delegated to AutoJs6 stay in main, a packaged app answers the plugin members through runtime.api.modules.ScriptPluginBackends and engine.NodeBridgePluginModules. zh-CN: P6.26 (D55): 打包应用中能部分使用的四个模块 (alarms, video / audio, files.batchRename, ai.agent) 的插件部分及其插件宿主; 模块壳, alarms.system, 录制, 批量重命名的日志应答与委托给 AutoJs6 的 Node / Bun Agent 留在 main, 打包应用经 runtime.api.modules.ScriptPluginBackends 与 engine.NodeBridgePluginModules 应答插件成员
+core.plugin.mediastudio  # P6.26. zh-CN: P6.26
+core.plugin.batchrename  # P6.26. zh-CN: P6.26
+core.plugin.agent  # P6.26: FlavorRegistrations.initializeMainProcess refreshes ThreeStoveAgentConnectionOwner. zh-CN: P6.26: FlavorRegistrations.initializeMainProcess 刷新 ThreeStoveAgentConnectionOwner
+runtime.api.modules.HostScriptPluginBackends  # P6.26: the plugin backends of the Rhino modules, registered by FlavorRegistrations.install. zh-CN: P6.26: Rhino 模块的插件后端, 由 FlavorRegistrations.install 登记
+runtime.api.modules.alarms.Alarms  # P6.26: the plugin backend of alarms and its sub-modules; AlarmsModule, AlarmsSystem and the shared rules stay in main. zh-CN: P6.26: alarms 及其子模块的插件后端; AlarmsModule, AlarmsSystem 与共用规则留在 main
+runtime.api.modules.alarms.AlarmDecisions  # P6.26. zh-CN: P6.26
+runtime.api.modules.alarms.AlarmPluginCalls  # P6.26. zh-CN: P6.26
+runtime.api.modules.alarms.AlarmScriptOptions  # P6.26. zh-CN: P6.26
+runtime.api.modules.alarms.AlarmScriptValues  # P6.26. zh-CN: P6.26
+runtime.api.modules.alarms.AlarmsHolidays  # P6.26. zh-CN: P6.26
+runtime.api.modules.alarms.AlarmsHolidaysModule  # P6.26. zh-CN: P6.26
+runtime.api.modules.alarms.AlarmsRingtones  # P6.26. zh-CN: P6.26
+runtime.api.modules.alarms.AlarmsRingtonesModule  # P6.26. zh-CN: P6.26
+runtime.api.modules.alarms.AlarmsStopwatch  # P6.26. zh-CN: P6.26
+runtime.api.modules.alarms.AlarmsStopwatchModule  # P6.26. zh-CN: P6.26
+runtime.api.modules.alarms.AlarmsTimers  # P6.26. zh-CN: P6.26
+runtime.api.modules.alarms.AlarmsTimersModule  # P6.26. zh-CN: P6.26
+runtime.api.modules.mediastudio.Video  # P6.26: the processing backends of video / audio; the recordings and the module shells stay in main. zh-CN: P6.26: video / audio 的加工后端; 录制与模块壳留在 main
+runtime.api.modules.mediastudio.Audio  # P6.26. zh-CN: P6.26
+runtime.api.modules.mediastudio.MediaStudioCalls  # P6.26. zh-CN: P6.26
+runtime.api.modules.mediastudio.MediaStudioWork  # P6.26: declared in MediaStudioCalls.kt. zh-CN: P6.26: 声明在 MediaStudioCalls.kt 中
+runtime.api.modules.mediastudio.VideoSubtitles  # P6.26. zh-CN: P6.26
+runtime.api.modules.mediastudio.VideoSubtitlesModule  # P6.26. zh-CN: P6.26
+runtime.api.modules.files.BatchRename  # P6.26: the plugin backend of files.batchRename; PackagedAppBatchRename answers the journal members in packaged apps (Q216). zh-CN: P6.26: files.batchRename 的插件后端; 打包应用中由 PackagedAppBatchRename 应答日志成员 (Q216)
+runtime.api.modules.ai.AiAgentPlugin  # P6.26: the plugin members of ai.agent. zh-CN: P6.26: ai.agent 的插件成员
+runtime.api.modules.ai.AgentRunNativeObject  # P6.26. zh-CN: P6.26
+runtime.api.ai.AiAgentService  # P6.26. zh-CN: P6.26
+engine.RuntimeAgentPluginRuns  # P6.26: the ai.agent runs AutoJs6 owns for Node / Bun (NodeBridgePluginModules.agentHostRuns); RuntimeAgentBridge and RuntimeAgentRemote stay in main. zh-CN: P6.26: AutoJs6 为 Node / Bun 持有的 ai.agent 运行 (NodeBridgePluginModules.agentHostRuns); RuntimeAgentBridge 与 RuntimeAgentRemote 留在 main
+engine.RuntimeAgentAccessActivity  # P6.26. zh-CN: P6.26
+engine.RuntimeAgentAccessManagementActivity  # P6.26: declared in RuntimeAgentAccessActivity.kt. zh-CN: P6.26: 声明在 RuntimeAgentAccessActivity.kt 中
+engine.RuntimeAgentAccessStore  # P6.26. zh-CN: P6.26
+engine.RuntimeAgentIdentity  # P6.26: declared in RuntimeAgentAccessStore.kt. zh-CN: P6.26: 声明在 RuntimeAgentAccessStore.kt 中
+engine.RuntimeAgentProvider  # P6.26. zh-CN: P6.26
+engine.RuntimeBatchRenameBridge  # P6.26: PackagedAppBatchRenameBridge answers in packaged apps (Q222). zh-CN: P6.26: 打包应用中由 PackagedAppBatchRenameBridge 应答 (Q222)
+engine.RuntimeMediaStudioPluginProcessing  # P6.26: RuntimeMediaStudioBridge (recordings) stays in main. zh-CN: P6.26: RuntimeMediaStudioBridge (录制) 留在 main

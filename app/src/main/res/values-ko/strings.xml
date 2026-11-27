@@ -1001,15 +1001,6 @@
     <string name="text_symbols_profile">기호 프로필</string>
     <string name="text_text_size_current_value" formatted="true">텍스트 크기: %d</string>
     <string name="text_theme_preview_unavailable_for_filter">현재 필터에서 사용할 수 없음</string>
-    <string name="text_three_stove_agent_link_unavailable">AutoJs6와 3-Stove Agent를 연결하지 못했습니다 (%1$s). %2$s</string>
-    <string name="text_three_stove_agent_unavailable_disabled">플러그인 센터에서 3-Stove Agent를 활성화하고, 시스템 설정에서 앱이 비활성화되지 않았는지 확인하세요.</string>
-    <string name="text_three_stove_agent_unavailable_incompatible">3-Stove Agent와 현재 버전의 AutoJs6가 호환되지 않습니다. 둘 다 최신 버전으로 업데이트하세요.</string>
-    <string name="text_three_stove_agent_unavailable_no_response">3-Stove Agent 서비스가 응답하지 않았습니다. 시스템 설정에서 3-Stove Agent의 자동 시작과 백그라운드 실행을 허용한 후 다시 시도하세요.</string>
-    <string name="text_three_stove_agent_unavailable_not_activated">3-Stove Agent 앱을 한 번 연 후 다시 시도하세요.</string>
-    <string name="text_three_stove_agent_unavailable_not_installed">플러그인 센터에서 3-Stove Agent를 설치하세요.</string>
-    <string name="text_three_stove_agent_unavailable_not_trusted">플러그인 센터에서 3-Stove Agent를 승인하세요. 서명이 인식되지 않으면 3-Stove Agent에서 AutoJs6를 열어 서명을 확인하세요.</string>
-    <string name="text_three_stove_agent_unavailable_request_dropped">연결 요청이 검증에 실패했거나 스크립트 디렉터리 설정이 잘못되었습니다. 3-Stove Agent를 최신 버전으로 업데이트한 후 다시 시도하세요.</string>
-    <string name="text_three_stove_agent_unavailable_roots_rejected">3-Stove Agent에 설정된 스크립트 디렉터리가 수락되지 않았습니다: 각 디렉터리는 공유 저장소에 존재해야 하며 (숨김 디렉터리나 Android/data, Android/obb 아래는 사용할 수 없음), AutoJs6 작업 디렉터리의 상위 디렉터리가 아니어야 합니다. 3-Stove Agent 설정에서 스크립트 디렉터리를 변경한 후 다시 시도하세요.</string>
     <string name="text_time">시간</string>
     <string name="text_time_format">시간 형식</string>
     <string name="text_time_format_pattern_hint">예: HH:mm:ss.SSS</string>

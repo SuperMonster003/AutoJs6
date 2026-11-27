@@ -14,10 +14,10 @@ import org.autojs.autojs.util.RhinoUtils.js_json_stringify
  * Script task controls and the registered-script result channel share the existing ai object.
  *
  * The members that need the 3-Stove Agent plugin go to an [AiAgentBackend] (docs/inrt-slim/ROADMAP.md P6.26, D55):
- * [AiAgentPlugin] in AutoJs6, [PackagedAppAiAgent] in packaged apps. `result()` and `context()` answer from the
+ * `AiAgentPlugin` in AutoJs6, [PackagedAppAiAgent] in packaged apps. `result()` and `context()` answer from the
  * registered-script context of the engine and stay here.
  *
- * zh-CN: 需要 3-Stove Agent 插件的成员交给 [AiAgentBackend] (docs/inrt-slim/ROADMAP.md P6.26, D55): AutoJs6 中为 [AiAgentPlugin], 打包应用中为
+ * zh-CN: 需要 3-Stove Agent 插件的成员交给 [AiAgentBackend] (docs/inrt-slim/ROADMAP.md P6.26, D55): AutoJs6 中为 `AiAgentPlugin`, 打包应用中为
  * [PackagedAppAiAgent]. `result()` 与 `context()` 按引擎的已登记脚本上下文应答, 留在这里.
  */
 class AiAgent internal constructor(private val runtime: ScriptRuntime, backendFactory: () -> AiAgentBackend) : ArgumentGuards() {

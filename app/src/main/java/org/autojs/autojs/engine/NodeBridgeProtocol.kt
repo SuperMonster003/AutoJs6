@@ -1066,7 +1066,7 @@ class AndroidNodeBridgeCapabilityProvider(
     internal fun closeMailClient(id: String) { if (mailBridge.isInitialized()) mailBridge.value.closeClient(id) }
     private val aiAgentScopeLock = Any()
     private var aiAgentScopeClosed = false
-    private val aiAgentBridge = lazy { RuntimeAgentBridge(appContext, engineInfo.cwd, RuntimeAgentPluginRuns.FACTORY, executionState = { agentExecutionState }) }
+    private val aiAgentBridge = lazy { RuntimeAgentBridge(appContext, engineInfo.cwd, NodeBridgePluginModules.delegate.agentHostRuns(), executionState = { agentExecutionState }) }
     internal fun closeAiAgentClient(id: String) { if (aiAgentBridge.isInitialized()) aiAgentBridge.value.closeClient(id) }
     private val aiScopeLock = Any()
     private var aiScopeClosed = false
@@ -1085,7 +1085,7 @@ class AndroidNodeBridgeCapabilityProvider(
     internal fun closeGalleryClient(id: String) { if (galleryBridge.isInitialized()) galleryBridge.value.closeClient(id) }
     private val batchRenameScopeLock = Any()
     private var batchRenameScopeClosed = false
-    private val batchRenameBridge = lazy { RuntimeBatchRenameBridge(appContext, ::resolveAndroidFile) }
+    private val batchRenameBridge = lazy { NodeBridgePluginModules.delegate.batchRename(appContext, ::resolveAndroidFile) }
     internal fun closeBatchRenameClient(id: String) { if (batchRenameBridge.isInitialized()) batchRenameBridge.value.closeClient(id) }
     private val cameraScopeLock = Any()
     private var cameraScopeClosed = false
@@ -1104,7 +1104,7 @@ class AndroidNodeBridgeCapabilityProvider(
         val imageHandle = { bitmap: Bitmap, source: String -> registerImage(bitmap, source).toJson() }
         RuntimeMediaStudioBridge(
             appContext, ::resolveAndroidFile, engineInfo.engineName, screenCapture, imageHandle,
-            RuntimeMediaStudioPluginProcessing(appContext, imageHandle),
+            NodeBridgePluginModules.delegate.mediaStudioProcessing(appContext, imageHandle),
         )
     }
     internal fun closeMediaStudioClient(id: String) { if (mediaStudioBridge.isInitialized()) mediaStudioBridge.value.closeClient(id) }

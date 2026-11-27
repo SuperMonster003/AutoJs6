@@ -4,12 +4,12 @@ import org.autojs.autojs.runtime.ScriptRuntime
 
 /**
  * The members of the `video` module object that [VideoModule] hands its arguments to (docs/inrt-slim/ROADMAP.md P6.26,
- * D55): [Video] in AutoJs6, whose processing methods call the 3-Slate Studio plugin, and [PackagedAppVideo] in packaged
+ * D55): `Video` in AutoJs6, whose processing methods call the 3-Slate Studio plugin, and [PackagedAppVideo] in packaged
  * apps, where `record` works as in AutoJs6 and the members that need the plugin fail with the code
  * `PACKAGED_APP_UNAVAILABLE`.
  *
  * zh-CN: [VideoModule] 把参数交给的 `video` 模块对象成员 (docs/inrt-slim/ROADMAP.md P6.26, D55): AutoJs6 中为加工方法调用 3-Slate Studio 插件的
- * [Video], 打包应用中为 [PackagedAppVideo], 其 `record` 与 AutoJs6 中相同, 需要插件的成员以错误码 `PACKAGED_APP_UNAVAILABLE` 失败.
+ * `Video`, 打包应用中为 [PackagedAppVideo], 其 `record` 与 AutoJs6 中相同, 需要插件的成员以错误码 `PACKAGED_APP_UNAVAILABLE` 失败.
  */
 interface VideoBackend {
 

@@ -4,12 +4,12 @@ import org.autojs.autojs.runtime.ScriptRuntime
 
 /**
  * The members of the `alarms` module object that [AlarmsModule] hands its arguments to (docs/inrt-slim/ROADMAP.md P6.26,
- * D55): [Alarms] in AutoJs6, which calls the 3-Chime Alarm plugin, and [PackagedAppAlarms] in packaged apps, whose members
+ * D55): `Alarms` in AutoJs6, which calls the 3-Chime Alarm plugin, and [PackagedAppAlarms] in packaged apps, whose members
  * that need the plugin throw `AlarmError` with the code `PACKAGED_APP_UNAVAILABLE`. `alarms.system` and the `AlarmError`
  * class do not go through it.
  *
  * zh-CN: [AlarmsModule] 把参数交给的 `alarms` 模块对象成员 (docs/inrt-slim/ROADMAP.md P6.26, D55): AutoJs6 中为调用 3-Chime Alarm
- * 插件的 [Alarms], 打包应用中为 [PackagedAppAlarms], 其需要插件的成员抛出错误码为 `PACKAGED_APP_UNAVAILABLE` 的 `AlarmError`.
+ * 插件的 `Alarms`, 打包应用中为 [PackagedAppAlarms], 其需要插件的成员抛出错误码为 `PACKAGED_APP_UNAVAILABLE` 的 `AlarmError`.
  * `alarms.system` 与 `AlarmError` 类不经过它.
  */
 interface AlarmsBackend {

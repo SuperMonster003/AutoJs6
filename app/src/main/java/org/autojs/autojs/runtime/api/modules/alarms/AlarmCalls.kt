@@ -24,12 +24,12 @@ import java.util.Date
  * The Rhino-side plumbing shared by `alarms` and its sub-modules (3-Chime Alarm roadmap P1.4, P7.3): a method
  * blocks the script thread inside the runtime's coroutine context (stopping the script cancels the plugin call), every
  * failure except a script interrupt leaves as `AlarmError`. The plugin-only parts (the options normalizer, the ringtone
- * import) are in [AlarmPluginCalls], so `alarms.system` stays in main without the plugin client (docs/inrt-slim/ROADMAP.md
+ * import) are in `AlarmPluginCalls`, so `alarms.system` stays in main without the plugin client (docs/inrt-slim/ROADMAP.md
  * P6.26).
  *
  * zh-CN: `alarms` 及其子模块共用的 Rhino 侧管道 (3-Chime Alarm 路线图 P1.4, P7.3): 方法在运行时的协程上下文里阻塞脚本
  * 线程 (停止脚本即取消插件调用), 除脚本中断外的每个失败都以 `AlarmError` 离开. 只属于插件的部分 (选项规范化, 铃声导入) 在
- * [AlarmPluginCalls] 里, 因此 `alarms.system` 不带插件客户端也能留在 main (docs/inrt-slim/ROADMAP.md P6.26).
+ * `AlarmPluginCalls` 里, 因此 `alarms.system` 不带插件客户端也能留在 main (docs/inrt-slim/ROADMAP.md P6.26).
  */
 internal open class AlarmCalls(val scriptRuntime: ScriptRuntime) {
 
@@ -88,12 +88,12 @@ internal open class AlarmCalls(val scriptRuntime: ScriptRuntime) {
         private const val MAX_DEPTH = 32
 
         /**
-         * The value tree of a script argument (see [AlarmScriptOptions]): `undefined` properties are left out (an
+         * The value tree of a script argument (see `AlarmScriptOptions`): `undefined` properties are left out (an
          * `undefined` argument or array item becomes null), numbers and dates become Double (a date as its epoch
          * milliseconds), a RegExp becomes [AlarmScriptRegex], arrays become lists, plain objects become maps with their
          * enumerable own string keys, Java wrappers are unwrapped, and anything else becomes [AlarmScriptOpaque].
          *
-         * zh-CN: 脚本参数的值树 (见 [AlarmScriptOptions]): 略去 `undefined` 属性 (`undefined` 参数或数组项成为 null), 数字与日期成为 Double
+         * zh-CN: 脚本参数的值树 (见 `AlarmScriptOptions`): 略去 `undefined` 属性 (`undefined` 参数或数组项成为 null), 数字与日期成为 Double
          * (日期取其纪元毫秒), RegExp 成为 [AlarmScriptRegex], 数组成为列表, 普通对象成为以可枚举自有字符串键组成的映射, Java 包装对象被拆开,
          * 其余成为 [AlarmScriptOpaque].
          */

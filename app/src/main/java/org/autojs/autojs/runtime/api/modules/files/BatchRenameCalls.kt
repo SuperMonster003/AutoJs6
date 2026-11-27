@@ -17,11 +17,11 @@ import kotlin.coroutines.cancellation.CancellationException
 import org.mozilla.javascript.ScriptRuntime as RhinoScriptRuntime
 
 /**
- * The Rhino-side plumbing that [BatchRename] and [PackagedAppBatchRename] share (docs/inrt-slim/ROADMAP.md P6.26, D55):
+ * The Rhino-side plumbing that `BatchRename` and [PackagedAppBatchRename] share (docs/inrt-slim/ROADMAP.md P6.26, D55):
  * every failure leaves as `BatchRenameError` (stopping the script stays an interruption), arguments are read as JSON trees,
  * answers become script values, and a failure known before any work starts becomes a rejected Promise.
  *
- * zh-CN: [BatchRename] 与 [PackagedAppBatchRename] 共用的 Rhino 侧管道 (docs/inrt-slim/ROADMAP.md P6.26, D55): 每个失败都以 `BatchRenameError`
+ * zh-CN: `BatchRename` 与 [PackagedAppBatchRename] 共用的 Rhino 侧管道 (docs/inrt-slim/ROADMAP.md P6.26, D55): 每个失败都以 `BatchRenameError`
  * 离开 (停止脚本仍是中断), 参数按 JSON 树读取, 应答转为脚本值, 在任何工作开始前就已确定的失败成为被拒绝的 Promise.
  */
 internal class BatchRenameCalls(private val scriptRuntime: ScriptRuntime) {

@@ -6,6 +6,7 @@ import android.util.Log
 import org.autojs.autojs.apkbuilder.ApkBuilder
 import org.autojs.autojs.apkbuilder.template.RemoteApkBuildBackend
 import org.autojs.autojs.core.plugin.AidlPluginHost
+import org.autojs.autojs.core.plugin.agent.ThreeStoveAgentConnectionOwner
 import org.autojs.autojs.core.plugin.center.PluginCenterServiceHosts
 import org.autojs.autojs.core.plugin.center.PluginLauncherIconController
 import org.autojs.autojs.core.plugin.compile.HostCompileSupport
@@ -29,6 +30,8 @@ import org.autojs.autojs.runtime.api.ActivityShortForms
 import org.autojs.autojs.runtime.api.HostActivityShortForms
 import org.autojs.autojs.runtime.api.gallery.GalleryService
 import org.autojs.autojs.runtime.api.installer.InstallerService
+import org.autojs.autojs.runtime.api.modules.HostScriptPluginBackends
+import org.autojs.autojs.runtime.api.modules.ScriptPluginBackends
 import org.autojs.autojs.runtime.api.terminal.TerminalService
 import org.autojs.plugin.common.api.PluginInfo
 
@@ -66,18 +69,24 @@ object FlavorRegistrations {
         // The Node / Bun bridge modules of the AutoJs6-only plugins (inrt-slim P6.24, D56).
         // zh-CN: AutoJs6 专用插件的 Node / Bun 桥模块 (inrt-slim P6.24, D56).
         NodeBridgePluginModules.register(HostNodeBridgePluginModules)
+        // The plugin parts of the Rhino modules that packaged apps can partly use (inrt-slim P6.26, D55).
+        // zh-CN: 打包应用中也能部分使用的 Rhino 模块的插件部分 (inrt-slim P6.26, D55).
+        ScriptPluginBackends.register(HostScriptPluginBackends)
         // The Offline Documentation plugin of the Node bridge (inrt-slim P6.22, D52). zh-CN: Node 桥所用的离线文档插件 (inrt-slim P6.22, D52).
         NodeBridgeOfflineDocs.register(OfflineDocsNodeBridgeProvider)
     }
 
     /**
      * The main process start-up of the host pages, run by [App] before any activity draws: the launcher icons of the
-     * plugins (inrt-slim P6.15, D35).
-     * zh-CN: 宿主页面在主进程中的启动工作, 由 [App] 在任何 Activity 绘制之前运行: 插件的启动器图标 (inrt-slim P6.15, D35).
+     * plugins (inrt-slim P6.15, D35) and the connection of the 3-Stove Agent plugin (P6.26, D55).
+     * zh-CN: 宿主页面在主进程中的启动工作, 由 [App] 在任何 Activity 绘制之前运行: 插件的启动器图标 (inrt-slim P6.15, D35) 与 3-Stove Agent 插件的连接
+     * (P6.26, D55).
      */
     @JvmStatic
     fun initializeMainProcess(application: Application) {
         PluginLauncherIconController.initialize(application)
+        // The connection of the 3-Stove Agent plugin (inrt-slim P6.26, D55). zh-CN: 3-Stove Agent 插件的连接 (inrt-slim P6.26, D55).
+        ThreeStoveAgentConnectionOwner.get(application).refresh()
     }
 
     /**

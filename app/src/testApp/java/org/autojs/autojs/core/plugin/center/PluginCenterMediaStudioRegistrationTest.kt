@@ -34,7 +34,7 @@ class PluginCenterMediaStudioRegistrationTest {
         // Read from the source: initializing MediaStudioPluginHost needs the main Looper, which local unit tests do not have.
         // zh-CN: 从源码读取: 初始化 MediaStudioPluginHost 需要主 Looper, 本地单元测试没有.
         assertEquals(MediaStudioPluginIds.OFFICIAL_PACKAGE_NAME, MissingPluginGuide.official("three.slate.studio"))
-        val host = compact(locate("src/main/java/org/autojs/autojs/core/plugin/mediastudio/MediaStudioPluginHost.kt").readText())
+        val host = compact(locate("src/app/java/org/autojs/autojs/core/plugin/mediastudio/MediaStudioPluginHost.kt").readText())
         assertTrue(host.contains("valGUIDE_PACKAGE_NAME:String=MissingPluginGuide.official(\"three.slate.studio\")"))
         assertEquals(6641L, MediaStudioPluginIds.REQUIRED_HOST_VERSION_CODE)
     }
