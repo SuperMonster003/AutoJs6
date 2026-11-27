@@ -46,8 +46,9 @@ Steps (each prints PASS / FAIL with the key values only):
      with the buttons collapsed, <prefix>-settings-portrait-K-menu.png).
 
 Only the app's own views are tapped (located with read-only uiautomator dumps); no system dialog is answered. Restored
-at the end: the column settings (the values stored before, or none when there were none), the rotation settings,
-p4check, and the dump and screenshot files on the device. Exit code 0 when every step passes.
+at the end: the column settings (the values stored before, through the dialog or, for counts above the limits of this
+display that a larger one stored, written into the preferences file; or none when there were none), the rotation
+settings, p4check, and the dump and screenshot files on the device. Exit code 0 when every step passes.
 """
 
 import argparse
@@ -84,6 +85,28 @@ def remove_stored_columns(serial, package):
     for name in files:
         base.shell(serial, f"run-as {package} sed -i /explorer_columns_/d {name}")
     return not stored_columns(serial, package)
+
+
+def selectable(serial, settings):
+    """Whether the dialog can check [settings] at the current display size: "auto", or a count up to the limit."""
+    limits, _ = display_limits(serial)
+    return all(v == "auto" or (v.isdigit() and 1 <= int(v) <= limits[o]) for o, v in settings.items())
+
+
+def write_stored_columns(serial, package, settings):
+    """Writes [settings] over both stored values in the preferences file, removing an orientation [settings] lacks (the
+    app is stopped first; debug builds only); for counts the dialog cannot check at the current display size."""
+    base.shell(serial, f"am force-stop {package}")
+    files = base.shell(serial, f"run-as {package} sh -c 'grep -l explorer_columns_ shared_prefs/*.xml'").split()
+    for name in files:
+        for o in ORIENTATIONS:
+            if o in settings:
+                old = f'explorer_columns_{o}">key_[$]_explorer_columns_[a-z0-9]*<'
+                new = f'explorer_columns_{o}">key_$_explorer_columns_{settings[o]}<'
+                base.shell(serial, f"run-as {package} sed -i 's#{old}#{new}#' {name}")
+            else:
+                base.shell(serial, f"run-as {package} sed -i '/explorer_columns_{o}\"/d' {name}")
+    return stored_columns(serial, package) == settings
 
 
 def list_box(nodes):
@@ -356,13 +379,14 @@ FILE_PARTS = ("first_char", "script_file_date", "script_file_size", "run", "edit
 
 
 def file_cells(nodes):
-    """The file rows inside the list, each as {part id: node} with the parts shown (gone views are not in a dump)."""
+    """The file rows inside the list, each as {part id: node} with the parts shown (gone views are not in a dump). A row
+    the list cuts at its top or bottom edge is left out, as the dump lacks the parts outside the list (a scrolled list)."""
     box = list_box(nodes)
     if box is None:
         return []
     left, top, right, bottom = box.bounds
     cells = []
-    for item in (n for n in nodes if n.id == "item" and top <= n.center[1] <= bottom and left <= n.center[0] <= right):
+    for item in (n for n in nodes if n.id == "item" and top < n.bounds[1] and n.bounds[3] < bottom and left <= n.center[0] <= right):
         parts = {n.id: n for n in nodes if n.id in FILE_PARTS + ("name",)
                  and item.bounds[0] <= n.center[0] <= item.bounds[2] and item.bounds[1] <= n.center[1] <= item.bounds[3]}
         # Directory cards have no date-and-size line of this kind: keep the file rows only.
@@ -700,10 +724,13 @@ def main():
             return 1
         base.shell(serial, f"settings put system user_rotation {user_rotation}")
         base.shell(serial, f"settings put system accelerometer_rotation {accelerometer}")
-        if before:
+        if before and selectable(serial, before):
             # Put the stored values back through the dialog (the app is still running in the foreground).
             to_main(serial, package)
             choose(serial, values, density, "restore", {o: before.get(o, "auto") for o in ORIENTATIONS})
+        elif before:
+            # Counts above the limits of this display (stored on a larger one) have no enabled button in the dialog.
+            base.report("restore: stored counts written back", write_stored_columns(serial, package, before), str(before))
         else:
             base.report("restore: column settings removed", remove_stored_columns(serial, package))
         base.shell(serial, f"am force-stop {package}")
