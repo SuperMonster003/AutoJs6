@@ -191,6 +191,34 @@ class ScriptModulePlaceholdersTest {
         )
     }
 
+    /**
+     * The sub-modules of `alarms` that a packaged app lacks (P6.26) throw the `AlarmError` of `alarms` itself, so
+     * `e instanceof alarms.AlarmError` holds; `refreshAsync` rejects with it.
+     */
+    @Test
+    fun alarmSubModulesThrowTheAlarmErrorOfAlarms() {
+        val mounter = ScriptModuleMounter(ScriptModules, rhino.ktRuntime, rhino.ktScope, global, order = ScriptModuleLayer.ORDER, placeholders = ScriptModulePlaceholders.TABLE)
+        assertTrue(mounter.install("alarms"))
+        val placeholders = ScriptModulePlaceholders.TABLE.filter { it.path.startsWith("alarms.") }
+        assertEquals(listOf("alarms.ringtones", "alarms.timers", "alarms.stopwatch", "alarms.holidays"), placeholders.map { it.path })
+        rhino.evalKt("var out = [];")
+        val expected = mutableListOf<String>()
+        placeholders.forEach { p ->
+            ScriptableObject.putProperty(global, "ph", ScriptModulePlaceholders.newObject(p, rhino.ktScope))
+            p.members.forEach { member ->
+                val name = member.name
+                val report = "[e instanceof alarms.AlarmError, e.name, e.code, e.message, e.hint === null].join(' | ')"
+                if (name.endsWith("Async")) {
+                    rhino.evalKt("ph.$name().then(function () { out.push('resolved'); }, function (e) { out.push($report); });")
+                } else {
+                    rhino.evalKt("(function () { try { ph.$name(1); out.push('no error'); } catch (e) { out.push($report); } })();")
+                }
+                expected += "true | AlarmError | ${PackagedAppUnavailable.CODE} | ${message("${p.path}.$name")} | true"
+            }
+        }
+        assertEquals(expected.joinToString("\n"), text("out.join('\\n')"))
+    }
+
     /** P6.10 text, without an Android context: the default English. */
     @Test
     fun theMessageIsTheTextOfP610() {

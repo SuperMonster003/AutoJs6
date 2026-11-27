@@ -12,6 +12,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.autojs.autojs.core.plugin.AidlPluginHost
+import org.autojs.autojs.runtime.api.modules.alarms.AlarmErrorMapper
 import org.autojs.plugin.alarm.api.AlarmBundles
 import org.autojs.plugin.alarm.api.AlarmContract
 import org.autojs.plugin.alarm.api.AlarmErrorCodes

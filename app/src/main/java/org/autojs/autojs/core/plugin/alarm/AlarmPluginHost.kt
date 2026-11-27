@@ -26,6 +26,9 @@ import org.autojs.autojs.core.plugin.center.PluginDefaultEnabledPolicy
 import org.autojs.autojs.core.plugin.center.PluginEnableStore
 import org.autojs.autojs.core.plugin.center.PluginTrustManager
 import org.autojs.autojs.core.plugin.guide.MissingPluginGuide
+import org.autojs.autojs.runtime.api.modules.alarms.AlarmError
+import org.autojs.autojs.runtime.api.modules.alarms.AlarmErrorMapper
+import org.autojs.autojs.runtime.api.modules.alarms.AlarmPluginException
 import org.autojs.autojs6.R
 import org.autojs.plugin.alarm.api.AlarmBundles
 import org.autojs.plugin.alarm.api.AlarmCapabilityKeys
@@ -528,7 +531,7 @@ object AlarmPluginHost {
     }
 
     private fun sendHints(proxy: IAlarmPlugin, hints: List<BindingHint>): Map<String, Any?> =
-        AlarmErrorMapper.checkAnswer(decode(proxy.setBindingHints(AlarmBundles.of(BindingHint.tableToValues(hints))), "setBindingHints"), "setBindingHints")
+        AlarmAnswers.checkAnswer(decode(proxy.setBindingHints(AlarmBundles.of(BindingHint.tableToValues(hints))), "setBindingHints"), "setBindingHints")
 
     /** Runs inside every call: sends the table when it changed or the plugin was bound anew; never fails the call. zh-CN: 在每次调用中运行: 表变更或插件被重新绑定时发送; 从不使调用失败. */
     private fun syncHintsIfNeeded(proxy: IAlarmPlugin, store: AlarmBindingStore) {
@@ -557,7 +560,7 @@ object AlarmPluginHost {
                 AidlPluginHost.withTimeoutAbandoningLate(AlarmContract.CALL_TIMEOUT_MS, { proxy: IAlarmPlugin -> runCatching { proxy.unregisterEventCallback(relay) } }) {
                     host.callWithDedicatedBindingLease(context.applicationContext, target, retryOnRemoteException = false) { proxy ->
                         syncHintsIfNeeded(proxy, store)
-                        AlarmErrorMapper.checkAnswer(decode(proxy.registerEventCallback(relay, request), "registerEventCallback"), "registerEventCallback")
+                        AlarmAnswers.checkAnswer(decode(proxy.registerEventCallback(relay, request), "registerEventCallback"), "registerEventCallback")
                         proxy
                     }
                 }
@@ -579,7 +582,7 @@ object AlarmPluginHost {
         val request = eventsBundle(events)
         try {
             withTimeout(AlarmContract.CALL_TIMEOUT_MS) {
-                AlarmErrorMapper.checkAnswer(decode(proxy.registerEventCallback(relay, request), "registerEventCallback"), "registerEventCallback")
+                AlarmAnswers.checkAnswer(decode(proxy.registerEventCallback(relay, request), "registerEventCallback"), "registerEventCallback")
             }
         } catch (e: TimeoutCancellationException) {
             throw AlarmErrorMapper.failure(AlarmErrorCodes.TIMEOUT, "registerEventCallback did not answer within ${AlarmContract.CALL_TIMEOUT_MS} ms", e)
@@ -731,7 +734,7 @@ object AlarmPluginHost {
             block(proxy, request)
         }
         AlarmEventHub.onPluginReachable(context)
-        AlarmErrorMapper.checkAnswer(decode(answer, label), label)
+        AlarmAnswers.checkAnswer(decode(answer, label), label)
     }
 
     /** A short call on the pooled binding, bounded by [timeoutMs]. zh-CN: 连接池绑定上的短调用, 受 [timeoutMs] 限制. */
@@ -782,7 +785,7 @@ object AlarmPluginHost {
         }
         try {
             val result = withTimeout(timeoutMs) { callback.await() }
-            return AlarmErrorMapper.checkAnswer(decode(result, label), label)
+            return AlarmAnswers.checkAnswer(decode(result, label), label)
         } catch (e: CancellationException) {
             runCatching { leased.value.proxy.cancelOperation(leased.value.opId) }
             if (e is TimeoutCancellationException) throw AlarmErrorMapper.failure(AlarmErrorCodes.TIMEOUT, "$label did not finish within $timeoutMs ms", e)
@@ -853,7 +856,7 @@ internal class AlarmProgressBinder(private val onProgress: ((Long, Long) -> Unit
 
     override fun onFailed(opId: Int, error: Bundle?) {
         val decoded = runCatching { AlarmBundles.fromBundle(error) }.getOrNull()
-        fail(AlarmErrorMapper.fromValues(decoded) ?: AlarmErrorMapper.normalize(AlarmErrorCodes.INTERNAL, "the operation failed"))
+        fail(AlarmAnswers.fromValues(decoded) ?: AlarmErrorMapper.normalize(AlarmErrorCodes.INTERNAL, "the operation failed"))
     }
 
     fun fail(error: AlarmError) {

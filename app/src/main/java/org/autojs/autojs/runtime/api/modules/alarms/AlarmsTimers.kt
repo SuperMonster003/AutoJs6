@@ -1,7 +1,6 @@
 package org.autojs.autojs.runtime.api.modules.alarms
 
 import org.autojs.autojs.annotation.RhinoRuntimeFunctionInterface
-import org.autojs.autojs.core.plugin.alarm.AlarmErrorMapper
 import org.autojs.autojs.core.plugin.alarm.AlarmPluginHost
 import org.autojs.autojs.rhino.ArgumentGuards
 import org.autojs.autojs.runtime.ScriptRuntime
@@ -31,7 +30,7 @@ import org.mozilla.javascript.VarScope
 @Suppress("unused", "UNUSED_PARAMETER")
 class AlarmsTimers internal constructor(private val scriptRuntime: ScriptRuntime) : ArgumentGuards() {
 
-    private val calls = AlarmCalls(scriptRuntime)
+    private val calls = AlarmPluginCalls(scriptRuntime)
 
     private val options get() = calls.options
 

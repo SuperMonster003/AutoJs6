@@ -1,8 +1,6 @@
 package org.autojs.autojs.runtime.api.modules.alarms
 
 import android.provider.AlarmClock
-import org.autojs.autojs.core.plugin.alarm.AlarmErrorMapper
-import org.autojs.autojs.core.plugin.alarm.AlarmPluginException
 import org.autojs.plugin.alarm.api.AlarmErrorCodes
 import org.autojs.plugin.alarm.api.AlarmLimits
 import java.util.Calendar

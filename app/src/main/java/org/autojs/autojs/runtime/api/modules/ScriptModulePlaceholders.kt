@@ -1,5 +1,6 @@
 package org.autojs.autojs.runtime.api.modules
 
+import org.autojs.autojs.runtime.api.modules.alarms.AlarmsJsErrors
 import org.autojs.autojs.runtime.exception.PackagedAppModuleUnavailableException
 import org.autojs.autojs.runtime.exception.PackagedAppUnavailable
 import org.autojs.autojs.util.RhinoUtils
@@ -71,12 +72,21 @@ sealed interface ScriptModulePlaceholderError {
      * (`Error.prototype` below it, `name`, `code`, `message`, `toString()` as `Name [CODE]: message`), throws an instance with
      * the code, and rejects with one from `*Async` members. [fields] are the extra fields the module's errors always have
      * (`camera`: `details` with null entries; `installer`: `retryable: false`); [readOnly] makes `code` and [fields]
-     * read-only and permanent as `InstallerError` defines them.
+     * read-only and permanent as `InstallerError` defines them. [constructor] gives the module's own class instead of a class
+     * of that name, for a sub-module whose errors are those of its parent (`alarms.timers` throws `alarms.AlarmError`, P6.26),
+     * so `e instanceof alarms.AlarmError` holds; the instance gets `(message, code)`.
      * zh-CN: 模块抛出脚本可见错误类的实例: 占位对象上定义同名 [name] 的类 (其下为 `Error.prototype`, 有 `name`, `code`, `message`, `toString()` 为
      * `Name [CODE]: message`), 抛出带错误码的实例, `*Async` 成员以它拒绝. [fields] 是模块错误总带有的额外字段 (`camera`: 各项为 null 的 `details`;
-     * `installer`: `retryable: false`); [readOnly] 让 `code` 与 [fields] 像 `InstallerError` 那样只读且不可删除.
+     * `installer`: `retryable: false`); [readOnly] 让 `code` 与 [fields] 像 `InstallerError` 那样只读且不可删除. [constructor] 改为给出模块自己的类,
+     * 而不是另建同名的类, 用于错误就是父模块错误的子模块 (`alarms.timers` 抛出 `alarms.AlarmError`, P6.26), 使 `e instanceof alarms.AlarmError` 成立;
+     * 实例以 `(message, code)` 构造.
      */
-    class ScriptClass(val name: String, val fields: Map<String, Any?> = emptyMap(), val readOnly: Boolean = false) : ScriptModulePlaceholderError {
+    class ScriptClass(
+        val name: String,
+        val fields: Map<String, Any?> = emptyMap(),
+        val readOnly: Boolean = false,
+        val constructor: ((Context, VarScope) -> Function)? = null,
+    ) : ScriptModulePlaceholderError {
         init {
             require(IDENTIFIER.matches(name)) { "Not an identifier: $name" }
         }
@@ -240,11 +250,27 @@ object ScriptModulePlaceholders {
         dollarPrefix = false,
     )
 
+    /** The sub-modules of `alarms` throw `alarms.AlarmError` (P6.26). zh-CN: `alarms` 的子模块抛出 `alarms.AlarmError` (P6.26). */
+    private val ALARM_ERROR = ScriptModulePlaceholderError.ScriptClass("AlarmError", constructor = AlarmsJsErrors::constructor)
+
+    private fun alarmsSubModule(name: String, vararg members: String) =
+        ScriptModulePlaceholder("alarms.$name", ALARM_ERROR, members.map { ScriptModulePlaceholderMember.Fails(it) }, dollarPrefix = false)
+
+    private val ALARMS_RINGTONES = alarmsSubModule("ringtones", "list", "getDefault")
+
+    private val ALARMS_TIMERS = alarmsSubModule("timers", "start", "get", "list", "pause", "resume", "addTime", "reset", "cancel")
+
+    private val ALARMS_STOPWATCH = alarmsSubModule("stopwatch", "state", "start", "pause", "resume", "lap", "reset")
+
+    private val ALARMS_HOLIDAYS = alarmsSubModule("holidays", "regions", "isHoliday", "isWorkday", "list", "info", "refresh", "refreshAsync")
+
     /**
      * The placeholder table: every module that a packaged app may lack, by path. zh-CN: 占位表: 打包应用可能缺少的每个模块, 按路径.
      */
     @JvmField
-    val TABLE: List<ScriptModulePlaceholder> = listOf(YOLO, PLUGINS_TOOLS, INSTALLER, GALLERY, TERMINAL, CAMERA)
+    val TABLE: List<ScriptModulePlaceholder> = listOf(
+        YOLO, PLUGINS_TOOLS, INSTALLER, GALLERY, TERMINAL, CAMERA, ALARMS_RINGTONES, ALARMS_TIMERS, ALARMS_STOPWATCH, ALARMS_HOLIDAYS,
+    )
 
     /** The entry of [path] in [table]. zh-CN: [table] 中 [path] 的登记项. */
     @JvmStatic
@@ -293,7 +319,7 @@ object ScriptModulePlaceholders {
                 is ScriptModulePlaceholderMember.ErrorClass -> {
                     val scriptClass = requireNotNull(error as? ScriptModulePlaceholderError.ScriptClass) { "$memberPath: $path has no error class" }
                     require(scriptClass.name == member.name) { "$memberPath: the error class of $path is ${scriptClass.name}" }
-                    obj.defineProperty(member.name, RhinoUtils.withRhinoContext { cx -> errorClass(cx, scope, scriptClass.name) }, member.attributes)
+                    obj.defineProperty(member.name, RhinoUtils.withRhinoContext { cx -> errorClass(cx, scope, scriptClass) }, member.attributes)
                 }
             }
         }
@@ -368,7 +394,7 @@ object ScriptModulePlaceholders {
     @JvmStatic
     fun errorValue(cx: Context, scope: VarScope, error: ScriptModulePlaceholderError, member: String): Scriptable = PackagedAppUnavailable.coded(member) { code, message ->
         when (error) {
-            is ScriptModulePlaceholderError.ScriptClass -> errorClass(cx, scope, error.name).construct(cx, scope, arrayOf(message, code)).also { instance ->
+            is ScriptModulePlaceholderError.ScriptClass -> errorClass(cx, scope, error).construct(cx, scope, arrayOf(message, code)).also { instance ->
                 val attributes = if (error.readOnly) READONLY or PERMANENT else EMPTY
                 if (error.readOnly) ScriptableObject.defineProperty(instance, "code", code, attributes)
                 error.fields.forEach { (key, value) -> ScriptableObject.defineProperty(instance, key, fieldValue(scope, value), attributes) }
@@ -383,6 +409,10 @@ object ScriptModulePlaceholders {
         is Map<*, *> -> RhinoUtils.newNativeObject(scope).apply { value.forEach { (k, v) -> defineProperty(k.toString(), fieldValue(scope, v), EMPTY) } }
         else -> value
     }
+
+    /** The error class of [error] in [scope]. zh-CN: [scope] 中 [error] 的错误类. */
+    private fun errorClass(cx: Context, scope: VarScope, error: ScriptModulePlaceholderError.ScriptClass): Function =
+        error.constructor?.invoke(cx, scope) ?: errorClass(cx, scope, error.name)
 
     /**
      * The error class [name] of [scope], defined once per top-level scope as the module's error class is.

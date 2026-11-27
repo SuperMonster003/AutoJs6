@@ -1,6 +1,5 @@
 package org.autojs.autojs.runtime.api.modules.alarms
 
-import org.autojs.autojs.core.plugin.alarm.AlarmPluginException
 import org.autojs.autojs.rhino.TopLevelScope
 import org.autojs.plugin.alarm.api.AlarmContract
 import org.autojs.plugin.alarm.api.AlarmErrorCodes

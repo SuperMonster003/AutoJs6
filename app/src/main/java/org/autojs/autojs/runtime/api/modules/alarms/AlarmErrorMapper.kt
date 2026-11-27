@@ -1,14 +1,11 @@
-package org.autojs.autojs.core.plugin.alarm
+package org.autojs.autojs.runtime.api.modules.alarms
 
 import android.os.DeadObjectException
 import android.os.RemoteException
 import android.os.TransactionTooLargeException
 import kotlinx.coroutines.TimeoutCancellationException
-import org.autojs.plugin.alarm.api.AlarmBundles
-import org.autojs.plugin.alarm.api.AlarmContract
 import org.autojs.plugin.alarm.api.AlarmErrorCodes
 import org.autojs.plugin.alarm.api.AlarmLimits
-import org.autojs.plugin.alarm.api.AlarmValues
 import java.io.FileNotFoundException
 import java.io.IOException
 import java.io.InterruptedIOException
@@ -40,11 +37,15 @@ class AlarmPluginException(val error: AlarmError, cause: Throwable? = null) : Ru
  * Normalizes the plugin's error answers and host-side failures into [AlarmError] values. Answers carry
  * `KEY_ERROR_CODE` / `KEY_ERROR_MESSAGE`; [fromThrowable] maps Binder, timeout and argument failures by the [Phase] they
  * were raised in. Unknown codes collapse to `INTERNAL` and messages are truncated to
- * [AlarmLimits.MAX_ERROR_MESSAGE_BYTES]. Pure apart from the exception types, so the JVM tests run it directly.
+ * [AlarmLimits.MAX_ERROR_MESSAGE_BYTES]. Pure apart from the exception types, so the JVM tests run it directly. In main
+ * with `alarms.system` (docs/inrt-slim/ROADMAP.md P6.26): it reads only compile-time constants of the alarm contract and
+ * keeps its own copies of the code list, [decode] and [truncateUtf8] (`AlarmErrorMapperContractTest` compares them); the
+ * answers of the plugin are checked by `AlarmAnswers` in the app flavor.
  *
  * zh-CN: 把插件的错误应答与宿主侧失败规范化为 [AlarmError]. 应答携带 `KEY_ERROR_CODE` / `KEY_ERROR_MESSAGE`; [fromThrowable] 按异常发生的
  * [Phase] 映射 Binder, 超时与参数失败. 未知错误码归为 `INTERNAL`, 信息截断到 [AlarmLimits.MAX_ERROR_MESSAGE_BYTES]. 除异常类型外不依赖
- * Android, JVM 测试可直接运行.
+ * Android, JVM 测试可直接运行. 与 `alarms.system` 一起留在 main (docs/inrt-slim/ROADMAP.md P6.26): 只读闹钟契约的编译期常量, 错误码清单,
+ * [decode] 与 [truncateUtf8] 用自己的拷贝 (`AlarmErrorMapperContractTest` 核对两者一致); 插件应答由 app 风味的 `AlarmAnswers` 检查.
  */
 object AlarmErrorMapper {
 
@@ -57,7 +58,7 @@ object AlarmErrorMapper {
 
     fun normalize(code: String?, message: String?): AlarmError {
         val trimmedCode = code?.trim().orEmpty()
-        val knownCode = if (AlarmErrorCodes.isKnown(trimmedCode)) trimmedCode else AlarmErrorCodes.INTERNAL
+        val knownCode = if (isKnown(trimmedCode)) trimmedCode else AlarmErrorCodes.INTERNAL
         val text = buildString {
             if (knownCode != trimmedCode && trimmedCode.isNotEmpty()) {
                 append("unknown error code ").append(trimmedCode)
@@ -65,33 +66,7 @@ object AlarmErrorMapper {
             }
             append(message?.trim().orEmpty())
         }.ifBlank { defaultMessage(knownCode) }
-        return AlarmError(knownCode, AlarmBundles.truncateUtf8(text, AlarmLimits.MAX_ERROR_MESSAGE_BYTES))
-    }
-
-    /**
-     * The error of an answer, progress failure or event decoded into the value tree, or null when it carries no error code.
-     *
-     * zh-CN: 已解码为值树的应答, 进度失败或事件中的错误; 无错误码时为 null.
-     */
-    fun fromValues(values: Map<String, Any?>?): AlarmError? {
-        val code = values?.let { AlarmValues.string(it, AlarmContract.KEY_ERROR_CODE) } ?: return null
-        return normalize(code, AlarmValues.string(values, AlarmContract.KEY_ERROR_MESSAGE))
-    }
-
-    /**
-     * Checks one answer decoded into the value tree: a missing answer is `INTERNAL`, an error answer throws its error and
-     * an answer stamped with a contract version the host does not speak is `PLUGIN_INCOMPATIBLE`.
-     *
-     * zh-CN: 检查一个已解码为值树的应答: 缺失的应答为 `INTERNAL`, 错误应答抛出其错误, 契约版本不被宿主支持的应答为 `PLUGIN_INCOMPATIBLE`.
-     */
-    fun checkAnswer(values: Map<String, Any?>?, label: String): Map<String, Any?> {
-        if (values == null) throw failure(AlarmErrorCodes.INTERNAL, "$label returned no answer")
-        fromValues(values)?.let { throw AlarmPluginException(it) }
-        val version = AlarmValues.int(values, AlarmContract.KEY_CONTRACT_VERSION) ?: 0
-        if (!AlarmContract.supportsContractVersion(version)) {
-            throw failure(AlarmErrorCodes.PLUGIN_INCOMPATIBLE, "$label answered with contract version $version")
-        }
-        return values
+        return AlarmError(knownCode, truncateUtf8(text, AlarmLimits.MAX_ERROR_MESSAGE_BYTES))
     }
 
     fun fromThrowable(throwable: Throwable, phase: Phase): AlarmError = when (throwable) {
@@ -126,7 +101,7 @@ object AlarmErrorMapper {
      * zh-CN: 插件编码进异常消息的错误码 (`CODE: detail`); 普通消息为 null.
      */
     fun encoded(throwable: Throwable): AlarmError? {
-        val decoded = AlarmErrorCodes.decode(throwable.message ?: return null) ?: return null
+        val decoded = decode(throwable.message ?: return null) ?: return null
         return normalize(decoded.first, decoded.second)
     }
 
@@ -163,6 +138,69 @@ object AlarmErrorMapper {
      */
     fun wrap(throwable: Throwable, phase: Phase): AlarmPluginException =
         throwable as? AlarmPluginException ?: AlarmPluginException(fromThrowable(throwable, phase), throwable)
+
+    /**
+     * Every code of `AlarmErrorCodes.ALL`, in its order (a copy: the contract's list is not a compile-time constant).
+     *
+     * zh-CN: `AlarmErrorCodes.ALL` 的每个错误码, 顺序相同 (拷贝: 契约里的清单不是编译期常量).
+     */
+    internal val KNOWN_CODES: List<String> = listOf(
+        AlarmErrorCodes.PLUGIN_UNAVAILABLE,
+        AlarmErrorCodes.PLUGIN_DISABLED,
+        AlarmErrorCodes.PLUGIN_INCOMPATIBLE,
+        AlarmErrorCodes.PERMISSION_REQUIRED,
+        AlarmErrorCodes.INVALID_OPTIONS,
+        AlarmErrorCodes.INVALID_RULE,
+        AlarmErrorCodes.NOT_FOUND,
+        AlarmErrorCodes.LIMIT_EXCEEDED,
+        AlarmErrorCodes.NO_HANDLER,
+        AlarmErrorCodes.UNSUPPORTED,
+        AlarmErrorCodes.IO_FAILED,
+        AlarmErrorCodes.HOLIDAY_DATA_MISSING,
+        AlarmErrorCodes.TIMEOUT,
+        AlarmErrorCodes.SESSION_CLOSED,
+        AlarmErrorCodes.INTERNAL,
+    )
+
+    /** As `AlarmErrorCodes.isKnown`. zh-CN: 同 `AlarmErrorCodes.isKnown`. */
+    internal fun isKnown(code: String?): Boolean = code != null && code in KNOWN_CODES
+
+    /**
+     * As `AlarmErrorCodes.decode`: the code and detail of a message encoded as `CODE: detail`, or null when the message does
+     * not start with a known code.
+     *
+     * zh-CN: 同 `AlarmErrorCodes.decode`: 编码为 `CODE: detail` 的消息的错误码与详情; 消息不以已知错误码开头时为 null.
+     */
+    internal fun decode(message: String?): Pair<String, String>? {
+        val text = message?.trim() ?: return null
+        val code = text.substringBefore(SEPARATOR)
+        if (!isKnown(code)) return null
+        val detail = if (code.length == text.length) "" else text.substring(code.length + SEPARATOR.length)
+        return code to detail
+    }
+
+    /**
+     * As `AlarmBundles.truncateUtf8`: [text] cut at a code point so that its UTF-8 form has at most [maxBytes] bytes.
+     *
+     * zh-CN: 同 `AlarmBundles.truncateUtf8`: 在码点边界截断 [text], 使其 UTF-8 形式不超过 [maxBytes] 字节.
+     */
+    internal fun truncateUtf8(text: String, maxBytes: Int): String {
+        if (text.toByteArray(Charsets.UTF_8).size <= maxBytes) return text
+        val out = StringBuilder()
+        var bytes = 0
+        var index = 0
+        while (index < text.length) {
+            val codePoint = text.codePointAt(index)
+            val size = String(Character.toChars(codePoint)).toByteArray(Charsets.UTF_8).size
+            if (bytes + size > maxBytes) break
+            out.appendCodePoint(codePoint)
+            bytes += size
+            index += Character.charCount(codePoint)
+        }
+        return out.toString()
+    }
+
+    private const val SEPARATOR = ": "
 
     private fun error(code: String, message: String) = normalize(code, message)
 

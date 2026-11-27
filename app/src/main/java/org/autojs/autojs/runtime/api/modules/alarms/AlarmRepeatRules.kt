@@ -1,7 +1,5 @@
 package org.autojs.autojs.runtime.api.modules.alarms
 
-import org.autojs.autojs.core.plugin.alarm.AlarmErrorMapper
-import org.autojs.autojs.core.plugin.alarm.AlarmPluginException
 import org.autojs.plugin.alarm.api.AlarmErrorCodes
 import java.time.Instant
 import java.time.LocalDate

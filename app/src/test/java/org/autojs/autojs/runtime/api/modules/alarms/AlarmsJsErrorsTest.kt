@@ -1,8 +1,6 @@
 package org.autojs.autojs.runtime.api.modules.alarms
 
-import org.autojs.autojs.core.plugin.alarm.AlarmErrorMapper
 import org.autojs.autojs.core.plugin.alarm.AlarmPeer
-import org.autojs.autojs.core.plugin.alarm.AlarmPluginException
 import org.autojs.autojs.rhino.TopLevelScope
 import org.autojs.autojs.runtime.exception.WrappedIllegalArgumentException
 import org.autojs.plugin.alarm.api.AlarmErrorCodes
@@ -32,7 +30,7 @@ class AlarmsJsErrorsTest {
     private lateinit var context: Context
     private lateinit var scope: TopLevelScope
 
-    private val hints: (String) -> String? = { AlarmScriptValues.hint(it, "Plugin Center", "Install Wizard") }
+    private val hints: (String) -> String? = { AlarmsJsErrors.hint(it, "Plugin Center", "Install Wizard") }
 
     @Before
     fun enterContext() {

@@ -28,7 +28,7 @@ import org.mozilla.javascript.VarScope
  * ([AlarmBeforeRing]), 返回 true. 同一脚本之后的决定, 或截止时间之后的决定, 返回 false 且不发送, 调用撞上截止时间时同样返回 false; 其他失败为
  * `AlarmError`, 并让该 occurrence 可以重试. 宿主不在截止时间停止脚本, 脚本失败时也不发送任何决定: 闹钟随即按原设置响铃.
  */
-internal class AlarmDecisions(private val calls: AlarmCalls) {
+internal class AlarmDecisions(private val calls: AlarmPluginCalls) {
 
     private val sender = AlarmDecisionSender()
 

@@ -1,5 +1,7 @@
 package org.autojs.autojs.core.plugin.alarm
 
+import org.autojs.autojs.runtime.api.modules.alarms.AlarmErrorMapper
+import org.autojs.autojs.runtime.api.modules.alarms.AlarmPluginException
 import org.autojs.plugin.alarm.api.AlarmContract
 import org.autojs.plugin.alarm.api.AlarmErrorCodes
 import org.autojs.plugin.alarm.api.AlarmEvent
@@ -94,18 +96,18 @@ class AlarmHostLogicTest {
 
     @Test
     fun answersAreCheckedForErrorsAndContractVersion() {
-        assertCode(AlarmErrorCodes.INTERNAL) { AlarmErrorMapper.checkAnswer(null, "listAlarms") }
+        assertCode(AlarmErrorCodes.INTERNAL) { AlarmAnswers.checkAnswer(null, "listAlarms") }
         val notFound = assertCode(AlarmErrorCodes.NOT_FOUND) {
-            AlarmErrorMapper.checkAnswer(
+            AlarmAnswers.checkAnswer(
                 mapOf(AlarmContract.KEY_CONTRACT_VERSION to 1, AlarmContract.KEY_ERROR_CODE to "NOT_FOUND", AlarmContract.KEY_ERROR_MESSAGE to "no alarm a9"),
                 "getAlarm",
             )
         }
         assertEquals("no alarm a9", notFound.error.message)
-        assertCode(AlarmErrorCodes.PLUGIN_INCOMPATIBLE) { AlarmErrorMapper.checkAnswer(mapOf("alarms" to emptyList<Any>()), "listAlarms") }
-        assertCode(AlarmErrorCodes.PLUGIN_INCOMPATIBLE) { AlarmErrorMapper.checkAnswer(mapOf(AlarmContract.KEY_CONTRACT_VERSION to 2), "listAlarms") }
+        assertCode(AlarmErrorCodes.PLUGIN_INCOMPATIBLE) { AlarmAnswers.checkAnswer(mapOf("alarms" to emptyList<Any>()), "listAlarms") }
+        assertCode(AlarmErrorCodes.PLUGIN_INCOMPATIBLE) { AlarmAnswers.checkAnswer(mapOf(AlarmContract.KEY_CONTRACT_VERSION to 2), "listAlarms") }
         val ok = mapOf(AlarmContract.KEY_CONTRACT_VERSION to 1, "alarms" to emptyList<Any>())
-        assertEquals(ok, AlarmErrorMapper.checkAnswer(ok, "listAlarms"))
+        assertEquals(ok, AlarmAnswers.checkAnswer(ok, "listAlarms"))
     }
 
     @Test
@@ -116,8 +118,8 @@ class AlarmHostLogicTest {
         assertEquals(AlarmErrorMapper.defaultMessage(AlarmErrorCodes.TIMEOUT), AlarmErrorMapper.normalize("TIMEOUT", " ").message)
         val long = AlarmErrorMapper.normalize(AlarmErrorCodes.IO_FAILED, "é".repeat(AlarmLimits.MAX_ERROR_MESSAGE_BYTES))
         assertTrue(long.message.toByteArray(Charsets.UTF_8).size <= AlarmLimits.MAX_ERROR_MESSAGE_BYTES)
-        assertNull(AlarmErrorMapper.fromValues(mapOf("alarm" to null)))
-        assertNull(AlarmErrorMapper.fromValues(null))
+        assertNull(AlarmAnswers.fromValues(mapOf("alarm" to null)))
+        assertNull(AlarmAnswers.fromValues(null))
     }
 
     @Test

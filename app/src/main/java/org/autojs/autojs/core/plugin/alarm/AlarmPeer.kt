@@ -1,5 +1,7 @@
 package org.autojs.autojs.core.plugin.alarm
 
+import org.autojs.autojs.runtime.api.modules.alarms.AlarmError
+import org.autojs.autojs.runtime.api.modules.alarms.AlarmErrorMapper
 import org.autojs.plugin.alarm.api.AlarmContract
 import org.autojs.plugin.alarm.api.AlarmErrorCodes
 import org.autojs.plugin.alarm.api.AlarmFeatures

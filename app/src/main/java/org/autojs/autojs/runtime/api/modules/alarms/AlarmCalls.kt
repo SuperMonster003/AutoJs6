@@ -3,8 +3,6 @@ package org.autojs.autojs.runtime.api.modules.alarms
 import kotlinx.coroutines.runBlocking
 import org.autojs.autojs.app.GlobalAppContext
 import org.autojs.autojs.core.automator.filter.JsRegexUtils
-import org.autojs.autojs.core.plugin.alarm.AlarmErrorMapper
-import org.autojs.autojs.core.plugin.alarm.AlarmPluginHost
 import org.autojs.autojs.runtime.ScriptRuntime
 import org.autojs.autojs.runtime.api.modules.bootstrap.BootstrapCalls
 import org.autojs.autojs.runtime.exception.ScriptInterruptedException
@@ -19,32 +17,24 @@ import org.mozilla.javascript.Undefined
 import org.mozilla.javascript.VarScope
 import org.mozilla.javascript.Wrapper
 import org.mozilla.javascript.regexp.NativeRegExp
-import java.io.File
 import java.math.BigInteger
-import java.time.ZoneId
 import java.util.Date
 
 /**
  * The Rhino-side plumbing shared by `alarms` and its sub-modules (3-Chime Alarm roadmap P1.4, P7.3): a method
  * blocks the script thread inside the runtime's coroutine context (stopping the script cancels the plugin call), every
- * failure except a script interrupt leaves as `AlarmError`, and the options normalizer resolves relative paths against the
- * script's working directory.
+ * failure except a script interrupt leaves as `AlarmError`. The plugin-only parts (the options normalizer, the ringtone
+ * import) are in [AlarmPluginCalls], so `alarms.system` stays in main without the plugin client (docs/inrt-slim/ROADMAP.md
+ * P6.26).
  *
  * zh-CN: `alarms` 及其子模块共用的 Rhino 侧管道 (3-Chime Alarm 路线图 P1.4, P7.3): 方法在运行时的协程上下文里阻塞脚本
- * 线程 (停止脚本即取消插件调用), 除脚本中断外的每个失败都以 `AlarmError` 离开, 选项规范化按脚本工作目录解析相对路径.
+ * 线程 (停止脚本即取消插件调用), 除脚本中断外的每个失败都以 `AlarmError` 离开. 只属于插件的部分 (选项规范化, 铃声导入) 在
+ * [AlarmPluginCalls] 里, 因此 `alarms.system` 不带插件客户端也能留在 main (docs/inrt-slim/ROADMAP.md P6.26).
  */
-internal class AlarmCalls(val scriptRuntime: ScriptRuntime) {
+internal open class AlarmCalls(val scriptRuntime: ScriptRuntime) {
 
     val context: android.content.Context
         get() = GlobalAppContext.get()
-
-    val options = AlarmScriptOptions(
-        AlarmScriptOptions.Env(
-            resolvePath = { path -> scriptRuntime.files.path(path) ?: path },
-            fileSize = { path -> File(path).takeIf { it.isFile && it.canRead() }?.length() },
-            deviceZone = { ZoneId.systemDefault() },
-        )
-    )
 
     /** Runs [block]; every failure except a script interrupt is thrown into the script as `AlarmError`. zh-CN: 运行 [block]; 除脚本中断外的失败都以 `AlarmError` 抛给脚本. */
     fun <T> guarded(block: () -> T): T = try {
@@ -59,20 +49,6 @@ internal class AlarmCalls(val scriptRuntime: ScriptRuntime) {
 
     /** [value] as a script value. zh-CN: [value] 的脚本值. */
     fun js(value: Any?): Any? = RhinoUtils.toJsValue(scriptRuntime.topLevelScope, value)
-
-    /**
-     * [normalized] with its local ringtone file imported (T15) and the uri as `sound.source`; [feature] is the feature the
-     * options are for, checked before the import.
-     *
-     * zh-CN: 导入本地铃声文件 (T15) 并以其 uri 作为 `sound.source` 的 [normalized]; [feature] 为这些选项所服务的功能, 在导入之前检查.
-     */
-    suspend fun imported(normalized: AlarmScriptOptions.Normalized, feature: String? = null): AlarmScriptOptions.Normalized {
-        val path = normalized.ringtoneFile ?: return normalized
-        val ringtone = AlarmPluginHost.importRingtone(context, File(path), alsoRequire = feature)
-        val uri = ringtone["uri"] as? String
-            ?: throw AlarmErrorMapper.failure(AlarmErrorCodes.INTERNAL, "the alarm plugin answered importRingtone without a uri")
-        return normalized.withSoundSource(uri)
-    }
 
     /** Script arguments without the trailing `undefined` ones. zh-CN: 去掉末尾 `undefined` 的脚本参数. */
     fun trimmed(args: Array<out Any?>): Array<out Any?> = trimmedArgs(args)

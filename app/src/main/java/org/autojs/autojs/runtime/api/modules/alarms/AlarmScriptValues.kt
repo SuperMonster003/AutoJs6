@@ -3,30 +3,10 @@ package org.autojs.autojs.runtime.api.modules.alarms
 import org.autojs.autojs.core.plugin.alarm.AlarmBinding
 import org.autojs.autojs.core.plugin.alarm.AlarmCapabilities
 import org.autojs.autojs.core.plugin.alarm.AlarmPlainValues
-import org.autojs.plugin.alarm.api.AlarmErrorCodes
 import org.autojs.plugin.alarm.api.AlarmLimits
 import org.autojs.plugin.alarm.api.AlarmOptionKeys
 import org.autojs.plugin.alarm.api.AlarmResultKeys
 import java.util.Locale
-import java.util.regex.Pattern
-
-/**
- * A script `RegExp` in the value tree of the `alarms` module; only `filter.label` accepts it.
- *
- * zh-CN: `alarms` 模块值树中的脚本 `RegExp`; 只有 `filter.label` 接受它.
- */
-internal class AlarmScriptRegex(val pattern: Pattern, private val literal: String) {
-    override fun toString(): String = literal
-}
-
-/**
- * A script value with no place in an option (a function, a Java object, ...); [description] names it in the error.
- *
- * zh-CN: 在选项里没有位置的脚本值 (函数, Java 对象等); [description] 在错误信息里指称它.
- */
-internal class AlarmScriptOpaque(private val description: String) {
-    override fun toString(): String = description
-}
 
 /**
  * How the plugin's answers look to a script (3-Chime Alarm roadmap P1.4, appendix A 4.5 / 5.3): an alarm snapshot reads
@@ -197,22 +177,6 @@ internal object AlarmScriptValues {
         "minLeadSeconds" to AlarmLimits.MIN_LEAD_SECONDS,
         "maxLeadSeconds" to AlarmLimits.MAX_LEAD_SECONDS,
     )
-
-    /**
-     * The `hint` of an `AlarmError` with [code], or null: where a person fixes it. [pluginCenter] and [installWizard] are
-     * the localized names of the Plugin Center and its install wizard.
-     *
-     * zh-CN: 带 [code] 的 `AlarmError` 的 `hint`, 或 null: 在哪里修复. [pluginCenter] 与 [installWizard] 为插件中心及其安装向导的本地化名称.
-     */
-    fun hint(code: String, pluginCenter: String, installWizard: String): String? = when (code) {
-        AlarmErrorCodes.PLUGIN_UNAVAILABLE, AlarmErrorCodes.PLUGIN_INCOMPATIBLE -> "$pluginCenter > $installWizard > $PLUGIN_TITLE"
-        AlarmErrorCodes.PLUGIN_DISABLED -> "$pluginCenter > $PLUGIN_TITLE"
-        AlarmErrorCodes.PERMISSION_REQUIRED -> "alarms.openPlugin('permissions')"
-        AlarmErrorCodes.NO_HANDLER -> "alarms.system.handlers()"
-        else -> null
-    }
-
-    const val PLUGIN_TITLE = "3-Chime Alarm"
 
     internal fun formatTime(hour: Int, minute: Int, second: Int): String =
         if (second == 0) String.format(Locale.ROOT, "%02d:%02d", hour, minute) else String.format(Locale.ROOT, "%02d:%02d:%02d", hour, minute, second)

@@ -1,7 +1,6 @@
 package org.autojs.autojs.runtime.api.modules.alarms
 
 import org.autojs.autojs.annotation.RhinoRuntimeFunctionInterface
-import org.autojs.autojs.core.plugin.alarm.AlarmErrorMapper
 import org.autojs.autojs.core.plugin.alarm.AlarmEventHub
 import org.autojs.autojs.core.plugin.alarm.AlarmListenerHandle
 import org.autojs.autojs.core.plugin.alarm.AlarmPluginHost
@@ -41,9 +40,9 @@ import java.util.concurrent.atomic.AtomicBoolean
  * 单独的模块 ([AlarmsHolidays], P8.5). 所有失败都是 `AlarmError` ([AlarmsJsErrors]).
  */
 @Suppress("unused", "UNUSED_PARAMETER")
-class Alarms internal constructor(private val scriptRuntime: ScriptRuntime) : ArgumentGuards() {
+class Alarms internal constructor(private val scriptRuntime: ScriptRuntime) : ArgumentGuards(), AlarmsBackend {
 
-    private val calls = AlarmCalls(scriptRuntime)
+    private val calls = AlarmPluginCalls(scriptRuntime)
 
     private val options get() = calls.options
 
@@ -54,24 +53,20 @@ class Alarms internal constructor(private val scriptRuntime: ScriptRuntime) : Ar
     @Volatile
     private var alarmPrototype: Scriptable? = null
 
-    val scriptProperties: List<Pair<Any, Any?>> by lazy {
-        listOf<Pair<Any, Any?>>(AlarmsJsErrors.NAME to AlarmsJsErrors.constructor(scriptRuntime))
-    }
-
     // ------------------------------------------------------------------ discovery
 
     @RhinoRuntimeFunctionInterface
-    fun isAvailable(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded {
+    override fun isAvailable(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded {
         ensureArgumentsIsEmpty(args) { calls.call { AlarmPluginHost.isAvailable(calls.context) } }
     }
 
     @RhinoRuntimeFunctionInterface
-    fun capabilities(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded {
+    override fun capabilities(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded {
         ensureArgumentsIsEmpty(args) { calls.js(AlarmScriptValues.capabilities(calls.call { AlarmPluginHost.capabilities(calls.context) })) }
     }
 
     @RhinoRuntimeFunctionInterface
-    fun openPlugin(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded {
+    override fun openPlugin(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded {
         ensureArgumentsAtMost(args, 1) { a ->
             val page = options.page(AlarmCalls.tree(a.getOrNull(0)))
             calls.call { AlarmPluginHost.openPlugin(calls.context, page) }
@@ -82,7 +77,7 @@ class Alarms internal constructor(private val scriptRuntime: ScriptRuntime) : Ar
     // ------------------------------------------------------------------ alarms
 
     @RhinoRuntimeFunctionInterface
-    fun add(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded {
+    override fun add(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded {
         ensureArgumentsLength(args, 1) { a ->
             val normalized = options.add(AlarmCalls.tree(a[0]))
             alarmValue(calls.call { AlarmPluginHost.addAlarm(calls.context, calls.imported(normalized).wire) })
@@ -90,7 +85,7 @@ class Alarms internal constructor(private val scriptRuntime: ScriptRuntime) : Ar
     }
 
     @RhinoRuntimeFunctionInterface
-    fun get(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded {
+    override fun get(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded {
         ensureArgumentsLength(args, 1) { a ->
             val id = options.id(AlarmCalls.tree(a[0]))
             calls.call { AlarmPluginHost.getAlarm(calls.context, id) }?.let { alarmValue(it) }
@@ -98,7 +93,7 @@ class Alarms internal constructor(private val scriptRuntime: ScriptRuntime) : Ar
     }
 
     @RhinoRuntimeFunctionInterface
-    fun list(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded {
+    override fun list(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded {
         ensureArgumentsAtMost(args, 1) { a ->
             val filter = options.filter(AlarmCalls.tree(a.getOrNull(0)))
             val alarms = calls.call { AlarmPluginHost.listAlarms(calls.context, filter.wire) }
@@ -107,7 +102,7 @@ class Alarms internal constructor(private val scriptRuntime: ScriptRuntime) : Ar
     }
 
     @RhinoRuntimeFunctionInterface
-    fun update(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded {
+    override fun update(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded {
         ensureArgumentsLength(args, 2) { a ->
             val id = options.id(AlarmCalls.tree(a[0]))
             val normalized = options.patch(AlarmCalls.tree(a[1])) {
@@ -118,7 +113,7 @@ class Alarms internal constructor(private val scriptRuntime: ScriptRuntime) : Ar
     }
 
     @RhinoRuntimeFunctionInterface
-    fun remove(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded {
+    override fun remove(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded {
         ensureArgumentsLength(args, 1) { a ->
             val id = options.id(AlarmCalls.tree(a[0]))
             calls.call { AlarmPluginHost.removeAlarm(calls.context, id) }
@@ -126,7 +121,7 @@ class Alarms internal constructor(private val scriptRuntime: ScriptRuntime) : Ar
     }
 
     @RhinoRuntimeFunctionInterface
-    fun setEnabled(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded {
+    override fun setEnabled(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded {
         ensureArgumentsLength(args, 2) { a ->
             val id = options.id(AlarmCalls.tree(a[0]))
             val enabled = options.enabled(AlarmCalls.tree(a[1]))
@@ -135,7 +130,7 @@ class Alarms internal constructor(private val scriptRuntime: ScriptRuntime) : Ar
     }
 
     @RhinoRuntimeFunctionInterface
-    fun skipNext(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded {
+    override fun skipNext(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded {
         ensureArgumentsLength(args, 1) { a ->
             val id = options.id(AlarmCalls.tree(a[0]))
             alarmValue(calls.call { AlarmPluginHost.skipNext(calls.context, id) })
@@ -143,7 +138,7 @@ class Alarms internal constructor(private val scriptRuntime: ScriptRuntime) : Ar
     }
 
     @RhinoRuntimeFunctionInterface
-    fun cancelSkip(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded {
+    override fun cancelSkip(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded {
         ensureArgumentsLength(args, 1) { a ->
             val id = options.id(AlarmCalls.tree(a[0]))
             alarmValue(calls.call { AlarmPluginHost.cancelSkip(calls.context, id) })
@@ -151,7 +146,7 @@ class Alarms internal constructor(private val scriptRuntime: ScriptRuntime) : Ar
     }
 
     @RhinoRuntimeFunctionInterface
-    fun upcoming(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded {
+    override fun upcoming(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded {
         ensureArgumentsAtMost(args, 2) { a ->
             val count = options.count("count", AlarmCalls.tree(a.getOrNull(0)), AlarmLimits.MAX_UPCOMING_COUNT)
             val filter = options.filter(AlarmCalls.tree(a.getOrNull(1)))
@@ -161,7 +156,7 @@ class Alarms internal constructor(private val scriptRuntime: ScriptRuntime) : Ar
     }
 
     @RhinoRuntimeFunctionInterface
-    fun preview(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded {
+    override fun preview(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded {
         ensureArgumentsLengthInRange(args, 1..2) { a ->
             val normalized = options.preview(AlarmCalls.tree(a[0]))
             val count = options.count("count", AlarmCalls.tree(a.getOrNull(1)), AlarmLimits.MAX_PREVIEW_COUNT)
@@ -170,12 +165,12 @@ class Alarms internal constructor(private val scriptRuntime: ScriptRuntime) : Ar
     }
 
     @RhinoRuntimeFunctionInterface
-    fun ringing(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded {
+    override fun ringing(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded {
         ensureArgumentsIsEmpty(args) { calls.js(calls.call { AlarmPluginHost.ringing(calls.context) }.map { AlarmScriptValues.ringing(it) }) }
     }
 
     @RhinoRuntimeFunctionInterface
-    fun dismiss(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded {
+    override fun dismiss(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded {
         ensureArgumentsAtMost(args, 1) { a ->
             val id = options.optionalId(AlarmCalls.tree(a.getOrNull(0)))
             calls.call { AlarmPluginHost.dismiss(calls.context, id) }
@@ -183,7 +178,7 @@ class Alarms internal constructor(private val scriptRuntime: ScriptRuntime) : Ar
     }
 
     @RhinoRuntimeFunctionInterface
-    fun snooze(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded {
+    override fun snooze(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded {
         ensureArgumentsAtMost(args, 2) { a ->
             val id = options.optionalId(AlarmCalls.tree(a.getOrNull(0)))
             val minutes = options.snoozeMinutes(AlarmCalls.tree(a.getOrNull(1)))
@@ -194,10 +189,10 @@ class Alarms internal constructor(private val scriptRuntime: ScriptRuntime) : Ar
     // ------------------------------------------------------------------ events
 
     @RhinoRuntimeFunctionInterface
-    fun on(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded { listen(args, once = false) }
+    override fun on(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded { listen(args, once = false) }
 
     @RhinoRuntimeFunctionInterface
-    fun once(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded { listen(args, once = true) }
+    override fun once(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded { listen(args, once = true) }
 
     /**
      * `off()` removes every listener of this script, `off(event)` those of [event], `off(listener)` / `off(event, listener)`
@@ -206,7 +201,7 @@ class Alarms internal constructor(private val scriptRuntime: ScriptRuntime) : Ar
      * zh-CN: `off()` 移除本脚本的全部监听, `off(event)` 移除该事件的, `off(listener)` / `off(event, listener)` 移除调用该函数的.
      */
     @RhinoRuntimeFunctionInterface
-    fun off(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded {
+    override fun off(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded {
         ensureArgumentsAtMost(args, 2) { raw ->
             val a = calls.trimmed(raw)
             var event: String? = null
@@ -233,7 +228,7 @@ class Alarms internal constructor(private val scriptRuntime: ScriptRuntime) : Ar
      * ([AlarmDecisions], P8.4, T207).
      */
     @RhinoRuntimeFunctionInterface
-    fun currentEvent(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded {
+    override fun currentEvent(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded {
         ensureArgumentsIsEmpty(args) {
             val config = scriptRuntime.engines.myEngine().getTag(ExecutionConfig.tag) as? ExecutionConfig
             (config?.arguments?.get(AlarmTriggerReceiver.ARGUMENT_ALARM) as? Map<*, *>)?.let { event ->
@@ -245,7 +240,7 @@ class Alarms internal constructor(private val scriptRuntime: ScriptRuntime) : Ar
     // ------------------------------------------------------------------ bindings
 
     @RhinoRuntimeFunctionInterface
-    fun bind(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded {
+    override fun bind(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded {
         ensureArgumentsLengthInRange(args, 2..3) { a ->
             val id = options.id(AlarmCalls.tree(a[0]))
             val script = options.scriptPath(AlarmCalls.tree(a[1]))
@@ -255,7 +250,7 @@ class Alarms internal constructor(private val scriptRuntime: ScriptRuntime) : Ar
     }
 
     @RhinoRuntimeFunctionInterface
-    fun unbind(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded {
+    override fun unbind(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded {
         ensureArgumentsLengthInRange(args, 1..2) { a ->
             val id = options.id(AlarmCalls.tree(a[0]))
             val script = AlarmCalls.tree(a.getOrNull(1))?.let { options.scriptPath(it) }
@@ -264,7 +259,7 @@ class Alarms internal constructor(private val scriptRuntime: ScriptRuntime) : Ar
     }
 
     @RhinoRuntimeFunctionInterface
-    fun bindings(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded {
+    override fun bindings(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded {
         ensureArgumentsAtMost(args, 1) { a ->
             val id = options.optionalId(AlarmCalls.tree(a.getOrNull(0)))
             calls.js(calls.call { AlarmPluginHost.bindings(calls.context, id) }.map { AlarmScriptValues.binding(it) })

@@ -1,7 +1,6 @@
 package org.autojs.autojs.runtime.api.modules.alarms
 
 import org.autojs.autojs.annotation.RhinoRuntimeFunctionInterface
-import org.autojs.autojs.core.plugin.alarm.AlarmErrorMapper
 import org.autojs.autojs.core.plugin.alarm.AlarmPluginHost
 import org.autojs.autojs.rhino.ArgumentGuards
 import org.autojs.autojs.runtime.ScriptRuntime

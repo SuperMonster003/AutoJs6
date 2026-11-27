@@ -1,9 +1,6 @@
 package org.autojs.autojs.runtime.api.modules.alarms
 
 import org.autojs.autojs.app.GlobalAppContext
-import org.autojs.autojs.core.plugin.alarm.AlarmError
-import org.autojs.autojs.core.plugin.alarm.AlarmErrorMapper
-import org.autojs.autojs.core.plugin.alarm.AlarmPluginException
 import org.autojs.autojs.runtime.ScriptRuntime
 import org.autojs.autojs.runtime.exception.WrappedIllegalArgumentException
 import org.autojs.autojs.util.RhinoUtils
@@ -83,11 +80,32 @@ internal object AlarmsJsErrors {
     fun constructor(scriptRuntime: ScriptRuntime): Function =
         RhinoUtils.withRhinoContext(scriptRuntime) { cx -> constructor(cx, scriptRuntime.topLevelScope) }
 
-    /** The `hint` of [code] in the app language. zh-CN: [code] 在应用语言下的 `hint`. */
-    fun hint(code: String): String? {
-        val context = GlobalAppContext.get()
-        return AlarmScriptValues.hint(code, context.getString(R.string.text_plugin_center), context.getString(R.string.text_plugin_install_wizard))
+    /**
+     * The `hint` of [code] in the app language; the names of the Plugin Center are read only for the codes that use them.
+     * zh-CN: [code] 在应用语言下的 `hint`; 只有用到插件中心名称的错误码才读取这些名称.
+     */
+    fun hint(code: String): String? = when (code) {
+        AlarmErrorCodes.PLUGIN_UNAVAILABLE, AlarmErrorCodes.PLUGIN_INCOMPATIBLE, AlarmErrorCodes.PLUGIN_DISABLED -> GlobalAppContext.get().let { context ->
+            hint(code, context.getString(R.string.text_plugin_center), context.getString(R.string.text_plugin_install_wizard))
+        }
+        else -> hint(code, "", "")
     }
+
+    /**
+     * The `hint` of an `AlarmError` with [code], or null: where a person fixes it. [pluginCenter] and [installWizard] are
+     * the localized names of the Plugin Center and its install wizard.
+     *
+     * zh-CN: 带 [code] 的 `AlarmError` 的 `hint`, 或 null: 在哪里修复. [pluginCenter] 与 [installWizard] 为插件中心及其安装向导的本地化名称.
+     */
+    fun hint(code: String, pluginCenter: String, installWizard: String): String? = when (code) {
+        AlarmErrorCodes.PLUGIN_UNAVAILABLE, AlarmErrorCodes.PLUGIN_INCOMPATIBLE -> "$pluginCenter > $installWizard > $PLUGIN_TITLE"
+        AlarmErrorCodes.PLUGIN_DISABLED -> "$pluginCenter > $PLUGIN_TITLE"
+        AlarmErrorCodes.PERMISSION_REQUIRED -> "alarms.openPlugin('permissions')"
+        AlarmErrorCodes.NO_HANDLER -> "alarms.system.handlers()"
+        else -> null
+    }
+
+    const val PLUGIN_TITLE = "3-Chime Alarm"
 
     /**
      * An `AlarmError` instance for [error]; [cause] rides along as `javaException`, [hints] answers `hint` (the JVM tests

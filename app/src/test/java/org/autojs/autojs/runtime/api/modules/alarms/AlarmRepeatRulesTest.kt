@@ -1,6 +1,5 @@
 package org.autojs.autojs.runtime.api.modules.alarms
 
-import org.autojs.autojs.core.plugin.alarm.AlarmPluginException
 import org.autojs.plugin.alarm.api.AlarmErrorCodes
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

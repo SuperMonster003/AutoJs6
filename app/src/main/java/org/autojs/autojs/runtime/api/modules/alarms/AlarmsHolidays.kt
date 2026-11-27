@@ -33,7 +33,7 @@ import org.mozilla.javascript.Scriptable
 @Suppress("unused", "UNUSED_PARAMETER")
 class AlarmsHolidays internal constructor(private val scriptRuntime: ScriptRuntime) : ArgumentGuards() {
 
-    private val calls = AlarmCalls(scriptRuntime)
+    private val calls = AlarmPluginCalls(scriptRuntime)
 
     private val options get() = calls.options
 
