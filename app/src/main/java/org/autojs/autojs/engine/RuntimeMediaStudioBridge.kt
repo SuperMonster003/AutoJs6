@@ -14,11 +14,8 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import org.autojs.autojs.core.plugin.concurrentSnapshot
-import org.autojs.autojs.core.plugin.mediastudio.MediaStudioError
-import org.autojs.autojs.core.plugin.mediastudio.MediaStudioErrorMapper
 import org.autojs.autojs.core.plugin.mediastudio.MediaStudioPluginHost
 import org.autojs.autojs.core.plugin.mediastudio.MediaStudioProgress
-import org.autojs.autojs.core.plugin.mediastudio.MediaStudioRecordingOptions
 import org.autojs.autojs.core.plugin.mediastudio.MediaStudioScriptArgs
 import org.autojs.autojs.core.plugin.mediastudio.MediaStudioScriptArgs.Answer
 import org.autojs.autojs.core.plugin.mediastudio.MediaStudioScriptArgs.Call
@@ -34,6 +31,9 @@ import org.autojs.autojs.core.record.RecordingStopListener
 import org.autojs.autojs.core.record.VideoEncoderCatalog
 import org.autojs.autojs.runtime.api.modules.mediastudio.MediaRecordings
 import org.autojs.autojs.runtime.api.modules.mediastudio.MediaStudioCalls
+import org.autojs.autojs.runtime.api.modules.mediastudio.MediaStudioError
+import org.autojs.autojs.runtime.api.modules.mediastudio.MediaStudioErrorMapper
+import org.autojs.autojs.runtime.api.modules.mediastudio.MediaStudioRecordingOptions
 import org.autojs.plugin.mediastudio.api.MediaStudioContract
 import org.autojs.plugin.mediastudio.api.MediaStudioErrorCodes
 import org.autojs.plugin.mediastudio.api.MediaStudioResultKeys

@@ -1,4 +1,4 @@
-package org.autojs.autojs.core.plugin.mediastudio
+package org.autojs.autojs.runtime.api.modules.mediastudio
 
 import org.autojs.plugin.mediastudio.api.MediaStudioErrorCodes
 import org.autojs.plugin.mediastudio.api.MediaStudioOps

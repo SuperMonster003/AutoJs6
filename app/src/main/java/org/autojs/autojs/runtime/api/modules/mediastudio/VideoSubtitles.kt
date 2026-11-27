@@ -56,7 +56,7 @@ class VideoSubtitles internal constructor(private val scriptRuntime: ScriptRunti
      */
     private fun writeWork(method: String, a: Array<Any?>): MediaStudioWork {
         val output = calls.path(a[0], "path")
-        val cues = a[1] as? NativeArray ?: throw MediaStudioCalls.invalid("cues must be an array, got ${a[1].jsBrief()}")
+        val cues = a[1] as? NativeArray ?: throw MediaRecordingCalls.invalid("cues must be an array, got ${a[1].jsBrief()}")
         val third = a.getOrNull(2)
         val options = LinkedHashMap<String, Any?>()
         var onProgress: Function? = null
@@ -65,9 +65,9 @@ class VideoSubtitles internal constructor(private val scriptRuntime: ScriptRunti
             third is CharSequence -> options[OPTION_FORMAT] = third.toString()
             third is ScriptableObject && third !is Function && third !is NativeArray -> {
                 options.putAll(calls.optionsOf(third, "options"))
-                onProgress = calls.callbackOf(third, MediaStudioCalls.ON_PROGRESS)
+                onProgress = calls.callbackOf(third, MediaRecordingCalls.ON_PROGRESS)
             }
-            else -> throw MediaStudioCalls.invalid("argument 3 of $method must be a format string or an options object, got ${third.jsBrief()}")
+            else -> throw MediaRecordingCalls.invalid("argument 3 of $method must be a format string or an options object, got ${third.jsBrief()}")
         }
         options[OPTION_CUES] = calls.tree(cues)
         val request = calls.plan(MediaStudioOps.SUBTITLES_WRITE, emptyList(), output, options, registerMedia = false)

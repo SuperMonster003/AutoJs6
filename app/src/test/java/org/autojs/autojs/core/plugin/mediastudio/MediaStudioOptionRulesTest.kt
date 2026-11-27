@@ -1,5 +1,6 @@
 package org.autojs.autojs.core.plugin.mediastudio
 
+import org.autojs.autojs.runtime.api.modules.mediastudio.MediaStudioPluginException
 import org.autojs.plugin.mediastudio.api.MediaStudioErrorCodes
 import org.autojs.plugin.mediastudio.api.MediaStudioOps
 import org.junit.Assert.assertEquals

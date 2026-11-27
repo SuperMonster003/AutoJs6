@@ -1,4 +1,4 @@
-package org.autojs.autojs.core.plugin.mediastudio
+package org.autojs.autojs.runtime.api.modules.mediastudio
 
 import android.os.DeadObjectException
 import android.os.RemoteException
@@ -49,7 +49,7 @@ object MediaStudioErrorMapper {
 
     fun normalize(code: String?, message: String?, taskId: Int? = null): MediaStudioError {
         val trimmedCode = code?.trim().orEmpty()
-        val knownCode = if (MediaStudioErrorCodes.isKnown(trimmedCode)) trimmedCode else MediaStudioErrorCodes.INTERNAL_ERROR
+        val knownCode = if (isKnown(trimmedCode)) trimmedCode else MediaStudioErrorCodes.INTERNAL_ERROR
         val text = buildString {
             if (knownCode != trimmedCode && trimmedCode.isNotEmpty()) {
                 append("unknown error code ").append(trimmedCode)
@@ -88,7 +88,7 @@ object MediaStudioErrorMapper {
 
     /** The code the plugin encoded into an exception message (`CODE: detail`), or null for an ordinary message. zh-CN: 插件编码进异常消息的错误码 (`CODE: detail`); 普通消息为 null. */
     fun encoded(throwable: Throwable, taskId: Int? = null): MediaStudioError? {
-        val decoded = MediaStudioErrorCodes.decode(throwable.message ?: return null) ?: return null
+        val decoded = decode(throwable.message ?: return null) ?: return null
         return normalize(decoded.first, decoded.second, taskId)
     }
 
@@ -126,6 +126,50 @@ object MediaStudioErrorMapper {
     fun wrap(throwable: Throwable, phase: Phase, taskId: Int? = null): MediaStudioPluginException =
         (throwable as? MediaStudioPluginException)?.takeIf { taskId == null || it.taskId != null }
             ?: MediaStudioPluginException(fromThrowable(throwable, phase, taskId), throwable)
+
+    /**
+     * Every code of `MediaStudioErrorCodes.ALL`, in its order (a copy: the contract's list is not a compile-time constant,
+     * and packaged apps carry the contract for its constants only; docs/inrt-slim/ROADMAP.md P6.26).
+     *
+     * zh-CN: `MediaStudioErrorCodes.ALL` 的每个错误码, 顺序相同 (拷贝: 契约里的清单不是编译期常量, 而打包应用只带契约的常量;
+     * docs/inrt-slim/ROADMAP.md P6.26).
+     */
+    internal val KNOWN_CODES: List<String> = listOf(
+        MediaStudioErrorCodes.PLUGIN_UNAVAILABLE,
+        MediaStudioErrorCodes.PLUGIN_DISABLED,
+        MediaStudioErrorCodes.PLUGIN_INCOMPATIBLE,
+        MediaStudioErrorCodes.INVALID_OPTIONS,
+        MediaStudioErrorCodes.LIMIT_EXCEEDED,
+        MediaStudioErrorCodes.TASK_LIMIT,
+        MediaStudioErrorCodes.UNSUPPORTED_FORMAT,
+        MediaStudioErrorCodes.CODEC_ERROR,
+        MediaStudioErrorCodes.IO_ERROR,
+        MediaStudioErrorCodes.STORAGE_PERMISSION_DENIED,
+        MediaStudioErrorCodes.TASK_CANCELLED,
+        MediaStudioErrorCodes.TASK_NOT_FOUND,
+        MediaStudioErrorCodes.LIBRARY_MISSING,
+        MediaStudioErrorCodes.PERMISSION_DENIED,
+        MediaStudioErrorCodes.INTERNAL_ERROR,
+    )
+
+    private const val SEPARATOR = ": "
+
+    /** As `MediaStudioErrorCodes.isKnown`. zh-CN: 同 `MediaStudioErrorCodes.isKnown`. */
+    internal fun isKnown(code: String?): Boolean = code != null && code in KNOWN_CODES
+
+    /**
+     * As `MediaStudioErrorCodes.decode`: the code and detail of a message encoded as `CODE: detail`, or null when the message
+     * does not start with a known code.
+     *
+     * zh-CN: 同 `MediaStudioErrorCodes.decode`: 编码为 `CODE: detail` 的消息的错误码与详情; 消息不以已知错误码开头时为 null.
+     */
+    internal fun decode(message: String?): Pair<String, String>? {
+        val text = message?.trim() ?: return null
+        val code = text.substringBefore(SEPARATOR)
+        if (!isKnown(code)) return null
+        val detail = if (code.length == text.length) "" else text.substring(code.length + SEPARATOR.length)
+        return code to detail
+    }
 
     private fun error(code: String, message: String, taskId: Int?) = normalize(code, message, taskId)
 

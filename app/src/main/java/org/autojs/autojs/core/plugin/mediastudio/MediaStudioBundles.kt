@@ -3,6 +3,9 @@ package org.autojs.autojs.core.plugin.mediastudio
 import android.os.Bundle
 import android.os.Parcelable
 import org.autojs.autojs.core.plugin.center.PluginCapabilityResolver
+import org.autojs.autojs.runtime.api.modules.mediastudio.MediaStudioError
+import org.autojs.autojs.runtime.api.modules.mediastudio.MediaStudioErrorMapper
+import org.autojs.autojs.runtime.api.modules.mediastudio.MediaStudioPluginException
 import org.autojs.plugin.mediastudio.api.MediaStudioContract
 import org.autojs.plugin.mediastudio.api.MediaStudioErrorCodes
 import org.autojs.plugin.mediastudio.api.MediaStudioRequestKeys

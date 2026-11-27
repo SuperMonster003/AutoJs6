@@ -21,6 +21,9 @@ import org.autojs.autojs.core.plugin.center.PluginDefaultEnabledPolicy
 import org.autojs.autojs.core.plugin.center.PluginEnableStore
 import org.autojs.autojs.core.plugin.center.PluginTrustManager
 import org.autojs.autojs.core.plugin.guide.MissingPluginGuide
+import org.autojs.autojs.runtime.api.modules.mediastudio.MediaStudioError
+import org.autojs.autojs.runtime.api.modules.mediastudio.MediaStudioErrorMapper
+import org.autojs.autojs.runtime.api.modules.mediastudio.MediaStudioPluginException
 import org.autojs.autojs6.BuildConfig
 import org.autojs.autojs6.R
 import org.autojs.plugin.common.api.PluginInfo

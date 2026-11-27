@@ -2,8 +2,8 @@ package org.autojs.autojs.engine
 
 import org.autojs.autojs.core.image.capture.ScreenCaptureRecordingBusyException
 import org.autojs.autojs.core.plugin.bun.BunHostCapabilityGrants as Grants
-import org.autojs.autojs.core.plugin.mediastudio.MediaStudioRecordingOptions
 import org.autojs.autojs.core.plugin.mediastudio.MediaStudioScriptCapabilities
+import org.autojs.autojs.runtime.api.modules.mediastudio.MediaStudioRecordingOptions
 import org.autojs.plugin.mediastudio.api.MediaStudioErrorCodes
 import org.json.JSONArray
 import org.json.JSONObject

@@ -4,6 +4,8 @@ import android.os.Bundle
 import android.os.ParcelFileDescriptor
 import com.google.gson.stream.JsonReader
 import com.google.gson.stream.JsonToken
+import org.autojs.autojs.runtime.api.modules.mediastudio.MediaStudioErrorMapper
+import org.autojs.autojs.runtime.api.modules.mediastudio.MediaStudioPluginException
 import org.autojs.plugin.mediastudio.api.MediaStudioErrorCodes
 import org.autojs.plugin.mediastudio.api.MediaStudioLimits
 import org.autojs.plugin.mediastudio.api.MediaStudioOps

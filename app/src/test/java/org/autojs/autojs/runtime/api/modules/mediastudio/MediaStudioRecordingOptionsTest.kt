@@ -1,5 +1,6 @@
-package org.autojs.autojs.core.plugin.mediastudio
+package org.autojs.autojs.runtime.api.modules.mediastudio
 
+import org.autojs.autojs.core.plugin.mediastudio.MediaStudioScriptCapabilities
 import org.autojs.autojs.core.record.AudioOutputFormat
 import org.autojs.autojs.core.record.RecordingAudioSource
 import org.autojs.autojs.core.record.RecordingOptions

@@ -1,6 +1,9 @@
 package org.autojs.autojs.core.plugin.mediastudio
 
 import org.autojs.autojs.core.record.RecordingAudioSource
+import org.autojs.autojs.runtime.api.modules.mediastudio.MediaStudioErrorMapper
+import org.autojs.autojs.runtime.api.modules.mediastudio.MediaStudioOutputPaths
+import org.autojs.autojs.runtime.api.modules.mediastudio.MediaStudioRecordingOptions
 import org.autojs.plugin.mediastudio.api.MediaStudioErrorCodes
 import org.autojs.plugin.mediastudio.api.MediaStudioOps
 import org.json.JSONArray

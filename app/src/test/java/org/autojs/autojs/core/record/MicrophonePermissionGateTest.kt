@@ -1,6 +1,6 @@
 package org.autojs.autojs.core.record
 
-import org.autojs.autojs.core.plugin.mediastudio.MediaStudioRecordingOptions
+import org.autojs.autojs.runtime.api.modules.mediastudio.MediaStudioRecordingOptions
 import org.autojs.plugin.mediastudio.api.MediaStudioErrorCodes
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

@@ -18,115 +18,115 @@ import org.mozilla.javascript.ScriptableObject
  * 把请求交给插件 ([MediaStudioCalls]), 每个都有 `Async` 形态; `tasks` / `cancelAll` 与 `video` 看到同一张任务表 (每个脚本一个宿主 token).
  */
 @Suppress("unused", "UNUSED_PARAMETER")
-class Audio internal constructor(private val scriptRuntime: ScriptRuntime) : ArgumentGuards() {
+class Audio internal constructor(private val scriptRuntime: ScriptRuntime) : ArgumentGuards(), AudioBackend {
 
     private val calls = MediaStudioCalls(scriptRuntime, MODULE)
 
     private val recordings = MediaRecordings(calls)
 
-    val scriptProperties: List<Pair<Any, Any?>> by lazy {
+    override val scriptProperties: List<Pair<Any, Any?>> by lazy {
         listOf<Pair<Any, Any?>>(MediaStudioJsErrors.NAME to MediaStudioJsErrors.constructor(scriptRuntime))
     }
 
     // ------------------------------------------------------------------ host
 
     @RhinoRuntimeFunctionInterface
-    fun isAvailable(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded {
+    override fun isAvailable(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded {
         ensureArgumentsIsEmpty(args) { calls.isAvailable() }
     }
 
     @RhinoRuntimeFunctionInterface
-    fun version(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded {
+    override fun version(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded {
         calls.refuseUiThread("$MODULE.version")
         ensureArgumentsIsEmpty(args) { calls.js(calls.version()) }
     }
 
     @RhinoRuntimeFunctionInterface
-    fun record(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded {
+    override fun record(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded {
         calls.refuseUiThread(MediaRecordings.METHOD_AUDIO)
         ensureArgumentsAtMost(args, 2) { a -> recordings.audio(a) }
     }
 
     @RhinoRuntimeFunctionInterface
-    fun tasks(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded {
+    override fun tasks(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded {
         calls.refuseUiThread("$MODULE.tasks")
         ensureArgumentsIsEmpty(args) { calls.js(calls.tasks()) }
     }
 
     @RhinoRuntimeFunctionInterface
-    fun cancelAll(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded {
+    override fun cancelAll(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded {
         ensureArgumentsIsEmpty(args) { calls.cancelAll().toDouble() }
     }
 
     // ------------------------------------------------------------------ processing
 
     @RhinoRuntimeFunctionInterface
-    fun probe(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.sync("$MODULE.probe") {
+    override fun probe(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.sync("$MODULE.probe") {
         ensureArgumentsOnlyOne(args) { src -> calls.probe(MediaStudioOps.AUDIO_PROBE, src) }
     }
 
     @RhinoRuntimeFunctionInterface
-    fun probeAsync(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.async {
+    override fun probeAsync(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.async {
         ensureArgumentsOnlyOne(args) { src -> calls.probe(MediaStudioOps.AUDIO_PROBE, src) }
     }
 
     @RhinoRuntimeFunctionInterface
-    fun trim(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.sync("$MODULE.trim") {
+    override fun trim(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.sync("$MODULE.trim") {
         ensureArgumentsLengthInRange(args, 1..3) { a -> calls.single(MediaStudioOps.AUDIO_TRIM, "$MODULE.trim", a) }
     }
 
     @RhinoRuntimeFunctionInterface
-    fun trimAsync(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.async {
+    override fun trimAsync(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.async {
         ensureArgumentsLengthInRange(args, 1..3) { a -> calls.single(MediaStudioOps.AUDIO_TRIM, "$MODULE.trimAsync", a) }
     }
 
     @RhinoRuntimeFunctionInterface
-    fun concat(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.sync("$MODULE.concat") {
+    override fun concat(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.sync("$MODULE.concat") {
         ensureArgumentsLengthInRange(args, 1..3) { a -> calls.multi(MediaStudioOps.AUDIO_CONCAT, "$MODULE.concat", a) }
     }
 
     @RhinoRuntimeFunctionInterface
-    fun concatAsync(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.async {
+    override fun concatAsync(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.async {
         ensureArgumentsLengthInRange(args, 1..3) { a -> calls.multi(MediaStudioOps.AUDIO_CONCAT, "$MODULE.concatAsync", a) }
     }
 
     @RhinoRuntimeFunctionInterface
-    fun mix(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.sync("$MODULE.mix") {
+    override fun mix(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.sync("$MODULE.mix") {
         ensureArgumentsLengthInRange(args, 1..3) { a -> mixWork("$MODULE.mix", a) }
     }
 
     @RhinoRuntimeFunctionInterface
-    fun mixAsync(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.async {
+    override fun mixAsync(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.async {
         ensureArgumentsLengthInRange(args, 1..3) { a -> mixWork("$MODULE.mixAsync", a) }
     }
 
     @RhinoRuntimeFunctionInterface
-    fun volume(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.sync("$MODULE.volume") {
+    override fun volume(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.sync("$MODULE.volume") {
         ensureArgumentsLengthInRange(args, 1..3) { a -> calls.single(MediaStudioOps.AUDIO_VOLUME, "$MODULE.volume", a) }
     }
 
     @RhinoRuntimeFunctionInterface
-    fun volumeAsync(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.async {
+    override fun volumeAsync(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.async {
         ensureArgumentsLengthInRange(args, 1..3) { a -> calls.single(MediaStudioOps.AUDIO_VOLUME, "$MODULE.volumeAsync", a) }
     }
 
     @RhinoRuntimeFunctionInterface
-    fun convert(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.sync("$MODULE.convert") {
+    override fun convert(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.sync("$MODULE.convert") {
         ensureArgumentsLengthInRange(args, 1..3) { a -> calls.single(MediaStudioOps.AUDIO_CONVERT, "$MODULE.convert", a) }
     }
 
     @RhinoRuntimeFunctionInterface
-    fun convertAsync(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.async {
+    override fun convertAsync(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.async {
         ensureArgumentsLengthInRange(args, 1..3) { a -> calls.single(MediaStudioOps.AUDIO_CONVERT, "$MODULE.convertAsync", a) }
     }
 
     @RhinoRuntimeFunctionInterface
-    fun speed(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.sync("$MODULE.speed") {
+    override fun speed(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.sync("$MODULE.speed") {
         ensureArgumentsLengthInRange(args, 1..3) { a -> calls.single(MediaStudioOps.AUDIO_SPEED, "$MODULE.speed", a) }
     }
 
     @RhinoRuntimeFunctionInterface
-    fun speedAsync(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.async {
+    override fun speedAsync(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.async {
         ensureArgumentsLengthInRange(args, 1..3) { a -> calls.single(MediaStudioOps.AUDIO_SPEED, "$MODULE.speedAsync", a) }
     }
 
@@ -138,7 +138,7 @@ class Audio internal constructor(private val scriptRuntime: ScriptRuntime) : Arg
      * zh-CN: 每个输入为路径或 `{src, volume?, at?}`; 路径成为请求输入, 每个输入的设置成为 `options.tracks` (按顺序每个输入一个对象, 不含 `src`).
      */
     private fun mixWork(method: String, a: Array<Any?>): MediaStudioWork {
-        val array = a[0] as? NativeArray ?: throw MediaStudioCalls.invalid("inputs must be an array, got ${a[0].jsBrief()}")
+        val array = a[0] as? NativeArray ?: throw MediaRecordingCalls.invalid("inputs must be an array, got ${a[0].jsBrief()}")
         val inputs = ArrayList<String>()
         val tracks = ArrayList<Map<String, Any?>>()
         for (index in 0 until array.length.toInt()) {
@@ -148,12 +148,12 @@ class Audio internal constructor(private val scriptRuntime: ScriptRuntime) : Arg
                     tracks += emptyMap()
                 }
                 is ScriptableObject -> {
-                    if (item is Function || item is NativeArray) throw MediaStudioCalls.invalid("inputs[$index] must be a path or an object, got ${item.jsBrief()}")
+                    if (item is Function || item is NativeArray) throw MediaRecordingCalls.invalid("inputs[$index] must be a path or an object, got ${item.jsBrief()}")
                     val settings = calls.optionsOf(item, "inputs[$index]")
                     inputs += calls.path(settings[KEY_SRC], "inputs[$index].src")
                     tracks += settings - KEY_SRC
                 }
-                else -> throw MediaStudioCalls.invalid("inputs[$index] must be a path or an object, got ${item.jsBrief()}")
+                else -> throw MediaRecordingCalls.invalid("inputs[$index] must be a path or an object, got ${item.jsBrief()}")
             }
         }
         val tail = calls.tail(a, 1, method)

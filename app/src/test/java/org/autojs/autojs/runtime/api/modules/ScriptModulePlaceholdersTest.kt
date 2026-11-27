@@ -219,6 +219,28 @@ class ScriptModulePlaceholdersTest {
         assertEquals(expected.joinToString("\n"), text("out.join('\\n')"))
     }
 
+    /** `video.subtitles` of a packaged app (P6.26): every member throws or rejects with the `MediaStudioError` class of `video`. */
+    @Test
+    fun videoSubtitlesThrowsTheMediaStudioErrorOfVideo() {
+        val mounter = ScriptModuleMounter(ScriptModules, rhino.ktRuntime, rhino.ktScope, global, order = ScriptModuleLayer.ORDER, placeholders = ScriptModulePlaceholders.TABLE)
+        assertTrue(mounter.install("video"))
+        val placeholder = ScriptModulePlaceholders.TABLE.single { it.path.startsWith("video.") }
+        assertEquals("video.subtitles", placeholder.path)
+        ScriptableObject.putProperty(global, "ph", ScriptModulePlaceholders.newObject(placeholder, rhino.ktScope))
+        rhino.evalKt("var out = [];")
+        val report = "[e instanceof video.MediaStudioError, e.name, e.code, e.message].join(' | ')"
+        placeholder.members.forEach { member ->
+            val name = member.name
+            if (name.endsWith("Async")) {
+                rhino.evalKt("ph.$name('a.srt').then(function () { out.push('resolved'); }, function (e) { out.push($report); });")
+            } else {
+                rhino.evalKt("(function () { try { ph.$name('a.srt'); out.push('no error'); } catch (e) { out.push($report); } })();")
+            }
+        }
+        val expected = listOf("parse", "parseAsync", "write", "writeAsync").map { "true | MediaStudioError | ${PackagedAppUnavailable.CODE} | ${message("video.subtitles.$it")}" }
+        assertEquals(expected.joinToString("\n"), text("out.join('\\n')"))
+    }
+
     /** P6.10 text, without an Android context: the default English. */
     @Test
     fun theMessageIsTheTextOfP610() {

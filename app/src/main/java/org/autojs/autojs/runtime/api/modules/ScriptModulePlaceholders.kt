@@ -1,6 +1,7 @@
 package org.autojs.autojs.runtime.api.modules
 
 import org.autojs.autojs.runtime.api.modules.alarms.AlarmsJsErrors
+import org.autojs.autojs.runtime.api.modules.mediastudio.MediaStudioJsErrors
 import org.autojs.autojs.runtime.exception.PackagedAppModuleUnavailableException
 import org.autojs.autojs.runtime.exception.PackagedAppUnavailable
 import org.autojs.autojs.util.RhinoUtils
@@ -264,12 +265,21 @@ object ScriptModulePlaceholders {
 
     private val ALARMS_HOLIDAYS = alarmsSubModule("holidays", "regions", "isHoliday", "isWorkday", "list", "info", "refresh", "refreshAsync")
 
+    /** `video.subtitles` throws `video.MediaStudioError` (P6.26). zh-CN: `video.subtitles` 抛出 `video.MediaStudioError` (P6.26). */
+    private val VIDEO_SUBTITLES = ScriptModulePlaceholder(
+        "video.subtitles",
+        ScriptModulePlaceholderError.ScriptClass("MediaStudioError", constructor = MediaStudioJsErrors::constructor),
+        listOf("parse", "parseAsync", "write", "writeAsync").map { ScriptModulePlaceholderMember.Fails(it) },
+        dollarPrefix = false,
+    )
+
     /**
      * The placeholder table: every module that a packaged app may lack, by path. zh-CN: 占位表: 打包应用可能缺少的每个模块, 按路径.
      */
     @JvmField
     val TABLE: List<ScriptModulePlaceholder> = listOf(
         YOLO, PLUGINS_TOOLS, INSTALLER, GALLERY, TERMINAL, CAMERA, ALARMS_RINGTONES, ALARMS_TIMERS, ALARMS_STOPWATCH, ALARMS_HOLIDAYS,
+        VIDEO_SUBTITLES,
     )
 
     /** The entry of [path] in [table]. zh-CN: [table] 中 [path] 的登记项. */

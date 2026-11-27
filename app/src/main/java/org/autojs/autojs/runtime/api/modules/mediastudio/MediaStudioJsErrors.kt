@@ -1,8 +1,5 @@
 package org.autojs.autojs.runtime.api.modules.mediastudio
 
-import org.autojs.autojs.core.plugin.mediastudio.MediaStudioError
-import org.autojs.autojs.core.plugin.mediastudio.MediaStudioErrorMapper
-import org.autojs.autojs.core.plugin.mediastudio.MediaStudioPluginException
 import org.autojs.autojs.runtime.ScriptRuntime
 import org.autojs.autojs.runtime.exception.WrappedIllegalArgumentException
 import org.autojs.autojs.util.RhinoUtils

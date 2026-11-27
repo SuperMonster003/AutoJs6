@@ -18,7 +18,7 @@ import org.autojs.autojs.runtime.api.modules.ScriptModuleInstallation
 @ScriptModule(name = "video")
 class VideoModule(private val runtime: ScriptRuntime) {
 
-    private val impl by lazy { Video(runtime) }
+    private val impl: VideoBackend by lazy { Video(runtime) }
 
     @ScriptInstall(names = [ScriptInstallNames(["MediaStudioError"])])
     fun install(installation: ScriptModuleInstallation) = installation.onBuilt { AugmentMembers.defineProperties(impl.scriptProperties, it) }

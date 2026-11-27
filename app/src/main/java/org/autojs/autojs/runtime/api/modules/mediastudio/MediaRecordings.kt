@@ -4,8 +4,6 @@ import android.graphics.Bitmap
 import android.media.MediaScannerConnection
 import org.autojs.autojs.core.image.ImageWrapper
 import org.autojs.autojs.core.plugin.concurrentSnapshot
-import org.autojs.autojs.core.plugin.mediastudio.MediaStudioErrorMapper
-import org.autojs.autojs.core.plugin.mediastudio.MediaStudioRecordingOptions
 import org.autojs.autojs.core.record.AudioRecorder
 import org.autojs.autojs.core.record.AudioRecordingResult
 import org.autojs.autojs.core.record.MicrophonePermission
@@ -52,7 +50,7 @@ import java.util.function.Supplier
  * 因为会话的画面正送往编码器. 缺少 RECORD_AUDIO 时, `audio.record` 与带声音的 `video.record` 在能展示请求时先申请
  * ([MicrophonePermission], 路线图附录 D Q123 (b) / Q130 (a)).
  */
-internal class MediaRecordings(private val calls: MediaStudioCalls) {
+internal class MediaRecordings(private val calls: MediaRecordingCalls) {
 
     private val scriptRuntime get() = calls.scriptRuntime
 
@@ -67,7 +65,7 @@ internal class MediaRecordings(private val calls: MediaStudioCalls) {
     fun video(args: Array<out Any?>): Scriptable = calls.guarded {
         calls.refuseUiThread(METHOD_VIDEO)
         val tail = calls.tail(args, 0, METHOD_VIDEO)
-        val onStop = calls.callbackOf(tail.holder, MediaStudioCalls.ON_STOP)
+        val onStop = calls.callbackOf(tail.holder, MediaRecordingCalls.ON_STOP)
         if (running.values.concurrentSnapshot().any { it.screen }) {
             throw MediaStudioErrorMapper.failure(MediaStudioErrorCodes.LIMIT_EXCEEDED, "a screen recording of this script is already running")
         }
@@ -130,7 +128,7 @@ internal class MediaRecordings(private val calls: MediaStudioCalls) {
     fun audio(args: Array<out Any?>): Scriptable = calls.guarded {
         calls.refuseUiThread(METHOD_AUDIO)
         val tail = calls.tail(args, 0, METHOD_AUDIO)
-        val onStop = calls.callbackOf(tail.holder, MediaStudioCalls.ON_STOP)
+        val onStop = calls.callbackOf(tail.holder, MediaRecordingCalls.ON_STOP)
         val options = MediaStudioRecordingOptions.audio(tail.options, tail.output)
         val output = tail.output ?: MediaStudioRecordingOptions.defaultOutput(calls.storageRoot, options.format, System.currentTimeMillis(), TimeZone.getDefault(), calls::isTaken)
         MediaStudioRecordingOptions.checkAudioOutput(output, options.overwrite, { File(it).exists() || calls.isTaken(it) }, { File(it).isDirectory })

@@ -1,6 +1,5 @@
 package org.autojs.autojs.runtime.api.modules.mediastudio
 
-import android.os.Environment
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -9,20 +8,14 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import org.autojs.autojs.app.GlobalAppContext
 import org.autojs.autojs.core.plugin.concurrentSnapshot
 import org.autojs.autojs.core.plugin.mediastudio.MediaStudioCapabilities
-import org.autojs.autojs.core.plugin.mediastudio.MediaStudioErrorMapper
-import org.autojs.autojs.core.plugin.mediastudio.MediaStudioPluginException
 import org.autojs.autojs.core.plugin.mediastudio.MediaStudioPluginHost
 import org.autojs.autojs.core.plugin.mediastudio.MediaStudioProgress
 import org.autojs.autojs.core.plugin.mediastudio.MediaStudioRequest
 import org.autojs.autojs.core.plugin.mediastudio.MediaStudioRequests
-import org.autojs.autojs.core.plugin.mediastudio.MediaStudioScriptPolicy
 import org.autojs.autojs.core.plugin.mediastudio.MediaStudioTaskListener
 import org.autojs.autojs.core.plugin.mediastudio.MediaStudioValues
-import org.autojs.autojs.rhino.extension.AnyExtensions.isJsNullish
-import org.autojs.autojs.rhino.extension.AnyExtensions.jsBrief
 import org.autojs.autojs.runtime.ScriptRuntime
 import org.autojs.autojs.runtime.api.ScriptPromiseAdapter
 import org.autojs.autojs.runtime.api.modules.ScriptAsyncDispatcher
@@ -31,19 +24,12 @@ import org.autojs.autojs.runtime.api.modules.toJsPromise
 import org.autojs.autojs.runtime.exception.ScriptInterruptedException
 import org.autojs.autojs.runtime.resource.RuntimeResourceScope
 import org.autojs.autojs.util.RhinoUtils
-import org.autojs.autojs.util.StringUtils.str
-import org.autojs.autojs6.R
 import org.autojs.plugin.mediastudio.api.MediaStudioContract
 import org.autojs.plugin.mediastudio.api.MediaStudioErrorCodes
 import org.autojs.plugin.mediastudio.api.MediaStudioProgressKeys
 import org.autojs.plugin.mediastudio.api.MediaStudioResultKeys
 import org.mozilla.javascript.Function
-import org.mozilla.javascript.NativeArray
 import org.mozilla.javascript.Scriptable
-import org.mozilla.javascript.ScriptableObject
-import org.mozilla.javascript.Undefined
-import org.mozilla.javascript.Wrapper
-import java.io.File
 import java.security.SecureRandom
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
@@ -63,39 +49,25 @@ internal class MediaStudioWork(
 )
 
 /**
- * The arguments after the required ones of a processing method (roadmap appendix B.1; positional mapping, board Q27): a
- * string is the output path, null or undefined stands for the default output, an object is the options (`onProgress`
- * taken out); a second string or a second object is INVALID_OPTIONS.
- * zh-CN: 加工方法必需参数之后的参数 (路线图附录 B.1; 位置映射, 看板 Q27): 字符串为输出路径, null 或 undefined 表示默认输出, 对象为选项 (取出
- * `onProgress`); 第二个字符串或第二个对象为 INVALID_OPTIONS.
- */
-internal class MediaStudioTail(val options: Map<String, Any?>, val output: String?, val onProgress: Function?, val holder: Scriptable?)
-
-/**
  * The Rhino-side plumbing shared by `video`, `video.subtitles` and `audio` (3-Slate Studio roadmap P1.3): the synchronous
  * form of a processing method refuses the UI thread and blocks the calling thread inside the runtime's coroutine context
  * (stopping the script cancels the wait, which cancels the plugin task), `onProgress` runs on the calling thread; the
  * `Async` form returns a Promise settled on the script thread, `onProgress` reaches the script thread through the shared
- * dispatcher. Every failure leaves as `MediaStudioError`. Each call that reaches the plugin is kept in a table of this
+ * dispatcher. Every failure leaves as `MediaStudioError`; the argument plumbing it shares with `record` is in
+ * [MediaRecordingCalls] (docs/inrt-slim/ROADMAP.md P6.26). Each call that reaches the plugin is kept in a table of this
  * module until it ends, so `cancelAll` (from any thread) and the end of the script cancel it; `tasks` reads the plugin's
  * table of the script's host token, which `video` and `audio` share.
  *
  * zh-CN: `video`, `video.subtitles` 与 `audio` 共用的 Rhino 侧管道 (3-Slate Studio 路线图 P1.3): 加工方法的同步形态拒绝 UI 线程, 在运行时协程
  * 上下文里阻塞调用线程 (停止脚本即取消等待, 进而取消插件任务), `onProgress` 在调用线程上运行; `Async` 形态返回在脚本线程落定的 Promise,
- * `onProgress` 经共享分发器回到脚本线程. 每个失败都以 `MediaStudioError` 离开. 每个到达插件的调用在结束前记录在本模块的表里, 因此
+ * `onProgress` 经共享分发器回到脚本线程. 每个失败都以 `MediaStudioError` 离开; 它与 `record` 共用的参数管道在 [MediaRecordingCalls] 中
+ * (docs/inrt-slim/ROADMAP.md P6.26). 每个到达插件的调用在结束前记录在本模块的表里, 因此
  * `cancelAll` (任意线程) 与脚本结束都会取消它; `tasks` 读取插件中本脚本宿主 token 的任务表, `video` 与 `audio` 共用这个 token.
  */
-internal class MediaStudioCalls(val scriptRuntime: ScriptRuntime, private val module: String) {
-
-    val context: android.content.Context
-        get() = GlobalAppContext.get()
+internal class MediaStudioCalls(scriptRuntime: ScriptRuntime, private val module: String) : MediaRecordingCalls(scriptRuntime) {
 
     /** The host token of this script, the same for `video` and `audio`. zh-CN: 本脚本的宿主 token, `video` 与 `audio` 相同. */
     val hostToken: String = hostTokenOf(scriptRuntime)
-
-    @Suppress("DEPRECATION")
-    val storageRoot: String
-        get() = Environment.getExternalStorageDirectory().absolutePath
 
     private class Inflight(val output: String?) {
         @Volatile var job: Job? = null
@@ -105,86 +77,8 @@ internal class MediaStudioCalls(val scriptRuntime: ScriptRuntime, private val mo
     private val inflight = ConcurrentHashMap<Long, Inflight>()
     private val sequence = AtomicLong()
 
-    /** Runs [block]; every failure except a script interrupt is thrown into the script as `MediaStudioError`. zh-CN: 运行 [block]; 除脚本中断外的失败都以 `MediaStudioError` 抛给脚本. */
-    fun <T> guarded(block: () -> T): T = try {
-        block()
-    } catch (t: Throwable) {
-        if (ScriptInterruptedException.causedByInterrupt(t)) throw t
-        MediaStudioJsErrors.throwInto(scriptRuntime, t)
-    }
-
     /** Runs a short plugin call on the calling thread until it completes. zh-CN: 在调用线程上运行简短的插件调用直到完成. */
     fun <T> call(work: suspend () -> T): T = runBlocking(scriptRuntime.coroutineContext) { work() }
-
-    /** [value] as a script value. zh-CN: [value] 的脚本值. */
-    fun js(value: Any?): Any? = RhinoUtils.toJsValue(scriptRuntime.topLevelScope, value)
-
-    /** Fails on the UI thread for a form that may block ([method] names it, e.g. `video.trim`). zh-CN: 可能阻塞的形态在 UI 线程上失败 ([method] 为其名称, 例如 `video.trim`). */
-    fun refuseUiThread(method: String) {
-        MediaStudioScriptPolicy.checkThread(method, RhinoUtils.isUiThread()) { str(R.string.error_function_called_in_ui_thread, it) }
-    }
-
-    // ------------------------------------------------------------------ arguments
-
-    /** An absolute path of a script argument, resolved against the script's working directory. zh-CN: 脚本参数的绝对路径, 按脚本工作目录解析. */
-    fun path(value: Any?, label: String): String {
-        val text = when (val unwrapped = (value as? Wrapper)?.unwrap() ?: value) {
-            is CharSequence -> unwrapped.toString()
-            is File -> unwrapped.path
-            else -> throw invalid("$label must be a path string, got ${value.jsBrief()}")
-        }
-        if (text.isBlank()) throw invalid("$label must not be blank")
-        return scriptRuntime.files.path(text) ?: text
-    }
-
-    /** The paths of an array argument. zh-CN: 数组参数中的路径. */
-    fun paths(value: Any?, label: String): List<String> {
-        val array = value as? NativeArray ?: throw invalid("$label must be an array of paths, got ${value.jsBrief()}")
-        return (0 until array.length.toInt()).map { index -> path(array.get(index, array), "$label[$index]") }
-    }
-
-    /** The plain value tree of a script argument (see [MediaStudioValues]); functions stay as they are. zh-CN: 脚本参数的普通值树 (见 [MediaStudioValues]); 函数保持原样. */
-    fun tree(value: Any?): Any? = treeOf(value, 0)
-
-    /** The options map of an object argument (`onProgress` / `onStop` left out), or empty for nullish. zh-CN: 对象参数的选项 map (略去 `onProgress` / `onStop`), nullish 时为空. */
-    fun optionsOf(value: Any?, label: String): Map<String, Any?> {
-        if (value.isJsNullish()) return emptyMap()
-        if (value !is ScriptableObject || value is Function || value is NativeArray) throw invalid("$label must be an object, got ${value.jsBrief()}")
-        @Suppress("UNCHECKED_CAST")
-        val tree = tree(value) as Map<String, Any?>
-        return tree.filterKeys { it != ON_PROGRESS && it != ON_STOP }
-    }
-
-    /** The function [name] of an options object, or null; any other value is INVALID_OPTIONS. zh-CN: 选项对象中名为 [name] 的函数或 null; 其他值为 INVALID_OPTIONS. */
-    fun callbackOf(options: Any?, name: String, label: String = "options"): Function? {
-        val holder = options as? Scriptable ?: return null
-        if (holder is Function || holder is NativeArray) return null
-        val value = ScriptableObject.getProperty(holder, name)
-        if (value === Scriptable.NOT_FOUND || value.isJsNullish()) return null
-        return value as? Function ?: throw invalid("$label.$name must be a function, got ${value.jsBrief()}")
-    }
-
-    /** The trailing output / options arguments from [from] on. zh-CN: 从 [from] 开始的尾部输出 / 选项参数. */
-    fun tail(args: Array<out Any?>, from: Int, method: String): MediaStudioTail {
-        var options: Scriptable? = null
-        var output: String? = null
-        for (index in from until args.size) {
-            val value = args[index]
-            when {
-                value.isJsNullish() -> Unit
-                value is CharSequence || (value as? Wrapper)?.unwrap() is File -> {
-                    if (output != null) throw invalid("$method takes at most one output path")
-                    output = path(value, "output")
-                }
-                value is ScriptableObject && value !is Function && value !is NativeArray -> {
-                    if (options != null) throw invalid("$method takes at most one options object")
-                    options = value
-                }
-                else -> throw invalid("argument ${index + 1} of $method must be an output path or an options object, got ${value.jsBrief()}")
-            }
-        }
-        return MediaStudioTail(optionsOf(options, "options"), output, callbackOf(options, ON_PROGRESS), options)
-    }
 
     /** Normalizes [options] and checks one request ([MediaStudioRequests.plan]). zh-CN: 规整 [options] 并校验一个请求 ([MediaStudioRequests.plan]). */
     fun plan(
@@ -207,7 +101,7 @@ internal class MediaStudioCalls(val scriptRuntime: ScriptRuntime, private val mo
     )
 
     /** Whether [path] exists or is the output of an unfinished call of this module. zh-CN: [path] 是否已存在, 或是本模块未完成调用的输出. */
-    fun isTaken(path: String): Boolean = File(path).exists() || inflight.values.any { it.output == path }
+    override fun isTaken(path: String): Boolean = super.isTaken(path) || inflight.values.any { it.output == path }
 
     /** The work of a submit request; [finish] turns the completion values into the result (IO thread). zh-CN: 提交请求的工作; [finish] 把完成值变为结果 (IO 线程). */
     fun submit(request: MediaStudioRequest, onProgress: Function?, finish: (Map<String, Any?>) -> Any? = ::result): MediaStudioWork =
@@ -402,27 +296,8 @@ internal class MediaStudioCalls(val scriptRuntime: ScriptRuntime, private val mo
         else -> t
     }
 
-    private fun deliver(dispatcher: ScriptAsyncDispatcher, adapter: ScriptPromiseAdapter, outcome: Result<Any?>, callbackError: AtomicReference<Throwable?>?) {
-        try {
-            val error = callbackError?.get() ?: outcome.exceptionOrNull()
-            if (error == null) {
-                dispatcher.resolve(adapter, outcome.getOrNull())
-            } else {
-                dispatcher.terminalValues(emptyArray()) { adapter.reject(MediaStudioJsErrors.toJs(scriptRuntime, error)) }
-            }
-        } catch (_: Throwable) {
-            // The script is gone (its looper no longer accepts work): nothing is left to settle.
-            // zh-CN: 脚本已不在 (其 looper 不再接受工作): 没有可落定的对象了.
-            runCatching { dispatcher.cancelSilently() }
-        }
-    }
-
     companion object {
 
-        const val ON_PROGRESS = "onProgress"
-        const val ON_STOP = "onStop"
-
-        private const val MAX_DEPTH = 32
         private const val SALT_CHARS = "abcdefghijklmnopqrstuvwxyz0123456789"
 
         /** A per-process salt, so host tokens of earlier processes never match. zh-CN: 每个进程一个盐值, 使之前进程的宿主 token 不会相同. */
@@ -452,36 +327,5 @@ internal class MediaStudioCalls(val scriptRuntime: ScriptRuntime, private val mo
 
         fun withTaskId(values: Map<String, Any?>, taskId: Int): Map<String, Any?> =
             if (values.containsKey(MediaStudioResultKeys.TASK_ID)) values else LinkedHashMap(values).apply { put(MediaStudioResultKeys.TASK_ID, taskId) }
-
-        fun invalid(detail: String) = MediaStudioErrorMapper.failure(MediaStudioErrorCodes.INVALID_OPTIONS, detail)
-
-        private fun treeOf(value: Any?, depth: Int): Any? {
-            if (depth > MAX_DEPTH) throw invalid("options are nested deeper than $MAX_DEPTH levels")
-            return when (value) {
-                null, is Undefined, Scriptable.NOT_FOUND -> null
-                is CharSequence -> value.toString()
-                is Boolean -> value
-                is Number -> value.toDouble()
-                is Char -> value.toString()
-                is NativeArray -> (0 until value.length.toInt()).map { treeOf(value.get(it, value), depth + 1) }
-                is Function -> value
-                is Wrapper -> treeOf(value.unwrap(), depth)
-                is ScriptableObject -> LinkedHashMap<String, Any?>().also { out ->
-                    for (id in value.ids) {
-                        val item = when (id) {
-                            is Int -> ScriptableObject.getProperty(value, id)
-                            else -> ScriptableObject.getProperty(value, id.toString())
-                        }
-                        if (item is Undefined || item === Scriptable.NOT_FOUND) continue
-                        out[id.toString()] = treeOf(item, depth + 1)
-                    }
-                }
-                is File -> value.path
-                is Map<*, *> -> LinkedHashMap<String, Any?>().also { out -> value.forEach { (k, v) -> if (v !is Undefined) out[k.toString()] = treeOf(v, depth + 1) } }
-                is Iterable<*> -> value.map { treeOf(it, depth + 1) }
-                is Array<*> -> value.map { treeOf(it, depth + 1) }
-                else -> value
-            }
-        }
     }
 }

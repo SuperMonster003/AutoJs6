@@ -1,5 +1,8 @@
 package org.autojs.autojs.core.plugin.mediastudio
 
+import org.autojs.autojs.runtime.api.modules.mediastudio.MediaStudioErrorMapper
+import org.autojs.autojs.runtime.api.modules.mediastudio.MediaStudioOutputKind
+import org.autojs.autojs.runtime.api.modules.mediastudio.MediaStudioOutputPaths
 import org.autojs.plugin.mediastudio.api.MediaStudioContract
 import org.autojs.plugin.mediastudio.api.MediaStudioErrorCodes
 import org.autojs.plugin.mediastudio.api.MediaStudioLimits

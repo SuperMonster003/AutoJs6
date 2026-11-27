@@ -3,8 +3,6 @@ package org.autojs.autojs.runtime.api.modules.mediastudio
 import android.graphics.BitmapFactory
 import org.autojs.autojs.annotation.RhinoRuntimeFunctionInterface
 import org.autojs.autojs.core.image.ImageWrapper
-import org.autojs.autojs.core.plugin.mediastudio.MediaStudioErrorMapper
-import org.autojs.autojs.core.plugin.mediastudio.MediaStudioOutputPaths
 import org.autojs.autojs.core.plugin.mediastudio.MediaStudioRequests
 import org.autojs.autojs.core.plugin.mediastudio.MediaStudioValues
 import org.autojs.autojs.rhino.ArgumentGuards
@@ -31,195 +29,195 @@ import java.util.UUID
  * 字符串为输出路径, 对象为选项. 所有失败都是 `MediaStudioError`.
  */
 @Suppress("unused", "UNUSED_PARAMETER")
-class Video internal constructor(private val scriptRuntime: ScriptRuntime) : ArgumentGuards() {
+class Video internal constructor(private val scriptRuntime: ScriptRuntime) : ArgumentGuards(), VideoBackend {
 
     private val calls = MediaStudioCalls(scriptRuntime, MODULE)
 
     private val recordings = MediaRecordings(calls)
 
-    val scriptProperties: List<Pair<Any, Any?>> by lazy {
+    override val scriptProperties: List<Pair<Any, Any?>> by lazy {
         listOf<Pair<Any, Any?>>(MediaStudioJsErrors.NAME to MediaStudioJsErrors.constructor(scriptRuntime))
     }
 
     // ------------------------------------------------------------------ host
 
     @RhinoRuntimeFunctionInterface
-    fun isAvailable(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded {
+    override fun isAvailable(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded {
         ensureArgumentsIsEmpty(args) { calls.isAvailable() }
     }
 
     @RhinoRuntimeFunctionInterface
-    fun version(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded {
+    override fun version(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded {
         calls.refuseUiThread("$MODULE.version")
         ensureArgumentsIsEmpty(args) { calls.js(calls.version()) }
     }
 
     @RhinoRuntimeFunctionInterface
-    fun record(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded {
+    override fun record(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded {
         calls.refuseUiThread(MediaRecordings.METHOD_VIDEO)
         ensureArgumentsAtMost(args, 2) { a -> recordings.video(a) }
     }
 
     @RhinoRuntimeFunctionInterface
-    fun tasks(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded {
+    override fun tasks(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded {
         calls.refuseUiThread("$MODULE.tasks")
         ensureArgumentsIsEmpty(args) { calls.js(calls.tasks()) }
     }
 
     @RhinoRuntimeFunctionInterface
-    fun cancelAll(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded {
+    override fun cancelAll(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded {
         ensureArgumentsIsEmpty(args) { calls.cancelAll().toDouble() }
     }
 
     // ------------------------------------------------------------------ processing
 
     @RhinoRuntimeFunctionInterface
-    fun probe(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.sync("$MODULE.probe") {
+    override fun probe(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.sync("$MODULE.probe") {
         ensureArgumentsOnlyOne(args) { src -> calls.probe(MediaStudioOps.PROBE, src) }
     }
 
     @RhinoRuntimeFunctionInterface
-    fun probeAsync(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.async {
+    override fun probeAsync(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.async {
         ensureArgumentsOnlyOne(args) { src -> calls.probe(MediaStudioOps.PROBE, src) }
     }
 
     @RhinoRuntimeFunctionInterface
-    fun trim(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.sync("$MODULE.trim") {
+    override fun trim(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.sync("$MODULE.trim") {
         ensureArgumentsLengthInRange(args, 1..3) { a -> calls.single(MediaStudioOps.TRIM, "$MODULE.trim", a) }
     }
 
     @RhinoRuntimeFunctionInterface
-    fun trimAsync(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.async {
+    override fun trimAsync(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.async {
         ensureArgumentsLengthInRange(args, 1..3) { a -> calls.single(MediaStudioOps.TRIM, "$MODULE.trimAsync", a) }
     }
 
     @RhinoRuntimeFunctionInterface
-    fun concat(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.sync("$MODULE.concat") {
+    override fun concat(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.sync("$MODULE.concat") {
         ensureArgumentsLengthInRange(args, 1..3) { a -> calls.multi(MediaStudioOps.CONCAT, "$MODULE.concat", a) }
     }
 
     @RhinoRuntimeFunctionInterface
-    fun concatAsync(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.async {
+    override fun concatAsync(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.async {
         ensureArgumentsLengthInRange(args, 1..3) { a -> calls.multi(MediaStudioOps.CONCAT, "$MODULE.concatAsync", a) }
     }
 
     @RhinoRuntimeFunctionInterface
-    fun speed(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.sync("$MODULE.speed") {
+    override fun speed(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.sync("$MODULE.speed") {
         ensureArgumentsLengthInRange(args, 1..3) { a -> calls.single(MediaStudioOps.SPEED, "$MODULE.speed", a) }
     }
 
     @RhinoRuntimeFunctionInterface
-    fun speedAsync(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.async {
+    override fun speedAsync(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.async {
         ensureArgumentsLengthInRange(args, 1..3) { a -> calls.single(MediaStudioOps.SPEED, "$MODULE.speedAsync", a) }
     }
 
     @RhinoRuntimeFunctionInterface
-    fun transform(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.sync("$MODULE.transform") {
+    override fun transform(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.sync("$MODULE.transform") {
         ensureArgumentsLengthInRange(args, 1..3) { a -> calls.single(MediaStudioOps.TRANSFORM, "$MODULE.transform", a) }
     }
 
     @RhinoRuntimeFunctionInterface
-    fun transformAsync(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.async {
+    override fun transformAsync(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.async {
         ensureArgumentsLengthInRange(args, 1..3) { a -> calls.single(MediaStudioOps.TRANSFORM, "$MODULE.transformAsync", a) }
     }
 
     @RhinoRuntimeFunctionInterface
-    fun overlay(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.sync("$MODULE.overlay") {
+    override fun overlay(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.sync("$MODULE.overlay") {
         ensureArgumentsLengthInRange(args, 2..4) { a -> overlayWork("$MODULE.overlay", a) }
     }
 
     @RhinoRuntimeFunctionInterface
-    fun overlayAsync(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.async {
+    override fun overlayAsync(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.async {
         ensureArgumentsLengthInRange(args, 2..4) { a -> overlayWork("$MODULE.overlayAsync", a) }
     }
 
     @RhinoRuntimeFunctionInterface
-    fun frames(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.sync("$MODULE.frames") {
+    override fun frames(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.sync("$MODULE.frames") {
         ensureArgumentsLengthInRange(args, 1..3) { a -> framesWork("$MODULE.frames", a) }
     }
 
     @RhinoRuntimeFunctionInterface
-    fun framesAsync(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.async {
+    override fun framesAsync(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.async {
         ensureArgumentsLengthInRange(args, 1..3) { a -> framesWork("$MODULE.framesAsync", a) }
     }
 
     @RhinoRuntimeFunctionInterface
-    fun frame(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.sync("$MODULE.frame") {
+    override fun frame(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.sync("$MODULE.frame") {
         ensureArgumentsLengthInRange(args, 2..3) { a -> frameWork("$MODULE.frame", a) }
     }
 
     @RhinoRuntimeFunctionInterface
-    fun frameAsync(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.async {
+    override fun frameAsync(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.async {
         ensureArgumentsLengthInRange(args, 2..3) { a -> frameWork("$MODULE.frameAsync", a) }
     }
 
     @RhinoRuntimeFunctionInterface
-    fun thumbnail(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.sync("$MODULE.thumbnail") {
+    override fun thumbnail(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.sync("$MODULE.thumbnail") {
         ensureArgumentsLengthInRange(args, 1..3) { a -> calls.single(MediaStudioOps.THUMBNAIL, "$MODULE.thumbnail", a) }
     }
 
     @RhinoRuntimeFunctionInterface
-    fun thumbnailAsync(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.async {
+    override fun thumbnailAsync(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.async {
         ensureArgumentsLengthInRange(args, 1..3) { a -> calls.single(MediaStudioOps.THUMBNAIL, "$MODULE.thumbnailAsync", a) }
     }
 
     @RhinoRuntimeFunctionInterface
-    fun toGif(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.sync("$MODULE.toGif") {
+    override fun toGif(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.sync("$MODULE.toGif") {
         ensureArgumentsLengthInRange(args, 1..3) { a -> calls.single(MediaStudioOps.TO_GIF, "$MODULE.toGif", a) }
     }
 
     @RhinoRuntimeFunctionInterface
-    fun toGifAsync(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.async {
+    override fun toGifAsync(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.async {
         ensureArgumentsLengthInRange(args, 1..3) { a -> calls.single(MediaStudioOps.TO_GIF, "$MODULE.toGifAsync", a) }
     }
 
     @RhinoRuntimeFunctionInterface
-    fun extractAudio(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.sync("$MODULE.extractAudio") {
+    override fun extractAudio(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.sync("$MODULE.extractAudio") {
         ensureArgumentsLengthInRange(args, 1..3) { a -> calls.single(MediaStudioOps.EXTRACT_AUDIO, "$MODULE.extractAudio", a) }
     }
 
     @RhinoRuntimeFunctionInterface
-    fun extractAudioAsync(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.async {
+    override fun extractAudioAsync(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.async {
         ensureArgumentsLengthInRange(args, 1..3) { a -> calls.single(MediaStudioOps.EXTRACT_AUDIO, "$MODULE.extractAudioAsync", a) }
     }
 
     @RhinoRuntimeFunctionInterface
-    fun removeAudio(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.sync("$MODULE.removeAudio") {
+    override fun removeAudio(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.sync("$MODULE.removeAudio") {
         ensureArgumentsLengthInRange(args, 1..3) { a -> calls.single(MediaStudioOps.REMOVE_AUDIO, "$MODULE.removeAudio", a) }
     }
 
     @RhinoRuntimeFunctionInterface
-    fun removeAudioAsync(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.async {
+    override fun removeAudioAsync(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.async {
         ensureArgumentsLengthInRange(args, 1..3) { a -> calls.single(MediaStudioOps.REMOVE_AUDIO, "$MODULE.removeAudioAsync", a) }
     }
 
     @RhinoRuntimeFunctionInterface
-    fun transcode(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.sync("$MODULE.transcode") {
+    override fun transcode(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.sync("$MODULE.transcode") {
         ensureArgumentsLengthInRange(args, 1..3) { a -> calls.single(MediaStudioOps.TRANSCODE, "$MODULE.transcode", a) }
     }
 
     @RhinoRuntimeFunctionInterface
-    fun transcodeAsync(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.async {
+    override fun transcodeAsync(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.async {
         ensureArgumentsLengthInRange(args, 1..3) { a -> calls.single(MediaStudioOps.TRANSCODE, "$MODULE.transcodeAsync", a) }
     }
 
     @RhinoRuntimeFunctionInterface
-    fun compose(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.sync("$MODULE.compose") {
+    override fun compose(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.sync("$MODULE.compose") {
         ensureArgumentsLengthInRange(args, 1..3) { a -> composeWork("$MODULE.compose", a) }
     }
 
     @RhinoRuntimeFunctionInterface
-    fun composeAsync(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.async {
+    override fun composeAsync(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.async {
         ensureArgumentsLengthInRange(args, 1..3) { a -> composeWork("$MODULE.composeAsync", a) }
     }
 
     @RhinoRuntimeFunctionInterface
-    fun burnSubtitles(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.sync("$MODULE.burnSubtitles") {
+    override fun burnSubtitles(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.sync("$MODULE.burnSubtitles") {
         ensureArgumentsLengthInRange(args, 2..4) { a -> burnSubtitlesWork("$MODULE.burnSubtitles", a) }
     }
 
     @RhinoRuntimeFunctionInterface
-    fun burnSubtitlesAsync(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.async {
+    override fun burnSubtitlesAsync(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.async {
         ensureArgumentsLengthInRange(args, 2..4) { a -> burnSubtitlesWork("$MODULE.burnSubtitlesAsync", a) }
     }
 
@@ -228,7 +226,7 @@ class Video internal constructor(private val scriptRuntime: ScriptRuntime) : Arg
     /** `overlay(src, overlays[], [output], [options])`: the array goes to `options.overlays`. zh-CN: 数组放入 `options.overlays`. */
     private fun overlayWork(method: String, a: Array<Any?>): MediaStudioWork {
         val src = calls.path(a[0], "src")
-        val overlays = a[1] as? NativeArray ?: throw MediaStudioCalls.invalid("overlays must be an array, got ${a[1].jsBrief()}")
+        val overlays = a[1] as? NativeArray ?: throw MediaRecordingCalls.invalid("overlays must be an array, got ${a[1].jsBrief()}")
         val tail = calls.tail(a, 2, method)
         val options = tail.options + (OPTION_OVERLAYS to calls.tree(overlays))
         return calls.submit(calls.plan(MediaStudioOps.OVERLAY, listOf(src), tail.output, options), tail.onProgress)
@@ -250,15 +248,15 @@ class Video internal constructor(private val scriptRuntime: ScriptRuntime) : Arg
     private fun frameWork(method: String, a: Array<Any?>): MediaStudioWork {
         val src = calls.path(a[0], "src")
         val at = (a[1] as? Number)?.toDouble()?.takeIf { it.isFinite() }
-            ?: throw MediaStudioCalls.invalid("at must be a finite number of milliseconds, got ${a[1].jsBrief()}")
+            ?: throw MediaRecordingCalls.invalid("at must be a finite number of milliseconds, got ${a[1].jsBrief()}")
         val tail = calls.tail(a, 2, method)
-        if (tail.output != null) throw MediaStudioCalls.invalid("$method answers an Image and takes no output path")
+        if (tail.output != null) throw MediaRecordingCalls.invalid("$method answers an Image and takes no output path")
         val extension = when (val format = tail.options[OPTION_FORMAT]) {
             null -> FRAME_FORMAT
             // Checked here: the request carries the hidden temporary name, which an error must not show.
             // zh-CN: 在此检查: 请求里是隐藏的临时文件名, 错误消息不应露出它.
             is String -> MediaStudioRequests.frameExtension(format, FRAME_FORMAT)
-            else -> throw MediaStudioCalls.invalid("options.format must be a string, got ${format.jsBrief()}")
+            else -> throw MediaRecordingCalls.invalid("options.format must be a string, got ${format.jsBrief()}")
         }
         val temp = File(MediaStudioOutputPaths.defaultDirectory(calls.storageRoot, false), ".frame-${UUID.randomUUID()}.$extension")
         val options = tail.options + (OPTION_AT to at)
@@ -280,7 +278,7 @@ class Video internal constructor(private val scriptRuntime: ScriptRuntime) : Arg
     private fun composeWork(method: String, a: Array<Any?>): MediaStudioWork {
         val value = a[0]
         if (value.isJsNullish() || value is NativeArray || value !is ScriptableObject || value is Function) {
-            throw MediaStudioCalls.invalid("timeline must be an object, got ${value.jsBrief()}")
+            throw MediaRecordingCalls.invalid("timeline must be an object, got ${value.jsBrief()}")
         }
         @Suppress("UNCHECKED_CAST")
         val timeline = calls.tree(value) as Map<String, Any?>
@@ -299,7 +297,7 @@ class Video internal constructor(private val scriptRuntime: ScriptRuntime) : Arg
         val subtitles: Pair<String, Any?> = when (val value = a[1]) {
             is NativeArray -> OPTION_CUES to calls.tree(value)
             is CharSequence -> OPTION_SUBTITLES to calls.path(value, "subtitles")
-            else -> throw MediaStudioCalls.invalid("subtitles must be a subtitle file path or an array of cues, got ${value.jsBrief()}")
+            else -> throw MediaRecordingCalls.invalid("subtitles must be a subtitle file path or an array of cues, got ${value.jsBrief()}")
         }
         val tail = calls.tail(a, 2, method)
         val options = buildMap<String, Any?> {

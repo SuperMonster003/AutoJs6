@@ -17,7 +17,7 @@ import org.autojs.autojs.runtime.api.modules.ScriptModuleInstallation
 @ScriptModule(name = "audio")
 class AudioModule(private val runtime: ScriptRuntime) {
 
-    private val impl by lazy { Audio(runtime) }
+    private val impl: AudioBackend by lazy { Audio(runtime) }
 
     @ScriptInstall(names = [ScriptInstallNames(["MediaStudioError"])])
     fun install(installation: ScriptModuleInstallation) = installation.onBuilt { AugmentMembers.defineProperties(impl.scriptProperties, it) }
