@@ -14,6 +14,28 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Gates of the packaged app template that read the sources only (docs/inrt-slim/ROADMAP.md P7.1): host-only code,
+  # tests, strings and resources stay out of the shared source sets. The same command runs in the pre-push check.
+  inrt-source-gates:
+    name: Packaged app source gates
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout sources
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Test the inrt-slim tools
+        run: python -I tools/size/test_inrt_tools.py
+
+      - name: Check where host-only code, tests, strings and resources live
+        run: python -I tools/size/inrt_gates.py source
+
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 70
@@ -98,6 +120,13 @@ jobs:
             --build-cache \
             --console=plain \
             --stacktrace
+
+      # The build above compiled inrtRelease and copied its universal APK into the Runtime Kit, so these gates only read it
+      # (docs/inrt-slim/ROADMAP.md P7.1): no compiled class of the template references the host-only list or the excluded
+      # libraries, its manifest stays within tools/size/inrt-manifest-allowlist.txt, and it does not grow more than the
+      # limit of tools/size/inrt-size-budget.json.
+      - name: Check the packaged app template (inrt-slim gates)
+        run: python3 -I tools/size/inrt_gates.py package
 
       - name: Verify native ELF and APK ZIP alignment
         run: python3 tools/16kb/verify_apks.py app/build/outputs/apk --report build/reports/native-alignment/sdk-verification.json
