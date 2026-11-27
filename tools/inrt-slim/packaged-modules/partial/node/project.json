@@ -1,0 +1,14 @@
+{
+  "name": "inrt-slim p626 node",
+  "packageName": "org.autojs.autojs6.inrtslim.p626",
+  "versionName": "1.0.0",
+  "versionCode": 1,
+  "main": "main.cjs",
+  "type": "node",
+  "abis": ["x86_64", "arm64-v8a"],
+  "libs": [],
+  "node": {
+    "permissions": ["media", "media.recording", "screen_capture", "files", "batch_rename", "ai", "ai.agent"],
+    "timeoutMs": 300000
+  }
+}
