@@ -16,7 +16,10 @@ Variants (directories next to this script, `project.json` plus files):
   (compiled locally where the app has D8, refused where not, P6.13), the R8 routes runtime.loadJarWithR8 /
   runtime.retraceR8Stack throwing "only available in AutoJs6" with the R8_COMPILER feature (required with
   `--compile-support`, info otherwise), a JVM source file (`.java`) launched like engines.execScriptFile ending with "only
-  available in AutoJs6" and the JVM_SOURCE feature (required with `--jvm-source`, info otherwise, P6.27) and, with
+  available in AutoJs6" and the JVM_SOURCE feature (`.kt` too since P6.20; required with `--jvm-source`, info otherwise,
+  P6.27), the "only available in AutoJs6" errors of a Python file, a Lua file, a "quickjs" directive, a TypeScript file
+  launched at runtime, the ApkBuilder build steps and classes of five libraries only AutoJs6 includes (the console line
+  after the error), and the inert debugging module (required with `--packaged-unavailable`, info otherwise, P6.20) and, with
   `--zxing-jar JAR`, the docs example of a project that brings its own ZXing core jar as libs/core-3.4.1.jar
   (runtime.loadJar, then a 240 x 240 QR code matrix, D51);
 - `minimal` (minimal/): one script, no library, default options; the size of its APK is the S6 sample metric;
@@ -45,7 +48,7 @@ Usage:
   py -3.12 -I tools/inrt-slim/smoke/smoke_check.py -s SERIAL --work DIR
       [--host-apk APK --test-apk APK --template-apk APK] [--variants smoke,minimal] [--abi ABI]
       [--set VARIANT.KEY=JSON ...] [--console-activity REGEX] [--packaged-short-forms] [--layout-inspection] [--keep-app]
-      [--compile-support] [--jvm-source] [--zxing-jar JAR] [--plugin-apk APK ...]
+      [--compile-support] [--jvm-source] [--packaged-unavailable] [--zxing-jar JAR] [--plugin-apk APK ...]
       [--runtime-dex any|auto|present|absent] [--producer remote|build-page]
       [--build-page-runtime-dex leave|checked|unchecked] [--shots PREFIX] [--locale TAGS] [--orientation portrait|landscape]
   py -3.12 -I tools/inrt-slim/smoke/smoke_check.py restore -s SERIAL --work DIR
@@ -62,8 +65,10 @@ inrt 模板的打包应用冒烟 (docs/inrt-slim/ROADMAP.md P0.4). 链路: 宿�
 变体: `smoke` (project/, 覆盖 roadmap P0.4 列出的场景, 另有布局分析一项: 广播打开布局范围窗口, 其菜单里没有 "生成代码", D23;
 `--layout-inspection` 时要求通过, 否则只作信息输出; 还有 runtime.loadJarWithClasspath 加载依赖另一个 jar 编译的 jar, 两者都在运行时写出,
 带 D8 时在本地编译, 不带时拒绝, P6.13; R8 路线 runtime.loadJarWithR8 / runtime.retraceR8Stack 抛出带 R8_COMPILER 的 "只在 AutoJs6 中可用",
-`--compile-support` 时要求通过, 否则只作信息输出; 像 engines.execScriptFile 那样启动的 JVM 源码文件 (`.java`) 以带 JVM_SOURCE 的
-"只在 AutoJs6 中可用" 结束, `--jvm-source` 时要求通过, 否则只作信息输出, P6.27; 给出 `--zxing-jar JAR` 时还有项目自带 ZXing 核心 jar (libs/core-3.4.1.jar) 的文档示例:
+`--compile-support` 时要求通过, 否则只作信息输出; 像 engines.execScriptFile 那样启动的 JVM 源码文件 (`.java`, P6.20 起还有 `.kt`) 以带
+JVM_SOURCE 的 "只在 AutoJs6 中可用" 结束, `--jvm-source` 时要求通过, 否则只作信息输出, P6.27; Python 文件, Lua 文件, "quickjs" 指令, 运行时
+启动的 TypeScript 文件, ApkBuilder 的构建步骤与只有 AutoJs6 包含的 5 个库中的类 (错误之后的控制台行) 的 "只在 AutoJs6 中可用" 报错, 以及
+不起作用的 debugging 模块, `--packaged-unavailable` 时要求通过, 否则只作信息输出, P6.20; 给出 `--zxing-jar JAR` 时还有项目自带 ZXing 核心 jar (libs/core-3.4.1.jar) 的文档示例:
 runtime.loadJar 后生成 240 x 240 的二维码矩阵, D51), `minimal` (minimal/, 一个脚本, 无附加库, 默认选项, 其 APK 字节即 S6 的样例指标)
 与 `typescript` (typescript/, main.ts 导入 lib/value.ts 的 TypeScript 项目, 宿主打包时编译, 设备上要有 TypeScript 编译插件, 用 `--plugin-apk`
 安装; 打包应用运行编译出的 JavaScript, P6.13);
@@ -127,6 +132,13 @@ COMPILE_ITEMS = ["r8Unavailable"]
 # Items of templates from docs/inrt-slim/ROADMAP.md P6.27 on (--jvm-source); reported as info otherwise.
 # zh-CN: P6.27 起的模板才有的项 (--jvm-source); 否则只作信息输出.
 JVM_SOURCE_ITEMS = ["jvmSourceUnavailable"]
+# The "only available in AutoJs6" errors of docs/inrt-slim/ROADMAP.md P6.11 - P6.23 that P6.20 added to the smoke (Python,
+# Lua and QuickJS files, runtime TypeScript, ApkBuilder, classes of libraries only AutoJs6 includes) and the inert
+# debugging module (P6.19); required with --packaged-unavailable, info otherwise.
+# zh-CN: P6.20 补进冒烟的 docs/inrt-slim/ROADMAP.md P6.11 - P6.23 的 "只在 AutoJs6 中可用" 报错 (Python, Lua 与 QuickJS 文件, 运行时
+# TypeScript, ApkBuilder, 只有 AutoJs6 包含的库中的类) 与不起作用的 debugging 模块 (P6.19); --packaged-unavailable 时要求通过, 否则只作信息输出.
+PACKAGED_ITEMS = ["pythonUnavailable", "luaUnavailable", "quickjsUnavailable", "typeScriptRuntimeUnavailable",
+                  "apkBuilderUnavailable", "hostOnlyPackages", "debuggingInert"]
 # Where --zxing-jar puts the ZXing core jar in the smoke project: the path of the docs example (D51).
 # zh-CN: --zxing-jar 把 ZXing 核心 jar 放到冒烟项目里的位置: 文档示例的路径 (D51).
 ZXING_JAR = "libs/core-3.4.1.jar"
@@ -460,7 +472,8 @@ def resumed_activity(serial):
 
 
 def run_app(serial, variant, apk, summary, sdk, work, failures, console_pattern, keep, short_forms=False, config=None,
-            expect_d8=None, layout_inspection=False, compile_support=False, zxing=False, jvm_source=False):
+            expect_d8=None, layout_inspection=False, compile_support=False, zxing=False, jvm_source=False,
+            packaged_unavailable=False):
     package = summary["packageName"]
     result_path = f"/sdcard/Android/data/{package}/files/{RESULT}"
     declared = declared_services(config or {})
@@ -505,6 +518,7 @@ def run_app(serial, variant, apk, summary, sdk, work, failures, console_pattern,
     for name in (expected + (SHORT_FORM_ITEMS if short_forms and variant == "smoke" else [])
                  + (COMPILE_ITEMS if compile_support and variant == "smoke" else [])
                  + (JVM_SOURCE_ITEMS if jvm_source and variant == "smoke" else [])
+                 + (PACKAGED_ITEMS if packaged_unavailable and variant == "smoke" else [])
                  + (["zxing"] if zxing and variant == "smoke" else [])
                  + (LAYOUT_ITEMS if layout_inspection and layout else [])):
         item = items.get(name)
@@ -521,6 +535,10 @@ def run_app(serial, variant, apk, summary, sdk, work, failures, console_pattern,
                   f"{detail or 'missing'} (expected {wanted})")
     if variant == "smoke" and not compile_support:
         for name in COMPILE_ITEMS:
+            item = items.get(name) or {}
+            print(f"info {variant} {name}: {'ok' if item.get('ok') else 'not ok'} {item.get('detail', 'missing')}")
+    if variant == "smoke" and not packaged_unavailable:
+        for name in PACKAGED_ITEMS:
             item = items.get(name) or {}
             print(f"info {variant} {name}: {'ok' if item.get('ok') else 'not ok'} {item.get('detail', 'missing')}")
     if variant == "smoke" and not jvm_source:
@@ -601,6 +619,8 @@ def main():
                         help="the template is from docs/inrt-slim/ROADMAP.md P6.13 on: require the r8Unavailable item")
     parser.add_argument("--jvm-source", action="store_true",
                         help="the template is from docs/inrt-slim/ROADMAP.md P6.27 on: require the jvmSourceUnavailable item")
+    parser.add_argument("--packaged-unavailable", action="store_true",
+                        help="the template is from docs/inrt-slim/ROADMAP.md P6.20 on: require the items of PACKAGED_ITEMS")
     parser.add_argument("--zxing-jar", help="ZXing core jar (com.google.zxing:core) that the smoke project brings as "
                                             f"{ZXING_JAR}; requires the zxing item (D51)")
     parser.add_argument("--plugin-apk", action="append", default=[], metavar="APK",
@@ -687,7 +707,7 @@ def main():
                       + (f"; not retained but present: {extra[:6]}" if extra else "") + (f"; missing: {missing}" if missing else ""))
             run_app(serial, variant, apk, summary, sdk, work, failures, args.console_activity, args.keep_app,
                     args.packaged_short_forms, config, expect_d8, args.layout_inspection, args.compile_support,
-                    bool(args.zxing_jar), args.jvm_source)
+                    bool(args.zxing_jar), args.jvm_source, args.packaged_unavailable)
     shutil.rmtree(work / "stage", ignore_errors=True)
     print(f"{'PASS' if not failures else 'FAIL'} inrt-slim smoke on {model} API {sdk}: "
           + (f"{len(failures)} failed ({', '.join(failures)})" if failures else "all checks passed"))

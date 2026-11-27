@@ -17,6 +17,12 @@ One line per combination; the exit code is 1 when any run failed. `--restore` in
 Usage:
   py -3.12 -I tools/inrt-slim/smoke/matrix.py -s SERIAL --work DIR --host-apk APK --test-apk APK --template-apk APK
       [--abi ABI] [--combos default,services-off,zh-en,dex,minimal] [--no-texts] [--restore] [--package-suffix SUFFIX]
+      [--strict] [--zxing-jar JAR]
+
+`--strict` (templates from docs/inrt-slim/ROADMAP.md P6.20 on) passes --packaged-short-forms, --layout-inspection,
+--compile-support, --jvm-source and --packaged-unavailable to every run, so that the items those switches require fail the
+combination instead of printing as info (without it the matrix only checks the items smoke_check always requires);
+`--zxing-jar JAR` passes the ZXing core jar of the docs example (D51).
 
 `--package-suffix .p5` appends SUFFIX to the package names of both variants (for a device whose accessibility component
 of the usual package cannot be bound again before a reboot, the known G8441 issue of smoke/README.md); those packages are
@@ -33,6 +39,9 @@ false), zh-en (locales 为 zh-Hans 与 en), dex (libs 为 Runtime DEX Compilatio
 每个组合输出一行; 有运行失败时退出码为 1. `--restore` 在最后装回原包 (真机用; 只读 AVD 关闭后一切随覆盖层丢弃).
 `--package-suffix .p5` 给两个变体的包名加后缀 (用于原包名的无障碍组件在重启前无法再绑定的设备, 即 smoke/README.md 记录的 G8441 已知问题),
 这些包在最后卸载.
+`--strict` (docs/inrt-slim/ROADMAP.md P6.20 起的模板) 给每次运行传 --packaged-short-forms, --layout-inspection, --compile-support,
+--jvm-source 与 --packaged-unavailable, 让这些开关要求的项失败时该组合判为失败, 而不只是作为信息输出 (不带时矩阵只核对 smoke_check 总是要求的项);
+`--zxing-jar JAR` 传入文档示例的 ZXing 核心 jar (D51).
 """
 from __future__ import annotations
 
@@ -58,6 +67,7 @@ COMBOS = {
 }
 STORAGE_PACKAGE = "org.autojs.autojs6.inrtslim.storage"
 PACKAGES = {"smoke": "org.autojs.autojs6.inrtslim.smoke", "minimal": "org.autojs.autojs6.inrtslim.minimal"}
+STRICT = ["--packaged-short-forms", "--layout-inspection", "--compile-support", "--jvm-source", "--packaged-unavailable"]
 
 
 def run(command, log):
@@ -88,6 +98,8 @@ def main():
     parser.add_argument("--no-texts", action="store_true")
     parser.add_argument("--restore", action="store_true")
     parser.add_argument("--package-suffix", default="", help="appended to the package names of both variants")
+    parser.add_argument("--strict", action="store_true", help="require the items of the optional smoke_check switches (P6.20)")
+    parser.add_argument("--zxing-jar", help="ZXing core jar for the zxing item (D51)")
     args = parser.parse_args()
 
     work = Path(args.work).resolve()
@@ -98,13 +110,15 @@ def main():
     if unknown:
         parser.error(f"unknown combinations {unknown}; known: {list(COMBOS)}")
     base = [sys.executable, "-I", str(SMOKE), "-s", args.serial, "--work", str(work)] + (["--abi", args.abi] if args.abi else [])
+    strict = STRICT if args.strict else []
+    strict += ["--zxing-jar", args.zxing_jar] if args.zxing_jar else []
     install = ["--host-apk", args.host_apk, "--test-apk", args.test_apk, "--template-apk", args.template_apk]
     results, failed_any = {}, False
     for combo in combos:
         sets = [arg for item in COMBOS[combo] for variant in VARIANTS for arg in ("--set", f"{variant}.{item}")]
         if args.package_suffix:
             sets += [arg for v in VARIANTS for arg in ("--set", f'{v}.packageName="{PACKAGES[v]}{args.package_suffix}"')]
-        code, lines = run(base + install + ["--runtime-dex", "auto"] + sets, out_dir / f"{combo}.log")
+        code, lines = run(base + install + ["--runtime-dex", "auto"] + strict + sets, out_dir / f"{combo}.log")
         install = []
         count, failed = tally(lines)
         combo_dir = out_dir / combo

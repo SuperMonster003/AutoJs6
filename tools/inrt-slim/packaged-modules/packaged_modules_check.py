@@ -202,7 +202,8 @@ def judge(expect, item):
 
 def cases_of(name, kind):
     source = (SETS[name][0] / kind / {"rhino": "main.js", "node": "main.cjs", "bun": "main.bun.js"}[kind]).read_text(encoding="utf-8")
-    return re.findall(r"^\s*\['([a-zA-Z.]+)',", source, re.M)
+    # `$` for the aliases (`$camera`). zh-CN: `$` 用于别名 (`$camera`).
+    return re.findall(r"^\s*\['([$a-zA-Z.]+)',", source, re.M)
 
 
 def build(args):

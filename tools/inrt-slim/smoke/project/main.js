@@ -94,6 +94,50 @@ function waitUntil(test, timeout) {
     return test();
 }
 
+// Runs [source] through the engine service with an execution listener and waits up to 15 s for its end: { error, detail }
+// with error null after a success. zh-CN: 经引擎服务以执行监听器运行 [source], 最多等 15 秒: { error, detail }, 成功时 error 为 null.
+function launchSource(source) {
+    var outcome = null;
+    var listener = new Packages.org.autojs.autojs.execution.ScriptExecutionListener({
+        onStart: function (execution) {
+        },
+        onSuccess: function (execution, value) {
+            outcome = { error: null };
+        },
+        onException: function (execution, e) {
+            outcome = { error: e };
+        },
+    });
+    Packages.org.autojs.autojs.engine.ScriptEngineService.getInstance()
+        .execute(source, listener, new Packages.org.autojs.autojs.execution.ExecutionConfig());
+    if (!waitUntil(function () {
+        return outcome !== null;
+    }, 15000)) {
+        return { error: null, detail: 'no result after 15 s' };
+    }
+    return { error: outcome.error, detail: outcome.error === null ? 'ran' : String(outcome.error).slice(0, 160) };
+}
+
+// Writes [name] into the cache directory and launches it the way engines.execScriptFile does; the feature of the
+// PackagedAppUnavailableException behind the outcome, 'none' without one, and whether it was thrown at the launch source.
+// zh-CN: 把 [name] 写进缓存目录并像 engines.execScriptFile 那样启动; 结果背后的 PackagedAppUnavailableException 的 feature (没有时为
+// 'none'), 以及它是否在创建启动源时抛出.
+function launchFile(name, text) {
+    var type = Packages.org.autojs.autojs.runtime.exception.PackagedAppUnavailableException;
+    var file = new java.io.File(context.getCacheDir(), name);
+    files.write(file.getAbsolutePath(), text);
+    var source;
+    try {
+        source = Packages.org.autojs.autojs.script.ScriptLaunchSourceFactory.createPathLaunch(file.getAbsolutePath()).getSource();
+    } catch (e) {
+        var thrown = causeOf(e, type);
+        return { sync: true, source: null, feature: thrown ? String(thrown.getFeature()) : 'none', detail: thrown ? thrown.getFeature() + ': ' + thrown.getMessage() : String(e) };
+    }
+    var outcome = launchSource(source);
+    var error = outcome.error === null ? null : causeOf(outcome.error, type);
+    return { sync: false, source: source, feature: error ? String(error.getFeature()) : 'none', detail: error ? error.getFeature() + ': ' + error.getMessage() : outcome.detail };
+}
+
 timedFile.delete();
 save();
 
@@ -254,33 +298,117 @@ threads.start(function () {
     // zh-CN: 像 engines.execScriptFile 那样启动的 JVM 源码文件 (`.java`) 以带 JVM_SOURCE 的 "只在 AutoJs6 中可用" 结束, 并报给执行监听器,
     // 而不是静默失败或崩溃: JVM 源码引擎只在 AutoJs6 中 (docs/inrt-slim/ROADMAP.md P6.27, D58). 驱动脚本在 --jvm-source 时要求通过.
     attempt('jvmSourceUnavailable', function () {
-        var file = new java.io.File(context.getCacheDir(), 'Main.java');
-        files.write(file.getAbsolutePath(), 'public class Main { public static void main(String[] args) { System.out.println("inrt-slim"); } }');
-        var source = Packages.org.autojs.autojs.script.ScriptLaunchSourceFactory.createPathLaunch(file.getAbsolutePath()).getSource();
-        var isJvm = source instanceof Packages.org.autojs.autojs.script.JvmFileSource;
-        var outcome = null;
-        var listener = new Packages.org.autojs.autojs.execution.ScriptExecutionListener({
-            onStart: function (execution) {
-            },
-            onSuccess: function (execution, value) {
-                outcome = { error: null };
-            },
-            onException: function (execution, e) {
-                outcome = { error: e };
-            },
+        // `.kt` as well since docs/inrt-slim/ROADMAP.md P6.20. zh-CN: P6.20 起也检查 `.kt`.
+        var cases = [
+            ['Main.java', 'public class Main { public static void main(String[] args) { System.out.println("inrt-slim"); } }'],
+            ['main.kt', 'fun main() { println("inrt-slim") }'],
+        ];
+        var ok = true;
+        var details = cases.map(function (item) {
+            var outcome = launchFile(item[0], item[1]);
+            var isJvm = outcome.source instanceof Packages.org.autojs.autojs.script.JvmFileSource;
+            ok = ok && isJvm && outcome.feature === 'JVM_SOURCE';
+            return item[0] + ' (' + (outcome.source ? outcome.source.getClass().getSimpleName() : 'no source') + '): ' + outcome.detail;
         });
-        Packages.org.autojs.autojs.engine.ScriptEngineService.getInstance()
-            .execute(source, listener, new Packages.org.autojs.autojs.execution.ExecutionConfig());
-        if (!waitUntil(function () {
-            return outcome !== null;
-        }, 15000)) {
-            record('jvmSourceUnavailable', false, 'source ' + source.getClass().getSimpleName() + ', no result after 15 s');
-            return;
+        record('jvmSourceUnavailable', ok, details.join('; '));
+    });
+
+    // The engines and the runtime compilation only AutoJs6 has (docs/inrt-slim/ROADMAP.md P6.12, P6.13, P6.23; checked
+    // since P6.20): a Python file, a Lua file, a "quickjs" directive and a TypeScript file launched like
+    // engines.execScriptFile launches them end with "only available in AutoJs6" and their feature, either when the launch
+    // source is made or reported to the execution listener. The driver expects them with --packaged-unavailable.
+    // zh-CN: 只有 AutoJs6 才有的引擎与运行时编译 (docs/inrt-slim/ROADMAP.md P6.12, P6.13, P6.23; P6.20 起检查): 像
+    // engines.execScriptFile 那样启动的 Python 文件, Lua 文件, "quickjs" 指令与 TypeScript 文件以 "只在 AutoJs6 中可用" 与各自的 feature
+    // 结束, 在创建启动源时抛出, 或报给执行监听器. 驱动脚本在 --packaged-unavailable 时要求通过.
+    [
+        ['pythonUnavailable', 'inrt-slim.py', 'print("inrt-slim")\n', 'PYTHON'],
+        ['luaUnavailable', 'inrt-slim.lua', 'print("inrt-slim")\n', 'LUA'],
+        ['quickjsUnavailable', 'inrt-slim-quickjs.js', '"quickjs";\nconsole.log("inrt-slim");\n', 'QUICKJS'],
+        ['typeScriptRuntimeUnavailable', 'inrt-slim.ts', 'const value: number = 42;\nconsole.log(value);\n', 'TYPESCRIPT_COMPILATION'],
+    ].forEach(function (item) {
+        attempt(item[0], function () {
+            var outcome = launchFile(item[1], item[2]);
+            record(item[0], outcome.feature === item[3], (outcome.sync ? 'at the launch source, ' : 'reported, ') + outcome.detail);
+        });
+    });
+
+    // ApkBuilder (a global class) cannot build in a packaged app (docs/inrt-slim/ROADMAP.md P6.11, D38): every build step
+    // throws "only available in AutoJs6" with the APK_BUILDER feature before it touches anything; creating and finishing a
+    // builder do not throw. zh-CN: ApkBuilder (全局类) 在打包应用中不能构建 (docs/inrt-slim/ROADMAP.md P6.11, D38): 每个构建步骤在
+    // 动用任何东西之前抛出带 APK_BUILDER 的 "只在 AutoJs6 中可用"; 创建与结束构建器不抛出.
+    attempt('apkBuilderUnavailable', function () {
+        var dir = new java.io.File(context.getCacheDir(), 'inrt-slim-apk-builder');
+        var builder = new ApkBuilder(null, new java.io.File(dir, 'out.apk'), dir.getAbsolutePath());
+        var ok = true;
+        var details = ['prepare', 'build', 'sign', 'commitProjectConfigIfNeeded', 'cleanWorkspace'].map(function (step) {
+            try {
+                builder[step](context);
+                ok = false;
+                return step + ' returned';
+            } catch (e) {
+                var error = causeOf(e, Packages.org.autojs.autojs.runtime.exception.PackagedAppUnavailableException);
+                var feature = error ? String(error.getFeature()) : 'none';
+                ok = ok && feature === 'APK_BUILDER';
+                return step + ': ' + feature + (error ? '' : ' (' + e + ')');
+            }
+        });
+        try {
+            builder.finish();
+        } catch (e) {
+            ok = false;
+            details.push('finish: ' + e);
         }
-        var error = causeOf(outcome.error, Packages.org.autojs.autojs.runtime.exception.PackagedAppUnavailableException);
-        var feature = error ? String(error.getFeature()) : 'none';
-        record('jvmSourceUnavailable', isJvm && feature === 'JVM_SOURCE', 'source ' + source.getClass().getSimpleName()
-            + ', ' + feature + ': ' + (error ? error.getMessage() : outcome.error));
+        details.push(String(dir.exists() ? 'workspace created' : 'no workspace'));
+        record('apkBuilderUnavailable', ok, details.join('; '));
+    });
+
+    // A script that names a class of a library only AutoJs6 includes fails, and the console line after the error names
+    // the library and says it is only available in AutoJs6 (docs/inrt-slim/ROADMAP.md D49; P6.9, P6.11, P6.15, P6.16,
+    // P6.17): one child script per library, the line read back from the global console.
+    // zh-CN: 脚本引用只有 AutoJs6 包含的库中的类时失败, 错误之后的控制台行写明该库只在 AutoJs6 中可用 (docs/inrt-slim/ROADMAP.md D49;
+    // P6.9, P6.11, P6.15, P6.16, P6.17): 每个库一个子脚本, 从全局控制台读回该行.
+    attempt('hostOnlyPackages', function () {
+        var names = ['com.journeyapps.barcodescanner.BarcodeEncoder', 'com.android.apksig.ApkVerifier', 'io.noties.markwon.Markwon',
+            'retrofit2.Retrofit', 'com.wdullaer.materialdatetimepicker.date.DatePickerDialog'];
+        var service = Packages.org.autojs.autojs.engine.ScriptEngineService.getInstance();
+        var ok = true;
+        var details = names.map(function (name, index) {
+            var outcome = launchSource(new Packages.org.autojs.autojs.script.StringScriptSource('inrt-slim-host-only-' + index,
+                'new Packages.' + name + '();'));
+            // The guidance is printed by the engine service's own failure listener, which may run after this one: read
+            // the console for up to 3 s. LogEntry.content is a field. zh-CN: 说明由引擎服务自己的失败监听器打印, 它可能在
+            // 本监听器之后运行: 最多读 3 秒控制台. LogEntry.content 是字段.
+            var lines = [];
+            waitUntil(function () {
+                lines = service.getGlobalConsole().snapshotLogEntries().toArray().map(function (entry) {
+                    return String(entry.content);
+                }).filter(function (line) {
+                    return line.indexOf(name) >= 0 && line.indexOf('AutoJs6') >= 0 && !/^(TypeError|ReferenceError|Wrapped|org\.mozilla)/.test(line);
+                });
+                return lines.length > 0;
+            }, 3000);
+            ok = ok && outcome.error !== null && lines.length > 0;
+            return name.split('.').pop() + ': ' + (lines.length ? lines[lines.length - 1].slice(0, 90) : 'no console line (' + outcome.detail + ')');
+        });
+        record('hostOnlyPackages', ok, details.join('; '));
+    });
+
+    // The debugging module in a packaged app: no script is ever attached (3-Probe D14, docs/inrt-slim/ROADMAP.md P6.19; doc
+    // site api/debugging.md), so it answers like an execution that was not started for debugging: isAttached is false,
+    // waitForAttach without a timeout returns false at once and with one after it, breakpoint does nothing.
+    // zh-CN: 打包应用中的 debugging 模块: 永远不会被附加 (3-Probe D14, docs/inrt-slim/ROADMAP.md P6.19; 文档站 api/debugging.md), 所以
+    // 回答与没有以调试方式启动的执行相同: isAttached 为 false, 不给超时的 waitForAttach 立即返回 false, 给出超时的等到超时后返回, breakpoint 无操作.
+    attempt('debuggingInert', function () {
+        var attached = debugging.isAttached();
+        var start = Date.now();
+        var now = debugging.waitForAttach();
+        var immediate = Date.now() - start;
+        start = Date.now();
+        var later = debugging.waitForAttach(300);
+        var waited = Date.now() - start;
+        debugging.breakpoint();
+        record('debuggingInert', attached === false && now === false && later === false && immediate < 200 && waited >= 250 && waited < 5000,
+            'isAttached ' + attached + ', waitForAttach() ' + now + ' in ' + immediate + ' ms, waitForAttach(300) ' + later + ' in ' + waited + ' ms');
     });
 
     // The docs example of a project that brings its own ZXing core jar (doc site api/scriptingJava.md "打包应用不包含的库",
