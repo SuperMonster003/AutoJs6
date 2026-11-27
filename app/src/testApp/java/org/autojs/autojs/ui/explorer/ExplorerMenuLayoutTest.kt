@@ -116,6 +116,28 @@ class ExplorerMenuLayoutTest {
     }
 
     @Test
+    fun theCrossPaneItemsFollowTheirCounterpartsInALayoutSavedBeforeThem() {
+        // docs/multi-column/ROADMAP.md T56 / T57: a layout saved before P6.2, with "Copy to" moved into a group of the user.
+        // zh-CN: docs/multi-column/ROADMAP.md T56 / T57: P6.2 之前保存的布局, 其中 "复制到" 被移入用户分组.
+        val crossPane = setOf("action_copy_to_other_pane", "action_move_to_other_pane")
+        val real = ExplorerMenuLayout.template(emptyList())
+        assertEquals(1, ExplorerMenuLayout.FIRST_LEVEL.indexOf("action_copy_to_other_pane") - ExplorerMenuLayout.FIRST_LEVEL.indexOf("action_copy_to"))
+        assertEquals(1, ExplorerMenuLayout.FIRST_LEVEL.indexOf("action_move_to_other_pane") - ExplorerMenuLayout.FIRST_LEVEL.indexOf("action_move_to"))
+        val mine = "group:user:mine"
+        val saved = listOf<Node>(Group(mine, "Mine", children = listOf(Item("action_copy_to")))) +
+            real.filter { it.id != "action_copy_to" && it.id !in crossPane }
+        val merged = ExplorerMenuLayout.merge(ExplorerMenuCustomization(saved), real)
+        // The group of the user stays as it is; the new item follows the group that holds its counterpart, as any new
+        // item does (aNewItemFollowsItsPredecessorAlsoWhenThatWasMovedIntoAGroup).
+        // zh-CN: 用户的分组保持原样; 新项跟在包含其对应项的分组之后, 与其他新项相同 (aNewItemFollowsItsPredecessorAlsoWhenThatWasMovedIntoAGroup).
+        assertEquals(Group(mine, "Mine", children = listOf(Item("action_copy_to"))), merged.first())
+        val ids = merged.map { it.id }
+        assertEquals(listOf(mine, "action_copy_to_other_pane"), ids.take(2))
+        assertEquals(ids.indexOf("action_move_to") + 1, ids.indexOf("action_move_to_other_pane"))
+        assertEquals(1, ids.count { it == "action_copy_to_other_pane" })
+    }
+
+    @Test
     fun unknownIdsAndUninstalledPluginsStayButDoNotShow() {
         val gone = ExplorerMenuIds.pluginItem("org.example.gone", "x")
         val goneGroup = ExplorerMenuIds.pluginGroup("org.example.gone")

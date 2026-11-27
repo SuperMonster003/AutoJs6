@@ -571,6 +571,7 @@
     <string name="text_copy_object_selector">Копировать объектный селектор</string>
     <string name="text_copy_path">Копировать путь</string>
     <string name="text_copy_to">Копировать в</string>
+    <string name="text_copy_to_other_pane">Копировать в другую панель</string>
     <string name="text_copying_asset">Копирование asset</string>
     <string name="text_copying_assets_to">Копирование assets в</string>
     <string name="text_copying_directory">Копирование каталога</string>
@@ -873,6 +874,7 @@
     <string name="text_more_details">Подробнее</string>
     <string name="text_move">Переместить</string>
     <string name="text_move_to">Переместить в</string>
+    <string name="text_move_to_other_pane">Переместить в другую панель</string>
     <string name="text_multi_column">Многоколоночный вид</string>
     <string name="text_multi_column_bar_auto">Авто (%1$d)</string>
     <string name="text_multi_column_mode">Режим отображения</string>

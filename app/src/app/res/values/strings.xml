@@ -1242,7 +1242,6 @@
     <string name="text_copy_markdown">Copy Markdown</string>
     <string name="text_copy_same_path_confirm">Source path is the same as destination path. Continue copying?\n\nNew name: \"%1$s\".</string>
     <string name="text_copy_to_clip">Copy to clipboard</string>
-    <string name="text_copy_to_other_pane">Copy to other pane</string>
     <string name="text_copy_value">Copy value</string>
     <string name="text_copying" tools:ignore="TypographyEllipsis">Copying...</string>
     <string name="text_copying_native_libraries">Copying native libraries</string>
@@ -1837,7 +1836,6 @@
     <string name="text_move_folder">Move folder</string>
     <string name="text_move_folder_to_trash">Move folder to trash</string>
     <string name="text_move_items_to_trash">Move items to trash</string>
-    <string name="text_move_to_other_pane">Move to other pane</string>
     <string name="text_move_to_trash_failed">Failed to move to trash</string>
     <string name="text_moved_to_trash">Moved to trash</string>
     <string name="text_moving" tools:ignore="TypographyEllipsis">Moving...</string>
@@ -2179,7 +2177,6 @@
     <string name="text_plugin_third_party">Third-party</string>
     <string name="text_plugin_trusted">Trusted</string>
     <string name="text_plugin_update_all">Update all</string>
-    <string name="text_plugin_update_all_abi_fallback_summary">These plugins have no package for their chosen ABI in the new version, so the automatic one is used this time: %1$s</string>
     <string name="text_plugin_update_all_all_updated">All selected plugins are updated (%1$d)</string>
     <string name="text_plugin_update_all_confirm_in_system_installer">Confirm the update in the system installer. The next plugin starts automatically afterwards</string>
     <string name="text_plugin_update_all_incompatible_group">May be incompatible with this device (%1$d)</string>

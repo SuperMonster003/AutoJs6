@@ -152,6 +152,8 @@ internal class ExplorerPanes(
         relayout()
         placeSelectionToolbars()
         markActivePane()
+        // The cross-pane actions come and go with the other panes (T12). zh-CN: 跨栏动作随其他栏出现或消失 (T12).
+        allPanes.filter { it.isSelecting }.forEach { it.refreshSelectionToolbar() }
         callbacks.onPanesChanged()
     }
 
@@ -245,6 +247,10 @@ internal class ExplorerPanes(
     override fun otherPanes(view: ExplorerView): List<ExplorerView> {
         val shown = panes
         return if (shown.size > 1 && shown.any { it === view }) shown.filter { it !== view } else emptyList()
+    }
+
+    override fun onCrossPaneTargetChanged(view: ExplorerView) {
+        allPanes.filter { it !== view && it.isSelecting }.forEach { it.refreshSelectionToolbar() }
     }
 
     override fun onDirectoryLoaded(view: ExplorerView) {

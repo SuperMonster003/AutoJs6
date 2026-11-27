@@ -72,4 +72,11 @@ internal interface ExplorerColumnHost {
      * [view] 是唯一排列的栏时为空.
      */
     fun otherPanes(view: ExplorerView): List<ExplorerView> = emptyList()
+
+    /**
+     * The directory of [view], or whether it can take files, changed: the other panes refresh their cross-pane actions
+     * (docs/multi-column/ROADMAP.md T50).
+     * zh-CN: [view] 的目录或其能否接收文件发生变化: 其他栏刷新各自的跨栏动作 (docs/multi-column/ROADMAP.md T50).
+     */
+    fun onCrossPaneTargetChanged(view: ExplorerView) = Unit
 }

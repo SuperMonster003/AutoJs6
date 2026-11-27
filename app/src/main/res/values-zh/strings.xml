@@ -568,6 +568,7 @@
     <string name="text_copy_object_selector">复制对象选择器</string>
     <string name="text_copy_path">复制路径</string>
     <string name="text_copy_to">复制到</string>
+    <string name="text_copy_to_other_pane">复制到另一栏</string>
     <string name="text_copying_asset">正在复制资源</string>
     <string name="text_copying_assets_to">正在复制资源到</string>
     <string name="text_copying_directory">正在复制目录</string>
@@ -870,6 +871,7 @@
     <string name="text_more_details">了解详情</string>
     <string name="text_move">移动</string>
     <string name="text_move_to">移动到</string>
+    <string name="text_move_to_other_pane">移动到另一栏</string>
     <string name="text_multi_column">多栏显示</string>
     <string name="text_multi_column_bar_auto">自动 (%1$d)</string>
     <string name="text_multi_column_mode">显示模式</string>

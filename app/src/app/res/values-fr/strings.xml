@@ -1247,7 +1247,6 @@
     <string name="text_copy_markdown">Copier le Markdown</string>
     <string name="text_copy_same_path_confirm">Le chemin source est identique au chemin de destination. Continuer la copie?\n\nNouveau nom : \"%1$s\".</string>
     <string name="text_copy_to_clip">Copier dans le presse-papiers</string>
-    <string name="text_copy_to_other_pane">Copier vers un autre panneau</string>
     <string name="text_copy_value">Copier la valeur</string>
     <string name="text_copying" tools:ignore="TypographyEllipsis">Copie...</string>
     <string name="text_copying_native_libraries">Copie des bibliothèques natives</string>
@@ -1842,7 +1841,6 @@
     <string name="text_move_folder">Déplacer le dossier</string>
     <string name="text_move_folder_to_trash">Déplacer le dossier vers la corbeille</string>
     <string name="text_move_items_to_trash">Déplacer les éléments vers la corbeille</string>
-    <string name="text_move_to_other_pane">Déplacer vers un autre panneau</string>
     <string name="text_move_to_trash_failed">Échec du déplacement vers la corbeille</string>
     <string name="text_moved_to_trash">Déplacé vers la corbeille</string>
     <string name="text_moving" tools:ignore="TypographyEllipsis">Déplacement...</string>
@@ -2184,7 +2182,6 @@
     <string name="text_plugin_third_party">Tiers</string>
     <string name="text_plugin_trusted">De confiance</string>
     <string name="text_plugin_update_all">Tout mettre à jour</string>
-    <string name="text_plugin_update_all_abi_fallback_summary">Ces plugins n\'ont pas de paquet pour l\'ABI choisie dans la nouvelle version, le paquet choisi automatiquement est utilisé cette fois: %1$s</string>
     <string name="text_plugin_update_all_all_updated">Tous les plugins sélectionnés sont à jour (%1$d)</string>
     <string name="text_plugin_update_all_confirm_in_system_installer">Confirmez la mise à jour dans l\'installateur du système. Le plugin suivant démarrera automatiquement ensuite</string>
     <string name="text_plugin_update_all_incompatible_group">Peut-être incompatibles avec cet appareil (%1$d)</string>

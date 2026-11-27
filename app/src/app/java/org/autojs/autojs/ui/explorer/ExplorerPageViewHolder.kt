@@ -285,6 +285,7 @@ internal class ExplorerPageViewHolder(
         if (!explorerPage.canCopy()) {
             menu.removeItem(R.id.action_copy_to)
         }
+        host.explorerView.crossPaneTransfer.prepareMenu(menu, explorerPage)
         // Archive entries only have synthetic paths, which are of no use outside the archive view.
         // zh-CN: 压缩包条目只有合成路径, 离开压缩包视图后没有意义.
         if (explorerPage is ArchiveExplorerPage) {
@@ -384,6 +385,8 @@ internal class ExplorerPageViewHolder(
                         .move(selectedItem.toScriptFile())
                         .ignoreElements()
                         .subscribe({}, { host.showErrorDialog(it, R.string.error_failed_to_move) })
+                R.id.action_copy_to_other_pane, R.id.action_move_to_other_pane ->
+                    explorerView.crossPaneTransfer.start(listOf(selectedItem), move = item.itemId == R.id.action_move_to_other_pane, single = true)
                 R.id.action_rename -> {
                     val renamed = selectedItem as? ExplorerFileItem
                     ScriptOperations(host.context, explorerView, host.currentPage)

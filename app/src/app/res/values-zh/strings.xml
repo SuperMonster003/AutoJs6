@@ -1243,7 +1243,6 @@
     <string name="text_copy_markdown">复制 Markdown</string>
     <string name="text_copy_same_path_confirm">源路径与目标路径相同, 是否继续复制.\n\n新名称: \"%1$s\"</string>
     <string name="text_copy_to_clip">复制到剪贴板</string>
-    <string name="text_copy_to_other_pane">复制到另一栏</string>
     <string name="text_copy_value">复制值</string>
     <string name="text_copying" tools:ignore="TypographyEllipsis">复制中...</string>
     <string name="text_copying_native_libraries">正在复制原生库</string>
@@ -1838,7 +1837,6 @@
     <string name="text_move_folder">移动文件夹</string>
     <string name="text_move_folder_to_trash">将文件夹移入回收站</string>
     <string name="text_move_items_to_trash">将项目移入回收站</string>
-    <string name="text_move_to_other_pane">移动到另一栏</string>
     <string name="text_move_to_trash_failed">移入回收站失败</string>
     <string name="text_moved_to_trash">已移入回收站</string>
     <string name="text_moving" tools:ignore="TypographyEllipsis">移动中...</string>
@@ -2180,7 +2178,6 @@
     <string name="text_plugin_third_party">第三方</string>
     <string name="text_plugin_trusted">受信任</string>
     <string name="text_plugin_update_all">全部更新</string>
-    <string name="text_plugin_update_all_abi_fallback_summary">以下插件所选的 ABI 在新版本中没有安装包, 本次按自动选择安装: %1$s</string>
     <string name="text_plugin_update_all_all_updated">所选插件已全部更新 (%1$d)</string>
     <string name="text_plugin_update_all_confirm_in_system_installer">请在系统安装界面中确认更新, 完成后将自动开始下一个插件</string>
     <string name="text_plugin_update_all_incompatible_group">可能与当前设备不兼容 (%1$d)</string>

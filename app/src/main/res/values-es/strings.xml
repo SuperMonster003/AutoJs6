@@ -571,6 +571,7 @@
     <string name="text_copy_object_selector">Copiar selector de objeto</string>
     <string name="text_copy_path">Copiar ruta</string>
     <string name="text_copy_to">Copiar a</string>
+    <string name="text_copy_to_other_pane">Copiar a otro panel</string>
     <string name="text_copying_asset">Copiando asset</string>
     <string name="text_copying_assets_to">Copiando assets a</string>
     <string name="text_copying_directory">Copiando directorio</string>
@@ -873,6 +874,7 @@
     <string name="text_more_details">Detalles</string>
     <string name="text_move">Mover</string>
     <string name="text_move_to">Mover a</string>
+    <string name="text_move_to_other_pane">Mover a otro panel</string>
     <string name="text_multi_column">Vista multicolumna</string>
     <string name="text_multi_column_bar_auto">Automático (%1$d)</string>
     <string name="text_multi_column_mode">Modo de visualización</string>

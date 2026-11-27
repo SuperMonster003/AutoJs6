@@ -133,7 +133,8 @@ internal class ExplorerSelectionToolbarController(
         button.selectionActionIcon.setPadding(iconPadding, iconPadding, iconPadding, iconPadding)
         button.selectionActionText.text = action.label
         button.root.contentDescription = action.label
-        button.root.setOnClickListener { action.onClick() }
+        val onDisabledClick = action.onDisabledClick
+        button.root.setOnClickListener { if (action.enabled) action.onClick() else onDisabledClick?.invoke() }
         val onLongClick = action.onLongClick
         if (onLongClick != null) {
             button.root.setOnLongClickListener { onLongClick() }
@@ -141,7 +142,7 @@ internal class ExplorerSelectionToolbarController(
             button.root.setOnLongClickListener(null)
             button.root.isLongClickable = false
         }
-        updateActionState(button.root, action.enabled)
+        updateActionState(button.root, action.enabled, explainsWhenDisabled = onDisabledClick != null)
     }
 
     private fun showOverflowActions() {
@@ -339,8 +340,8 @@ internal class ExplorerSelectionToolbarController(
         return binding.selectionToolbar.height.takeIf { it > 0 } ?: fallbackHeight
     }
 
-    private fun updateActionState(view: View, enabled: Boolean) {
-        view.isEnabled = enabled
+    private fun updateActionState(view: View, enabled: Boolean, explainsWhenDisabled: Boolean = false) {
+        view.isEnabled = enabled || explainsWhenDisabled
         view.alpha = if (enabled) 1.0f else 0.38f
     }
 

@@ -9,8 +9,9 @@ Runs the device tests of the cross-pane actions with the preconditions they need
      ends the host process, which is why the tests do not do it themselves);
   2. --size: the display as a phone (418 x 975dp: 1096 x 2560 at 420dpi) or a tablet (847 x 1356dp: 1800 x 2880 at
      340dpi, which holds three panes); `keep` leaves it as it is. The size and density found before are restored;
-  3. each test class (default: ExplorerCrossPaneTransferDeviceTest; --class repeats, a simple name means
-     org.autojs.autojs.ui.explorer.NAME) through `am instrument -w -r`, printing PASS with
+  3. each test class (default: ExplorerCrossPaneTransferDeviceTest, the transfers (P6.1), and
+     ExplorerCrossPaneActionsDeviceTest, the toolbar and the menus (P6.2), whose three-pane case runs at the tablet size
+     only; --class repeats, a simple name means org.autojs.autojs.ui.explorer.NAME) through `am instrument -w -r`, printing PASS with
      the number of tests, or FAIL with the failed tests and the head of the first stack;
   4. the fixture directory /storage/emulated/0/mc-cross-test is removed (a crashed test skips its own cleanup).
 
@@ -20,7 +21,8 @@ Exit code 0 when every class passes.
 
 zh-CN: "复制到另一栏" 与 "移动到另一栏" 的设备检查 (docs/multi-column/ROADMAP.md P6.1 - P6.2, D4, T13). 为跨栏动作的设备测试准备前置条件,
 逐类运行并在结束时全部还原: 宿主的所有文件访问权限 (测试夹具位于共享存储, 版本历史只作用于此; 结束时恢复原来的模式, 撤销会结束宿主进程,
-所以测试自身不做), 屏幕尺寸 (手机 / 平板 / 保持), 各测试类的通过 / 失败, 以及删除夹具目录. 不在此构建.
+所以测试自身不做), 屏幕尺寸 (手机 / 平板 / 保持), 各测试类的通过 / 失败 (默认为传输 (P6.1) 与工具栏及菜单入口 (P6.2) 两类, 后者的三栏用例
+只在平板尺寸下运行), 以及删除夹具目录. 不在此构建.
 """
 
 import argparse
@@ -29,7 +31,7 @@ import subprocess
 import sys
 
 TEST_PACKAGE = "org.autojs.autojs.ui.explorer"
-DEFAULT_CLASSES = ["ExplorerCrossPaneTransferDeviceTest"]
+DEFAULT_CLASSES = ["ExplorerCrossPaneTransferDeviceTest", "ExplorerCrossPaneActionsDeviceTest"]
 SIZES = {"phone": ("1096x2560", "420"), "tablet": ("1800x2880", "340")}
 FIXTURE = "/storage/emulated/0/mc-cross-test"
 

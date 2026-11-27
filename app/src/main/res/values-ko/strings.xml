@@ -573,6 +573,7 @@
     <string name="text_copy_object_selector">객체 선택자 복사</string>
     <string name="text_copy_path">경로 복사</string>
     <string name="text_copy_to">복사 위치</string>
+    <string name="text_copy_to_other_pane">다른 분할 창으로 복사</string>
     <string name="text_copying_asset">asset 복사 중</string>
     <string name="text_copying_assets_to">assets 복사 중:</string>
     <string name="text_copying_directory">디렉터리 복사 중</string>
@@ -875,6 +876,7 @@
     <string name="text_more_details">세부</string>
     <string name="text_move">이동</string>
     <string name="text_move_to">이동 위치</string>
+    <string name="text_move_to_other_pane">다른 분할 창으로 이동</string>
     <string name="text_multi_column">다중 열 표시</string>
     <string name="text_multi_column_bar_auto">자동 (%1$d)</string>
     <string name="text_multi_column_mode">표시 모드</string>

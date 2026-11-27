@@ -1333,7 +1333,44 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
         } else {
             selectedItems.all { it.canDelete() }
         }
+        // With other panes, "Copy to other pane", "Move to other pane" and "Delete" are the buttons, "Copy to" and "Move
+        // to" go under "More" (docs/multi-column/ROADMAP.md T12, appendix A Q3 (a)); a restricted target dims the two,
+        // and a tap on them says why (T50).
+        // zh-CN: 有其他栏时, 按钮为 "复制到另一栏", "移动到另一栏" 与 "删除", "复制到" 与 "移动到" 进 "更多" (docs/multi-column/ROADMAP.md
+        // T12, 附录 A Q3 (a)); 目标受限时这两个按钮变暗, 点按时说明原因 (T50).
+        val crossPaneTargets = if (selectedItems.isEmpty() || archiveSelection) emptyList() else crossPaneTransfer.targets()
+        val crossPane = crossPaneTargets.isNotEmpty()
+        val crossPaneEnabled = ExplorerCrossPane.isEnabled(crossPaneTargets)
+        val transferLevel = if (crossPane) ExplorerSelectionActionLevel.SECONDARY else ExplorerSelectionActionLevel.PRIMARY
         val actions = buildList {
+            if (crossPane) {
+                val canCopy = selectedItems.all { it.canCopy() }
+                val canMove = selectedItems.all { it.canMove() }
+                add(
+                    ExplorerSelectionAction(
+                        key = SELECTION_ACTION_COPY_TO_OTHER_PANE,
+                        label = context.getString(R.string.text_copy_to_other_pane),
+                        iconRes = R.drawable.ic_content_copy_black_24dp,
+                        iconPaddingDp = 1F,
+                        level = ExplorerSelectionActionLevel.PRIMARY,
+                        enabled = canCopy && crossPaneEnabled,
+                        onDisabledClick = { crossPaneTransfer.explainUnavailable(move = false) }.takeIf { canCopy },
+                        onClick = { transferSelectedToOtherPane(move = false) },
+                    ),
+                )
+                add(
+                    ExplorerSelectionAction(
+                        key = SELECTION_ACTION_MOVE_TO_OTHER_PANE,
+                        label = context.getString(R.string.text_move_to_other_pane),
+                        iconRes = R.drawable.ic_move_to,
+                        iconPaddingDp = 1.5F,
+                        level = ExplorerSelectionActionLevel.PRIMARY,
+                        enabled = canMove && crossPaneEnabled,
+                        onDisabledClick = { crossPaneTransfer.explainUnavailable(move = true) }.takeIf { canMove },
+                        onClick = { transferSelectedToOtherPane(move = true) },
+                    ),
+                )
+            }
             if (archiveExtraction) {
                 add(
                     ExplorerSelectionAction(
@@ -1354,7 +1391,7 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
                         label = context.getString(R.string.text_copy_to),
                         iconRes = R.drawable.ic_content_copy_black_24dp,
                         iconPaddingDp = 1F,
-                        level = ExplorerSelectionActionLevel.PRIMARY,
+                        level = transferLevel,
                         enabled = selectedItems.all { it.canCopy() },
                         onClick = ::copySelectedItems,
                     ),
@@ -1365,7 +1402,7 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
                         label = context.getString(R.string.text_move_to),
                         iconRes = R.drawable.ic_move_to,
                         iconPaddingDp = 1.5F,
-                        level = ExplorerSelectionActionLevel.PRIMARY,
+                        level = transferLevel,
                         enabled = selectedItems.all { it.canMove() },
                         onClick = ::moveSelectedItems,
                     ),
@@ -1412,6 +1449,21 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
         }
         updateArchiveExtractionAction()
         updateProjectToolbarVisibility()
+    }
+
+    private fun transferSelectedToOtherPane(move: Boolean) {
+        val items = mSelection.items.toList()
+        if (items.isEmpty()) return
+        crossPaneTransfer.start(items, move, single = false) { clearSelection() }
+    }
+
+    /**
+     * Renders the selection toolbar again while selecting, for a change of another pane that its cross-pane actions
+     * depend on (docs/multi-column/ROADMAP.md T50).
+     * zh-CN: 多选期间重新渲染多选工具栏, 用于其他栏的变化影响跨栏动作时 (docs/multi-column/ROADMAP.md T50).
+     */
+    internal fun refreshSelectionToolbar() {
+        if (isInSelectionMode) updateSelectionToolbar()
     }
 
     private fun copySelectedItems() {
@@ -2289,6 +2341,7 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
             }
         }
         mOnArchiveModeStateChangeListener?.invoke(directoryOperationsBlocked)
+        columnHost?.onCrossPaneTargetChanged(this)
     }
 
     /** Keeps navigation history when the floating explorer returns to the working directory. */
@@ -2842,6 +2895,8 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
 
         private const val SELECTION_ACTION_COPY = "copy"
         private const val SELECTION_ACTION_MOVE = "move"
+        private const val SELECTION_ACTION_COPY_TO_OTHER_PANE = "copy-to-other-pane"
+        private const val SELECTION_ACTION_MOVE_TO_OTHER_PANE = "move-to-other-pane"
         private const val SELECTION_ACTION_DELETE = "delete"
         private const val SELECTION_ACTION_EXTRACT = "extract"
         private const val SELECTION_ACTION_COPY_PATH = "copy-path"

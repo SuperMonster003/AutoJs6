@@ -57,6 +57,10 @@ internal class ExplorerBuiltInActionHandler(
                     .ignoreElements()
                     .subscribe({}, { host.showError(it, R.string.error_failed_to_copy) })
             }
+            R.id.action_copy_to_other_pane, R.id.action_move_to_other_pane -> {
+                val selected = host.selectedItem ?: return false
+                host.explorerView.crossPaneTransfer.start(listOf(selected), move = item.itemId == R.id.action_move_to_other_pane, single = true)
+            }
             R.id.action_copy_path -> {
                 val selected = host.selectedItem ?: return false
                 ExplorerViewHelper.copyPaths(host.context, listOf(selected))

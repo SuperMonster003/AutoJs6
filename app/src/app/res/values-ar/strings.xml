@@ -1249,7 +1249,6 @@
     <string name="text_copy_markdown">نسخ Markdown</string>
     <string name="text_copy_same_path_confirm">مسار المصدر هو نفسه مسار الوجهة. هل تريد متابعة النسخ?\n\nالاسم الجديد: \"%1$s\".</string>
     <string name="text_copy_to_clip">نسخ إلى الحافظة</string>
-    <string name="text_copy_to_other_pane">نسخ إلى جزء آخر</string>
     <string name="text_copy_value">نسخ القيمة</string>
     <string name="text_copying" tools:ignore="TypographyEllipsis">جارٍ النسخ...</string>
     <string name="text_copying_native_libraries">جارٍ نسخ المكتبات الأصلية</string>
@@ -1844,7 +1843,6 @@
     <string name="text_move_folder">نقل المجلد</string>
     <string name="text_move_folder_to_trash">نقل المجلد إلى سلة المحذوفات</string>
     <string name="text_move_items_to_trash">نقل العناصر إلى سلة المحذوفات</string>
-    <string name="text_move_to_other_pane">نقل إلى جزء آخر</string>
     <string name="text_move_to_trash_failed">فشل النقل إلى سلة المحذوفات</string>
     <string name="text_moved_to_trash">تم النقل إلى سلة المحذوفات</string>
     <string name="text_moving" tools:ignore="TypographyEllipsis">جارٍ النقل...</string>
@@ -2186,7 +2184,6 @@
     <string name="text_plugin_third_party">تابع لجهة خارجية</string>
     <string name="text_plugin_trusted">موثوق</string>
     <string name="text_plugin_update_all">تحديث الكل</string>
-    <string name="text_plugin_update_all_abi_fallback_summary">لا توجد حزمة لـ ABI المختار لهذه الإضافات في الإصدار الجديد, لذا تستخدم الحزمة المختارة تلقائيا هذه المرة: %1$s</string>
     <string name="text_plugin_update_all_all_updated">تم تحديث جميع الإضافات المحددة (%1$d)</string>
     <string name="text_plugin_update_all_confirm_in_system_installer">أكّد التحديث في مثبّت النظام. ستبدأ الإضافة التالية تلقائيًا بعد ذلك</string>
     <string name="text_plugin_update_all_incompatible_group">قد لا تكون متوافقة مع هذا الجهاز (%1$d)</string>

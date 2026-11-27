@@ -1247,7 +1247,6 @@
     <string name="text_copy_markdown">Скопировать Markdown</string>
     <string name="text_copy_same_path_confirm">Исходный путь совпадает с путем назначения. Продолжить копирование?\n\nНовое имя: \"%1$s\".</string>
     <string name="text_copy_to_clip">Копировать в буфер обмена</string>
-    <string name="text_copy_to_other_pane">Копировать в другую панель</string>
     <string name="text_copy_value">Копировать значение</string>
     <string name="text_copying" tools:ignore="TypographyEllipsis">Копирование...</string>
     <string name="text_copying_native_libraries">Копирование нативных библиотек</string>
@@ -1842,7 +1841,6 @@
     <string name="text_move_folder">Переместить папку</string>
     <string name="text_move_folder_to_trash">Переместить папку в корзину</string>
     <string name="text_move_items_to_trash">Переместить элементы в корзину</string>
-    <string name="text_move_to_other_pane">Переместить в другую панель</string>
     <string name="text_move_to_trash_failed">Не удалось переместить в корзину</string>
     <string name="text_moved_to_trash">Перемещено в корзину</string>
     <string name="text_moving" tools:ignore="TypographyEllipsis">Перемещение...</string>
@@ -2184,7 +2182,6 @@
     <string name="text_plugin_third_party">Сторонний</string>
     <string name="text_plugin_trusted">Доверенный</string>
     <string name="text_plugin_update_all">Обновить все</string>
-    <string name="text_plugin_update_all_abi_fallback_summary">У этих плагинов нет пакета для выбранного ABI в новой версии, на этот раз используется автоматически выбранный пакет: %1$s</string>
     <string name="text_plugin_update_all_all_updated">Все выбранные плагины обновлены (%1$d)</string>
     <string name="text_plugin_update_all_confirm_in_system_installer">Подтвердите обновление в системном установщике. После этого автоматически начнётся следующий плагин</string>
     <string name="text_plugin_update_all_incompatible_group">Могут быть несовместимы с этим устройством (%1$d)</string>

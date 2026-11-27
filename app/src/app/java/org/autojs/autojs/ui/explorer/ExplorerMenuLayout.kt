@@ -43,7 +43,11 @@ object ExplorerMenuLayout {
         "action_info",
         "action_favorite",
         "action_move_to",
+        // Shown only with two or more panes, each right after its counterpart (docs/multi-column/ROADMAP.md T13, T56).
+        // zh-CN: 仅在两栏及以上时显示, 各自紧跟对应项 (docs/multi-column/ROADMAP.md T13, T56).
+        "action_move_to_other_pane",
         "action_copy_to",
+        "action_copy_to_other_pane",
         "action_rename",
         "action_delete",
         "action_copy_path",

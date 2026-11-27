@@ -788,6 +788,7 @@ internal class ExplorerItemViewHolder(
         if (!mExplorerItem.canCopy()) {
             menu.removeItem(R.id.action_copy_to)
         }
+        host.explorerView.crossPaneTransfer.prepareMenu(menu, mExplorerItem)
         if (!mExplorerItem.canRename()) {
             menu.removeItem(R.id.action_rename)
         }

@@ -72,7 +72,10 @@ internal class PrivilegedExplorerOperationsController(
         PopupMenu(context, anchor).apply {
             if (item !is ExplorerPage) menu.add(0, R.id.explorer_privileged_open, 0, R.string.text_open)
             menu.add(0, R.id.action_copy_to, 1, R.string.text_copy_to)
+            menu.add(0, R.id.action_copy_to_other_pane, 1, R.string.text_copy_to_other_pane)
             menu.add(0, R.id.action_move_to, 2, R.string.text_move_to)
+            menu.add(0, R.id.action_move_to_other_pane, 2, R.string.text_move_to_other_pane)
+            explorer.crossPaneTransfer.prepareMenu(menu, item)
             menu.add(0, R.id.action_rename, 3, R.string.text_rename)
             menu.add(0, R.id.action_delete, 4, R.string.text_delete)
             menu.add(0, R.id.action_copy_path, 5, R.string.text_copy_path)
@@ -90,6 +93,8 @@ internal class PrivilegedExplorerOperationsController(
             R.id.explorer_privileged_open -> open(item)
             R.id.action_copy_to -> transfer(listOf(item), move = false)
             R.id.action_move_to -> transfer(listOf(item), move = true)
+            R.id.action_copy_to_other_pane, R.id.action_move_to_other_pane ->
+                explorer.crossPaneTransfer.start(listOf(item), move = action.itemId == R.id.action_move_to_other_pane, single = true)
             R.id.action_rename -> rename(item)
             R.id.action_delete -> delete(listOf(item))
             R.id.action_copy_path -> ExplorerViewHelper.copyPaths(context, listOf(item))

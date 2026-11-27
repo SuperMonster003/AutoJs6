@@ -34,7 +34,10 @@ import org.autojs.autojs.core.plugin.explorer.archive.ExplorerArchiveOpenInterac
 import org.autojs.autojs.core.plugin.explorer.archive.ExplorerArchiveOpenRequestOptions
 import org.autojs.autojs.core.plugin.explorer.archive.ExplorerArchiveSessionConnection
 import org.autojs.autojs.core.plugin.explorer.explorerArchiveFailureReason
+import org.autojs.autojs.model.explorer.ExplorerDirPage
 import org.autojs.autojs.model.explorer.ExplorerItem
+import org.autojs.autojs.model.explorer.Explorers
+import org.autojs.autojs.model.script.ScriptFile
 import org.autojs.autojs.pio.PFiles
 import org.autojs.autojs.ui.explorer.ExplorerActionFailureText.ArchiveOperation
 import org.autojs.autojs.ui.filechooser.FileChooserDialogBuilder
@@ -1029,10 +1032,21 @@ internal class ExplorerArchiveCoordinator(
     ) {
         if (extractionUiState !== uiState || uiState.attempt !== attempt) return
         finishExtractionUi(uiState)
+        notifyDestinationChanged(uiState)
         ViewUtils.showToast(
             host.archiveContext,
             host.archiveContext.getString(R.string.text_archive_extraction_completed, result.outputDisplayPath),
         )
+    }
+
+    /**
+     * Tells the explorers that the destination directory changed, so that a pane showing it lists the extracted entries,
+     * or no longer lists the partial ones (docs/multi-column/ROADMAP.md T13, T54).
+     * zh-CN: 告知各文件管理器目标目录已变化, 使显示该目录的栏列出解压出的条目, 或不再列出未完成的条目 (docs/multi-column/ROADMAP.md
+     * T13, T54).
+     */
+    private fun notifyDestinationChanged(uiState: ArchiveExtractionUiState) {
+        Explorers.workspace().notifyChildrenChanged(ExplorerDirPage(ScriptFile(uiState.destinationDirectory.path), null))
     }
 
     /** [reason] is that of the failure code, or of the exception that kept the extraction from starting. */
@@ -1052,6 +1066,7 @@ internal class ExplorerArchiveCoordinator(
             return
         }
         finishExtractionUi(uiState)
+        notifyDestinationChanged(uiState)
         val message = when (failure.code) {
             ExplorerArchiveSessionValues.EXTRACTION_ERROR_CANCELLED ->
                 host.archiveContext.getString(R.string.text_archive_extraction_cancelled)

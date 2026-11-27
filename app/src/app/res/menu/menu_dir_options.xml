@@ -9,8 +9,14 @@
         android:id="@+id/action_move_to"
         android:title="@string/text_move_to" />
     <item
+        android:id="@+id/action_move_to_other_pane"
+        android:title="@string/text_move_to_other_pane" />
+    <item
         android:id="@+id/action_copy_to"
         android:title="@string/text_copy_to" />
+    <item
+        android:id="@+id/action_copy_to_other_pane"
+        android:title="@string/text_copy_to_other_pane" />
     <item
         android:id="@+id/action_rename"
         android:title="@string/text_rename" />

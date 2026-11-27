@@ -46,6 +46,13 @@ internal class ExplorerSelectionAction(
     val level: ExplorerSelectionActionLevel,
     val group: ExplorerSelectionActionGroup = ExplorerSelectionActionGroup.HOST,
     val enabled: Boolean = true,
+    /**
+     * When set, a disabled toolbar button stays tappable, dimmed, and a tap runs this instead of [onClick] to say why it
+     * is disabled ("Copy to other pane" with a restricted target pane, docs/multi-column/ROADMAP.md T50).
+     * zh-CN: 设置后, 禁用的工具栏按钮仍可点按 (变暗显示), 点按时运行此项而不是 [onClick], 说明不可用的原因 (目标栏受限时的
+     * "复制到另一栏", docs/multi-column/ROADMAP.md T50).
+     */
+    val onDisabledClick: (() -> Unit)? = null,
     val onLongClick: (() -> Boolean)? = null,
     val onClick: () -> Unit,
 ) {

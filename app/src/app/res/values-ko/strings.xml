@@ -1249,7 +1249,6 @@
     <string name="text_copy_markdown">Markdown 복사</string>
     <string name="text_copy_same_path_confirm">원본 경로와 대상 경로가 같습니다. 계속 복사하시겠습니까?\n\n새 이름: \"%1$s\".</string>
     <string name="text_copy_to_clip">클립 보드에 복사</string>
-    <string name="text_copy_to_other_pane">다른 분할 창으로 복사</string>
     <string name="text_copy_value">값을 복사하십시오</string>
     <string name="text_copying" tools:ignore="TypographyEllipsis">복사 중...</string>
     <string name="text_copying_native_libraries">네이티브 라이브러리 복사 중</string>
@@ -1844,7 +1843,6 @@
     <string name="text_move_folder">폴더 이동</string>
     <string name="text_move_folder_to_trash">폴더를 휴지통으로 이동</string>
     <string name="text_move_items_to_trash">항목을 휴지통으로 이동</string>
-    <string name="text_move_to_other_pane">다른 분할 창으로 이동</string>
     <string name="text_move_to_trash_failed">휴지통으로 이동하지 못했습니다</string>
     <string name="text_moved_to_trash">휴지통으로 이동했습니다</string>
     <string name="text_moving" tools:ignore="TypographyEllipsis">이동 중...</string>
@@ -2186,7 +2184,6 @@
     <string name="text_plugin_third_party">서드파티</string>
     <string name="text_plugin_trusted">신뢰됨</string>
     <string name="text_plugin_update_all">모두 업데이트</string>
-    <string name="text_plugin_update_all_abi_fallback_summary">다음 플러그인은 선택한 ABI의 패키지가 새 버전에 없어 이번에는 자동으로 선택한 패키지를 사용합니다: %1$s</string>
     <string name="text_plugin_update_all_all_updated">선택한 플러그인을 모두 업데이트했습니다 (%1$d)</string>
     <string name="text_plugin_update_all_confirm_in_system_installer">시스템 설치 화면에서 업데이트를 확인하세요. 완료되면 다음 플러그인이 자동으로 시작됩니다</string>
     <string name="text_plugin_update_all_incompatible_group">이 기기와 호환되지 않을 수 있음 (%1$d)</string>

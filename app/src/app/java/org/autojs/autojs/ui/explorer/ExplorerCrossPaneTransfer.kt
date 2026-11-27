@@ -1,5 +1,6 @@
 package org.autojs.autojs.ui.explorer
 
+import android.view.Menu
 import com.afollestad.materialdialogs.MaterialDialog
 import io.reactivex.Observable
 import org.autojs.autojs.model.explorer.ExplorerItem
@@ -28,6 +29,18 @@ internal class ExplorerCrossPaneTransfer(private val view: ExplorerView) {
     /** The targets the other panes offer now, empty with a single pane. zh-CN: 其他各栏当前提供的目标, 单栏时为空. */
     fun targets(): List<ExplorerCrossPane.Target> =
         view.columnHost?.otherPanes(view).orEmpty().map { it.crossPaneTarget() }
+
+    /**
+     * Keeps "Copy to other pane" and "Move to other pane" in the [menu] of [item] only with other panes, and only where
+     * the item can be copied or moved (T13). A restricted target keeps them: a tap explains why (T50).
+     * zh-CN: 只在有其他栏时, 且条目可以复制或移动时, 在 [item] 的 [menu] 中保留 "复制到另一栏" 与 "移动到另一栏" (T13). 目标受限时
+     * 仍保留: 点按后说明原因 (T50).
+     */
+    fun prepareMenu(menu: Menu, item: ExplorerItem) {
+        val panes = targets().isNotEmpty()
+        if (!panes || !item.canCopy()) menu.removeItem(R.id.action_copy_to_other_pane)
+        if (!panes || !item.canMove()) menu.removeItem(R.id.action_move_to_other_pane)
+    }
 
     /**
      * Copies or moves [items] to another pane: straight to the other one with two panes, to the one the user picks with

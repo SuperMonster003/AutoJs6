@@ -573,6 +573,7 @@
     <string name="text_copy_object_selector">نسخ محدد الكائن</string>
     <string name="text_copy_path">نسخ المسار</string>
     <string name="text_copy_to">نسخ إلى</string>
+    <string name="text_copy_to_other_pane">نسخ إلى جزء آخر</string>
     <string name="text_copying_asset">جارٍ نسخ asset</string>
     <string name="text_copying_assets_to">جارٍ نسخ assets إلى</string>
     <string name="text_copying_directory">جارٍ نسخ المجلد</string>
@@ -875,6 +876,7 @@
     <string name="text_more_details">تفاصيل</string>
     <string name="text_move">نقل</string>
     <string name="text_move_to">نقل إلى</string>
+    <string name="text_move_to_other_pane">نقل إلى جزء آخر</string>
     <string name="text_multi_column">عرض متعدد الأعمدة</string>
     <string name="text_multi_column_bar_auto">تلقائي (%1$d)</string>
     <string name="text_multi_column_mode">وضع العرض</string>

@@ -572,6 +572,7 @@
     <string name="text_copy_object_selector">オブジェクト形式セレクタをコピー</string>
     <string name="text_copy_path">パスをコピー</string>
     <string name="text_copy_to">コピー先</string>
+    <string name="text_copy_to_other_pane">別のペインにコピー</string>
     <string name="text_copying_asset">asset をコピー中</string>
     <string name="text_copying_assets_to">assets をコピー中:</string>
     <string name="text_copying_directory">ディレクトリをコピー中</string>
@@ -874,6 +875,7 @@
     <string name="text_more_details">詳細</string>
     <string name="text_move">移動</string>
     <string name="text_move_to">移動先</string>
+    <string name="text_move_to_other_pane">別のペインに移動</string>
     <string name="text_multi_column">マルチカラム表示</string>
     <string name="text_multi_column_bar_auto">自動 (%1$d)</string>
     <string name="text_multi_column_mode">表示モード</string>
