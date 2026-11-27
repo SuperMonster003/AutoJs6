@@ -5,7 +5,7 @@ import android.os.Build;
 import android.util.Log;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
-import org.autojs.autojs.core.debug.DebugCore;
+import org.autojs.autojs.core.debug.DebugHooks;
 import org.autojs.autojs.core.plugin.guide.MissingPluginGuide;
 import org.autojs.autojs.core.plugin.javapackage.PluginJavaPackageMessages;
 import org.autojs.autojs.engine.compile.CompileSupport;
@@ -289,7 +289,7 @@ public class ScriptEngineService {
         try {
             // An execution with a debugging request may be held until a frontend lets it start (3-Probe Debugger ROADMAP P1.7).
             // zh-CN: 带调试请求的执行可能被持有, 直到前端放行 (3-Probe Debugger ROADMAP P1.7).
-            started = DebugCore.startExecution(execution, start, () -> removeExecutionIfSame(executions, execution));
+            started = DebugHooks.startExecution(execution, start, () -> removeExecutionIfSame(executions, execution));
             return execution;
         } finally {
             if (!started) {

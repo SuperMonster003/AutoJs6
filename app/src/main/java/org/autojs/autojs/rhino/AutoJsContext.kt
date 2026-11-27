@@ -1,6 +1,6 @@
 package org.autojs.autojs.rhino
 
-import org.autojs.autojs.core.debug.DebugCore
+import org.autojs.autojs.core.debug.DebugHooks
 import org.autojs.autojs.engine.RhinoJavaScriptEngine
 import org.autojs.autojs.runtime.api.modules.ScriptMessages
 import org.autojs.autojs.util.RhinoUtils.unregisterStandardObjects
@@ -93,7 +93,7 @@ class AutoJsContext(factory: ContextFactory?) : Context(factory) {
             restored.installBinding(this)
         } else {
             clearBinding()
-            DebugCore.onThreadLeft(engine, thread)
+            DebugHooks.onThreadLeft(engine, thread)
         }
     }
 
@@ -102,7 +102,7 @@ class AutoJsContext(factory: ContextFactory?) : Context(factory) {
     private fun clearBinding() {
         (factory as? AndroidContextFactory)?.let { wrapFactory = it.wrapFactory }
         unregisterStandardObjects()
-        DebugCore.onBindingCleared(this)
+        DebugHooks.onBindingCleared(this)
     }
 
     /**
@@ -153,7 +153,7 @@ class AutoJsContext(factory: ContextFactory?) : Context(factory) {
         unhandledPromiseTracker.process { reason ->
             // The exception breakpoints of a debugged execution may stop here first (3-Probe Debugger P1.4).
             // zh-CN: 被调试执行的异常断点可能先在此停下 (3-Probe Debugger P1.4).
-            DebugCore.onUnhandledRejection(this, reason)
+            DebugHooks.onUnhandledRejection(this, reason)
             loop?.reportUnhandledRejection(ScriptEventLoop.describeRejection(reason))
         }
     }

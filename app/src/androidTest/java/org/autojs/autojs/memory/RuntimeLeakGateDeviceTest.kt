@@ -27,12 +27,6 @@ import org.autojs.autojs.core.accessibility.AccessibilityService
 import org.autojs.autojs.core.plugin.center.PluginEnableStore
 import org.autojs.autojs.core.plugin.center.PluginTrustManager
 import org.autojs.autojs.core.plugin.speech.SpeechPluginHost
-import org.autojs.autojs.core.debug.DebugAttachOptions
-import org.autojs.autojs.core.debug.DebugCore
-import org.autojs.autojs.core.debug.DebugEvent
-import org.autojs.autojs.core.debug.DebugFrontend
-import org.autojs.autojs.core.debug.DebugSession
-import org.autojs.autojs.core.debug.EvaluateContext
 import org.autojs.autojs.engine.JavaScriptEngine
 import org.autojs.autojs.engine.ScriptEngine
 import org.autojs.autojs.engine.ScriptEngineManager
@@ -104,12 +98,9 @@ class RuntimeLeakGateDeviceTest {
     @Volatile
     private var protocolListener: ScriptExecutionListener? = null
 
-    /** The lease and the frontend of the current S18 run (debugged), closed when the run ends. */
+    /** The debugger of the current S18 run (debugged, [GateDebugging]), closed when the run ends. */
     @Volatile
-    private var debugLease: AutoCloseable? = null
-
-    @Volatile
-    private var debugFrontend: GateDebugFrontend? = null
+    private var debugging: GateDebugging? = null
 
     private val runId by lazy {
         (arguments.getString("memoryGateRunId") ?: "manual-${System.currentTimeMillis()}").also {
@@ -465,53 +456,17 @@ class RuntimeLeakGateDeviceTest {
             tracker.window = null
             protocolListener?.let { service.unregisterGlobalScriptExecutionListener(it) }
             protocolListener = null
-            debugLease?.let { runCatching { it.close() } }
-            debugLease = null
-            debugFrontend = null
+            debugging?.close()
+            debugging = null
         }
     }
 
     // S18: the run has ended; the lease closes and what the debug core still holds becomes script statistics (all must be 0).
     // zh-CN: S18: 运行已结束; 关闭租约, 调试核心仍持有的东西记为脚本统计 (都必须为 0).
     private fun endDebugging(mode: GateMode, outcome: RunOutcome) {
-        val frontend = debugFrontend
-        debugLease?.close()
-        debugLease = null
-        debugFrontend = null
-        val core = DebugCore.instance
-        outcome.stats["debugTargetsLeft"] = core.targets().size.toDouble()
-        outcome.stats["debugEnabled"] = if (core.isEnabled) 1.0 else 0.0
-        outcome.stats["debugUiThreadPaused"] = if (DebugCore.isUiThreadPaused) 1.0 else 0.0
-        outcome.stats["debugInspectFailures"] = (frontend?.failures?.get() ?: 1).toDouble()
-        val stops = frontend?.stops?.get() ?: 0
-        outcome.stats["debugStops"] = stops.toDouble()
-        outcome.stats["debugMissedStops"] = if (mode == GateMode.NORMAL) maxOf(0, DEBUG_STOPS - stops).toDouble() else 0.0
-    }
-
-    /**
-     * The frontend of S18: inspects each stop on the stopped thread (frames, scopes, variables, an evaluation) and resumes it.
-     * zh-CN: S18 的前端: 在停下的线程上检查每次停下 (帧, 作用域, 变量, 一次求值) 后继续.
-     */
-    class GateDebugFrontend : DebugFrontend {
-        override val label = "memory-gate"
-        val session = AtomicReference<DebugSession>()
-        val stops = java.util.concurrent.atomic.AtomicInteger()
-        val failures = java.util.concurrent.atomic.AtomicInteger()
-
-        override fun onEvent(event: DebugEvent) {
-            if (event !is DebugEvent.Stopped) return
-            val session = session.get() ?: return
-            stops.incrementAndGet()
-            try {
-                val frame = session.stackFrames(event.threadId, 0, 1).frames.first()
-                session.scopes(frame.id).forEach { session.variables(it.variablesReference) }
-                session.evaluate("typeof total", frame.id, EvaluateContext.WATCH)
-            } catch (e: Exception) {
-                failures.incrementAndGet()
-            } finally {
-                runCatching { session.resume() }
-            }
-        }
+        val debugging = debugging
+        this.debugging = null
+        if (debugging != null) debugging.end(mode == GateMode.NORMAL, outcome.stats) else outcome.stats["debugInspectFailures"] = 1.0
     }
 
     /** Kept in its own frame so that no local of the test method references the execution. Returns the run's marker. */
@@ -558,21 +513,11 @@ class RuntimeLeakGateDeviceTest {
         if (scenario.debugged) {
             // A launch request held until the frontend ends its configuration, as the editor starts its run (3-Probe P1.9).
             // zh-CN: 被持有到前端结束配置的 launch 请求, 与编辑器启动其运行的方式相同 (3-Probe P1.9).
-            val core = DebugCore.instance
-            val lease = core.enableDebugging()
-            debugLease = lease
-            val frontend = GateDebugFrontend()
-            debugFrontend = frontend
-            val request = core.launchRequest(frontend, DebugAttachOptions())
-            config.debugRequest = request
+            val debugging = GateDebugging.create() ?: throw IllegalStateException("S18 runs only with the debug core (skipReason)")
+            this.debugging = debugging
+            debugging.prepare(config)
             service.execute(StringScriptSource(marker, scenario.source(environment, mode, marker)), listener, config)
-            val session = request.session
-            if (session == null) {
-                outcome.errors += "the run did not take the debug request"
-            } else {
-                frontend.session.set(session)
-                session.configurationDone()
-            }
+            if (!debugging.attach()) outcome.errors += "the run did not take the debug request"
             return marker
         }
         service.execute(StringScriptSource(marker, scenario.source(environment, mode, marker)), listener, config)
@@ -629,6 +574,7 @@ class RuntimeLeakGateDeviceTest {
         "S6", "S14" -> if (Settings.canDrawOverlays(context)) null else "the host has no overlay permission"
         "S12" -> pluginSkipReason()
         "S13" -> speechSkipReason()
+        "S18" -> if (GateDebugging.create() != null) null else "the debug core is only in AutoJs6 (app flavor, docs/inrt-slim/ROADMAP.md P6.19)"
         else -> null
     }
 
@@ -903,9 +849,6 @@ class RuntimeLeakGateDeviceTest {
 
     companion object {
         const val STATUS_KEY = "aj6mem_json"
-
-        /** The debugger statements S18 passes in normal mode: four on the script thread, one on its worker. */
-        private const val DEBUG_STOPS = 5
         const val STATUS_CODE = 2
         const val LOG_TAG = "AJ6MEM"
         private const val SCHEMA_VERSION = 2

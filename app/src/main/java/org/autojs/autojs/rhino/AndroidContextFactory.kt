@@ -2,8 +2,7 @@ package org.autojs.autojs.rhino
 
 import android.util.Log
 import org.autojs.autojs.core.automator.UiObjectCollection
-import org.autojs.autojs.core.debug.DebugCore
-import org.autojs.autojs.core.debug.DebugEvalGuard
+import org.autojs.autojs.core.debug.DebugHooks
 import org.autojs.autojs.core.pref.keys.ExtensibilityKeys
 import org.autojs.autojs.runtime.ScriptBridges
 import org.autojs.autojs.runtime.exception.ScriptInterruptedException
@@ -57,7 +56,7 @@ open class AndroidContextFactory(private val cacheDirectory: File) : EventLoopCo
             throw ScriptInterruptedException()
         }
         // The deadline of code the debugger runs (conditions, log points, evaluations). zh-CN: 调试器运行的代码 (条件, 日志点, 求值) 的时限.
-        DebugEvalGuard.observe(cx)
+        DebugHooks.observeInstructions(cx)
     }
 
     override fun makeContext(): Context {
@@ -83,7 +82,7 @@ open class AndroidContextFactory(private val cacheDirectory: File) : EventLoopCo
     }
 
     override fun onContextReleased(cx: Context) {
-        DebugCore.onContextReleased(cx)
+        DebugHooks.onContextReleased(cx)
         super.onContextReleased(cx)
         val i = mContextCount.decrementAndGet()
         Log.d(TAG, "onContextReleased: count = $i")

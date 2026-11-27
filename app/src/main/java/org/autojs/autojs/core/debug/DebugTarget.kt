@@ -34,7 +34,7 @@ class DebugTarget internal constructor(
     val parentExecutionId: Int? = null,
     /** The parent outside the core whose child script this is ([DebugExternalParent], Q99 B). zh-CN: 本执行作为子脚本所属的核心外父方 ([DebugExternalParent], Q99 B). */
     val parentTargetId: String? = null,
-) {
+) : ScriptDebugTarget {
 
     // Set when a held target starts on its engine thread ([bind]). zh-CN: 被持有的目标在其引擎线程上开始时设置 ([bind]).
     @Volatile

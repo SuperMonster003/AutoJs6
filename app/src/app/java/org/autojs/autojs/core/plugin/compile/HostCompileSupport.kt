@@ -2,6 +2,7 @@ package org.autojs.autojs.core.plugin.compile
 
 import android.content.Context
 import android.os.Build
+import org.autojs.autojs.core.debug.DebugTarget
 import org.autojs.autojs.core.debug.DebugTypeScriptSources
 import org.autojs.autojs.core.plugin.dex.AndroidDexCompilerRuntime
 import org.autojs.autojs.core.plugin.dex.DexCompilerRuntimeDecision
@@ -174,7 +175,7 @@ internal class HostRhinoCompiledExecution private constructor(
                 engine.setTag(TypeScriptExecutionCompiler.GENERATED_SOURCE_ENGINE_TAG, generatedSourceName)
                 // A debugged execution maps its generated code back to the .ts files (3-Probe Debugger P1.6).
                 // zh-CN: 被调试的执行把生成代码映射回 .ts 文件 (3-Probe Debugger P1.6).
-                engine.debugTarget?.useSourceMaps(DebugTypeScriptSources.of(compiledSource, bindings))
+                (engine.debugTarget as? DebugTarget)?.useSourceMaps(DebugTypeScriptSources.of(compiledSource, bindings))
                 compiled.diagnostics.forEach { diagnostic ->
                     engine.runtime.console.warn(TypeScriptExecutionCompiler.formatDiagnostic(compiled.sourceName, diagnostic))
                 }

@@ -14,7 +14,8 @@ import com.afollestad.materialdialogs.DialogAction
 import com.afollestad.materialdialogs.MaterialDialog
 import org.autojs.autojs.annotation.OmniColor
 import org.autojs.autojs.annotation.ScriptInterface
-import org.autojs.autojs.core.debug.DebugTarget
+import org.autojs.autojs.core.debug.DebugHooks
+import org.autojs.autojs.core.debug.ScriptDebugTarget
 import org.autojs.autojs.core.pref.Language
 import org.autojs.autojs.core.pref.keys.DialogStateKeys
 import org.autojs.autojs.core.ui.inflater.util.Gravities
@@ -127,7 +128,7 @@ open class ConsoleImpl @JvmOverloads constructor(
      * ConsoleModuleTest.surfaceMatchesTheCurrentModule).
      */
     @Volatile
-    private var debugTarget: DebugTarget? = null
+    private var debugTarget: ScriptDebugTarget? = null
 
     val isGlobal: Boolean
         get() = parent == null
@@ -152,7 +153,8 @@ open class ConsoleImpl @JvmOverloads constructor(
         appendEntry(level, charSequence)
         // The debugged execution gets the line once, here; the global console never has a target (3-Probe P3.3, D10).
         // zh-CN: 被调试的执行在此收到该行一次; 全局控制台从不挂调试目标 (3-Probe P3.3, D10).
-        debugTarget?.consoleOutput(level, charSequence)
+        val target = debugTarget
+        if (target != null) DebugHooks.delegate.consoleOutput(target, level, charSequence)
         parent?.println(level, charSequence)
         return null
     }
@@ -1380,7 +1382,7 @@ open class ConsoleImpl @JvmOverloads constructor(
          * Sets the debug target of [console] (see [debugTarget], 3-Probe Debugger P3.3, D10).
          * zh-CN: 设置 [console] 的调试目标 (见 [debugTarget], 3-Probe Debugger P3.3, D10).
          */
-        internal fun setDebugTarget(console: ConsoleImpl, target: DebugTarget?) {
+        internal fun setDebugTarget(console: ConsoleImpl, target: ScriptDebugTarget?) {
             console.debugTarget = target
         }
 

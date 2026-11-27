@@ -130,8 +130,8 @@ interface DebugServerHost {
 
 /**
  * The debugging request an execution carries in its config ([org.autojs.autojs.execution.ExecutionConfig.debugRequest]) to
- * [DebugCore.startExecution]; only the core creates one.
- * zh-CN: 执行在其配置中携带的调试请求 (交给 [DebugCore.startExecution]); 只由调试核心创建.
+ * [DebugCore.startExecution] (through [DebugHooks.startExecution]); only the core creates one.
+ * zh-CN: 执行在其配置中携带的调试请求 (经 [DebugHooks.startExecution] 交给 [DebugCore.startExecution]); 只由调试核心创建.
  */
 class DebugStartRequest internal constructor(
     internal val core: DebugCore,
@@ -145,7 +145,7 @@ class DebugStartRequest internal constructor(
     internal val parent: DebugTarget? = null,
     /** The parent outside the core of this child script (CHILD, Q99 B). zh-CN: 本子脚本在核心之外的父方 (CHILD, Q99 B). */
     internal val externalParent: DebugExternalParent? = null,
-) {
+) : ScriptDebugRequest {
 
     internal enum class Kind { LAUNCH, WAIT, CHILD }
 

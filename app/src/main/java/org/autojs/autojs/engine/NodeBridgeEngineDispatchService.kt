@@ -12,7 +12,7 @@ import android.os.Parcel
 import android.os.ResultReceiver
 import android.os.SystemClock
 import org.autojs.autojs.AutoJs
-import org.autojs.autojs.core.debug.DebugCore
+import org.autojs.autojs.core.debug.DebugHooks
 import org.autojs.autojs.execution.ExecutionConfig
 import org.autojs.autojs.execution.ScriptExecution
 import org.autojs.autojs.execution.ScriptExecutionListener
@@ -162,7 +162,7 @@ class NodeBridgeEngineDispatchService : Service() {
         if (source.engineName == JavaScriptSource.ENGINE_NODEJS) {
             return policyFailure(request, "engines.execScript cannot start nested Node.js plugin executions yet.")
         }
-        return startExecution(request, options, source, DebugCore.markExternalChild(options.optString(INTERNAL_PARENT_EXECUTION_ID), config))
+        return startExecution(request, options, source, DebugHooks.markExternalChild(options.optString(INTERNAL_PARENT_EXECUTION_ID), config))
     }
 
     private fun executeScriptFile(request: NodeBridgeRequest): NodeBridgeResponse {
@@ -202,7 +202,7 @@ class NodeBridgeEngineDispatchService : Service() {
             overrideWorkingDirectory = true,
         )
         // A Rhino script started by a Node.js debug launch is its child target (3-Probe Q99 B). zh-CN: Node.js 调试启动所启动的 Rhino 脚本是其子目标 (3-Probe Q99 B).
-        DebugCore.markExternalChild(options.optString(INTERNAL_PARENT_EXECUTION_ID), executionConfig)
+        DebugHooks.markExternalChild(options.optString(INTERNAL_PARENT_EXECUTION_ID), executionConfig)
         return startExecution(request, options, launch.source, executionConfig)
     }
 

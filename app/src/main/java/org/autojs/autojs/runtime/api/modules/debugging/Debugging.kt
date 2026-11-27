@@ -1,13 +1,8 @@
 package org.autojs.autojs.runtime.api.modules.debugging
 
 import org.autojs.autojs.AbstractAutoJs
-import org.autojs.autojs.core.debug.DebugControlListener
-import org.autojs.autojs.core.debug.DebugEvent
-import org.autojs.autojs.core.debug.DebugEventListener
-import org.autojs.autojs.core.debug.DebugFrontend
-import org.autojs.autojs.core.debug.DebugSession
-import org.autojs.autojs.core.debug.DebugTarget
-import org.autojs.autojs.core.debug.DebugThread
+import org.autojs.autojs.core.debug.DebugHooks
+import org.autojs.autojs.core.debug.ScriptDebuggee
 import org.autojs.autojs.engine.RhinoJavaScriptEngine
 import org.autojs.autojs.runtime.ScriptRuntime
 import org.autojs.autojs.runtime.api.modules.ScriptArgs
@@ -21,10 +16,7 @@ import org.autojs.autojs.util.RhinoUtils
 import org.mozilla.javascript.Context
 import org.mozilla.javascript.Function
 import org.mozilla.javascript.Undefined
-import java.util.Locale
 import java.util.concurrent.CopyOnWriteArrayList
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -42,6 +34,10 @@ import java.util.concurrent.atomic.AtomicBoolean
  *
  * 没有目标时 (脚本开始时调试未开启, 未安装插件, 打包应用, D14) 脚本永远不会被附加: `waitForAttach` 在超时结束时返回 false (未给超时则立即返回),
  * `breakpoint` 无操作, 监听器不会被调用.
+ *
+ * The target is reached through [DebugHooks] (docs/inrt-slim/ROADMAP.md P6.19, D48): the debug core of the app flavor
+ * answers with a [ScriptDebuggee], a packaged app has none.
+ * zh-CN: 经 [DebugHooks] 访问目标 (docs/inrt-slim/ROADMAP.md P6.19, D48): app 风味的调试核心以 [ScriptDebuggee] 应答, 打包应用中没有.
  */
 class Debugging internal constructor(private val scriptRuntime: ScriptRuntime) {
 
@@ -49,28 +45,15 @@ class Debugging internal constructor(private val scriptRuntime: ScriptRuntime) {
 
     private val hookLock = Any()
 
-    // The target the listeners of the script are hooked on, guarded by hookLock. zh-CN: 脚本的监听器挂接到的目标, 由 hookLock 保护.
-    private var hooked: DebugTarget? = null
+    // The watch of the target the listeners of the script are hooked on ([ScriptDebuggee.watch]), guarded by hookLock. The
+    // events come on the thread of the event (the stopped script thread, or the thread of the frontend's request); the
+    // listeners of the script run later on the thread that added them (appendix C).
+    // zh-CN: 脚本的监听器挂接到的目标监视 ([ScriptDebuggee.watch]), 由 hookLock 保护. 事件在事件所在线程上到来 (停下的脚本线程, 或前端请求所在线程);
+    // 脚本的监听器稍后在添加它们的线程上运行 (附录 C).
+    private var hooked: AutoCloseable? = null
     private var hookRegistration: RuntimeResourceScope.Registration? = null
 
-    // Called on the thread of the event (the stopped script thread, or the thread of the frontend's request); the listeners
-    // of the script run later on the thread that added them (appendix C).
-    // zh-CN: 在事件所在线程上调用 (停下的脚本线程, 或前端请求所在线程); 脚本的监听器稍后在添加它们的线程上运行 (附录 C).
-    private val events = DebugEventListener { event ->
-        when (event) {
-            is DebugEvent.Stopped -> deliver(EVENT_PAUSE, mapOf("reason" to reasonOf(event), "threadName" to threadNameOf(event)))
-            is DebugEvent.Continued -> deliver(EVENT_RESUME, null)
-            else -> Unit
-        }
-    }
-
-    private val control = object : DebugControlListener {
-        override fun onAttached(target: DebugTarget, session: DebugSession) = deliver(EVENT_ATTACH, mapOf("frontend" to frontendOf(session)))
-
-        override fun onDetached(target: DebugTarget, session: DebugSession) = deliver(EVENT_DETACH, null)
-    }
-
-    fun isAttached(): Boolean = target()?.session != null
+    fun isAttached(): Boolean = target()?.isAttached == true
 
     /**
      * Waits until a frontend has attached and ended its configuration (DAP `configurationDone`, so that its breakpoints are
@@ -84,21 +67,7 @@ class Debugging internal constructor(private val scriptRuntime: ScriptRuntime) {
             throw UtilValues.rangeError(FUNCTION_WAIT_FOR_ATTACH, ScriptMessages.argumentType("timeout", "number not less than 0", UtilValues.quote(timeout)))
         }
         val target = target() ?: return waitWithoutTarget(timeout)
-        if (isReady(target)) return true
-        val ready = CountDownLatch(1)
-        val configured = object : DebugControlListener {
-            override fun onConfigured(target: DebugTarget, session: DebugSession) = ready.countDown()
-        }
-        val exited = DebugEventListener { if (it is DebugEvent.TargetExited) ready.countDown() }
-        target.addControlListener(configured)
-        target.addListener(exited)
-        try {
-            if (!isReady(target) && !target.isClosed) await(ready, timeout)
-            return !target.isClosed && target.session != null
-        } finally {
-            target.removeListener(exited)
-            target.removeControlListener(configured)
-        }
+        return target.waitForAttach(timeout)
     }
 
     /**
@@ -107,11 +76,7 @@ class Debugging internal constructor(private val scriptRuntime: ScriptRuntime) {
      * zh-CN: 有前端附加时像 `debugger` 语句一样在此停下 (原因为 `debugger_statement`); 否则无操作.
      */
     fun breakpoint(cx: Context) {
-        val target = target() ?: return
-        if (target.session == null) return
-        val thread = (cx.debuggerContextData as? DebugThread)?.takeIf { it.target === target } ?: return
-        val frame = thread.frames.lastOrNull() ?: return
-        target.onDebuggerStatement(thread, frame)
+        target()?.breakpoint(cx)
     }
 
     fun on(event: Any?, listener: Any?): Any = listen(FUNCTION_ON, event, listener, once = false)
@@ -140,13 +105,12 @@ class Debugging internal constructor(private val scriptRuntime: ScriptRuntime) {
 
     // The target of this execution; null without one, and always in a packaged app (D14).
     // zh-CN: 本执行的目标; 没有时为 null, 打包应用中始终为 null (D14).
-    private fun target(): DebugTarget? {
+    private fun target(): ScriptDebuggee? {
         if (AbstractAutoJs.isInrt) return null
         val engine = runCatching { scriptRuntime.engines.myEngine() }.getOrNull() as? RhinoJavaScriptEngine ?: return null
-        return engine.debugTarget?.takeUnless { it.isClosed }
+        val target = engine.debugTarget ?: return null
+        return DebugHooks.delegate.debuggee(target)
     }
-
-    private fun isReady(target: DebugTarget) = target.session?.isConfigured == true
 
     private fun waitWithoutTarget(timeout: Long?): Boolean {
         if (timeout == null || timeout == 0L) return false
@@ -156,14 +120,6 @@ class Debugging internal constructor(private val scriptRuntime: ScriptRuntime) {
             throw ScriptInterruptedException(e)
         }
         return false
-    }
-
-    private fun await(latch: CountDownLatch, timeout: Long?) {
-        try {
-            if (timeout == null) latch.await() else latch.await(timeout, TimeUnit.MILLISECONDS)
-        } catch (e: InterruptedException) {
-            throw ScriptInterruptedException(e)
-        }
     }
 
     private fun listen(function: String, event: Any?, listener: Any?, once: Boolean): Any {
@@ -191,19 +147,16 @@ class Debugging internal constructor(private val scriptRuntime: ScriptRuntime) {
         val target = target() ?: return
         synchronized(hookLock) {
             if (hooked != null) return
-            hooked = target
-            target.addListener(events)
-            target.addControlListener(control)
+            hooked = target.watch(::deliver)
             hookRegistration = scriptRuntime.resourceScope.own(RuntimeResourceScope.Stage.EVENTS, "debugging.target") { unhook() }
         }
     }
 
     private fun unhook() {
         synchronized(hookLock) {
-            val target = hooked ?: return
+            val watch = hooked ?: return
             hooked = null
-            target.removeListener(events)
-            target.removeControlListener(control)
+            watch.close()
             hookRegistration?.disown()
             hookRegistration = null
         }
@@ -272,18 +225,5 @@ class Debugging internal constructor(private val scriptRuntime: ScriptRuntime) {
         private const val FUNCTION_ON = "debugging.on"
         private const val FUNCTION_ONCE = "debugging.once"
         private const val FUNCTION_OFF = "debugging.off"
-
-        /** `info.frontend` of the event `attach`. zh-CN: `attach` 事件的 `info.frontend`. */
-        fun frontendOf(session: DebugSession): String =
-            if (session.frontend.label == DebugFrontend.EDITOR_LABEL) FRONTEND_EDITOR else FRONTEND_REMOTE
-
-        /** `e.reason` of the event `pause`: the stop reason key of the contract (T126). zh-CN: `pause` 事件的 `e.reason`: 契约中的停下原因键 (T126). */
-        fun reasonOf(event: DebugEvent.Stopped): String = event.reason.name.lowercase(Locale.ROOT)
-
-        // The event goes out on the stopped thread itself. zh-CN: 事件在停下的线程自身上送出.
-        private fun threadNameOf(event: DebugEvent.Stopped): String {
-            val current = Context.getCurrentContext()?.debuggerContextData as? DebugThread
-            return current?.takeIf { it.id == event.threadId }?.name ?: Thread.currentThread().name
-        }
     }
 }

@@ -2,7 +2,7 @@ package org.autojs.autojs.runtime.api
 
 import androidx.annotation.VisibleForTesting
 import org.autojs.autojs.AutoJs
-import org.autojs.autojs.core.debug.DebugCore
+import org.autojs.autojs.core.debug.DebugHooks
 import org.autojs.autojs.engine.JavaScriptEngine
 import org.autojs.autojs.engine.ScriptEngine
 import org.autojs.autojs.execution.ExecutionConfig
@@ -36,14 +36,14 @@ class Engines(private val mScriptRuntime: ScriptRuntime) {
     fun myEngine(): JavaScriptEngine = mScriptEngine
 
     fun execScript(name: String, script: String, config: ExecutionConfig): ScriptExecution {
-        return execScriptInternal(name, script, DebugCore.markChild(callerEngine(), config))
+        return execScriptInternal(name, script, DebugHooks.markChild(callerEngine(), config))
     }
 
     fun execScriptFile(path: String, config: ExecutionConfig?): ScriptExecution {
         val launch = ScriptLaunchSourceFactory.createPathLaunch(mScriptRuntime.files.nonNullPath(path))
         return AutoJs.instance.scriptEngineService.execute(
             launch.source,
-            DebugCore.markChild(callerEngine(), createExecScriptFileExecutionConfig(launch, config)),
+            DebugHooks.markChild(callerEngine(), createExecScriptFileExecutionConfig(launch, config)),
         )
     }
 

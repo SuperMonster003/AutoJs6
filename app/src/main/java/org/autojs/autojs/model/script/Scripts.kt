@@ -5,7 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import org.autojs.autojs.AutoJs
 import org.autojs.autojs.app.GlobalAppContext
-import org.autojs.autojs.core.debug.DebugStartRequest
+import org.autojs.autojs.core.debug.ScriptDebugRequest
 import org.autojs.autojs.engine.HostEngines
 import org.autojs.autojs.execution.ExecutionConfig
 import org.autojs.autojs.execution.ScriptExecution
@@ -243,7 +243,7 @@ object Scripts {
         originUri: String? = null,
         semanticDisplayName: String? = null,
         originMimeType: String? = null,
-        debugRequest: DebugStartRequest? = null,
+        debugRequest: ScriptDebugRequest? = null,
     ): ScriptExecution? = runWithBroadcastSenderInternal(
         file = file,
         workingDirectory = workingDirectory,
@@ -263,7 +263,7 @@ object Scripts {
         semanticDisplayName: String?,
         originMimeType: String?,
         interactiveContext: Context?,
-        debugRequest: DebugStartRequest? = null,
+        debugRequest: ScriptDebugRequest? = null,
     ): ScriptExecution? {
         val launchStartedAt = android.os.SystemClock.elapsedRealtime()
         val launch = ScriptLaunchSourceFactory.createSemanticFileLaunch(

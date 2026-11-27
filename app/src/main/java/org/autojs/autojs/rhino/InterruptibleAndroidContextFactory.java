@@ -1,7 +1,7 @@
 package org.autojs.autojs.rhino;
 
 import android.util.Log;
-import org.autojs.autojs.core.debug.DebugEvalGuard;
+import org.autojs.autojs.core.debug.DebugHooks;
 import org.autojs.autojs.core.ui.preview.UiPreviewBusyWatch;
 import org.autojs.autojs.runtime.exception.ScriptInterruptedException;
 import org.mozilla.javascript.Context;
@@ -33,7 +33,7 @@ public class InterruptibleAndroidContextFactory extends AndroidContextFactory {
         // The busy-wait watch of ui-mode preview runs on the main thread (preview contract v4); a no-op without runs.
         UiPreviewBusyWatch.observe(cx);
         // The deadline of code the debugger runs (conditions, log points, evaluations). zh-CN: 调试器运行的代码 (条件, 日志点, 求值) 的时限.
-        DebugEvalGuard.observe(cx);
+        DebugHooks.observeInstructions(cx);
     }
 
     @Override

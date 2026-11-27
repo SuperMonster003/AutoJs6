@@ -10,7 +10,6 @@ import org.autojs.autojs.execution.ExecutionConfig
 import org.autojs.autojs.execution.ScriptExecution
 import org.autojs.autojs.execution.ScriptExecutionListener
 import org.autojs.autojs.project.ProjectLauncher
-import org.autojs.autojs.rhino.AutoJsContext
 import org.autojs.autojs.runtime.exception.ScriptInterruptedException
 import org.autojs.autojs.script.JavaScriptSource
 import org.autojs.autojs.script.ScriptLaunchSourceFactory
@@ -563,7 +562,7 @@ class DebugCore internal constructor(private val host: DebugHost) {
                 }
                 return
             }
-            debuggableEngineOf(execution)?.debugTarget?.exitError = e
+            (debuggableEngineOf(execution)?.debugTarget as? DebugTarget)?.exitError = e
         }
 
     }
@@ -624,14 +623,14 @@ class DebugCore internal constructor(private val host: DebugHost) {
             (execution.engine as? RhinoJavaScriptEngine)?.takeIf { isDebuggableEngine(it.javaClass) }
 
         /**
-         * Marks [config] as the config of a child script started by [engine] (`engines.execScript` / `execScriptFile`, P1.7,
-         * D19) when that engine is debugged; with debugging off it reads one field. Returns [config].
-         * zh-CN: [engine] 被调试时, 把 [config] 标记为由它启动的子脚本的配置 (`engines.execScript` / `execScriptFile`, P1.7, D19); 调试关闭时只读一个字段.
-         * 返回 [config].
+         * Marks [config] as the config of a child script started by the debugged execution of [parent]
+         * (`engines.execScript` / `execScriptFile`, P1.7, D19; reached through [DebugHooks.markChild], which reads one field
+         * of the engine first). Returns [config].
+         * zh-CN: 把 [config] 标记为由 [parent] 的被调试执行启动的子脚本的配置 (`engines.execScript` / `execScriptFile`, P1.7, D19; 经
+         * [DebugHooks.markChild] 到达, 它先读引擎的一个字段). 返回 [config].
          */
         @JvmStatic
-        fun markChild(engine: Any?, config: ExecutionConfig): ExecutionConfig {
-            val parent = (engine as? RhinoJavaScriptEngine)?.debugTarget ?: return config
+        fun markChild(parent: DebugTarget, config: ExecutionConfig): ExecutionConfig {
             val core = parent.core
             if (core == null || parent.isClosed || config.debugRequest != null) return config
             config.debugRequest = DebugStartRequest(core, DebugStartRequest.Kind.CHILD, parent = parent)
@@ -670,31 +669,20 @@ class DebugCore internal constructor(private val host: DebugHost) {
             val config: ExecutionConfig? = execution.config
             val request = config?.debugRequest ?: return start.asBoolean
             config.debugRequest = null
+            return startExecution(execution, request as DebugStartRequest, start, notStarted)
+        }
+
+        /** Starts [execution] whose config carried [request] (see [startExecution]). zh-CN: 启动其配置携带了 [request] 的 [execution] (见 [startExecution]). */
+        internal fun startExecution(execution: ScriptExecution, request: DebugStartRequest, start: BooleanSupplier, notStarted: Runnable): Boolean {
             return request.core.gate(execution, request, start, notStarted)
         }
 
-        // The hooks below are called by the engine and the Context on every binding; with debugging off they read one field.
-        // zh-CN: 以下钩子在每次绑定时由引擎与 Context 调用; 调试关闭时只读一个字段.
-
-        /** [engine] was bound to [cx], a Context of the current thread. zh-CN: [engine] 绑定到当前线程的 Context [cx]. */
-        internal fun onBindingInstalled(engine: RhinoJavaScriptEngine, cx: Context) {
-            val target = engine.debugTarget
-            if (target != null) target.install(cx) else clearDebugger(cx)
-        }
+        // The hooks below are reached through [DebugHooks] ([DebugCoreHooks]), called by the engine and the Context on every
+        // binding; with debugging off the callers read one field and never get here.
+        // zh-CN: 以下钩子经 [DebugHooks] ([DebugCoreHooks]) 到达, 在每次绑定时由引擎与 Context 调用; 调试关闭时调用方只读一个字段, 不会到达这里.
 
         /** No engine is bound to [cx] any more. zh-CN: [cx] 已不绑定任何引擎. */
         internal fun onBindingCleared(cx: Context) = clearDebugger(cx)
-
-        /** The top call that [engine] owned for a while ended on [thread], which runs no engine now (Q36). zh-CN: [engine] 临时持有的顶层调用在 [thread] 上结束, 该线程已不运行任何引擎 (Q36). */
-        internal fun onThreadLeft(engine: RhinoJavaScriptEngine, thread: Thread) {
-            engine.debugTarget?.threadLeft(thread)
-        }
-
-        /** [cx] is no longer entered on its thread. zh-CN: [cx] 已在其线程上退出. */
-        internal fun onContextReleased(cx: Context) {
-            val autoJs = cx as? AutoJsContext ?: return
-            autoJs.rhinoJavaScriptEngine?.debugTarget?.threadLeft(autoJs.thread)
-        }
 
         /**
          * The microtask checkpoint of [cx] found [reason] rejected with no handler (P1.4): the exception breakpoints of a
@@ -708,10 +696,8 @@ class DebugCore internal constructor(private val host: DebugHost) {
             debugger.target.onUnhandledRejection(cx, thread, reason)
         }
 
-        /** [engine] ended: its target ends (T32). zh-CN: [engine] 已结束: 其目标随之结束 (T32). */
-        internal fun onEngineDestroyed(engine: RhinoJavaScriptEngine) {
-            val target = engine.debugTarget ?: return
-            engine.debugTarget = null
+        /** The engine of [target] ended, [target] is off it: it ends (T32). zh-CN: [target] 的引擎已结束, 目标已从引擎上取下: 目标随之结束 (T32). */
+        internal fun onTargetEnded(target: DebugTarget) {
             target.core?.unregister(target) ?: target.close()
         }
 

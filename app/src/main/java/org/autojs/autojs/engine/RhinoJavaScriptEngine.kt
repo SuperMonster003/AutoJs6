@@ -6,8 +6,8 @@ import android.os.Build
 import android.util.Log
 import android.view.View
 import org.autojs.autojs.core.console.ConsoleImpl
-import org.autojs.autojs.core.debug.DebugCore
-import org.autojs.autojs.core.debug.DebugTarget
+import org.autojs.autojs.core.debug.DebugHooks
+import org.autojs.autojs.core.debug.ScriptDebugTarget
 import org.autojs.autojs.core.plugin.scriptmodule.ScriptModulePlugins
 import org.autojs.autojs.core.ui.ViewExtras
 import org.autojs.autojs.engine.compile.CompileSupport
@@ -83,7 +83,7 @@ open class RhinoJavaScriptEngine(private val androidContext: android.content.Con
     // The console of the runtime follows it, so that the lines the script prints reach the target (P3.3, D10).
     // zh-CN: 运行时的控制台随之设置, 使脚本打印的行送到目标 (P3.3, D10).
     @Volatile
-    internal var debugTarget: DebugTarget? = null
+    internal var debugTarget: ScriptDebugTarget? = null
         set(value) {
             field = value
             val runtime: ScriptRuntime? = runtime
@@ -161,7 +161,7 @@ open class RhinoJavaScriptEngine(private val androidContext: android.content.Con
         mCompiledExecution?.close()
         mCompiledExecution = null
         super.destroy()
-        DebugCore.onEngineDestroyed(this)
+        DebugHooks.onEngineDestroyed(this)
         Log.d(TAG, "on destroy")
         // Another engine of this thread may still use the Context (UI scripts on the main thread): bind it again instead of
         // leaving this ended engine bound (docs/memory/ROADMAP.md H4 / P4.4).
@@ -332,7 +332,7 @@ open class RhinoJavaScriptEngine(private val androidContext: android.content.Con
     internal fun installBinding(context: Context) {
         context.wrapFactory = mWrapFactory
         mStandardObjects?.let { context.registerStandardObjects(it) }
-        DebugCore.onBindingInstalled(this, context)
+        DebugHooks.onBindingInstalled(this, context)
     }
 
     private inner class WrapFactory : AndroidContextFactory.WrapFactory() {

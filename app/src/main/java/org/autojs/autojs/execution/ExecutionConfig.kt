@@ -2,7 +2,7 @@ package org.autojs.autojs.execution
 
 import android.os.Parcel
 import android.os.Parcelable
-import org.autojs.autojs.core.debug.DebugStartRequest
+import org.autojs.autojs.core.debug.ScriptDebugRequest
 import org.autojs.autojs.core.ui.UiContentHost
 import org.autojs.autojs.engine.NodeDebugLaunch
 import org.autojs.autojs.project.ScriptConfig
@@ -41,10 +41,10 @@ data class ExecutionConfig(
 
     /**
      * Host-owned: the debugging request of this execution (3-Probe Debugger ROADMAP P1.7), taken by
-     * [org.autojs.autojs.core.debug.DebugCore.startExecution] when it starts. Never accepted from script arguments or parceled.
-     * zh-CN: 宿主持有: 本次执行的调试请求 (3-Probe Debugger ROADMAP P1.7), 启动时由 [org.autojs.autojs.core.debug.DebugCore.startExecution] 取走; 不从脚本参数接受, 也不参与 Parcel.
+     * [org.autojs.autojs.core.debug.DebugHooks.startExecution] when it starts. Never accepted from script arguments or parceled.
+     * zh-CN: 宿主持有: 本次执行的调试请求 (3-Probe Debugger ROADMAP P1.7), 启动时由 [org.autojs.autojs.core.debug.DebugHooks.startExecution] 取走; 不从脚本参数接受, 也不参与 Parcel.
      */
-    var debugRequest: DebugStartRequest? = null
+    var debugRequest: ScriptDebugRequest? = null
         internal set
 
     /**

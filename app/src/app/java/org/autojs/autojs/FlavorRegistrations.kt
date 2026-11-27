@@ -5,6 +5,8 @@ import android.content.Context
 import android.util.Log
 import org.autojs.autojs.apkbuilder.ApkBuilder
 import org.autojs.autojs.apkbuilder.template.RemoteApkBuildBackend
+import org.autojs.autojs.core.debug.DebugCoreHooks
+import org.autojs.autojs.core.debug.DebugHooks
 import org.autojs.autojs.core.plugin.AidlPluginHost
 import org.autojs.autojs.core.plugin.agent.ThreeStoveAgentConnectionOwner
 import org.autojs.autojs.core.plugin.center.PluginCenterServiceHosts
@@ -52,6 +54,8 @@ object FlavorRegistrations {
         ActivityShortForms.register(HostActivityShortForms)
         ApkBuilder.registerRemoteBuildBackend(RemoteApkBuildBackend)
         CompileSupport.register(HostCompileSupport)
+        // The debug core of 3-Probe Debugger and the editor (inrt-slim P6.19, D48). zh-CN: 3-Probe Debugger 与编辑器的调试核心 (inrt-slim P6.19, D48).
+        DebugHooks.register(DebugCoreHooks)
         SettingsDataCapture.registerShortcutReader { context ->
             val repository = ShortcutBackupRepository.get(context)
             // The page reconciles with the pinned shortcuts first, which needs the device unlocked.

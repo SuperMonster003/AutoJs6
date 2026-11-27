@@ -111,7 +111,7 @@ class DebugExternalParentTest {
     /** Starts a script from the Node.js execution [key] like the engines bridge does. zh-CN: 像 engines 桥那样从 Node.js 执行 [key] 启动脚本. */
     private fun childOf(key: String?, path: String = "/sdcard/child.js", engine: String = JavaScriptSource.ENGINE): Child {
         val config = DebugCore.markExternalChild(key, ExecutionConfig())
-        val request = config.debugRequest
+        val request = config.debugRequest as DebugStartRequest?
         val execution = Execution(host.nextId(), Source(path, engine), config)
         val started = AtomicInteger()
         val result = DebugCore.startExecution(execution, {
