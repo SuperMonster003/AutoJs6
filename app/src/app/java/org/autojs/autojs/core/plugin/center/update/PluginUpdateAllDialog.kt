@@ -37,10 +37,12 @@ import org.autojs.autojs6.databinding.PluginUpdateAllItemBinding
  * The checklist of "Update all" (plugin-center P5.3, D8, D15): one row per update with the plugin, its version change, its
  * size and marks ("Off" for a plugin that is switched off, "Downloaded" for a package already in the store), the total
  * of the ticked ones below the list, and the updates that may not fit the device in a collapsed group, not ticked. The
- * positive button runs the ticked updates.
+ * positive button runs the ticked updates. When the remembered ABI of some plugins has no package in their update, a
+ * summary at the top lists them (feedback-680 P31.7, Q179 = C).
  *
  * zh-CN: "全部更新" 的清单 (plugin-center P5.3, D8, D15): 每个更新一行, 显示插件, 版本变化, 大小与标记 (已关闭的插件标 "已关闭", 仓库中已有安装包的标
- * "已下载"), 列表下方为所勾选更新的合计, 可能不适用本机的更新收在默认折叠, 不勾选的组里. 肯定按钮运行所勾选的更新.
+ * "已下载"), 列表下方为所勾选更新的合计, 可能不适用本机的更新收在默认折叠, 不勾选的组里. 肯定按钮运行所勾选的更新. 有插件记住的 ABI 在其更新中没有安装包时,
+ * 顶部的汇总列出这些插件 (feedback-680 P31.7, Q179 = C).
  *
  * Created by Claude (Opus 5.5) on Nov 16, 2026.
  */
@@ -66,6 +68,10 @@ internal class PluginUpdateAllDialog private constructor(
     }
 
     private fun show() {
+        abiFallbackSummary()?.let {
+            binding.pluginUpdateAllAbiFallback.text = it
+            binding.pluginUpdateAllAbiFallback.isVisible = true
+        }
         selection.fitting.forEach { addRow(it) }
         if (selection.incompatible.isNotEmpty()) {
             groupBinding = PluginUpdateAllGroupBinding.inflate(inflater, binding.pluginUpdateAllRows, true).also { group ->
@@ -153,6 +159,15 @@ internal class PluginUpdateAllDialog private constructor(
         }
     }
 
+    /**
+     * The summary at the top (feedback-680 P31.7, Q179 = C): the plugins of [PluginUpdateAllSelection.abiFallbacks]; null
+     * when nothing fell back. Their rows keep the notice of each one.
+     * zh-CN: 顶部的汇总 (feedback-680 P31.7, Q179 = C): 列出 [PluginUpdateAllSelection.abiFallbacks] 中的插件; 没有回落时为 null. 各行仍保留各自的说明.
+     */
+    private fun abiFallbackSummary(): String? = selection.abiFallbacks.takeIf { it.isNotEmpty() }?.let { fallbacks ->
+        context.getString(R.string.text_plugin_update_all_abi_fallback_summary, fallbacks.joinToString(", ") { it.title })
+    }
+
     private fun reasonOf(entry: PluginUpdatableSet.Entry): String? = entry.incompatibilities.takeIf { it.isNotEmpty() }?.joinToString("\n") {
         when (it) {
             PluginUpdatableSet.Incompatibility.ABI -> context.getString(R.string.text_plugin_update_all_reason_abi)
@@ -211,6 +226,10 @@ internal class PluginUpdateAllDialog private constructor(
         val stayOffNoteShown: Boolean,
         val positive: CharSequence,
         val positiveEnabled: Boolean,
+        // The summary of the ABI fallbacks at the top, null while hidden (feedback-680 P31.7). zh-CN: 顶部的 ABI 回落汇总, 不显示时为 null (feedback-680 P31.7).
+        val abiFallbackSummary: CharSequence? = null,
+        // The reason line of each row by package, null while hidden. zh-CN: 各行的原因一行, 按包名, 不显示时为 null.
+        val reasons: Map<String, CharSequence?> = emptyMap(),
     ) {
         data class Row(val packageName: String, val title: CharSequence, val versions: String, val size: CharSequence, val ticked: Boolean, val shown: Boolean)
     }
@@ -227,6 +246,8 @@ internal class PluginUpdateAllDialog private constructor(
         stayOffNoteShown = binding.pluginUpdateAllNote.isVisible,
         positive = dialog?.getActionButton(DialogAction.POSITIVE)?.text ?: "",
         positiveEnabled = dialog?.getActionButton(DialogAction.POSITIVE)?.isEnabled == true,
+        abiFallbackSummary = binding.pluginUpdateAllAbiFallback.takeIf { it.isVisible }?.text,
+        reasons = rows.mapValues { (_, row) -> row.pluginUpdateAllItemReason.takeIf { it.isVisible }?.text },
     )
 
     /** Ticks or unticks the row of [packageName] as a tap does (device test). zh-CN: 与点按相同地勾选或取消 [packageName] 所在行 (设备测试). */

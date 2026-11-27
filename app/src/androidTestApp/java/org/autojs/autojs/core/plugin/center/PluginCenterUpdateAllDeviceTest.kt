@@ -19,6 +19,7 @@ import org.autojs.autojs.core.pref.keys.PluginCenterKeys
 import org.autojs.autojs6.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.After
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -101,6 +102,8 @@ class PluginCenterUpdateAllDeviceTest {
         assertEquals(selectedText(2, 3_000_000L), shown.total.toString())
         assertEquals(updateText(2), shown.positive.toString().lowercase())
         assertTrue(shown.positiveEnabled)
+        assertNull("No remembered ABI fell back: no summary (feedback-680 P31.7)", shown.abiFallbackSummary)
+        assertEquals(listOf(null, null), listOf("alpha", "bravo").map { shown.reasons[PREFIX + it] })
 
         fixture.onMain { assertTrue(it.checklist()!!.tap(PREFIX + "bravo")) }
         shown = fixture.checklistShown()
@@ -132,6 +135,35 @@ class PluginCenterUpdateAllDeviceTest {
         assertEquals(listOf("alpha", "bravo", "charlie"), shown.rows.map { it.packageName.removePrefix(PREFIX) })
         assertEquals(listOf(true, true, false), shown.rows.map { it.ticked })
         fixture.onMain { it.checklist()!!.dismiss() }
+    }
+
+    @Test
+    fun theFallbacksOfRememberedAbisAreSummedUpAtTheTopAndKeptOnTheirRows() {
+        // feedback-680 P31.7 (Q179 = C): "alpha" and "charlie" (the group that may not fit) have no package of their remembered
+        // ABI in the update; the summary lists both, the rows keep their own notice, "bravo" has neither.
+        // zh-CN: feedback-680 P31.7 (Q179 = C): "alpha" 与 "charlie" (可能不适用的组) 的更新中没有记住的 ABI 的安装包; 汇总列出两者,
+        // 各行保留自己的说明, "bravo" 两者都没有.
+        val items = rows().map { item ->
+            if (item.title in setOf("alpha", "charlie")) item.copy(abiChoiceRelease = fallbackOf(item)) else item
+        }
+        withCenter(items) { fixture ->
+            fixture.awaitCounts(3)
+            fixture.onMain { assertTrue(it.bannerButton().performClick()) }
+            val shown = fixture.awaitChecklist().shown()
+            assertEquals(context.getString(R.string.text_plugin_update_all_abi_fallback_summary, "alpha, charlie"), shown.abiFallbackSummary.toString())
+            val alpha = items.first { it.title == "alpha" }
+            val charlie = items.first { it.title == "charlie" }
+            val notice = { item: PluginCenterItem -> PluginAbiChooserDialog.fallbackNotice(context, item.abiChoiceRelease!!)!! }
+            assertTrue("The notice names the missing ABI: ${notice(alpha)}", notice(alpha).contains(MISSING_ABI))
+            assertEquals(notice(alpha), shown.reasons[alpha.packageName].toString())
+            val charlieReason = shown.reasons[charlie.packageName].toString()
+            assertTrue("The row that may not fit keeps both lines: $charlieReason", charlieReason.endsWith('\n' + notice(charlie)))
+            assertTrue(charlieReason.startsWith(context.getString(R.string.text_plugin_update_all_reason_abi)))
+            assertNull(shown.reasons[PREFIX + "bravo"])
+            // The summary only informs: the ticks are those of every checklist. zh-CN: 汇总只作说明: 勾选与平常的清单相同.
+            assertEquals(listOf(true, true, false), shown.rows.map { it.ticked })
+            fixture.onMain { it.checklist()!!.dismiss() }
+        }
     }
 
     private fun bannerText(count: Int, bytes: Long) =
@@ -270,6 +302,18 @@ class PluginCenterUpdateAllDeviceTest {
             isEnabled = enabled, supportedAbis = abis,
             updatableVersionName = "2.0", updatableVersionCode = 20L, updatableApkUrl = "https://example.com/$name-2.0.apk",
             updatableApkSha256 = "a".repeat(64), updatableApkSizeBytes = size,
+        )
+
+        /** An ABI the update has no package of. zh-CN: 更新中没有其安装包的 ABI. */
+        const val MISSING_ABI = "x86"
+
+        /**
+         * The update of [item] as the ABI selector sees it, its remembered [MISSING_ABI] fallen back (Q176).
+         * zh-CN: 选择器眼中 [item] 的更新, 记住的 [MISSING_ABI] 已回落 (Q176).
+         */
+        fun fallbackOf(item: PluginCenterItem) = PluginIndexRelease(
+            versionName = item.updatableVersionName!!, versionCode = item.updatableVersionCode!!, apkUrl = item.updatableApkUrl,
+            apkSha256 = item.updatableApkSha256, apkSizeBytes = item.updatableApkSizeBytes, abiChoiceMissing = MISSING_ABI,
         )
 
         fun PluginCenterItem.withoutUpdate() = copy(

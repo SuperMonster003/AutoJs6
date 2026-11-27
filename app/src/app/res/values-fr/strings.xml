@@ -2175,6 +2175,7 @@
     <string name="text_plugin_third_party">Tiers</string>
     <string name="text_plugin_trusted">De confiance</string>
     <string name="text_plugin_update_all">Tout mettre à jour</string>
+    <string name="text_plugin_update_all_abi_fallback_summary">Ces plugins n\'ont pas de paquet pour l\'ABI choisie dans la nouvelle version, le paquet choisi automatiquement est utilisé cette fois: %1$s</string>
     <string name="text_plugin_update_all_all_updated">Tous les plugins sélectionnés sont à jour (%1$d)</string>
     <string name="text_plugin_update_all_confirm_in_system_installer">Confirmez la mise à jour dans l\'installateur du système. Le plugin suivant démarrera automatiquement ensuite</string>
     <string name="text_plugin_update_all_incompatible_group">Peut-être incompatibles avec cet appareil (%1$d)</string>

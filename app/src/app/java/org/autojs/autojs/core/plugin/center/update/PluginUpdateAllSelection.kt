@@ -1,5 +1,7 @@
 package org.autojs.autojs.core.plugin.center.update
 
+import org.autojs.autojs.core.plugin.center.PluginAbiChoicePolicy
+
 /**
  * What the "Update all" checklist has ticked (plugin-center P5.3, D8, D15, T15): it opens with [PluginUpdatableSet.Entry.isSelectedByDefault]
  * (every update that fits the device, the plugins that are switched off included) and lists the updates that may not fit
@@ -27,6 +29,16 @@ class PluginUpdateAllSelection(
 
     /** Updates that may not fit the device, shown in their own group. zh-CN: 可能不适用本机的更新, 单独成组显示. */
     val incompatible: List<PluginUpdatableSet.Entry> = entries.filter { it.isIncompatible }
+
+    /**
+     * Updates whose remembered ABI has no package in the new version, so the automatic one is installed this time
+     * (feedback-680 P31.7, Q176, Q179 = C), in the order the checklist shows them (the fitting ones, then the group that may
+     * not fit). The summary at the top of the dialog lists them, ticked or not; empty hides it.
+     *
+     * zh-CN: 记住的 ABI 在新版本中没有安装包, 本次安装自动挑选的包的更新 (feedback-680 P31.7, Q176, Q179 = C), 顺序同清单的显示顺序 (先是适用的,
+     * 再是可能不适用的组). 对话框顶部的汇总列出它们, 不论是否勾选; 为空时不显示汇总.
+     */
+    val abiFallbacks: List<PluginUpdatableSet.Entry> = (fitting + incompatible).filter { PluginAbiChoicePolicy.updateFallbackOf(it.item) != null }
 
     fun isSelected(packageName: String): Boolean = packageName in selected
 

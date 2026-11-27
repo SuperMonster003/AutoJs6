@@ -102,9 +102,8 @@ object PluginAbiChooserDialog {
      * [fallbackNotice] for the update of [item] (the update dialog and "Update all"), when [PluginCenterItem.abiChoiceRelease]
      * is that update. zh-CN: [item] 的更新 (更新对话框与 "全部更新") 的 [fallbackNotice], 仅当 [PluginCenterItem.abiChoiceRelease] 就是该更新时.
      */
-    fun updateFallbackNotice(context: Context, item: PluginCenterItem): String? = item.abiChoiceRelease
-        ?.takeIf { item.updatableVersionCode != null && it.versionCode == item.updatableVersionCode && it.apkUrl == item.updatableApkUrl }
-        ?.let { fallbackNotice(context, it) }
+    fun updateFallbackNotice(context: Context, item: PluginCenterItem): String? =
+        PluginAbiChoicePolicy.updateFallbackOf(item)?.let { fallbackNotice(context, it) }
 
     internal fun textOf(context: Context, entry: PluginAbiChoicePolicy.Entry): CharSequence {
         val name = when (val choice = entry.choice) {

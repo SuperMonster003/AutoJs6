@@ -2172,6 +2172,7 @@
     <string name="text_plugin_third_party">第三方</string>
     <string name="text_plugin_trusted">受信任</string>
     <string name="text_plugin_update_all">全部更新</string>
+    <string name="text_plugin_update_all_abi_fallback_summary">以下插件所選的 ABI 在新版本中沒有安裝包, 今次按自動選擇安裝: %1$s</string>
     <string name="text_plugin_update_all_all_updated">所選插件已全部更新 (%1$d)</string>
     <string name="text_plugin_update_all_confirm_in_system_installer">請在系統安裝介面中確認更新, 完成後將自動開始下一個插件</string>
     <string name="text_plugin_update_all_incompatible_group">可能與目前裝置不相容 (%1$d)</string>

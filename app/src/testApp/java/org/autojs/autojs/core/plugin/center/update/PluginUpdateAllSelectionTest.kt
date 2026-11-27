@@ -1,8 +1,11 @@
 package org.autojs.autojs.core.plugin.center.update
 
+import org.autojs.autojs.core.plugin.center.PluginAbiChoicePolicy
 import org.autojs.autojs.core.plugin.center.PluginCenterItem
+import org.autojs.autojs.core.plugin.center.PluginIndexRelease
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -64,5 +67,61 @@ class PluginUpdateAllSelectionTest {
         assertEquals(PluginUpdatableSet.Summary(1, 2_000L, 0), selection.summary)
         assertTrue(selection.toggle("org.example.alpha"))
         assertEquals(listOf("alpha", "bravo"), selection.selectedEntries.map { it.title })
+    }
+
+    /**
+     * [item] whose remembered ABI fell back in its update ([missing] = the ABI the new version lacks), or did not ([missing] = null).
+     * zh-CN: 记住的 ABI 在其更新中回落 ([missing] 为新版本缺少的 ABI) 或未回落 ([missing] 为 null) 的 [item].
+     */
+    private fun choosing(item: PluginCenterItem, missing: String?) = item.copy(
+        abiChoiceRelease = PluginIndexRelease(
+            versionName = "2.0", versionCode = item.updatableVersionCode!!, apkUrl = item.updatableApkUrl, abiChoiceMissing = missing,
+        ),
+    )
+
+    private fun selectionOf(vararg items: PluginCenterItem) = PluginUpdateAllSelection(PluginUpdatableSet.of(items.toList(), { true }, listOf("arm64-v8a"), 4096L))
+
+    @Test
+    fun theSummaryOfFallbacksIsEmptyWhenNoRememberedAbiFellBack() {
+        // feedback-680 P31.7 (Q179 = C): no fallback, no summary; a remembered ABI that the update has is not one.
+        // zh-CN: feedback-680 P31.7 (Q179 = C): 没有回落就没有汇总; 更新里有记住的 ABI 时不算回落.
+        assertTrue(PluginUpdateAllSelection(entries).abiFallbacks.isEmpty())
+        assertTrue(selectionOf(choosing(updatable("alpha", 1_000L), null), updatable("bravo", 2_000L)).abiFallbacks.isEmpty())
+    }
+
+    @Test
+    fun theSummaryListsTheOnePluginWhoseRememberedAbiFellBack() {
+        val selection = selectionOf(updatable("alpha", 1_000L), choosing(updatable("bravo", 2_000L), "x86"), updatable("charlie", 4_000L))
+        assertEquals(listOf("bravo"), selection.abiFallbacks.map { it.title })
+        // The summary only informs: the plugin stays ticked like the others. zh-CN: 汇总只作说明: 该插件和其他插件一样保持勾选.
+        assertEquals(listOf("alpha", "bravo", "charlie"), selection.selectedEntries.map { it.title })
+    }
+
+    @Test
+    fun theSummaryListsEveryFallbackInTheOrderOfTheChecklistTickedOrNot() {
+        val selection = selectionOf(
+            choosing(updatable("alpha", 1_000L, abis = listOf("x86_64")), "x86"),
+            choosing(updatable("bravo", 2_000L, enabled = false), "armeabi-v7a"),
+            updatable("charlie", 4_000L),
+            choosing(updatable("delta", 8_000L), "universal"),
+        )
+        // The fitting ones first, then the group that may not fit, unticked. zh-CN: 先是适用的, 再是可能不适用的组 (未勾选).
+        assertEquals(listOf("bravo", "delta", "alpha"), selection.abiFallbacks.map { it.title })
+        assertFalse(selection.isSelected("org.example.alpha"))
+        assertFalse(selection.toggle("org.example.bravo"))
+        assertEquals("Unticking changes nothing in the summary", listOf("bravo", "delta", "alpha"), selection.abiFallbacks.map { it.title })
+    }
+
+    @Test
+    fun aChoiceForAnotherReleaseIsNoFallbackOfTheUpdate() {
+        // The selector targets another version (or package) than the update, so the update does not fall back.
+        // zh-CN: 选择器面向的版本 (或安装包) 不是该更新, 该更新不算回落.
+        val alpha = choosing(updatable("alpha", 1_000L), "x86")
+        val otherVersion = alpha.copy(abiChoiceRelease = alpha.abiChoiceRelease!!.copy(versionCode = 10L))
+        val otherPackage = alpha.copy(abiChoiceRelease = alpha.abiChoiceRelease.copy(apkUrl = "https://example.com/alpha-20-x86_64.apk"))
+        val noUpdate = alpha.copy(updatableVersionCode = null)
+        assertTrue(selectionOf(otherVersion, otherPackage).abiFallbacks.isEmpty())
+        assertNull(PluginAbiChoicePolicy.updateFallbackOf(noUpdate))
+        assertEquals(alpha.abiChoiceRelease, PluginAbiChoicePolicy.updateFallbackOf(alpha))
     }
 }

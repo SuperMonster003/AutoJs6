@@ -2177,6 +2177,7 @@
     <string name="text_plugin_third_party">تابع لجهة خارجية</string>
     <string name="text_plugin_trusted">موثوق</string>
     <string name="text_plugin_update_all">تحديث الكل</string>
+    <string name="text_plugin_update_all_abi_fallback_summary">لا توجد حزمة لـ ABI المختار لهذه الإضافات في الإصدار الجديد, لذا تستخدم الحزمة المختارة تلقائيا هذه المرة: %1$s</string>
     <string name="text_plugin_update_all_all_updated">تم تحديث جميع الإضافات المحددة (%1$d)</string>
     <string name="text_plugin_update_all_confirm_in_system_installer">أكّد التحديث في مثبّت النظام. ستبدأ الإضافة التالية تلقائيًا بعد ذلك</string>
     <string name="text_plugin_update_all_incompatible_group">قد لا تكون متوافقة مع هذا الجهاز (%1$d)</string>

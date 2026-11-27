@@ -244,4 +244,19 @@ object PluginAbiChoicePolicy {
         val choice = effectiveChoice(choiceOf(entry.packageName), processAbis, deviceAbis, inProcess) ?: return entry
         return entry.copy(releases = entry.releases.map { apply(it, choice, processAbis, deviceAbis) })
     }
+
+    /**
+     * The release of the update of [item] when the remembered ABI fell back in it (Q176): [PluginCenterItem.abiChoiceRelease]
+     * is that update (same version code and package) and has no package for the choice, so the automatic one is installed
+     * this time; null otherwise. The update dialog and the rows and the summary of "Update all" (P31.7, Q179 = C) use it.
+     *
+     * zh-CN: 记住的 ABI 在 [item] 的更新中发生回落时 (Q176) 的该更新版本: [PluginCenterItem.abiChoiceRelease] 就是该更新 (版本号与安装包一致) 且没有
+     * 所选 ABI 的安装包, 本次安装自动挑选的包; 否则为 null. 更新对话框以及 "全部更新" 的各行与顶部汇总 (P31.7, Q179 = C) 都用它判断.
+     */
+    fun updateFallbackOf(item: PluginCenterItem): PluginIndexRelease? = item.abiChoiceRelease?.takeIf { release ->
+        release.abiChoiceMissing != null &&
+            item.updatableVersionCode != null &&
+            release.versionCode == item.updatableVersionCode &&
+            release.apkUrl == item.updatableApkUrl
+    }
 }

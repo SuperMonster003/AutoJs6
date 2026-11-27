@@ -6,6 +6,19 @@
     android:layout_height="wrap_content"
     android:orientation="vertical">
 
+    <!-- The plugins whose remembered ABI fell back in this update (feedback-680 P31.7, Q179 = C). zh-CN: 记住的 ABI 在本次更新中回落的插件 (feedback-680 P31.7, Q179 = C). -->
+    <TextView
+        android:id="@+id/plugin_update_all_abi_fallback"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingHorizontal="24dp"
+        android:paddingBottom="8dp"
+        android:textColor="@color/text_color_secondary"
+        android:textSize="13sp"
+        android:visibility="gone"
+        tools:text="@string/text_plugin_update_all_abi_fallback_summary"
+        tools:visibility="visible" />
+
     <ScrollView
         android:id="@+id/plugin_update_all_scroll"
         android:layout_width="match_parent"
