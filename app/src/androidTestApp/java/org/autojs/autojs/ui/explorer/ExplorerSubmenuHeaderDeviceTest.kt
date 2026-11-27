@@ -118,6 +118,7 @@ class ExplorerSubmenuHeaderDeviceTest {
                 descendants(root).filterIsInstance<TextView>().firstOrNull { it.isShown && it.width > 0 && it.text.toString() == title }?.let { root to it }
             }
         }
+        awaitSettled(case, submenuRoot, header)
         val text = onMain { header.text }
         assertTrue("$case: the header should carry its color as a span, not ${text.javaClass.name}", text is Spanned)
         val spans = (text as Spanned).getSpans(0, text.length, ForegroundColorSpan::class.java)
@@ -136,6 +137,28 @@ class ExplorerSubmenuHeaderDeviceTest {
         assertTrue("$case: the header should draw ${hex(color)}; drawn: ${drawn.distinct().take(8).map(::hex)}", drawn.any { near(it, color) })
         assertFalse("$case: the header should not draw the accent color", drawn.any { near(it, ACCENT) })
         screenshot("more-header-$case")
+    }
+
+    /**
+     * Waits until the enter transition of the submenu has finished: the header lies inside its window and keeps its place
+     * over consecutive polls. While the popup still slides in, the header can lie above the window, and drawing it then
+     * failed with "y must be >= 0".
+     * zh-CN: 等待子菜单的进入动画结束: 标题位于窗口之内, 且连续几次轮询位置不变. 弹出菜单仍在滑入时, 标题可能位于窗口上方,
+     * 此时绘制会以 "y must be >= 0" 失败.
+     */
+    private fun awaitSettled(case: String, root: View, header: TextView) {
+        var last: Pair<Int, Int>? = null
+        var stable = 0
+        awaitTrue("$case: the submenu should settle inside its window") {
+            val rootLocation = IntArray(2).also(root::getLocationInWindow)
+            val headerLocation = IntArray(2).also(header::getLocationInWindow)
+            val offset = headerLocation[0] - rootLocation[0] to headerLocation[1] - rootLocation[1]
+            val inside = offset.first >= 0 && offset.second >= 0 &&
+                offset.first + header.width <= root.width && offset.second + header.height <= root.height
+            stable = if (inside && offset == last) stable + 1 else 0
+            last = offset
+            stable >= 3
+        }
     }
 
     /**
@@ -217,14 +240,24 @@ class ExplorerSubmenuHeaderDeviceTest {
         return null
     }
 
-    /** Back until no popup is left. zh-CN: 连续返回, 直到没有弹出菜单. */
+    /**
+     * Back until no popup is left. Each BACK waits until its popup has gone: a popup playing its exit animation still
+     * shows, and a BACK pressed then reached the activity and finished it, so the next case found no probe activity.
+     * zh-CN: 连续返回, 直到没有弹出菜单. 每次返回都等对应的弹出菜单消失: 播放退出动画的弹出菜单仍然显示, 此时再按返回会传到
+     * Activity 并将其结束, 下一轮就找不到探针 Activity.
+     */
     private fun dismissAll() {
         repeat(6) {
-            val open = onMain { WindowInspector.getGlobalWindowViews().any { it.isShown && it !== activity.window.decorView } }
-            if (!open) return
+            val open = popupCount()
+            if (open == 0) return
             instrumentation.uiAutomation.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
-            SystemClock.sleep(400)
+            val deadline = SystemClock.elapsedRealtime() + DISMISS_TIMEOUT_MS
+            while (SystemClock.elapsedRealtime() < deadline && popupCount() >= open) SystemClock.sleep(50)
         }
+    }
+
+    private fun popupCount(): Int = onMain {
+        WindowInspector.getGlobalWindowViews().count { it.isShown && it !== activity.window.decorView }
     }
 
     private fun windowRoots(): List<View> = onMain { WindowInspector.getGlobalWindowViews().filter { it.isShown } }
@@ -287,6 +320,7 @@ class ExplorerSubmenuHeaderDeviceTest {
     private companion object {
         const val TAG = "ExplorerSubmenuHeader"
         const val TIMEOUT_MS = 30_000L
+        const val DISMISS_TIMEOUT_MS = 2_000L
         const val FILE_NAME = "sample.js"
         const val DIRECTORY_NAME = "folder"
 
