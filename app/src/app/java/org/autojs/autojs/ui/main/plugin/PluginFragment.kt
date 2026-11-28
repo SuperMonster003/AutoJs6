@@ -225,7 +225,7 @@ class PluginFragment : ViewPagerFragment(0), OnFloatingActionButtonClickListener
             return
         }
 
-        val child = childFragmentManager.findFragmentByTag(TAG_PLUGIN_CENTER) as? PluginCenterFragment ?: return
+        val child = findPluginCenterFragment() ?: return
 
         if (event === QueryEvent.FIND_FORWARD) {
             return
@@ -238,7 +238,7 @@ class PluginFragment : ViewPagerFragment(0), OnFloatingActionButtonClickListener
     }
 
     private fun clearSearch() {
-        (childFragmentManager.findFragmentByTag(TAG_PLUGIN_CENTER) as? PluginCenterFragment)?.setQuery(null)
+        findPluginCenterFragment()?.setQuery(null)
     }
 
     override fun onStart() {
@@ -282,7 +282,12 @@ class PluginFragment : ViewPagerFragment(0), OnFloatingActionButtonClickListener
         return PluginCenterEnsureResult.CREATED
     }
 
+    // Null until this page is attached: the home page shows the page it opens on as the pager instantiates it, before the
+    // pager adds it (docs/multi-column/ROADMAP.md P9.2, T66), and Plugin Center is created after the view of this page.
+    // zh-CN: 本页 attach 之前为 null: 主页在 ViewPager 实例化页面时 (添加之前) 就显示打开时所在的页面 (docs/multi-column/ROADMAP.md
+    // P9.2, T66), 插件中心在本页的视图创建之后才创建.
     private fun findPluginCenterFragment(): PluginCenterFragment? {
+        if (host == null) return null
         return childFragmentManager.findFragmentByTag(TAG_PLUGIN_CENTER) as? PluginCenterFragment
     }
 

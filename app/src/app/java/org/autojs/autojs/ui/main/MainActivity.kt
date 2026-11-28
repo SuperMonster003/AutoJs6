@@ -129,6 +129,10 @@ class MainActivity : BaseActivity(), DelegateHost, HostActivity, IntentUtils.App
     private val mBackPressedObserver = BackPressedHandler.Observer()
     private val mForeGroundService = ForegroundService(this)
     private var mSearchViewItem: SearchViewItem? = null
+
+    // The page that got onPageShow last, the one the next change of tabs hides (docs/multi-column/ROADMAP.md P9.2, T67).
+    // zh-CN: 最近收到 onPageShow 的页面, 即下一次切换标签时要隐藏的页面 (docs/multi-column/ROADMAP.md P9.2, T67).
+    private var mShownPage: ViewPagerFragment? = null
     private var mPendingSearchState: Bundle? = null
     private var threeStoveAgentGuide: org.autojs.autojs.ui.settings.ThreeStoveAgentGuide? = null
     private val mA11yTool = AccessibilityTool(this)
@@ -322,7 +326,13 @@ class MainActivity : BaseActivity(), DelegateHost, HostActivity, IntentUtils.App
                 setOnFragmentInstantiateListener { pos: Int, fragment: Fragment ->
                     val viewPagerFragment = fragment as ViewPagerFragment
                     viewPagerFragment.fab = mFab
+                    // A new page is not attached yet here (the pager adds it afterwards); its onPageShow must not need the
+                    // host (docs/multi-column/ROADMAP.md P9.2, T66). The page shown here is the one the first change of tabs
+                    // hides (T67).
+                    // zh-CN: 新页面此时尚未 attach (ViewPager 随后才添加它); 其 onPageShow 不得依赖宿主 (docs/multi-column/
+                    // ROADMAP.md P9.2, T66). 此处显示的页面就是第一次切换标签时要隐藏的页面 (T67).
                     if (pos == mViewPager.currentItem) {
+                        mShownPage = viewPagerFragment
                         viewPagerFragment.onPageShow()
                         viewPagerFragment.onPageSettled()
                     }
@@ -333,12 +343,11 @@ class MainActivity : BaseActivity(), DelegateHost, HostActivity, IntentUtils.App
             it.offscreenPageLimit = (mPagerAdapter.count - 1).coerceAtLeast(1)
             binding.tab.setupWithViewPager(it)
             it.addOnPageChangeListener(object : SimpleOnPageChangeListener() {
-                private var mPreviousFragment: ViewPagerFragment? = null
                 override fun onPageSelected(position: Int) {
-                    val fragment = mPagerAdapter.getStoredFragment(position) ?: return
-                    mPreviousFragment?.onPageHide()
-                    mPreviousFragment = fragment as ViewPagerFragment
-                    mPreviousFragment?.onPageShow()
+                    val fragment = mPagerAdapter.getStoredFragment(position) as? ViewPagerFragment ?: return
+                    mShownPage?.onPageHide()
+                    mShownPage = fragment
+                    fragment.onPageShow()
                     if (mSearchViewItem?.isExpanded == true) {
                         mSearchViewItem?.collapse()
                     }

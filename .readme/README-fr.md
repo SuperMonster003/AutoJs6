@@ -293,6 +293,8 @@ Par rapport à la version finale open source de Auto.js `4.1.1 Alpha2`, AutoJs6 
 * `Correction` Actions d'appui prolongé déclenchées à tort lors du défilement des listes ou du changement d'onglet d'accueil depuis une icône du centre de plugins et de ses sous-pages
 * `Correction` Icône "Centre des plugins" du menu du bouton flottant de l'onglet Plugins de l'accueil nettement plus petite que les autres icônes
 * `Correction` Options du menu du bouton flottant des onglets Fichier et Plugins de l'accueil masquées et impossibles à toucher lorsque le bouton flottant est touché de nouveau pour rouvrir le menu pendant sa fermeture
+* `Correction` AutoJs6 pouvait planter lorsque l'accueil passait à l'onglet Plugins juste après son ouverture (par exemple avec un script qui change d'onglet juste après l'ouverture de l'accueil)
+* `Correction` Appui prolongé sur le bouton flottant ouvrant encore le centre de plugins sur les autres onglets après la recréation de l'accueil sur l'onglet Plugins (par exemple après un changement du mode nuit)
 * `Correction` Accueil redessiné en continu (environ 60 images par seconde) tant que le message de bienvenue était affiché, ce qui augmentait la consommation de la batterie
 * `Correction` Plugin nouvellement installé depuis le centre des plugins dont le commutateur s'affichait désactivé avant la fin de l'activation automatique et qui restait ensuite désactivé si AutoJs6 était arrêté à ce moment-là (par exemple par un arrêt forcé ou une récupération par le système)
 * `Correction` L'état d'activation d'un plugin n'était pas enregistré lorsque le système arrêtait AutoJs6 juste après l'activation de son interrupteur dans le centre des plugins

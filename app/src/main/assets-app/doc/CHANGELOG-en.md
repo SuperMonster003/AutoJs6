@@ -100,6 +100,8 @@
 * `Fix` Unintended long-press actions when scrolling lists or switching home tabs starting on a plugin icon in Plugin Center and its subpages
 * `Fix` "Plugin center" icon in the floating button menu on the home Plugins tab appearing much smaller than the other icons
 * `Fix` Options of the floating button menu on the home File and Plugins tabs staying hidden and untappable when the floating button is tapped to expand the menu again while it is collapsing
+* `Fix` AutoJs6 possibly crashing when the home page switched to the Plugins tab right after it opened (such as a script switching tabs right after the home page opens)
+* `Fix` Long-pressing the floating button still opening Plugin Center on other tabs after the home page was recreated on the Plugins tab (such as after switching night mode)
 * `Fix` Home page redrawing continuously (about 60 frames per second) while the welcome prompt was shown, increasing battery drain
 * `Fix` A plugin newly installed in Plugin Center showing its switch as off until automatic enabling finished, and staying off afterwards if AutoJs6 was terminated at that moment (such as by a force stop or by the system reclaiming it)
 * `Fix` Issue where a plugin's enabled state was not saved when AutoJs6 was ended by the system right after the plugin switch was turned on in Plugin Center

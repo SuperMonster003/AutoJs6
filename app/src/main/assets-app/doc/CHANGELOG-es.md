@@ -100,6 +100,8 @@
 * `Corrección` Acciones de pulsación prolongada activadas por error al desplazar listas o cambiar pestañas de inicio desde un icono del centro de plugins y sus subpáginas
 * `Corrección` Icono de "Centro de plugins" en el menú del botón flotante de la pestaña Complementos mucho más pequeño que los demás iconos
 * `Corrección` Opciones del menú del botón flotante de las pestañas Archivo y Complementos del inicio ocultas y sin responder al tocarlas cuando se vuelve a tocar el botón flotante para abrir el menú mientras se cierra
+* `Corrección` AutoJs6 podía cerrarse inesperadamente al cambiar a la pestaña Complementos justo después de abrir la página principal (por ejemplo, con un script que cambia de pestaña justo después de abrirla)
+* `Corrección` Mantener pulsado el botón flotante seguía abriendo el centro de plugins en otras pestañas después de que la página principal se recreara en la pestaña Complementos (por ejemplo, tras cambiar el modo nocturno)
 * `Corrección` La página principal se redibujaba continuamente (unos 60 fotogramas por segundo) mientras se mostraba el mensaje de bienvenida, lo que aumentaba el consumo de batería
 * `Corrección` Un plugin recién instalado desde el centro de plugins mostraba su interruptor desactivado hasta que terminaba la activación automática, y si AutoJs6 se cerraba en ese momento (por ejemplo, por una detención forzada o porque el sistema lo liberaba), el plugin quedaba desactivado a partir de entonces
 * `Corrección` El estado de habilitación de un plugin no se guardaba cuando el sistema finalizaba AutoJs6 justo después de activar su interruptor en el centro de plugins
