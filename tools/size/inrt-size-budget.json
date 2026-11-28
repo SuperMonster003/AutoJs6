@@ -1,6 +1,6 @@
 {
  "schema": "autojs.inrt-size-budget/v1",
- "about": "Update: py -3.12 -I tools/size/inrt_size_gate.py --update --source \"host <commit>, <build>\" after building the template (:app:assembleInrtRelease, BUILD_GATE_LOCAL=1 not needed). zh-CN: 构建模板之后运行同一条命令更新基线, 在 --source 写明提交与构建方式; limitBytes 由维护者决定 (docs/inrt-slim/ROADMAP.md 附录 B Q248), 手工编辑.",
+ "about": "Update: py -3.12 -I tools/size/inrt_size_gate.py --update --source \"host <commit>, <build>\" after building the template (:app:assembleInrtRelease, BUILD_GATE_LOCAL=1 not needed); limitBytes (102400 = 100 KiB, decision D77 in docs/inrt-slim/ROADMAP.md) is edited by hand, only by the maintainer. zh-CN: 构建模板之后运行同一条命令更新基线, 在 --source 写明提交与构建方式; limitBytes = 102,400 (100 KiB) 是维护者的决定 (docs/inrt-slim/ROADMAP.md D77), 只由维护者手工修改.",
  "limitBytes": 102400,
  "baseline": {
   "source": "host 7ecb10dac (6.8.1, VERSION_BUILD 6642; template as b6a6d6f7b, P6.19 done), :app:assembleInrtRelease, local build (BUILD_GATE_LOCAL=1), 23,108,143 bytes signed",

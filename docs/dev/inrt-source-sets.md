@@ -1,6 +1,6 @@
 # 宿主与打包应用的源集规则
 
-更新日期: 2026-11-28 (inrt-slim P7.1 门禁常态化). 本文是完整规则, 宿主根目录 `AGENTS.md` (给编码会话的说明, 不入库) 的 "源集布局" 一节是它的摘要: 新增宿主专用的代码, 资源, 字符串, 清单组件与依赖放在哪里, 共用代码怎样经登记点用到它们, 打包应用里用不了的功能怎么报错, 名单怎么维护, 改完跑哪些门禁. 背景与各阶段的数字见 [inrt-slim Roadmap](../inrt-slim/ROADMAP.md), 体积的发版流程见 [APK 体积维护者清单](apk-size-maintainer-checklist.md) 第 5 节.
+更新日期: 2026-11-28 (inrt-slim P7.1 门禁常态化; 同日写明包门禁的位置与体积上限已由维护者定为 D76 / D77). 本文是完整规则, 宿主根目录 `AGENTS.md` (给编码会话的说明, 不入库) 的 "源集布局" 一节是它的摘要: 新增宿主专用的代码, 资源, 字符串, 清单组件与依赖放在哪里, 共用代码怎样经登记点用到它们, 打包应用里用不了的功能怎么报错, 名单怎么维护, 改完跑哪些门禁. 背景与各阶段的数字见 [inrt-slim Roadmap](../inrt-slim/ROADMAP.md), 体积的发版流程见 [APK 体积维护者清单](apk-size-maintainer-checklist.md) 第 5 节.
 
 ## 1. 两个风味
 
@@ -66,7 +66,7 @@
 | `tools/size/inrt-excluded-packages.txt` | 打包应用不包含的库与插件 API 存根的完整 Java 包名 | 把库或存根改成 `"appImplementation"` (或在 main 改为 `compileOnly`) 的同一个提交里加; 改回 `implementation` 时删 |
 | `tools/size/inrt-manifest-allowlist.txt` | 模板允许声明的组件与 intent-filter action, `if=<标记>` 为打包选项控制的条件声明, `[extra*]` 段只标注已知的多余组件 | 打包应用确实需要新组件时加一行 (`inrt_manifest_audit.py --suggest` 打印它), 提交说明写明理由 |
 | `tools/size/inrt-res-keep.txt`, `tools/size/inrt-string-keep.txt` | 按名字使用, 门禁看不出引用的资源与字符串 | 新增这类资源时加 |
-| `tools/size/inrt-size-budget.json` | 体积门禁的基线 (universal 模板去掉签名块的字节, zip 分组, DEX 包, res 类型, arsc 语言) 与上限 `limitBytes` | 只用命令更新基线 (第 6 节), 上限由维护者决定 (roadmap 附录 B Q248) |
+| `tools/size/inrt-size-budget.json` | 体积门禁的基线 (universal 模板去掉签名块的字节, zip 分组, DEX 包, res 类型, arsc 语言) 与上限 `limitBytes` | 只用命令更新基线 (第 6 节); 上限 102,400 字节 (100 KiB) 是维护者的决定 (roadmap D77), 只由维护者调整 |
 
 ## 6. 门禁
 
@@ -89,7 +89,7 @@ py -3.12 -I tools/size/inrt_gates.py package   # 先构建 inrt release, 约 20 
 
 - 包门禁的构建: `:app:assembleInrtRelease` (CI 里由 `:app:generateRuntimeKit` 一并构建). 编译产物要留在本机, 所以经构建闸门时加 `BUILD_GATE_LOCAL=1`: `BUILD_GATE_LOCAL=1 D:/idea-projects/.claude/tools/build_gate.sh ./gradlew :app:assembleInrtRelease -x :app:lintVitalAnalyzeInrtRelease`. 本机耗时: 增量约 3 分钟, 热构建约 6 分钟, 新克隆的冷构建 10 - 18 分钟.
 - 谁在什么时候跑:
-  - 推送前检查 (`py D:/idea-projects/prepush_check.py`, 宿主根目录): 每次都跑工具自测 `tools/size/test_inrt_tools.py` 与 `inrt_gates.py source`; 不带 `--no-gradle` 时, 在单测之后另起一条 Gradle 命令构建 inrt release 再跑 `inrt_gates.py package`, 只有自上游分支以来的改动全是文档 (`inrt_gates.py affected` 判断: `docs/`, `.changelog/`, `.readme/`, `.github/`, `app/` 之外的 Markdown) 时跳过.
+  - 推送前检查 (`py D:/idea-projects/prepush_check.py`, 宿主根目录): 每次都跑工具自测 `tools/size/test_inrt_tools.py` 与 `inrt_gates.py source`; 不带 `--no-gradle` 时, 在单测之后另起一条 Gradle 命令构建 inrt release 再跑 `inrt_gates.py package`, 只有自上游分支以来的改动全是文档 (`inrt_gates.py affected` 判断: `docs/`, `.changelog/`, `.readme/`, `.github/`, `app/` 之外的 Markdown) 时跳过. 包门禁放在推送前检查与 CI 两处是维护者的决定 (roadmap D76).
   - CI (`.github/workflows/android.yml`): 作业 `inrt-source-gates` 跑工具自测与 `source` (约 1 分钟); `build` 作业在现有构建之后跑 `package` (产物已在, 约 20 秒).
   - 日常开发: 改了共用源集, app 风味源集, 名单或字符串之后跑 `source`; 改了依赖, 清单或 `inrt-excluded-packages.txt` 之后再构建并跑 `package`.
 - 体积门禁超限时: 先看表里涨在哪里, 宿主专用的代码, 库或资源误入共用源集的先修; 增长是有意的, 在同一个提交里更新基线并在提交说明写明原因:
