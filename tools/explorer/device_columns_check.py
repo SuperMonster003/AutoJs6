@@ -11,8 +11,9 @@ for a Simplified Chinese device).
 
 Steps (each prints PASS / FAIL with the key values only):
   1. setup: read the rotation settings and the stored column settings (run-as); create <working directory>/p4check
-     (d01 - d06, f01.js - f12.js), launch, go home through the path menu and open p4check; put both settings to "Auto"
-     through the dialog when they are not;
+     (d01 - d06, f01.js - f12.js), launch, close the welcome prompt of new data when it has not been answered (it lies
+     over the bottom of the list, docs/multi-column/ROADMAP.md P9.3), go home through the path menu and open p4check;
+     put both settings to "Auto" through the dialog when they are not;
   2. auto, for each orientation: the list shows the automatic count (one column per 300dp from 600dp), the
      path menu shows the row "Columns" below the extensions row, and its summary is the "auto" template with the list's
      count for the current orientation and the estimate for the other one (screenshots <prefix>-<orientation>-auto.png,
@@ -63,6 +64,7 @@ import device_path_menu_check as base  # noqa: E402
 import device_wide_layout_check as wide  # noqa: E402
 
 ORIENTATIONS = ("portrait", "landscape")
+WELCOME_DONE = re.compile(r'<boolean name="key_\$_setup_wizard_welcome_done" value="true"')
 STORED = re.compile(r'<string name="key_\$_explorer_columns_(portrait|landscape)">key_\$_explorer_columns_(\w+)</string>')
 
 
@@ -85,6 +87,18 @@ def remove_stored_columns(serial, package):
     for name in files:
         base.shell(serial, f"run-as {package} sed -i /explorer_columns_/d {name}")
     return not stored_columns(serial, package)
+
+
+def close_welcome(serial, package):
+    """The welcome prompt of new data (a fresh install, or the data of a read-only emulator) lies over the bottom of the
+    file list until one of its actions is tapped, so the rows there are missing (docs/multi-column/ROADMAP.md P9.3). When
+    the stored state says it has not been answered, it is waited for and closed through its "Close" (which marks it done,
+    as a person's tap does). Returns how it went and whether no prompt is left."""
+    xml = base.shell(serial, f"run-as {package} sh -c 'cat shared_prefs/*.xml'")
+    if WELCOME_DONE.search(xml):
+        return "answered before", True
+    closed = base.dismiss_welcome(serial)
+    return ("closed" if closed else "not shown within 60 s"), base.view_center(serial, "snackbar_action_two") is None
 
 
 def selectable(serial, settings):
@@ -686,6 +700,8 @@ def main():
         base.shell(serial, f"am force-stop {package}")
         base.launch(serial, package)
         time.sleep(4)
+        welcome, gone = close_welcome(serial, package)
+        base.report("setup: welcome prompt", gone, welcome)
         nodes = wide.open_panel(serial)
         home = base.find(nodes, rid="explorer_menu_home")
         if home:

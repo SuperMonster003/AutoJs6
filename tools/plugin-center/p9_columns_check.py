@@ -7,9 +7,10 @@ Usage: py -3.12 -I -u tools/plugin-center/p9_columns_check.py -s SERIAL --work D
 Read-only steps, also for a phone (no taps: the person holding the phone opens pages and dialogs; the scripts in the
 host only read views):
 
-  grid [--expect N]         the plugin list of the shown page (Plugin Center or the "Plugins" tab of the home page): its
-                            size in dp and orientation, the stored settings, the columns of the grid and the columns the
-                            settings give for this size, the cells shown per column, and the place of "More" and of the
+  grid [--expect N]         the plugin list of the shown page (Plugin Center or the "Plugins" tab of the home page), once
+                            it has loaded (its load and the index finished, not refreshing, its rows the same for 1 s;
+                            up to 30 s, docs/multi-column/ROADMAP.md P9.3): its size in dp and orientation, the stored
+                            settings, the columns of the grid and the columns the settings give for this size, the cells shown per column, and the place of "More" and of the
                             main action inside each cell. PASS when the grid has the columns of the settings (or
                             --expect), the app computes the same count as this script (a fixed setting is at most one
                             column per 180dp of the list, docs/multi-column/ROADMAP.md P1.1 / P1.4; automatic: one
@@ -30,7 +31,8 @@ host only read views):
 On a temporary AVD (-s emulator-*), as the steps change device settings or open pages:
 
   open [--query Q]          Plugin Center (the real list)
-  tab                       the home page on the "Plugins" tab
+  tab                       the home page on the "Plugins" tab (its script is sent once the home page is in front,
+                            docs/multi-column/ROADMAP.md P9.3)
   columns PORTRAIT LANDSCAPE
                             stores the column settings (auto or 1 - 16 each; a value above what the list holds is
                             kept and laid out tightened) and reloads the shown plugin list
@@ -80,8 +82,46 @@ for (var i = 0; i < 100 && list == null; i++) {
 }
 """
 
-GRID_JS = FIND_LIST_JS + """
-var result = { found: list != null };
+# The list as loaded (docs/multi-column/ROADMAP.md P9.3): the load of the page finished (the index too: the fragment's
+# latestIndexLoaded, when it can be read), not refreshing, with rows, its rows the same for LOADED_MS. Right after a page
+# opens its list can still be empty, or hold only the installed plugins and be about to take the rows of the online index.
+# zh-CN: 加载完成的列表 (docs/multi-column/ROADMAP.md P9.3): 页面的加载已结束 (含索引: 能读到时以 Fragment 的 latestIndexLoaded 为准), 不在刷新,
+# 有行, 各行在 LOADED_MS 内不变. 页面刚打开时列表可能仍为空, 或只有已安装的插件, 即将换成在线索引的行.
+LOADED_JS = """
+var loaded = false, waitedMs = 0, indexState = 'unknown';
+if (list != null) {
+    var refresh = list.getParent();
+    var fragment = null, indexField = null;
+    try {
+        fragment = Packages.androidx.fragment.app.FragmentManager.findFragment(list);
+        indexField = fragment.getClass().getDeclaredField('latestIndexLoaded');
+        indexField.setAccessible(true);
+    } catch (e) {
+        indexField = null;
+    }
+    var last = null, steady = 0;
+    while (!loaded && waitedMs < %LOAD_TIMEOUT_MS%) {
+        var state = null;
+        try {
+            var indexLoaded = indexField == null || indexField.getBoolean(fragment);
+            indexState = indexField == null ? 'unknown' : String(indexLoaded);
+            var adapter = list.getAdapter();
+            var count = adapter != null ? adapter.getItemCount() : 0;
+            var refreshing = refresh instanceof Packages.androidx.swiperefreshlayout.widget.SwipeRefreshLayout && refresh.isRefreshing();
+            var first = list.getChildCount() > 0 ? list.getChildAdapterPosition(list.getChildAt(0)) : -1;
+            if (indexLoaded && !refreshing && count > 0 && list.getChildCount() > 0 && !list.isLayoutRequested()) state = count + ':' + list.getChildCount() + ':' + first;
+        } catch (e) {
+            state = null;
+        }
+        if (state != null && state == last) steady += 100; else steady = 0;
+        last = state;
+        if (steady >= %LOADED_MS%) loaded = true; else { sleep(100); waitedMs += 100; }
+    }
+}
+"""
+
+GRID_JS = FIND_LIST_JS + LOADED_JS + """
+var result = { found: list != null, loaded: loaded, waitedMs: waitedMs, indexLoaded: indexState };
 if (list != null) {
     var latch = new java.util.concurrent.CountDownLatch(1);
     act.runOnUiThread(new java.lang.Runnable({ run: function () {
@@ -256,6 +296,11 @@ def run_json(args, name, source, timeout=30.0):
 # The column widths of PluginCenterColumns (COLUMN_MIN_WIDTH_DP, COLUMN_FLOOR_WIDTH_DP) and ColumnPolicy
 # (WIDE_MIN_WIDTH_DP, STORED_MAX). zh-CN: PluginCenterColumns 与 ColumnPolicy 的列宽常量.
 COLUMN_MIN_DP, COLUMN_FLOOR_DP, WIDE_MIN_DP, STORED_MAX = 320, 180, 600, 16
+# The grid waits for its list to load at most this long, and takes it as loaded once its rows stay the same this long.
+# zh-CN: grid 最多等待列表加载这么久, 各行保持不变这么久即视为加载完成.
+LOAD_TIMEOUT_MS, LOADED_MS = 30000, 1000
+# The activity of the home page, as p1.top_activity shows it. zh-CN: 主页的活动, 即 p1.top_activity 所显示的.
+HOME_ACTIVITY = '/org.autojs.autojs.ui.main.MainActivity'
 
 
 def setting_value(text):
@@ -338,9 +383,13 @@ def narrow_problems(cells):
 
 
 def cmd_grid(args):
-    grid = run_json(args, 'p9-grid', GRID_JS)
+    source = GRID_JS.replace('%LOAD_TIMEOUT_MS%', str(LOAD_TIMEOUT_MS)).replace('%LOADED_MS%', str(LOADED_MS))
+    grid = run_json(args, 'p9-grid', source, timeout=30.0 + LOAD_TIMEOUT_MS / 1000.0)
     if not grid.get('found'):
         return 0 if p1.report(False, 'P9 grid', 'no plugin list shown (%s)' % p1.top_activity(args.serial)) else 1
+    print('  list loaded: %s after %.1f s (index loaded: %s)' % (grid.get('loaded'), grid.get('waitedMs', 0) / 1000.0, grid.get('indexLoaded')))
+    if not grid.get('loaded'):
+        return 0 if p1.report(False, 'P9 grid', 'the list did not finish loading within %d s' % (LOAD_TIMEOUT_MS // 1000)) else 1
     if grid.get('error'):
         print('  error: %s' % grid['error'])
     ok, lefts, by_row, inner, rows_aligned = judge(grid, args.expect)
@@ -405,6 +454,12 @@ def cmd_rotate(args):
 
 def cmd_tab(args):
     p1.start_host(args.serial)
+    # At a tablet size the splash screen can take longer than the 4 s start_host waits; a script sent before the splash
+    # opens the home page is covered by it and runs only with the next intent (docs/multi-column/ROADMAP.md P9.3).
+    # zh-CN: 平板尺寸下启动画面可能超过 start_host 等待的 4 秒; 在它打开主页之前发出的脚本会被主页盖住, 要到下一个 intent 才运行 (P9.3).
+    home = pc.wait_for(lambda: HOME_ACTIVITY in p1.top_activity(args.serial), 30)
+    if not home:
+        return 0 if p1.report(False, 'tab', 'the home page did not come to the front within 30 s (%s)' % p1.top_activity(args.serial)) else 1
     result = run_json(args, 'p9-tab', TAB_JS)
     return 0 if p1.report(bool(result.get('main')), 'tab', 'home page on the "Plugins" tab: %s' % result.get('main')) else 1
 

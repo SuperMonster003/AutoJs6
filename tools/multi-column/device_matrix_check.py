@@ -52,6 +52,7 @@ GROUPS = {
         "ui.explorer.ExplorerPdfSearchableFormTintDeviceTest",
         "ui.explorer.ExplorerProjectToolbarInstrumentationTest",
         "ui.explorer.ExplorerRenameDialogMenuInstrumentationTest",
+        "ui.explorer.ExplorerSnackbarAnchorDeviceTest",
         "ui.explorer.ExplorerSubmenuHeaderDeviceTest",
         "ui.explorer.ExplorerThemeColorCheckBoxDeviceTest",
         "ui.explorer.PrivilegedBackupUiDeviceTest",
@@ -84,19 +85,21 @@ GROUPS = {
         "ui.HostFilesSmokeDeviceTest",
         "ui.edit.editor.EditorFileServiceDeviceTest",
         "ui.main.HomeWelcomeFramesDeviceTest",
+        "ui.main.MainActivityTabPagesDeviceTest",
     ],
     # The split cases rerun in Arabic. zh-CN: 以阿拉伯语重跑的分栏用例.
     "split": [
         "ui.explorer.ExplorerPanesDeviceTest",
         "ui.explorer.ExplorerCrossPaneActionsDeviceTest",
         "ui.explorer.ExplorerCrossPaneTransferDeviceTest",
+        "ui.explorer.ExplorerSnackbarAnchorDeviceTest",
         "core.plugin.center.PluginCenterPanesDeviceTest",
         "ui.widget.MultiColumnBarDeviceTest",
     ],
 }
 ALL_GROUPS = ["explorer", "plugin-center", "widget", "p7", "misc"]
 SIZES = {"phone": ("1096x2560", "420"), "tablet": ("1800x2880", "340"), "narrow": ("720x1280", "320")}
-FIXTURES = ["/storage/emulated/0/mc-cross-test"]
+FIXTURES = ["/storage/emulated/0/mc-cross-test", "/storage/emulated/0/mc-snack-test"]
 CODES = {0: "PASS", -1: "ERROR", -2: "FAIL", -3: "IGNORED", -4: "SKIPPED"}
 
 
