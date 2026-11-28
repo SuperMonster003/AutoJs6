@@ -2,6 +2,7 @@ package org.autojs.autojs.ui.explorer
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.text.StaticLayout
 import android.text.TextPaint
 import android.util.TypedValue
 import android.view.View
@@ -22,12 +23,14 @@ import kotlin.math.roundToInt
  * least 48dp when that room allows). All buttons of a row are as high as the highest one, so that their texts, which
  * start at the top of a text area of a fixed number of lines, share the baseline of their first line. The texts of a row
  * of several lines shrink together, a little, where a word would not fit its button (multi-column P7.1, see
- * [ExplorerNavigationLayout.labelScale]).
+ * [ExplorerNavigationLayout.labelScale]) or a text would need more lines than the row has (T62, see
+ * [ExplorerNavigationLayout.lineFitScale]).
  *
  * zh-CN: 路径菜单顶部的一排按钮, 按 [ExplorerNavigationLayout] 排列 (ROADMAP D19 / T22, 附录 B Q34): 每个按钮以布局给出的中心
  * 居中, RTL 下镜像; 等分排中按钮宽度为等分宽度, 首尾对齐排中按钮取内容宽度 (不超过其中心两侧可用的空间, 空间允许时不小于 48dp).
  * 同一排的按钮高度一致 (取最高者), 文字从固定行数的文字区顶部排起, 因此第一行文字基线一致. 多行一排中有单词放不下其按钮时, 整排文字
- * 一起略微缩小 (multi-column P7.1, 见 [ExplorerNavigationLayout.labelScale]).
+ * 一起略微缩小 (multi-column P7.1, 见 [ExplorerNavigationLayout.labelScale]); 有文字需要的行数多于该排行数时也是如此 (T62, 见
+ * [ExplorerNavigationLayout.lineFitScale]).
  */
 @SuppressLint("ViewConstructor")
 internal class ExplorerNavigationRowView(
@@ -88,7 +91,10 @@ internal class ExplorerNavigationRowView(
         val rooms = buttons.mapIndexed { index, button ->
             limits.getOrElse(index) { 0 } - button.paddingLeft - button.paddingRight - texts[index].totalPaddingLeft - texts[index].totalPaddingRight
         }
-        val scale = ExplorerNavigationLayout.labelScale(widestRuns, rooms)
+        // A text that needs more lines than the row has shrinks the row too (T62). zh-CN: 需要的行数多于该排行数的文字同样使整排缩小 (T62).
+        val scale = ExplorerNavigationLayout.lineFitScale(ExplorerNavigationLayout.labelScale(widestRuns, rooms)) { candidate ->
+            texts.indices.all { index -> lineCount(texts[index], sizes[index] * candidate, rooms[index]) <= row.lines }
+        }
         texts.forEachIndexed { index, text ->
             val size = sizes[index] * scale
             if (abs(text.textSize - size) > 0.01f) text.setTextSize(TypedValue.COMPLEX_UNIT_PX, size)
@@ -114,6 +120,23 @@ internal class ExplorerNavigationRowView(
             end = breaks.next()
         }
         return widest
+    }
+
+    /**
+     * The lines the text of [view] takes at [size] px in [room] px, broken as the view breaks it.
+     * zh-CN: [view] 的文字以 [size] px 排在 [room] px 宽度内时的行数, 断行方式与该视图相同.
+     */
+    private fun lineCount(view: TextView, size: Float, room: Int): Int {
+        if (room <= 0) return Int.MAX_VALUE
+        val text = view.text
+        val paint = TextPaint(view.paint).apply { textSize = size }
+        return StaticLayout.Builder.obtain(text, 0, text.length, paint, room)
+            .setBreakStrategy(view.breakStrategy)
+            .setHyphenationFrequency(view.hyphenationFrequency)
+            .setIncludePad(view.includeFontPadding)
+            .setLineSpacing(view.lineSpacingExtra, view.lineSpacingMultiplier)
+            .build()
+            .lineCount
     }
 
     private companion object {

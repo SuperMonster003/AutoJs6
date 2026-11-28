@@ -98,6 +98,27 @@ internal object ExplorerNavigationLayout {
         .coerceIn(MIN_LABEL_SCALE, 1f)
 
     /**
+     * The step by which [lineFitScale] lowers the scale. zh-CN: [lineFitScale] 每次降低比例的步长.
+     */
+    const val LABEL_SCALE_STEP = 0.05f
+
+    /**
+     * The largest scale from [start] down to [MIN_LABEL_SCALE], in steps of [LABEL_SCALE_STEP], at which every text of
+     * the row [fits] in the lines of the row; [MIN_LABEL_SCALE] when none does (the text is then ellipsized after its
+     * last line, as before). Chinese and Japanese break between any two characters, so a long text of theirs fits every
+     * run and still needs a line more than the row has (docs/multi-column/ROADMAP.md T62: "作業ディレクトリに" in the full
+     * width panel of a 360dp phone).
+     * zh-CN: 从 [start] 起以 [LABEL_SCALE_STEP] 为步长降到 [MIN_LABEL_SCALE] 为止, 使该排每个文字都能在该排的行数内放下 ([fits])
+     * 的最大比例; 都放不下时为 [MIN_LABEL_SCALE] (文字照旧在最后一行末尾省略). 中文与日文在任意两个字符之间都可以断行, 较长的文字
+     * 每个片段都放得下, 却仍比该排多需要一行 (ROADMAP T62: 360dp 手机全宽面板里的 "作業ディレクトリに").
+     */
+    fun lineFitScale(start: Float, fits: (Float) -> Boolean): Float {
+        var scale = start.coerceIn(MIN_LABEL_SCALE, 1f)
+        while (scale > MIN_LABEL_SCALE && !fits(scale)) scale = maxOf(MIN_LABEL_SCALE, scale - LABEL_SCALE_STEP)
+        return scale
+    }
+
+    /**
      * The height of the text area of [row] for a text line height of [lineHeight]: the same for every button, also for
      * a text of one line in a row of two.
      * zh-CN: 行高为 [lineHeight] 时 [row] 的文字区高度: 每个按钮相同, 两行的一排中只有一行文字时也是如此.

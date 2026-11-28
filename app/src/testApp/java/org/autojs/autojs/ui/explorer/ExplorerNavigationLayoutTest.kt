@@ -132,4 +132,20 @@ class ExplorerNavigationLayoutTest {
         assertEquals(ExplorerNavigationLayout.MIN_LABEL_SCALE, ExplorerNavigationLayout.labelScale(listOf(10f), listOf(0)), 0f)
         assertEquals(1f, ExplorerNavigationLayout.labelScale(emptyList(), emptyList()), 0f)
     }
+
+    @Test
+    fun theTextsOfARowShrinkFurtherUntilEveryTextFitsItsLines() {
+        val tried = ArrayList<Float>()
+        // Every text fits at the scale of its words: that scale, tried once.
+        assertEquals(0.9f, ExplorerNavigationLayout.lineFitScale(0.9f) { tried += it; true }, 0f)
+        assertEquals(listOf(0.9f), tried)
+        // A text that needs a line more than the row, and fits at 90%: steps of 5% down to the first scale that fits (T62).
+        tried.clear()
+        assertEquals(0.9f, ExplorerNavigationLayout.lineFitScale(1f) { tried += it; it <= 0.9f + 1e-4f }, 1e-4f)
+        assertEquals(3, tried.size)
+        // Never below the minimum: the text is then ellipsized as before; a start out of bounds is clamped.
+        assertEquals(ExplorerNavigationLayout.MIN_LABEL_SCALE, ExplorerNavigationLayout.lineFitScale(1f) { false }, 0f)
+        assertEquals(ExplorerNavigationLayout.MIN_LABEL_SCALE, ExplorerNavigationLayout.lineFitScale(0.5f) { false }, 0f)
+        assertEquals(1f, ExplorerNavigationLayout.lineFitScale(1.2f) { true }, 0f)
+    }
 }
