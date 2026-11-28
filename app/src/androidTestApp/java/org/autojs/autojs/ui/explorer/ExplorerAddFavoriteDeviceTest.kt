@@ -39,6 +39,7 @@ import org.junit.AfterClass
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeFalse
 import org.junit.Before
 import org.junit.BeforeClass
 import org.junit.Test
@@ -211,6 +212,9 @@ class ExplorerAddFavoriteDeviceTest {
         LOCALES.forEach { locale ->
             ExplorerKeys.EXPLORER_FAVORITES.set(emptyList())
             installExplorer(locale)
+            // A tablet lays the panel out wide even upright, so the phone case has nothing to check there.
+            // zh-CN: 平板竖屏时面板也是宽布局, 手机的用例在那里没有可检查的内容.
+            if (!wide) assumeFalse("The window is wide upright (a tablet)", onMain { explorer.isWideLayout })
             assertEquals("The window should be ${if (wide) "wide" else "narrow"}", wide, onMain { explorer.isWideLayout })
             openMenu()
             val tag = "${if (wide) "wide" else "phone"}-${locale.toLanguageTag()}"

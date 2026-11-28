@@ -283,6 +283,12 @@ class MultiColumnBarDeviceTest {
             val midX = (x + toX) / 2
             instrumentation.sendPointerSync(MotionEvent.obtain(down, SystemClock.uptimeMillis(), MotionEvent.ACTION_MOVE, midX, toY, 0))
             instrumentation.sendPointerSync(MotionEvent.obtain(down, SystemClock.uptimeMillis(), MotionEvent.ACTION_MOVE, toX, toY, 0))
+            // A real touchscreen resamples the moves at the frame time and extrapolates the last two of them, which took
+            // the slider of XQ-AT72 a step past its point (P8.1); one more move at the same point a frame later leaves
+            // nothing to extrapolate. zh-CN: 真机触摸屏按帧时间重采样移动事件, 并沿最后两次移动外推, XQ-AT72 上的滑块因此越过了
+            // 目标一档 (P8.1); 一帧之后在同一点再移动一次, 就没有可外推的速度.
+            SystemClock.sleep(FRAME_MS)
+            instrumentation.sendPointerSync(MotionEvent.obtain(down, SystemClock.uptimeMillis(), MotionEvent.ACTION_MOVE, toX, toY, 0))
             instrumentation.waitForIdleSync()
             x = toX
             y = toY
@@ -403,7 +409,10 @@ class MultiColumnBarDeviceTest {
         withBar { f ->
             show(f)
             instrumentation.runOnMainSync {
-                f.slider.onKeyDown(KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT))
+                // The key towards the end of the slider: left in a right-to-left layout (the matrix of P8.1 also runs with the
+                // app in Arabic). zh-CN: 朝滑块末端的方向键: 从右到左布局中为左 (P8.1 的矩阵也以阿拉伯语运行宿主).
+                val forward = if (f.slider.layoutDirection == View.LAYOUT_DIRECTION_RTL) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT
+                f.slider.onKeyDown(forward, KeyEvent(KeyEvent.ACTION_DOWN, forward))
                 assertEquals("a key", 1, f.store.read(MultiColumnGroup.COLUMNS, false))
                 assertEquals(1, f.store.writes)
                 assertEquals(1, f.host.changes)
@@ -532,7 +541,9 @@ class MultiColumnBarDeviceTest {
                 assertTrue("the button at the left of the title", f.settings.right <= f.title.left)
                 assertEquals(arabic.getString(ColumnsDialog.headerOf(MultiColumnGroup.COLUMNS, false)), f.title.text.toString())
                 assertEquals(valueText(arabic, MultiColumnGroup.COLUMNS, ColumnPolicy.AUTO), f.value.text.toString())
-                assertNotEquals("in Arabic", valueText(context, MultiColumnGroup.COLUMNS, ColumnPolicy.AUTO), f.value.text.toString())
+                // Not the English text, also when the app itself runs in Arabic. zh-CN: 不是英文文字, 宿主本身以阿拉伯语运行时也是如此.
+                val english = context.createConfigurationContext(Configuration(context.resources.configuration).apply { setLocale(Locale.ENGLISH) })
+                assertNotEquals("in Arabic", valueText(english, MultiColumnGroup.COLUMNS, ColumnPolicy.AUTO), f.value.text.toString())
                 assertEquals(View.LAYOUT_DIRECTION_RTL, f.slider.layoutDirection)
             }
             val start = sliderPoint(f, 0).first
@@ -587,5 +598,6 @@ class MultiColumnBarDeviceTest {
 
     private companion object {
         const val TAG = "MultiColumnBarTest"
+        const val FRAME_MS = 40L
     }
 }

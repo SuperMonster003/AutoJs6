@@ -205,8 +205,15 @@ class ExplorerPathMenuInstrumentationTest {
             Anchor(Rect(position[0], position[1], position[0] + row.width, position[1] + row.height), row.context)
         }
         val visibleFrame = onMain { Rect().also(explorer::getWindowVisibleDisplayFrame) }
-        val expectedWidth = minOf(anchor.bounds.width(), visibleFrame.width()) - dp(anchor.context, 16)
-        assertTrue("The panel should nearly span the path row: $panelBounds versus ${anchor.bounds}", abs(panelBounds.width() - expectedWidth) <= dp(anchor.context, 2))
+        if (onMain { explorer.isWideLayout }) {
+            // A wide window (a tablet, or landscape) shows a 360dp panel at the end of the path row instead.
+            // zh-CN: 宽窗口 (平板或横屏) 改为在路径行末端显示 360dp 的面板.
+            assertTrue("The wide panel should be 360dp: $panelBounds", abs(panelBounds.width() - dp(anchor.context, 360)) <= dp(anchor.context, 2))
+            assertTrue("The wide panel should lie within the path row: $panelBounds versus ${anchor.bounds}", panelBounds.left >= anchor.bounds.left && panelBounds.right <= anchor.bounds.right)
+        } else {
+            val expectedWidth = minOf(anchor.bounds.width(), visibleFrame.width()) - dp(anchor.context, 16)
+            assertTrue("The panel should nearly span the path row: $panelBounds versus ${anchor.bounds}", abs(panelBounds.width() - expectedWidth) <= dp(anchor.context, 2))
+        }
         assertTrue("The panel should start just below its path row", abs(panelBounds.top - anchor.bounds.bottom - dp(anchor.context, 2)) <= dp(anchor.context, 3))
         assertTrue("The panel should stay inside the visible window", panelBounds.bottom <= visibleFrame.bottom)
     }

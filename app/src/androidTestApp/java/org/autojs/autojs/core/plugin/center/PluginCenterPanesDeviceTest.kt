@@ -329,8 +329,16 @@ class PluginCenterPanesDeviceTest {
     @Test
     fun thePanesMirrorInARightToLeftLayout() = withCenter { page ->
         page.assumeTwoPanes()
-        page.onMain { assertTrue("Pane 0 is on the left", page.paneView(0).left < page.paneView(1).left) }
-        page.onMain { page.fragment.requireView().layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        // With the app in Arabic (the matrix of P8.1 passes -e expectRtl true) the page starts right to left; otherwise
+        // the test turns it right to left. zh-CN: 宿主以阿拉伯语运行时 (P8.1 的矩阵传入 -e expectRtl true) 页面一开始就是从右到左;
+        // 否则由测试改为从右到左.
+        val expectRtl = InstrumentationRegistry.getArguments().getString("expectRtl")?.toBoolean()
+        val rtl = page.main { page.container().layoutDirection == View.LAYOUT_DIRECTION_RTL }
+        expectRtl?.let { assertEquals("The page is laid out right to left", it, rtl) }
+        if (!rtl) {
+            page.onMain { assertTrue("Pane 0 is on the left", page.paneView(0).left < page.paneView(1).left) }
+            page.onMain { page.fragment.requireView().layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        }
         page.awaitCondition({ "Pane 0 is on the right: ${page.paneView(0).left} vs ${page.paneView(1).left}" }) {
             !page.container().isLayoutRequested && page.paneView(0).left > page.paneView(1).left
         }

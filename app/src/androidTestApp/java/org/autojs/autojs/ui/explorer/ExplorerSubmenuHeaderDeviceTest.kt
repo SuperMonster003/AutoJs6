@@ -3,6 +3,7 @@ package org.autojs.autojs.ui.explorer
 import android.accessibilityservice.AccessibilityService
 import android.content.Intent
 import android.content.res.Configuration
+import android.graphics.Point
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -12,6 +13,7 @@ import android.text.Spanned
 import android.text.style.ForegroundColorSpan
 import android.util.Log
 import android.view.ContextThemeWrapper
+import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import android.view.inspector.WindowInspector
@@ -35,6 +37,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeFalse
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -100,19 +103,26 @@ class ExplorerSubmenuHeaderDeviceTest {
     fun moreSubmenuHeaderOfADirectoryRowFollowsTheThemeColor() = eachCase { case -> checkMoreHeader("directory-$case", DIRECTORY_NAME) }
 
     private fun checkMoreHeader(case: String, rowName: String) {
+        assumeFalse("Submenus cascade beside their menu, without a header, on this display", onMain { cascadingSubmenus() })
         val title = onMain { explorer.context.getString(R.string.text_explorer_menu_more) }
         val more = awaitMain("$case: the row $rowName should show its \"More\" button") { moreButtonOf(rowName) }
         val before = windowRoots()
         onMain { more.performClick() }
-        val menuRoot = awaitMain("$case: the row menu should open with \"$title\"") {
-            windowRoots().filter { it !in before }.firstOrNull { root -> descendants(root).any { it is TextView && it.text.toString() == title } }
+        // "More" is the last item of the row menu, below the part a short display shows (360 x 640dp), so it is found in
+        // the adapter and scrolled to. zh-CN: "更多" 是行菜单的最后一项, 在较矮的屏幕 (360 x 640dp) 上位于可见部分之下, 因此从
+        // 适配器中查找并滚动到该项.
+        val (menuRoot, list) = awaitMain("$case: the row menu should open with \"$title\"") {
+            windowRoots().filter { it !in before }.firstNotNullOfOrNull { root ->
+                descendants(root).filterIsInstance<ListView>().firstOrNull { positionOf(it, title) >= 0 }?.let { root to it }
+            }
         }
-        onMain {
-            val list = descendants(menuRoot).filterIsInstance<ListView>().first()
-            val item = (0 until list.childCount).map(list::getChildAt).first { row -> descendants(row).any { it is TextView && it.text.toString() == title } }
-            val position = list.getPositionForView(item)
-            list.performItemClick(item, position, list.getItemIdAtPosition(position))
+        val position = onMain { positionOf(list, title).also(list::setSelection) }
+        val item = awaitMain("$case: the row menu should scroll to \"$title\"") {
+            (0 until list.childCount).map(list::getChildAt).firstOrNull { row ->
+                list.getPositionForView(row) == position && row.isShown && row.height > 0 && !list.isLayoutRequested
+            }
         }
+        onMain { list.performItemClick(item, position, list.getItemIdAtPosition(position)) }
         val (submenuRoot, header) = awaitMain("$case: the \"$title\" submenu should open with its header") {
             windowRoots().filter { it !in before && it !== menuRoot }.firstNotNullOfOrNull { root ->
                 descendants(root).filterIsInstance<TextView>().firstOrNull { it.isShown && it.width > 0 && it.text.toString() == title }?.let { root to it }
@@ -229,6 +239,12 @@ class ExplorerSubmenuHeaderDeviceTest {
             .filterIsInstance<ExplorerPathMenuProbeActivity>().firstOrNull { !it.isFinishing }
     }
 
+    /** The position of the item titled [title] in the adapter of [list], or -1. zh-CN: [list] 的适配器中标题为 [title] 的项的位置, 没有时为 -1. */
+    private fun positionOf(list: ListView, title: String): Int {
+        val adapter = list.adapter ?: return -1
+        return (0 until adapter.count).firstOrNull { (adapter.getItem(it) as? MenuItem)?.title?.toString() == title } ?: -1
+    }
+
     /** The "More" button of the row named [name]. zh-CN: 名为 [name] 的行的 "更多" 按钮. */
     private fun moreButtonOf(name: String): View? {
         val label = descendants(explorer).firstOrNull { it is TextView && it.isShown && it.text.toString() == name } ?: return null
@@ -316,6 +332,22 @@ class ExplorerSubmenuHeaderDeviceTest {
     }
 
     private fun hex(color: Int) = String.format("#%08X", color)
+
+    /**
+     * Whether the platform popup menu of the rows shows its submenus cascading beside it: the way
+     * com.android.internal.view.menu.MenuPopupHelper decides it, from the smaller side of the display against
+     * `cascading_menus_min_smallest_width` (720dp). A cascading submenu has no header, so there is no title to color (a
+     * tablet; docs/multi-column/ROADMAP.md P8.1).
+     * zh-CN: 行的平台弹出菜单是否把子菜单级联显示在旁边: 按 com.android.internal.view.menu.MenuPopupHelper 的判断方式, 以显示屏较短的一边与
+     * `cascading_menus_min_smallest_width` (720dp) 比较. 级联的子菜单没有标题, 也就没有可着色的标题 (平板; docs/multi-column/ROADMAP.md P8.1).
+     */
+    private fun cascadingSubmenus(): Boolean {
+        val size = Point().also { @Suppress("DEPRECATION") explorer.display!!.getRealSize(it) }
+        val resources = explorer.resources
+        val id = resources.getIdentifier("cascading_menus_min_smallest_width", "dimen", "android")
+        val threshold = if (id != 0) resources.getDimensionPixelSize(id) else (720 * resources.displayMetrics.density).toInt()
+        return minOf(size.x, size.y) >= threshold
+    }
 
     private companion object {
         const val TAG = "ExplorerSubmenuHeader"

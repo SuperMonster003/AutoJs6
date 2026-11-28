@@ -53,7 +53,9 @@ import java.util.UUID
  *
  * Two panes run at the phone size, three panes at the tablet size (tools/explorer/device_cross_pane_check.py --size
  * tablet; at the phone size the three-pane case is skipped). The fixture lies in shared storage, so the host needs all
- * files access, granted by that script; without it the cases are skipped.
+ * files access, granted by that script; without it the cases are skipped. Run once more with the app locale set to Arabic
+ * and `-e expectRtl true` (tools/multi-column/device_matrix_check.py --rtl): the panes are laid out from the right and the
+ * transfers still go to the other pane as shown (P8.1).
  *
  * zh-CN: 主界面文件页的 "复制到另一栏" 与 "移动到另一栏" 入口 (docs/multi-column/ROADMAP.md P6.2, T12, 附录 A Q3 (a), T50, T56), 按人的
  * 操作方式驱动: 有其他栏时多选工具栏以这两个动作与 "删除" 为按钮, "复制到" 与 "移动到" 进 "更多"; 文件与文件夹菜单中的新项各自紧跟
@@ -61,7 +63,8 @@ import java.util.UUID
  * 列表与文件内容.
  *
  * 两栏在手机尺寸下运行, 三栏在平板尺寸下运行 (tools/explorer/device_cross_pane_check.py --size tablet; 手机尺寸下跳过三栏用例). 夹具位于
- * 共享存储, 宿主需要所有文件访问权限, 由该脚本授予; 没有该权限时跳过各用例.
+ * 共享存储, 宿主需要所有文件访问权限, 由该脚本授予; 没有该权限时跳过各用例. 应用语言设为阿拉伯语并加 `-e expectRtl true` 再运行一次
+ * (tools/multi-column/device_matrix_check.py --rtl): 各栏从右侧排起, 传输仍然去往界面上的另一栏 (P8.1).
  */
 @RunWith(AndroidJUnit4::class)
 class ExplorerCrossPaneActionsDeviceTest {
@@ -248,6 +251,31 @@ class ExplorerCrossPaneActionsDeviceTest {
         assertEquals(content(1), File(bravo, name(1)).readText())
         assertFalse(File(alpha, name(1)).exists())
         assertFalse("The third pane took nothing", File(charlie, name(1)).exists())
+    }
+
+    @Test
+    fun theTransfersGoBetweenThePanesAsTheLayoutDirectionShowsThem() = withPanes(2) { page ->
+        val expectRtl = InstrumentationRegistry.getArguments().getString("expectRtl")?.toBoolean() ?: false
+        val (first, second) = page.open(alpha, bravo)
+        val rtl = page.main { page.container.layoutDirection == View.LAYOUT_DIRECTION_RTL }
+        assertEquals("The layout direction (-e expectRtl)", expectRtl, rtl)
+        // Pane 1 at the start edge, the right one in a right-to-left page. zh-CN: 第 1 栏在起始边, 从右到左的页面中在右侧.
+        val (firstRect, secondRect) = page.main { screenRect(first) to screenRect(second) }
+        assertEquals("Pane 1 at the start edge: $firstRect, $secondRect", rtl, firstRect.left > secondRect.left)
+
+        // The toolbar copies from the start pane to the end pane. zh-CN: 工具栏从起始栏复制到末尾栏.
+        page.select(first, name(0))
+        page.tapButton(first, copyToOther)
+        page.awaitNames(second, name(0))
+        assertEquals(content(0), File(bravo, name(0)).readText())
+        page.await({ "The selection ended" }) { !first.isSelecting }
+
+        // The menu of a file moves it back from the end pane to the start pane. zh-CN: 文件菜单把它从末尾栏移回起始栏.
+        page.pick(page.rowMenu(second, "b-00.js"), moveToOther)
+        page.awaitNames(first, "b-00.js")
+        page.awaitNoName(second, "b-00.js")
+        assertEquals("// b", File(alpha, "b-00.js").readText())
+        assertFalse(File(bravo, "b-00.js").exists())
     }
 
     // ------------------------------------------------------------------------------------------------ checks
