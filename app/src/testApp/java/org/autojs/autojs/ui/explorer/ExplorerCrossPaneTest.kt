@@ -15,8 +15,8 @@ import org.junit.rules.TemporaryFolder
 import java.io.File
 
 /**
- * Rules of "Copy to other pane" and "Move to other pane" (docs/multi-column/ROADMAP.md P6.1, P6.2, D4, T13, T50 - T54).
- * zh-CN: "复制到另一栏" 与 "移动到另一栏" 的规则 (docs/multi-column/ROADMAP.md P6.1, P6.2, D4, T13, T50 - T54).
+ * Rules of "Copy to other pane" and "Move to other pane" (docs/multi-column/ROADMAP.md P6.1, P6.2, D4, T13, T50 - T54, T60).
+ * zh-CN: "复制到另一栏" 与 "移动到另一栏" 的规则 (docs/multi-column/ROADMAP.md P6.1, P6.2, D4, T13, T50 - T54, T60).
  */
 class ExplorerCrossPaneTest {
 
@@ -161,19 +161,22 @@ class ExplorerCrossPaneTest {
 
     @Test
     fun `every end of an extraction tells the panes that its destination changed (T54)`() {
-        // A real archive needs the 3-Stack plugin, which the device tests do not install, so the source is checked here.
-        // zh-CN: 真实的压缩包需要 3-Stack 插件, 设备测试不安装它, 所以在这里核对源码.
+        // A real archive needs the 3-Stack plugin: ExplorerArchiveExtractionPaneRefreshDeviceTest extracts one where it is
+        // installed, and the ends it does not reach (failure, cancellation, a declined question) are checked in the source.
+        // zh-CN: 真实的压缩包需要 3-Stack 插件: 已安装时由 ExplorerArchiveExtractionPaneRefreshDeviceTest 实际解压一次,
+        // 它走不到的结束 (失败, 取消, 拒绝询问) 在这里核对源码.
         val source = File("src/app/java/org/autojs/autojs/ui/explorer/ExplorerArchiveCoordinator.kt").readText().replace("\r\n", "\n")
         fun body(name: String) = source.substringAfter("    private fun $name(").substringBefore("\n    }\n")
         val notify = "notifyDestinationChanged(uiState)"
         assertEquals(1, source.split(notify).size - 1)
         val finish = body("finishExtractionUi")
         assertTrue(finish, finish.contains("uiState.close()\n        $notify\n        stateChanged()"))
-        assertTrue(
-            body("notifyDestinationChanged").contains(
-                "Explorers.workspace().notifyChildrenChanged(ExplorerDirPage(ScriptFile(uiState.destinationDirectory.path), null))",
-            ),
-        )
+        // The directory as picked and as its canonical path (T60): the panes compare paths as strings.
+        // zh-CN: 选中时的目录与其规范路径都告知 (T60): 各栏按字符串比较路径.
+        val told = body("notifyDestinationChanged")
+        assertTrue(told, told.contains("listOf(uiState.destinationDirectory.path, uiState.chosenDirectoryPath).distinct().forEach { path ->"))
+        assertTrue(told, told.contains("Explorers.workspace().notifyChildrenChanged(ExplorerDirPage(ScriptFile(path), null))"))
+        assertTrue(source.contains("ArchiveExtractionUiState(provider, selectedItems, destination, directory.path)"))
         // A completion, a failure and a cancellation all end through it, as does a declined question (password and so on).
         // zh-CN: 完成, 失败与取消都经它结束, 拒绝询问 (密码等) 时也一样.
         assertTrue(body("completeExtraction").contains("finishExtractionUi(uiState)"))

@@ -289,7 +289,7 @@ internal class ExplorerArchiveCoordinator(
                     ViewUtils.showToast(host.archiveContext, R.string.error_explorer_action_archive_write_failed, true)
                     return@singleChoice
                 }
-                val uiState = ArchiveExtractionUiState(provider, selectedItems, destination)
+                val uiState = ArchiveExtractionUiState(provider, selectedItems, destination, directory.path)
                 onDestinationSelected()
                 extractionUiState = uiState
                 stateChanged()
@@ -1041,12 +1041,17 @@ internal class ExplorerArchiveCoordinator(
     /**
      * Tells the explorers that the destination directory changed, so that a pane showing it lists the extracted entries,
      * or no longer lists the partial ones (docs/multi-column/ROADMAP.md T13, T54). Called by [finishExtractionUi], so every
-     * end of an extraction does it: completed, failed, cancelled, or cancelled in a question such as the password.
+     * end of an extraction does it: completed, failed, cancelled, or cancelled in a question such as the password. The panes
+     * compare paths as strings, so the directory is told both as picked and as its canonical path, which differ when the
+     * pick went through a link (such as /sdcard, or /data/user/0 for /data/data).
      * zh-CN: 告知各文件管理器目标目录已变化, 使显示该目录的栏列出解压出的条目, 或不再列出未完成的条目 (docs/multi-column/ROADMAP.md
-     * T13, T54). 由 [finishExtractionUi] 调用, 所以解压的每种结束都会告知: 完成, 失败, 取消, 以及在密码等询问中取消.
+     * T13, T54). 由 [finishExtractionUi] 调用, 所以解压的每种结束都会告知: 完成, 失败, 取消, 以及在密码等询问中取消. 各栏按字符串比较路径,
+     * 所以选中时的路径与规范路径都会告知, 二者在经由链接选择时不同 (例如 /sdcard, 或指向 /data/data 的 /data/user/0).
      */
     private fun notifyDestinationChanged(uiState: ArchiveExtractionUiState) {
-        Explorers.workspace().notifyChildrenChanged(ExplorerDirPage(ScriptFile(uiState.destinationDirectory.path), null))
+        listOf(uiState.destinationDirectory.path, uiState.chosenDirectoryPath).distinct().forEach { path ->
+            Explorers.workspace().notifyChildrenChanged(ExplorerDirPage(ScriptFile(path), null))
+        }
     }
 
     /** [reason] is that of the failure code, or of the exception that kept the extraction from starting. */
@@ -1268,6 +1273,8 @@ internal class ExplorerArchiveCoordinator(
         val provider: ArchiveExplorerProvider,
         val items: List<ArchiveExplorerItem>,
         val destinationDirectory: File,
+        /** The directory as picked in the chooser, before [File.getCanonicalFile]. zh-CN: 选择对话框中选中的目录, 未经规范化. */
+        val chosenDirectoryPath: String,
     ) : AutoCloseable {
         var attempt: ArchiveExtractionAttempt? = null
         var interactionDialog: MaterialDialog? = null
