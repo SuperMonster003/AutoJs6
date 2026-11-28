@@ -2,11 +2,12 @@
 
 Usage:
   py -3.12 -I -u tools/feedback-680/p36_ace_format_check.py SERIAL --label NAME --host-apk APK --plugin-apk APK
-      [--uninstall-first] [--cases refused,python,applied,html,xml] [--trigger menu|longpress] [--samples DIR]
+      [--uninstall-first] [--cases refused,python,applied,html,xml,svg] [--trigger menu|longpress] [--samples DIR]
       [--out DIR]
 
   --host-apk APK      the AutoJs6 APK to test (a 6.8.1 debug build, or the 6.8.0 release).
-  --plugin-apk APK    the Ace editor plugin APK (2.51.0 with the P36 checks; html and xml need the P38 commits).
+  --plugin-apk APK    the Ace editor plugin APK (2.51.0 with the P36 checks; html and xml need the P38 commits, svg
+                      the P39 ones).
   --uninstall-first   uninstall AutoJs6 and the plugin before installing (emulators only; the data of a newer host
                       must not meet an older one).
   --samples DIR       the plugin's androidTest/assets/beautify-samples (default: the sibling plugin repository).
@@ -15,8 +16,10 @@ Cases (one file each, pushed to /sdcard/Scripts/p36-<case>.<ext>):
   refused   p36-03-refused-block-after-call.js: ext/beautify joins ") {" across a line break; the plugin refuses it.
   python    the plugin's ace-language-samples/sample.py: Python is not formatted any more.
   applied   p36-01-operators.js: formatted, "??=" and "|=" stay whole.
-  html      p38-h01-page.html (feedback-680 P38): an HTML page is formatted (the editor shows it as plain text).
+  html      p38-h01-page.html (feedback-680 P38): an HTML page is formatted (since P39 the editor highlights it as
+            HTML; before, it showed as plain text).
   xml       p38-x01-layout.xml (feedback-680 P38): an Android layout is formatted.
+  svg       p39-s01-icon.svg (feedback-680 P39): an SVG icon is formatted as XML (a plugin before P39 refuses it).
 
 For each case the file is opened through EditIntentActivity (ACTION_EDIT), the editor must show the Ace engine
 (the view ace_functions), and "Beautify code" is started from the menu (overflow > "Edit" > "Beautify code", English
@@ -53,6 +56,7 @@ CASES = {
     'applied': ('beautify-samples/p36-01-operators.js', 'js'),
     'html': ('beautify-samples/p38-h01-page.html', 'html'),
     'xml': ('beautify-samples/p38-x01-layout.xml', 'xml'),
+    'svg': ('beautify-samples/p39-s01-icon.svg', 'svg'),
 }
 
 
