@@ -46,7 +46,7 @@
 
 ## 5. 打包应用模板 (inrt)
 
-对应 [inrt-slim Roadmap](../inrt-slim/ROADMAP.md) P5.4, D33 与 P7.1, 各阶段体积见 [inrt 体积汇总](../inrt-slim/evidence/size-summary-20261120.md). 打包应用的体积主要由 Runtime Kit 里的 `template.apk` (inrtRelease) 决定; 模板插件只附加打包选项选中的部分 (运行时 DEX 编译附加件), 再按选项裁剪 (ABI, 保留语言, 服务声明). 新增的代码, 资源, 字符串, 清单组件与依赖放在哪里, 以及各道门禁, 见 [宿主与打包应用的源集规则](inrt-source-sets.md).
+对应 [inrt-slim Roadmap](../inrt-slim/ROADMAP.md) P5.4, D33 与 P7.1, 各阶段体积见 inrt 体积汇总的 [第一步](../inrt-slim/evidence/size-summary-20261120.md) 与 [第二步](../inrt-slim/evidence/size-summary-20261128.md); 两步做了什么, 代价与以后怎么维持见 [inrt-slim 最终报告](../inrt-slim/evidence/final-report-20261128.md). 打包应用的体积主要由 Runtime Kit 里的 `template.apk` (inrtRelease) 决定; 模板插件只附加打包选项选中的部分 (运行时 DEX 编译附加件), 再按选项裁剪 (ABI, 保留语言, 服务声明). 新增的代码, 资源, 字符串, 清单组件与依赖放在哪里, 以及各道门禁, 见 [宿主与打包应用的源集规则](inrt-source-sets.md).
 
 2026-11-28 (P7.1) 起, 模板的门禁已接入推送前检查与 CI (`tools/size/inrt_gates.py`, 那份文档第 6 节): 源码门禁每次都跑, 包门禁 (可达性的两道断言, 清单审计, 体积上限) 在构建 inrt release 之后跑. 体积上限的基线在 `tools/size/inrt-size-budget.json`, 有意的增长在同一个提交里用 `inrt_size_gate.py --update` 更新. 下面第 1 条是发版时另做的完整报告.
 
@@ -63,6 +63,6 @@
          --json docs/inrt-slim/evidence/size-release-<ver>.json --markdown docs/inrt-slim/evidence/size-release-<ver>.md
      ```
 
-     首次用 `docs/inrt-slim/evidence/size-p5-20261120.json` 作 `--compare` 输入. 模板 (universal 或 arm64-v8a) 比上一次大 5% 以上时, 在提交说明里写明原因 (新的共用代码, 资源, 依赖或原生库), 并引用报告中对应的 DEX 包行或 arsc 语言行; 不接受 "未知". 宿主专用的代码或资源误入共用源集时先修再发. 提交报告, 下一次以它为 `--compare` 输入.
+     首次用 `docs/inrt-slim/evidence/size-p6.20-20261128.json` (第二步收口时的模板, 宿主 `7ecb10dac`; 第一步收口时为 `size-p5-20261120.json`) 作 `--compare` 输入. 模板 (universal 或 arm64-v8a) 比上一次大 5% 以上时, 在提交说明里写明原因 (新的共用代码, 资源, 依赖或原生库), 并引用报告中对应的 DEX 包行或 arsc 语言行; 不接受 "未知". 宿主专用的代码或资源误入共用源集时先修再发. 提交报告, 下一次以它为 `--compare` 输入.
 2. 配对 (D33): 6.8.1 的 Runtime Kit 与模板插件 1.3.0 是用发布前的 HEAD 预配对的. 发布候选出来后, 用它重新生成 Runtime Kit, 模板插件更新 `runtime-kit/` (插件仓库 `scripts/sync_version_from_runtime_kit.py runtime-kit`) 并构建, 在至少一台设备上重跑冒烟 (`tools/inrt-slim/smoke/smoke_check.py`, 或 `tools/inrt-slim/smoke/matrix.py --combos default`) 与三语言检查 (`tools/inrt-slim/packaged_texts_check.py --storage-app`), 然后把 Runtime Kit 发布到 AutoJs6-Runtime-Kits, 插件按其发布流程发版.
 3. 日常: 改了共用源集 (`src/main`, `src/debug`, `src/release`), app 风味源集, 名单 `tools/size/inrt-host-ui-cluster.txt`, 资源或任何 `values*` 字符串之后, 运行 `py -3.12 -I tools/size/inrt_gates.py source` (约 30 秒, 三道源码门禁), 退出码为 0; 改了依赖, 清单或 `tools/size/inrt-excluded-packages.txt` 之后, 先构建 `:app:assembleInrtRelease` (`BUILD_GATE_LOCAL=1`), 再运行 `py -3.12 -I tools/size/inrt_gates.py package`. 推送前检查与 CI 会再跑一次. 新的代码, 资源与字符串放在哪里见 [源集规则](inrt-source-sets.md).

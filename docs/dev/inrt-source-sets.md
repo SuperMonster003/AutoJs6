@@ -1,6 +1,6 @@
 # 宿主与打包应用的源集规则
 
-更新日期: 2026-11-28 (inrt-slim P7.1 门禁常态化; 同日写明包门禁的位置与体积上限已由维护者定为 D76 / D77). 本文是完整规则, 宿主根目录 `AGENTS.md` (给编码会话的说明, 不入库) 的 "源集布局" 一节是它的摘要: 新增宿主专用的代码, 资源, 字符串, 清单组件与依赖放在哪里, 共用代码怎样经登记点用到它们, 打包应用里用不了的功能怎么报错, 名单怎么维护, 改完跑哪些门禁. 背景与各阶段的数字见 [inrt-slim Roadmap](../inrt-slim/ROADMAP.md), 体积的发版流程见 [APK 体积维护者清单](apk-size-maintainer-checklist.md) 第 5 节.
+更新日期: 2026-11-28 (inrt-slim P7.1 门禁常态化; 同日写明包门禁的位置与体积上限已由维护者定为 D76 / D77, 第 7 节加最终报告). 本文是完整规则, 宿主根目录 `AGENTS.md` (给编码会话的说明, 不入库) 的 "源集布局" 一节是它的摘要: 新增宿主专用的代码, 资源, 字符串, 清单组件与依赖放在哪里, 共用代码怎样经登记点用到它们, 打包应用里用不了的功能怎么报错, 名单怎么维护, 改完跑哪些门禁. 背景与各阶段的数字见 [inrt-slim Roadmap](../inrt-slim/ROADMAP.md), 体积的发版流程见 [APK 体积维护者清单](apk-size-maintainer-checklist.md) 第 5 节.
 
 ## 1. 两个风味
 
@@ -105,3 +105,4 @@ py -3.12 -I tools/size/inrt_gates.py package   # 先构建 inrt release, 约 20 
 
 - P7.1 的盘点, 接入方式, 正常通过与反例被拦的记录: [evidence/p7.1-20261128.md](../inrt-slim/evidence/p7.1-20261128.md).
 - 各阶段体积: [inrt-slim/evidence/](../inrt-slim/evidence/) 的 `size-*.md`.
+- 两步的最终结果 (体积, 清单, 源集布局与登记点, 打包应用里不再提供的功能, 门禁, 决定索引与遗留): [evidence/final-report-20261128.md](../inrt-slim/evidence/final-report-20261128.md) (P7.2).
