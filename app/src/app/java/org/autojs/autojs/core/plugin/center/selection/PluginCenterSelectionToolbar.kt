@@ -332,6 +332,7 @@ internal class PluginCenterSelectionToolbar(
             if (shown && toolbar.isVisible) {
                 toolbar.translationY = 0F
                 updateListBottomPadding()
+                ViewUtils.refreshSnackbarAnchors()
                 return
             }
             shown = true
@@ -341,7 +342,12 @@ internal class PluginCenterSelectionToolbar(
                 .translationY(0F)
                 .setDuration(SHOW_DURATION)
                 .setInterpolator(DecelerateInterpolator())
-                .withEndAction(::updateListBottomPadding)
+                .withEndAction {
+                    updateListBottomPadding()
+                    // In place: snackbars move above it (docs/multi-column/ROADMAP.md P9.1, T64).
+                    // zh-CN: 已到位: snackbar 移到其上方 (docs/multi-column/ROADMAP.md P9.1, T64).
+                    ViewUtils.refreshSnackbarAnchors()
+                }
                 .start()
             updateListBottomPadding()
             toolbar.post(::updateListBottomPadding)
@@ -353,6 +359,9 @@ internal class PluginCenterSelectionToolbar(
             return
         }
         shown = false
+        // Snackbars stay where they are while it goes, and go back to the bottom once it has gone (T65).
+        // zh-CN: 收起期间 snackbar 留在原处, 收起后回到底部 (T65).
+        ViewUtils.refreshSnackbarAnchors()
         toolbar.animate()
             .translationY(toolbarHeight().toFloat())
             .setDuration(HIDE_DURATION)
@@ -363,6 +372,7 @@ internal class PluginCenterSelectionToolbar(
                     toolbar.translationY = 0F
                     restoreNavigationBarColor()
                     updateListBottomPadding()
+                    ViewUtils.refreshSnackbarAnchors()
                 }
             }
             .start()

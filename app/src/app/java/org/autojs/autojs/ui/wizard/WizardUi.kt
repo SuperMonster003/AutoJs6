@@ -134,7 +134,9 @@ object WizardUi {
             ViewUtils.showToast(context, text.toString(), true)
             return
         }
-        Snackbar.make(anchor, text, Snackbar.LENGTH_LONG).coverNavigationBar().show()
+        // Above a multi-select toolbar while one shows (docs/multi-column/ROADMAP.md P9.1, T64).
+        // zh-CN: 多选工具栏显示期间位于其上方 (docs/multi-column/ROADMAP.md P9.1, T64).
+        ViewUtils.anchorSnackbar(Snackbar.make(anchor, text, Snackbar.LENGTH_LONG).coverNavigationBar(), anchor).show()
     }
 
     /** The first coordinator layout lets the snackbar move floating buttons out of its way. */

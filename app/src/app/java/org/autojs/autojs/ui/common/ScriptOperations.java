@@ -1620,7 +1620,9 @@ public class ScriptOperations {
         }
         final List<TrashEntities.TrashItem> items = new ArrayList<>(movedItems);
         try {
-            Snackbar.make(mView, R.string.text_moved_to_trash, Snackbar.LENGTH_LONG)
+            // Above the selection toolbar of the page while it shows (docs/multi-column/ROADMAP.md P9.1, T63).
+            // zh-CN: 页面的多选工具栏显示期间位于其上方 (docs/multi-column/ROADMAP.md P9.1, T63).
+            ViewUtils.anchorSnackbar(Snackbar.make(mView, R.string.text_moved_to_trash, Snackbar.LENGTH_LONG), mView)
                     .setAction(R.string.text_undo, v -> undoMoveToTrash(items))
                     .show();
         } catch (IllegalStateException e) {

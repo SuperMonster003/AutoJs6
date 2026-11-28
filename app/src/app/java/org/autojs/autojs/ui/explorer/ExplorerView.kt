@@ -764,6 +764,10 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
                     columnHost?.onSelectionToolbarChanged(this)
                 },
             )
+            // The snackbars of this pane stay above the selection toolbar of the page while it shows
+            // (docs/multi-column/ROADMAP.md P9.1, T63). zh-CN: 本栏的 snackbar 在页面的多选工具栏显示期间位于其上方
+            // (docs/multi-column/ROADMAP.md P9.1, T63).
+            ViewUtils.setSnackbarAnchor(this) { snackbarAnchor() }
         }
         restoreSortConfig()
         setOnRefreshListener(this)
@@ -987,6 +991,18 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
     /** The selection toolbar while it shows, else null. zh-CN: 多选工具栏 (显示时), 否则为 null. */
     internal val shownSelectionToolbar: View?
         get() = binding?.selectionToolbar?.takeIf { mSelectionToolbarShown }
+
+    /**
+     * The selection toolbar from the moment it starts to show until it starts to go, else null: the anchor of the snackbars
+     * of the page (docs/multi-column/ROADMAP.md P9.1, T63, T65).
+     * zh-CN: 多选工具栏 (从开始显示到开始收起), 否则为 null: 页面 snackbar 的锚点 (docs/multi-column/ROADMAP.md P9.1, T63, T65).
+     */
+    internal val snackbarAnchorToolbar: View?
+        get() = binding?.selectionToolbar?.takeIf { ::mSelectionToolbar.isInitialized && mSelectionToolbar.isShowing }
+
+    // With several panes the toolbar of another pane spans the page (T31). zh-CN: 多栏时另一栏的工具栏横跨整页 (T31).
+    private fun snackbarAnchor(): View? =
+        snackbarAnchorToolbar ?: columnHost?.otherPanes(this)?.firstNotNullOfOrNull { it.snackbarAnchorToolbar }
 
     /** Ends the selection mode, if any. zh-CN: 结束多选 (如有). */
     internal fun exitSelectionMode() = clearSelection()

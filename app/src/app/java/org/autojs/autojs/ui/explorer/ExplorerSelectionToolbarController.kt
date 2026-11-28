@@ -65,6 +65,13 @@ internal class ExplorerSelectionToolbarController(
 ) {
 
     private var shown = false
+
+    /**
+     * From the moment the toolbar starts to show until it starts to go (docs/multi-column/ROADMAP.md P9.1, T65).
+     * zh-CN: 从工具栏开始显示到开始收起 (docs/multi-column/ROADMAP.md P9.1, T65).
+     */
+    val isShowing: Boolean
+        get() = shown
     private var navigationBarColorApplied = false
     private var blockListScrollUntilTouchRelease = false
     private var navigationBarInsetBottom = 0
@@ -284,6 +291,7 @@ internal class ExplorerSelectionToolbarController(
                 toolbar.translationY = 0F
                 updateListBottomPadding()
                 onShownChanged(true)
+                ViewUtils.refreshSnackbarAnchors()
                 return
             }
             shown = true
@@ -294,7 +302,11 @@ internal class ExplorerSelectionToolbarController(
                 .translationY(0F)
                 .setDuration(SHOW_DURATION)
                 .setInterpolator(DecelerateInterpolator())
-                .withEndAction(::updateListBottomPadding)
+                .withEndAction {
+                    updateListBottomPadding()
+                    // In place: the snackbars of the page move above it (P9.1, T63). zh-CN: 已到位: 页面的 snackbar 移到其上方 (P9.1, T63).
+                    ViewUtils.refreshSnackbarAnchors()
+                }
                 .start()
             updateListBottomPadding()
             toolbar.post {
@@ -309,6 +321,8 @@ internal class ExplorerSelectionToolbarController(
             return
         }
         shown = false
+        // Shown snackbars stay where they are while it goes (T65). zh-CN: 收起期间显示中的 snackbar 留在原处 (T65).
+        ViewUtils.refreshSnackbarAnchors()
         toolbar.animate()
             .translationY(toolbarHeight().toFloat())
             .setDuration(HIDE_DURATION)
@@ -320,6 +334,8 @@ internal class ExplorerSelectionToolbarController(
                     restoreNavigationBarColor()
                     updateListBottomPadding()
                     onShownChanged(false)
+                    // Gone: the snackbars of the page go back to the bottom (T65). zh-CN: 已收起: 页面的 snackbar 回到底部 (T65).
+                    ViewUtils.refreshSnackbarAnchors()
                 }
             }
             .start()

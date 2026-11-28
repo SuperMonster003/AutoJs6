@@ -315,17 +315,19 @@ public class UpdateChecker {
         AppUpdateState.Downloaded downloaded = AppUpdates.downloadedOf(mContext, ver);
         String content = mContext.getString(downloaded != null ? R.string.text_new_version_downloaded : R.string.text_new_version_found) + ": " + ver;
 
-        SnackbarUtils.coverNavigationBar(CustomSnackbar.make(mView, content, BaseTransientBottomBar.LENGTH_INDEFINITE)
-                        .setAnimationMode(BaseTransientBottomBar.ANIMATION_MODE_SLIDE)
-                        .setActionOne(downloaded != null ? R.string.text_install : R.string.text_updates_snack_bar_act_view, v -> {
-                            if (downloaded != null) {
-                                AppUpdateUi.install(mView.getContext(), downloaded);
-                            } else {
-                                showUpdateInfoDialog(versionInfo, mView.getContext());
-                            }
-                        })
-                        .setActionTwo(R.string.text_updates_snack_bar_act_later, v -> MiscStateKeys.markNow(MiscStateKeys.LAST_UPDATES_POSTPONED)))
-                .show();
+        CustomSnackbar snackbar = SnackbarUtils.coverNavigationBar(CustomSnackbar.make(mView, content, BaseTransientBottomBar.LENGTH_INDEFINITE)
+                .setAnimationMode(BaseTransientBottomBar.ANIMATION_MODE_SLIDE)
+                .setActionOne(downloaded != null ? R.string.text_install : R.string.text_updates_snack_bar_act_view, v -> {
+                    if (downloaded != null) {
+                        AppUpdateUi.install(mView.getContext(), downloaded);
+                    } else {
+                        showUpdateInfoDialog(versionInfo, mView.getContext());
+                    }
+                })
+                .setActionTwo(R.string.text_updates_snack_bar_act_later, v -> MiscStateKeys.markNow(MiscStateKeys.LAST_UPDATES_POSTPONED)));
+        // Above a multi-select toolbar while one shows (docs/multi-column/ROADMAP.md P9.1, T64).
+        // zh-CN: 多选工具栏显示期间位于其上方 (docs/multi-column/ROADMAP.md P9.1, T64).
+        ViewUtils.anchorSnackbar(snackbar, mView).show();
     }
 
     private void showUpdateInfoDialog(@NonNull VersionInfo versionInfo) {

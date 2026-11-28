@@ -1,14 +1,18 @@
 package org.autojs.autojs.core.plugin.center
 
 import android.content.Context
+import android.graphics.Rect
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.view.InputDevice
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.inspector.WindowInspector
 import android.widget.TextView
+import androidx.coordinatorlayout.widget.CoordinatorLayout
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.ViewModelProvider
@@ -18,6 +22,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.afollestad.materialdialogs.DialogAction
 import com.google.android.material.floatingactionbutton.FloatingActionButton
+import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.autojs.autojs.core.plugin.center.selection.PluginCenterBatchAction
@@ -38,6 +43,8 @@ import org.autojs.autojs.core.pref.keys.PluginCenterKeys
 import org.autojs.autojs.ui.main.MainActivity
 import org.autojs.autojs.ui.pager.ScrollControllableViewPager
 import org.autojs.autojs.ui.widget.ColumnGridLayoutManager
+import org.autojs.autojs.ui.wizard.WizardUi
+import org.autojs.autojs.util.ViewUtils
 import org.autojs.autojs6.R
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -49,6 +56,7 @@ import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import kotlin.math.abs
 
 /**
  * The selection of the plugin lists and its batch actions (docs/plugin-center/ROADMAP.md section 10, P25.2 - P25.7) on
@@ -404,6 +412,62 @@ class PluginCenterMultiSelectDeviceTest {
         }
     }
 
+    /**
+     * The snackbars of the screen and the selection toolbar (docs/multi-column/ROADMAP.md P9.1, T64, T65): the page shows
+     * none of its own while selecting (batch actions end the selection first and report with toasts), the snackbars of the
+     * screen (a reminder, the "all done" of a wizard) show above the toolbar, which takes taps, and go back to the bottom
+     * once it has gone.
+     * zh-CN: 屏幕上的 snackbar 与选择工具栏 (docs/multi-column/ROADMAP.md P9.1, T64, T65): 页面自身在选择期间不显示 snackbar
+     * (批量操作先结束选择, 以 toast 报告结果), 屏幕上的 snackbar (提醒, 向导的 "全部完成") 显示在工具栏上方, 工具栏照常响应点按,
+     * 工具栏收起后回到底部.
+     */
+    @Test
+    fun theSnackbarsOfTheScreenShowAboveTheSelectionToolbarWhichTakesTaps() = withCenter { page ->
+        page.awaitRows()
+        val content = page.activity.findViewById<ViewGroup>(android.R.id.content)
+        fun show(text: String): Snackbar {
+            lateinit var bar: Snackbar
+            page.onMain { bar = ViewUtils.anchorSnackbar(Snackbar.make(content, text, Snackbar.LENGTH_INDEFINITE), content).also { it.show() } }
+            return bar
+        }
+
+        // Without a toolbar: at the bottom. zh-CN: 没有工具栏: 位于底部.
+        val first = show("mc-center-1")
+        val bottom = page.awaitSnackSettled("mc-center-1")
+        page.longPress("alpha")
+        page.awaitToolbarInPlace()
+        page.awaitSnackAbove("mc-center-1")
+        page.onMain { first.dismiss() }
+        page.awaitCondition({ "mc-center-1 went" }) { page.snackLayout("mc-center-1") == null }
+
+        // Shown while selecting (WizardUi.showSnack, as the "all done" of a wizard): above it; "Select all" takes a tap.
+        // zh-CN: 选择期间显示 (WizardUi.showSnack, 如向导的 "全部完成"): 位于其上方; "全选" 照常响应点按.
+        page.onMain { WizardUi.showSnack(page.activity, "mc-center-2") }
+        page.awaitSnackSettled("mc-center-2")
+        page.awaitSnackAbove("mc-center-2")
+        page.tapOnScreen(page.toolbar().selectAllView)
+        page.awaitCondition({ "\"Select all\" took the tap: ${page.fragment.selectedPackageNamesForTest}" }) {
+            page.fragment.selectedPackageNamesForTest.size == rows().size
+        }
+
+        // The toolbar goes: back to the bottom (T65). zh-CN: 工具栏收起: 回到底部 (T65).
+        val third = show("mc-center-3")
+        page.awaitSnackAbove("mc-center-3")
+        page.onMain { assertTrue(page.toolbar().closeView.performClick()) }
+        page.awaitCondition({ "mc-center-3 at ${page.snackLayout("mc-center-3")?.let(::screenRect)}, not back at $bottom" }) {
+            val layout = page.snackLayout("mc-center-3") ?: return@awaitCondition false
+            val now = screenRect(layout)
+            !page.fragment.isSelecting && layout.translationY == 0f && !layout.isLayoutRequested &&
+                    abs(now.top - bottom.top) <= 1 && abs(now.bottom - bottom.bottom) <= 1
+        }
+        page.onMain { third.dismiss() }
+    }
+
+    private fun screenRect(view: View): Rect {
+        val location = IntArray(2).also(view::getLocationOnScreen)
+        return Rect(location[0], location[1], location[0] + view.width, location[1] + view.height)
+    }
+
     // The fixture. zh-CN: 测试夹具.
 
     private fun packageOf(name: String) = if (name == "india") testPackage else PREFIX + name
@@ -596,6 +660,70 @@ class PluginCenterMultiSelectDeviceTest {
             if (view is TextView && view.isShown && predicate(view)) return view
             if (view is ViewGroup) for (i in 0 until view.childCount) findText(view.getChildAt(i), predicate)?.let { return it }
             return null
+        }
+
+        fun selectionToolbarView(): View = fragment.requireView().findViewById(R.id.plugin_center_selection)
+
+        fun awaitToolbarInPlace() = awaitCondition({ "The selection toolbar is in place" }) {
+            val view = selectionToolbarView()
+            toolbar().isShown && view.isShown && view.translationY == 0f && !view.isLayoutRequested
+        }
+
+        // The snackbar: the child of the coordinator (or of the content) that holds [text].
+        // zh-CN: snackbar: coordinator (或内容视图) 中包含 [text] 的子视图.
+        fun snackLayout(text: String): View? {
+            val label = findText(activity.window.decorView) {
+                it.id == com.google.android.material.R.id.snackbar_text && it.isShown && it.text.toString() == text
+            } ?: return null
+            var current: View = label
+            while (true) {
+                val parent = current.parent as? ViewGroup ?: return null
+                if (parent is CoordinatorLayout || parent.id == android.R.id.content) return current
+                current = parent
+            }
+        }
+
+        /**
+         * The snackbar showing [text], in place and no longer moving; its place on the screen.
+         * zh-CN: 显示 [text] 的 snackbar 已到位且不再移动; 返回其屏幕位置.
+         */
+        fun awaitSnackSettled(text: String): Rect {
+            var last: Rect? = null
+            var stable = 0
+            awaitCondition({ "No settled snackbar \"$text\" (last at $last)" }, 15_000L) {
+                val now = snackLayout(text)?.takeIf { it.translationY == 0f && !it.isLayoutRequested }?.let(::screenRect)
+                stable = if (now != null && now == last) stable + 1 else 0
+                last = now
+                stable >= 3
+            }
+            return last!!
+        }
+
+        fun awaitSnackAbove(text: String) = awaitCondition({
+            "\"$text\" at ${snackLayout(text)?.let(::screenRect)}, the toolbar at ${screenRect(selectionToolbarView())}"
+        }) {
+            val layout = snackLayout(text) ?: return@awaitCondition false
+            layout.translationY == 0f && !layout.isLayoutRequested && screenRect(layout).bottom <= screenRect(selectionToolbarView()).top
+        }
+
+        /** A tap of a finger at the middle of [target], through the input of the screen. zh-CN: 经屏幕输入在 [target] 中央点按一次. */
+        fun tapOnScreen(target: View) {
+            var x = 0f
+            var y = 0f
+            onMain { screenRect(target).let { x = it.exactCenterX(); y = it.exactCenterY() } }
+            val down = SystemClock.uptimeMillis()
+            inject(MotionEvent.obtain(down, down, MotionEvent.ACTION_DOWN, x, y, 0))
+            SystemClock.sleep(40L)
+            inject(MotionEvent.obtain(down, SystemClock.uptimeMillis(), MotionEvent.ACTION_UP, x, y, 0))
+        }
+
+        private fun inject(event: MotionEvent) {
+            event.source = InputDevice.SOURCE_TOUCHSCREEN
+            try {
+                assertTrue("The tap reached the screen", instrumentation.uiAutomation.injectInputEvent(event, true))
+            } finally {
+                event.recycle()
+            }
         }
 
         /** Polls [condition] on the main thread. zh-CN: 在主线程轮询 [condition]. */

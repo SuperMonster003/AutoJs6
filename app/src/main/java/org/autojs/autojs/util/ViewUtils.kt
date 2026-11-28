@@ -68,6 +68,7 @@ import androidx.core.view.size
 import androidx.core.view.updateLayoutParams
 import com.afollestad.materialdialogs.internal.MDTintHelper
 import com.google.android.material.floatingactionbutton.FloatingActionButton
+import com.google.android.material.snackbar.BaseTransientBottomBar
 import com.google.android.material.snackbar.Snackbar
 import org.autojs.autojs.app.GlobalAppContext
 import org.autojs.autojs.core.pref.keys.AppearanceKeys
@@ -82,6 +83,8 @@ import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import java.lang.ref.WeakReference
+import java.util.WeakHashMap
 import android.text.TextUtils as AndroidTextUtils
 
 /**
@@ -1251,7 +1254,7 @@ object ViewUtils {
     @JvmStatic
     fun showSnack(view: View, stringRes: Int, isLong: Boolean) {
         try {
-            Snackbar.make(view, stringRes, if (isLong) Snackbar.LENGTH_LONG else Snackbar.LENGTH_SHORT).show()
+            anchorSnackbar(Snackbar.make(view, stringRes, if (isLong) Snackbar.LENGTH_LONG else Snackbar.LENGTH_SHORT), view).show()
         } catch (e: IllegalStateException) {
             ScriptRuntime.popException(e.message)
         }
@@ -1264,7 +1267,7 @@ object ViewUtils {
     fun showSnack(view: View, string: CharSequence?, isLong: Boolean) {
         string ?: return
         try {
-            Snackbar.make(view, string, if (isLong) Snackbar.LENGTH_LONG else Snackbar.LENGTH_SHORT).show()
+            anchorSnackbar(Snackbar.make(view, string, if (isLong) Snackbar.LENGTH_LONG else Snackbar.LENGTH_SHORT), view).show()
         } catch (e: IllegalStateException) {
             ScriptRuntime.popException(e.message)
         }
@@ -1273,7 +1276,7 @@ object ViewUtils {
     @JvmStatic
     fun showSnack(view: View, stringRes: Int, duration: Int) {
         try {
-            Snackbar.make(view, stringRes, duration).show()
+            anchorSnackbar(Snackbar.make(view, stringRes, duration), view).show()
         } catch (e: IllegalStateException) {
             ScriptRuntime.popException(e.message)
         }
@@ -1283,9 +1286,126 @@ object ViewUtils {
     fun showSnack(view: View, string: CharSequence?, duration: Int) {
         string ?: return
         try {
-            Snackbar.make(view, string, duration).show()
+            anchorSnackbar(Snackbar.make(view, string, duration), view).show()
         } catch (e: IllegalStateException) {
             ScriptRuntime.popException(e.message)
+        }
+    }
+
+    // The snackbars shown through [anchorSnackbar] that an anchor owner can reach, each with the view it was made on and
+    // its own margins; weak on both sides, a snackbar stays reachable through its own view while it shows.
+    // zh-CN: 经 [anchorSnackbar] 显示且有锚点提供者可及的 snackbar, 各带其所在视图与自身的外边距; 两侧都是弱引用, snackbar 显示期间可经
+    // 其自身视图到达.
+    private val anchoredSnackbars = WeakHashMap<BaseTransientBottomBar<*>, SnackbarAnchoring>()
+
+    private class SnackbarAnchoring(val source: WeakReference<View>, val margins: Rect?)
+
+    /**
+     * Lets snackbars made on [owner] or on a view inside it stay above the view [anchor] gives while it gives one, such as
+     * the multi-select toolbar of a page (docs/multi-column/ROADMAP.md P9.1, T63); a null [anchor] removes it. The nearest
+     * owner up from the view of a snackbar decides; a snackbar made on a view that holds owners (the content of an
+     * activity, as the snackbars of the home page) takes the anchor of the first one shown on the screen (T64). The owner
+     * calls [refreshSnackbarAnchors] once its anchor has come into place, as it starts to go and once it has gone.
+     *
+     * zh-CN: 使在 [owner] 或其内部视图上创建的 snackbar 位于 [anchor] 给出的视图之上 (只要它给出一个), 例如页面的多选工具栏
+     * (docs/multi-column/ROADMAP.md P9.1, T63); [anchor] 为 null 时移除. 由 snackbar 所在视图向上最近的提供者决定; 在包含提供者的
+     * 视图 (Activity 的内容, 如主页的 snackbar) 上创建的 snackbar 取屏幕上显示的第一个提供者的锚点 (T64). 提供者在锚点到位后,
+     * 开始离开时与离开后调用 [refreshSnackbarAnchors].
+     */
+    @JvmStatic
+    fun setSnackbarAnchor(owner: View, anchor: (() -> View?)?) = owner.setTag(R.id.snackbar_anchor, anchor)
+
+    /**
+     * [bar], made on [view], placed above the anchor its owner gives (see [setSnackbarAnchor]) and kept there by
+     * [refreshSnackbarAnchors] while it shows; unchanged when no owner is up from [view] or inside it.
+     * zh-CN: 在 [view] 上创建的 [bar], 放在其提供者给出的锚点之上 (见 [setSnackbarAnchor]), 显示期间由 [refreshSnackbarAnchors]
+     * 维持; [view] 之上与之内都没有提供者时不变.
+     */
+    @JvmStatic
+    fun <B : BaseTransientBottomBar<B>> anchorSnackbar(bar: B, view: View): B {
+        if (findSnackbarAnchorOwner(view) == null && snackbarAnchorOwnersIn(view).isEmpty()) return bar
+        // The margins of its layout before it shows, which the way back to the bottom restores (T65).
+        // zh-CN: 显示之前其布局的外边距, 回到底部时恢复 (T65).
+        val margins = (bar.view.layoutParams as? ViewGroup.MarginLayoutParams)?.let { Rect(it.leftMargin, it.topMargin, it.rightMargin, it.bottomMargin) }
+        anchoredSnackbars[bar] = SnackbarAnchoring(WeakReference(view), margins)
+        snackbarAnchorOf(view)?.let { bar.setAnchorView(it) }
+        return bar
+    }
+
+    /**
+     * Moves the shown snackbars of [anchorSnackbar] after the anchors (T63, T65): above the anchor their owner gives now
+     * (a toolbar that came into place); while the anchor they show above is on its way out they stay where they are (the
+     * anchor moves down, following it would let them dip and come back); once it has gone they go back to the bottom.
+     * zh-CN: 让 [anchorSnackbar] 显示中的 snackbar 跟随锚点 (T63, T65): 移到提供者当前给出的锚点之上 (到位的工具栏); 其所在之上的
+     * 锚点正在离开时留在原处 (锚点向下移动, 跟随它会使 snackbar 先下沉再回来); 锚点离开后回到底部.
+     */
+    @JvmStatic
+    fun refreshSnackbarAnchors() {
+        val iterator = anchoredSnackbars.entries.iterator()
+        while (iterator.hasNext()) {
+            val (bar, anchoring) = iterator.next()
+            val view = anchoring.source.get()
+            if (bar == null || view == null || !bar.isShownOrQueued) {
+                iterator.remove()
+                continue
+            }
+            val anchor = snackbarAnchorOf(view)
+            val current = bar.anchorView
+            when {
+                anchor != null -> {
+                    bar.isAnchorViewLayoutListenerEnabled = true
+                    if (current !== anchor) bar.setAnchorView(anchor)
+                    // The next layout pass makes the snackbar measure where its anchor is. zh-CN: 下一次布局使 snackbar 重新量取锚点的位置.
+                    ViewCompat.requestApplyInsets(bar.view)
+                    anchor.requestLayout()
+                }
+                current == null -> Unit
+                current.isAttachedToWindow && current.isShown -> bar.isAnchorViewLayoutListenerEnabled = false
+                else -> {
+                    bar.setAnchorView(null)
+                    bar.isAnchorViewLayoutListenerEnabled = true
+                    // New layout params give the snackbar its own margins again and let it add the window insets to them.
+                    // zh-CN: 新的布局参数使 snackbar 恢复自身的外边距, 并在其上加上窗口边衬区.
+                    val params = bar.view.layoutParams as? ViewGroup.MarginLayoutParams
+                    val margins = anchoring.margins
+                    if (params != null && margins != null) {
+                        params.setMargins(margins.left, margins.top, margins.right, margins.bottom)
+                        bar.view.layoutParams = params
+                    }
+                    ViewCompat.requestApplyInsets(bar.view)
+                }
+            }
+        }
+    }
+
+    private fun findSnackbarAnchorOwner(view: View): Function0<*>? {
+        var current: View? = view
+        while (current != null) {
+            (current.getTag(R.id.snackbar_anchor) as? Function0<*>)?.let { return it }
+            current = current.parent as? View
+        }
+        return null
+    }
+
+    private fun snackbarAnchorOwnersIn(view: View): List<View> = buildList {
+        fun collect(child: View) {
+            if (child.getTag(R.id.snackbar_anchor) is Function0<*>) add(child)
+            if (child is ViewGroup) for (i in 0 until child.childCount) collect(child.getChildAt(i))
+        }
+        collect(view)
+    }
+
+    // A view off the screen (a page on another tab of the home page) gives no anchor: its snackbar stays at the bottom.
+    // zh-CN: 不在屏幕上的视图 (主页其他标签上的页面) 不给出锚点: 其 snackbar 留在底部.
+    private fun isOnScreen(view: View) = view.isShown && view.getGlobalVisibleRect(Rect())
+
+    private fun anchorOf(owner: Function0<*>): View? = (owner.invoke() as? View)?.takeIf { it.isAttachedToWindow && it.isShown }
+
+    private fun snackbarAnchorOf(view: View): View? {
+        if (!isOnScreen(view)) return null
+        findSnackbarAnchorOwner(view)?.let { return anchorOf(it) }
+        return snackbarAnchorOwnersIn(view).firstNotNullOfOrNull { owner ->
+            if (isOnScreen(owner)) (owner.getTag(R.id.snackbar_anchor) as? Function0<*>)?.let(::anchorOf) else null
         }
     }
 

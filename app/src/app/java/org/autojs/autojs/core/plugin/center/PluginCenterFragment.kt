@@ -441,6 +441,9 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
             onClose = { selection.clear() },
         ).also { it.configureListBottomPadding(0f, clipToPadding = false) }
         selection.onChanged = ::onSelectionChanged
+        // Snackbars of the screen stay above the selection toolbar while it shows (docs/multi-column/ROADMAP.md P9.1, T64).
+        // zh-CN: 选择工具栏显示期间, 屏幕上的 snackbar 位于其上方 (docs/multi-column/ROADMAP.md P9.1, T64).
+        ViewUtils.setSnackbarAnchor(binding.root) { _binding?.pluginCenterSelection?.root?.takeIf { selectionToolbar?.isShown == true } }
 
         // A pinch on any list of the page changes the number of columns, or of panes in the "Split" mode, and shows the
         // floating bar (docs/multi-column/ROADMAP.md T8 / T9, P4.2).

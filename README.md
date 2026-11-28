@@ -342,6 +342,7 @@ AutoJs4 同时是 AutoJs6 的行为基准: 除少数特定情况外, 能在 Auto
 * `修复` 切换 AutoJs6 的界面语言后, 文件管理器菜单中插件提供的动作 (如 3-Paper PDF 的 "压缩 PDF") 仍显示原来语言的名称 (此前重启 AutoJs6 后才更新), 以及插件列表在菜单打开期间刷新 (如刚更新或启用插件后立即打开菜单) 时, 点按菜单中插件提供的动作只弹出提示而不执行的问题
 * `修复` 文件管理器中浏览压缩包时, "文件编码" 对话框的单选按钮固定为蓝色, 不随主题色变化的问题
 * `修复` 文件管理器中用 "复制到" 把目录复制到它自身或其子目录中时会不断嵌套复制的问题 (现在会提示不能这样复制或移动)
+* `修复` 文件管理器与插件中心多选期间, 从页面底部弹出的提示 (如复制或移动完成时的 "已完成", "复制到另一栏" 等按钮变暗时的原因说明, 主页的欢迎提示, 权限提醒与新版本提示) 盖住多选工具栏, 提示显示期间无法点按工具栏按钮的问题 (现在多选工具栏显示期间这些提示显示在工具栏上方, 工具栏收起后回到底部)
 * `修复` project.json 的 permissions 未包含前台服务权限时, 打包应用在设置页开启 "前台服务" 即崩溃的问题; 现在打包时始终保留 FOREGROUND_SERVICE 与 FOREGROUND_SERVICE_SPECIAL_USE 两项权限 (打包页中这两项固定勾选), 应用缺少这两项权限时不再开启前台服务, 改为提示原因 _[`issue #594`](http://issues.autojs6.com/594)_
 * `修复` project.json 的 permissions 未包含 FOREGROUND_SERVICE_MEDIA_PROJECTION 时, 打包应用在 Android 14 及以上版本调用 images.requestScreenCapture 仍弹出截图授权, 同意后才因系统拒绝启动前台服务而失败的问题; 现在缺少该权限时不再弹出授权, images.requestScreenCapture 直接抛出写明所缺权限的异常; 已打包的应用需用 6.8.1 或更高版本的 APK Builder Template 插件重新打包 _[`issue #594`](http://issues.autojs6.com/594)_
 * `修复` 打包应用在 Android 11 及以上看不到其他应用, app.launch / launchPackage / launchApp 对已安装的应用返回 false 且不打开界面, app.isInstalled 与 app.getPackageName 等也按未安装处理的问题 (打包时未勾选 QUERY_ALL_PACKAGES 权限时出现); 现在打包应用可以看到有桌面图标的应用, 操作没有桌面图标的应用时仍需勾选该权限; 已打包的应用需用 6.8.1 或更高版本的 APK Builder Template 插件重新打包

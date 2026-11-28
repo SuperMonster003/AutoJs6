@@ -27,6 +27,7 @@ import org.autojs.autojs.ui.wizard.permission.PermissionWizardStates
 import org.autojs.autojs.util.ColorUtils
 import org.autojs.autojs.util.DialogUtils.choiceWidgetThemeColor
 import org.autojs.autojs.util.SnackbarUtils.coverNavigationBar
+import org.autojs.autojs.util.ViewUtils
 import org.autojs.autojs6.R
 
 /**
@@ -108,6 +109,9 @@ object SetupWizards {
                     }
                 }
             })
+            // Above a multi-select toolbar while one shows (docs/multi-column/ROADMAP.md P9.1, T64).
+            // zh-CN: 多选工具栏显示期间位于其上方 (docs/multi-column/ROADMAP.md P9.1, T64).
+            .let { ViewUtils.anchorSnackbar(it, anchor) }
             .show()
     }
 
@@ -123,6 +127,7 @@ object SetupWizards {
             .setAction(R.string.text_permission_wizard_grant) { requestPermissions(activity, missing) }
             .setActionTextColor(snackbarActionColor())
             .coverNavigationBar()
+            .let { ViewUtils.anchorSnackbar(it, anchor) }
             .show()
     }
 
