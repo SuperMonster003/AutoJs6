@@ -67,7 +67,8 @@ import kotlin.math.sqrt
  * back after the page is recreated; a pane whose directory cannot be listed leaves the other working; one pane selects
  * at a time, its toolbar spanning the page and the navigation bar colored and restored once; a pinch changes the panes
  * in "Split" and the columns per pane in "Split + tiled" (T8, Q1 (a)); a pane the settings remove is forgotten and one
- * they add opens the directory of the active pane (T29 / T30); the panes follow the layout direction. After a cold start
+ * they add opens the directory of the active pane (T29 / T30); a pane that gets narrower keeps its current directory in
+ * sight in its path row (T61); the panes follow the layout direction. After a cold start
  * panes 2 and up open the directory "Start directory of panes 2 and up" names (P5.4, appendix A Q2): the working
  * directory, the last directory of each pane or its custom directory, the working directory for a pane without a usable
  * one, while a recreated page keeps its panes; its dialog shows the rows of the panes for custom directories and stores
@@ -77,7 +78,7 @@ import kotlin.math.sqrt
  * zh-CN: 主界面文件页的分栏 (docs/multi-column/ROADMAP.md P5.2, T11 / T12, T29 - T32), 在真实页面上以注入的触摸与按键驱动: 两栏各自
  * 保留目录, 历史与滚动位置; 悬浮按钮与返回键作用于活动栏 (最后触摸的栏), 其路径行带标记; 页面重建后各栏回到原来的目录; 一栏的目录
  * 无法列出时另一栏照常使用; 同一时间只有一栏多选, 工具栏横跨整页, 导航栏只着色一次并还原一次; 缩放在 "分栏" 下改变栏数, 在
- * "分栏 + 平铺" 下改变每栏列数 (T8, Q1 (a)); 设置移除的栏被丢弃, 设置增加的栏打开活动栏的目录 (T29 / T30); 栏序跟随布局方向.
+ * "分栏 + 平铺" 下改变每栏列数 (T8, Q1 (a)); 设置移除的栏被丢弃, 设置增加的栏打开活动栏的目录 (T29 / T30); 变窄的栏的路径行仍显示当前目录 (T61); 栏序跟随布局方向.
  * 冷启动后第 2 栏起各栏打开 "第 2 栏起的启动目录" 指定的目录 (P5.4, 附录 A Q2): 工作目录, 各栏上次的目录或其自定义目录, 没有可用
  * 目录的栏打开工作目录, 而页面重建时各栏保持原样; 其对话框在自定义目录时显示各栏的行, 且只在 "确定" 时写入. 第 3 栏的核对需要能容纳
  * 三栏的页面 (平板尺寸). 应用语言设为阿拉伯语并加 `-e expectRtl true` 再运行一次, 核对从右到左的页面.
@@ -348,6 +349,29 @@ class ExplorerPanesDeviceTest {
         page.main { first.columnHost!!.reloadColumnSettings() }
         val (_, added) = page.awaitPanes(2)
         page.awaitDirectory(added, File(dirA, "sub"))
+    }
+
+    @Test
+    fun thePathRowOfAPaneThatGetsNarrowerKeepsItsDirectoryInSight() = withPanes(MultiColumnMode.SPLIT, panes = 1) { page ->
+        val store = ExplorerKeys.MULTI_COLUMN
+        val deep = DEEP_DIRECTORIES.fold(dirA) { dir, name -> File(dir, name) }.apply { mkdirs() }
+        File(deep, "deep.js").writeText("// deep")
+        val (first) = page.open(deep)
+        val landscape = page.main { page.container.landscape() }
+        assumeTrue("The page holds two panes", page.main { page.container.maxPanes() } >= 2)
+        page.awaitCurrentSegmentShown(first)
+        val wide = page.main { first.width }
+
+        // The page splits: the first pane keeps its page and gets narrower, its path row still ends at the directory
+        // it is in (T61). zh-CN: 页面分栏: 第一栏保留原页面并变窄, 其路径行仍停在所在目录 (T61).
+        store.write(MultiColumnGroup.PANES, landscape, 2)
+        page.main { first.columnHost!!.reloadColumnSettings() }
+        val (first2, second) = page.awaitPanes(2)
+        assertSame("The first pane keeps its view", first, first2)
+        page.awaitDirectory(second, deep)
+        page.main { assertTrue("The first pane got narrower: ${first.width} of $wide", first.width < wide) }
+        page.awaitCurrentSegmentShown(first)
+        page.awaitCurrentSegmentShown(second)
     }
 
     @Test
@@ -694,6 +718,22 @@ class ExplorerPanesDeviceTest {
             }
         }
 
+        /**
+         * Waits until the current (last) segment of the path row of [view] lies within the row.
+         * zh-CN: 等待 [view] 路径行的当前段 (最后一段) 完整地落在路径行之内.
+         */
+        fun awaitCurrentSegmentShown(view: ExplorerView) {
+            fun rects(): Pair<Rect, Rect> {
+                val bar = view.findViewById<ViewGroup>(R.id.explorer_path_bar)
+                val segments = bar.getChildAt(0) as ViewGroup
+                return screenRect(bar) to screenRect(segments.getChildAt(segments.childCount - 1))
+            }
+            await({ "${view.paneIndex}: the path row ${rects().first} hides the current segment ${rects().second}" }) {
+                val (bar, last) = rects()
+                !view.isLayoutRequested && last.width() > 0 && last.left >= bar.left - 1 && last.right <= bar.right + 1
+            }
+        }
+
         fun recreate() {
             scenario.recreate()
             scenario.onActivity { activity = it }
@@ -802,5 +842,8 @@ class ExplorerPanesDeviceTest {
         const val MOVES = 12
         const val INNER = 0.7f
         const val SETTLE_MS = 400L
+
+        // A path longer than the row of a pane on a phone. zh-CN: 比手机上一栏的路径行更长的路径.
+        val DEEP_DIRECTORIES = (1..5).map { "deeper-directory-%02d".format(Locale.ROOT, it) }
     }
 }

@@ -68,6 +68,18 @@ class ExplorerPathBar @JvmOverloads constructor(
         }
     }
 
+    /**
+     * Keeps the current segment in view when the bar gets narrower or wider, as when the page splits into panes
+     * (docs/multi-column/ROADMAP.md T61): the scroll is set only after the segments change, so the bar of a pane that
+     * kept its page would show the start of a long path and hide the directory it is in.
+     * zh-CN: 路径栏变窄或变宽时 (例如页面分成多栏) 让当前段保持可见 (ROADMAP T61): 滚动位置只在路径段变化后设定, 保留原页面的那一栏
+     * 会停在长路径的开头, 看不到所在的目录.
+     */
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        if (w != oldw) post { scrollTo(pathContainer.width, 0) }
+    }
+
     private fun createSegmentView(segment: ExplorerPathSegment, isCurrent: Boolean) =
         OpticallyCenteredTextView(context).apply {
             layoutParams = LinearLayout.LayoutParams(
