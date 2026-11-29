@@ -12,6 +12,7 @@ import androidx.appcompat.view.ContextThemeWrapper
 import androidx.core.os.bundleOf
 import androidx.fragment.app.DialogFragment
 import org.autojs.autojs.project.LaunchConfig
+import org.autojs.autojs.theme.dialog.DialogActionColors
 import org.autojs.autojs6.R
 
 /** Registers before STARTED and restores pending permission/settings requests across recreation. */
@@ -111,6 +112,7 @@ class InrtLaunchGate(
                 }
             }
             .create()
+            .also { dialog -> dialog.setOnShowListener { DialogActionColors.applyTo(dialog) } }
 
         override fun onCancel(dialog: DialogInterface) {
             super.onCancel(dialog)

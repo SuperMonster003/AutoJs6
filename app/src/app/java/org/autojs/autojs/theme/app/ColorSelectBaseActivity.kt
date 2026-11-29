@@ -13,6 +13,8 @@ import android.widget.LinearLayout
 import androidx.appcompat.widget.SearchView
 import androidx.appcompat.widget.Toolbar
 import androidx.fragment.app.DialogFragment
+import androidx.fragment.app.Fragment
+import androidx.fragment.app.FragmentManager
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.DividerItemDecoration
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -37,6 +39,7 @@ import org.autojs.autojs.theme.app.ColorEntities.HistorySource
 import org.autojs.autojs.theme.app.ColorEntities.LibraryColor
 import org.autojs.autojs.theme.app.ColorHistoryItemViewHolder.Companion.ColorHistoryItem
 import org.autojs.autojs.theme.app.ColorInfoDialogManager.CustomColorInfoDialogNeutral.NeutralButtonCallback
+import org.autojs.autojs.theme.dialog.DialogActionColors
 import org.autojs.autojs.theme.intelligent.IntelligentColorEngine
 import org.autojs.autojs.theme.intelligent.IntelligentSnapshot
 import org.autojs.autojs.theme.library.ColorLibraryIds
@@ -112,6 +115,14 @@ abstract class ColorSelectBaseActivity : BaseActivity() {
         // Intelligent changes wait while any theme color page is open (roadmap D6).
         // zh-CN: 任一主题色页面打开期间, 智能修改暂缓 (Roadmap D6).
         ThemeColorCoordinator.pause(this)
+
+        // The palette dialog is an alert dialog, whose buttons have no default color of their own (multi-column P12).
+        // zh-CN: 调色盘对话框是 AlertDialog, 它的按钮没有可设的默认颜色 (multi-column P12).
+        supportFragmentManager.registerFragmentLifecycleCallbacks(object : FragmentManager.FragmentLifecycleCallbacks() {
+            override fun onFragmentStarted(fm: FragmentManager, f: Fragment) {
+                (f as? ColorPickerDialog)?.dialog?.let { DialogActionColors.applyTo(it) }
+            }
+        }, false)
 
         ThemeChangeNotifier.themeChanged.observe(this) {
             updateAppBarColorContent(ThemeColorManager.colorPrimary)

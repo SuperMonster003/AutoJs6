@@ -13,6 +13,7 @@ import com.afollestad.materialdialogs.MaterialDialog
 import org.autojs.autojs.theme.app.IntelligentSummaryFormatter.hemisphereLabel
 import org.autojs.autojs.theme.app.IntelligentSummaryFormatter.inferredLocationLabel
 import org.autojs.autojs.theme.app.IntelligentSummaryFormatter.monthDay
+import org.autojs.autojs.theme.dialog.DialogActionColors
 import org.autojs.autojs.theme.intelligent.DateCondition
 import org.autojs.autojs.theme.intelligent.DateOverride
 import org.autojs.autojs.theme.intelligent.GeoLocation
@@ -56,7 +57,10 @@ object IntelligentConditionDialogs {
             setBackgroundResource(selectableBackground(context))
         }
         fun pick(initialMinutes: Int, onPicked: (Int) -> Unit) {
-            TimePickerDialog(context, { _, hour, minute -> onPicked(hour * 60 + minute) }, initialMinutes / 60, initialMinutes % 60, DateFormat.is24HourFormat(context)).show()
+            TimePickerDialog(context, { _, hour, minute -> onPicked(hour * 60 + minute) }, initialMinutes / 60, initialMinutes % 60, DateFormat.is24HourFormat(context)).also {
+                it.show()
+                DialogActionColors.applyTo(it)
+            }
         }
         fun render() {
             list.removeAllViews()

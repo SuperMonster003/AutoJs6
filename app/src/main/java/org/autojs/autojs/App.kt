@@ -37,6 +37,7 @@ import org.autojs.autojs.leakcanary.LeakCanarySetup
 import org.autojs.autojs.storage.file.TmpScriptFilesCleanupScheduler
 import org.autojs.autojs.storage.history.HistoryCleanupScheduler
 import org.autojs.autojs.theme.ThemeColorManager
+import org.autojs.autojs.theme.dialog.DialogActionColors
 import org.autojs.autojs.theme.intelligent.IntelligentColorEngine
 import org.autojs.autojs.timing.TimedTaskManager
 import org.autojs.autojs.timing.TimedTaskScheduler
@@ -105,6 +106,7 @@ class App : Application(), WorkManagerConfiguration.Provider {
         when {
             ":crash_report".matchesProcessNameSuffix() -> {
                 ThemeColorManager.init()
+                DialogActionColors.install()
                 setUpDefaultNightMode()
             }
             else /* Main process. */ -> {
@@ -137,6 +139,7 @@ class App : Application(), WorkManagerConfiguration.Provider {
                 Toaster.init(this)
 
                 ThemeColorManager.init()
+                DialogActionColors.install()
                 setUpDefaultNightMode()
 
                 if (getProcessNameCompat() == applicationInfo.processName) {

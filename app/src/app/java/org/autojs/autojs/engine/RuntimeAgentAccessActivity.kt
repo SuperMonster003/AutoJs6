@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import android.os.Bundle
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
+import org.autojs.autojs.theme.dialog.DialogActionColors
 import org.autojs.autojs.ui.BaseActivity
 import org.autojs.autojs6.R
 
@@ -29,6 +30,7 @@ class RuntimeAgentAccessActivity : BaseActivity() {
                 if (store.grant(identity)) setResult(Activity.RESULT_OK)
                 finish()
             }.setOnCancelListener { finish() }.show().also {
+                DialogActionColors.applyTo(it)
                 it.getButton(AlertDialog.BUTTON_POSITIVE).filterTouchesWhenObscured = true
                 it.getButton(AlertDialog.BUTTON_NEGATIVE).filterTouchesWhenObscured = true
             }
@@ -61,10 +63,11 @@ class RuntimeAgentAccessManagementActivity : BaseActivity() {
                 .setNegativeButton(android.R.string.cancel) { _, _ -> render() }
                 .setPositiveButton(R.string.agent_runtime_revoke) { _, _ -> store.revoke(identity); render() }
                 .setOnCancelListener { render() }.show().also {
+                    DialogActionColors.applyTo(it)
                     it.getButton(AlertDialog.BUTTON_POSITIVE).filterTouchesWhenObscured = true
                 }
         }
-        dialog = builder.show()
+        dialog = builder.show().also { DialogActionColors.applyTo(it) }
     }
     override fun onDestroy() { dialog?.setOnCancelListener(null); dialog?.dismiss(); dialog = null; super.onDestroy() }
 }

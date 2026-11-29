@@ -61,6 +61,10 @@ import java.util.Locale;
 /** @author Aidan Follestad (afollestad) */
 public class MaterialDialog extends DialogBase implements View.OnClickListener, DefaultRvAdapter.InternalListCallback {
 
+    /** Colors of the action buttons which were given none; null for the accent color of the theme. */
+    @Nullable
+    static volatile DefaultActionColorProvider defaultActionColorProvider;
+
     protected final Builder builder;
     private final Handler handler;
     @Nullable
@@ -107,6 +111,11 @@ public class MaterialDialog extends DialogBase implements View.OnClickListener, 
         if (themeDelegate != null) {
             themeDelegate.onDialogCreated(this);
         }
+    }
+
+    /** Sets where the action buttons which were given no color of their own take it from, for dialogs built from now on. */
+    public static void setDefaultActionColorProvider(@Nullable DefaultActionColorProvider provider) {
+        defaultActionColorProvider = provider;
     }
 
     @NonNull

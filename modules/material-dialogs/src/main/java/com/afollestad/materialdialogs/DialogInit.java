@@ -1,6 +1,7 @@
 package com.afollestad.materialdialogs;
 
 import android.annotation.SuppressLint;
+import android.content.res.ColorStateList;
 import android.content.res.Resources;
 import android.graphics.Point;
 import android.graphics.drawable.Drawable;
@@ -58,6 +59,49 @@ class DialogInit {
         dialog.positiveButton.setContrastBackground(builder.positiveColorAutoContrast ? builder.backgroundColor : 0);
         dialog.negativeButton.setContrastBackground(builder.negativeColorAutoContrast ? builder.backgroundColor : 0);
         dialog.neutralButton.setContrastBackground(builder.neutralColorAutoContrast ? builder.backgroundColor : 0);
+    }
+
+    /** Colors the action buttons which were given no color of their own. */
+    static void updateDefaultActionColors(MaterialDialog dialog) {
+        MaterialDialog.Builder builder = dialog.builder;
+        int count = 0;
+        for (DialogAction action : DialogAction.values()) {
+            MDButton button = dialog.getActionButton(action);
+            if (button.getVisibility() == View.VISIBLE && button.length() > 0) {
+                count++;
+            }
+        }
+        for (DialogAction action : DialogAction.values()) {
+            if (takesDefaultColor(action, builder.positiveColorSet, builder.neutralColorSet, builder.negativeColorSet)) {
+                updateDefaultActionColor(dialog, action, count);
+            }
+        }
+    }
+
+    /** Whether an action button was given no color of its own, so that it takes the default one. */
+    static boolean takesDefaultColor(
+            DialogAction which, boolean positiveColorSet, boolean neutralColorSet, boolean negativeColorSet) {
+        switch (which) {
+            case POSITIVE:
+                return !positiveColorSet;
+            case NEUTRAL:
+                return !neutralColorSet;
+            default:
+                return !negativeColorSet;
+        }
+    }
+
+    private static void updateDefaultActionColor(MaterialDialog dialog, DialogAction which, int count) {
+        MaterialDialog.Builder builder = dialog.builder;
+        MDButton button = dialog.getActionButton(which);
+        DefaultActionColorProvider provider = MaterialDialog.defaultActionColorProvider;
+        ColorStateList color = provider == null
+                ? null : provider.getDefaultActionColor(builder, which, button.getText(), count);
+        if (color == null) {
+            color = which == DialogAction.POSITIVE ? builder.positiveColor
+                    : which == DialogAction.NEUTRAL ? builder.neutralColor : builder.negativeColor;
+        }
+        button.setDefaultTextColor(color);
     }
 
     @StyleRes
@@ -392,6 +436,12 @@ class DialogInit {
         dialog.neutralButton.setDefaultSelector(dialog.getButtonSelector(DialogAction.NEUTRAL, false));
         dialog.neutralButton.setTag(DialogAction.NEUTRAL);
         dialog.neutralButton.setOnClickListener(dialog);
+
+        // The default colors depend on what the buttons show, which may change while the dialog is open.
+        updateDefaultActionColors(dialog);
+        for (DialogAction action : DialogAction.values()) {
+            dialog.getActionButton(action).setContentListener(() -> updateDefaultActionColors(dialog));
+        }
 
         // Setup list dialog stuff
         if (builder.listCallbackMultiChoice != null) {

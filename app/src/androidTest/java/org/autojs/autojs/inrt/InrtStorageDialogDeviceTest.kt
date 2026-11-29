@@ -9,6 +9,9 @@ import androidx.fragment.app.DialogFragment
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.afollestad.materialdialogs.internal.ActionColorContrast
+import com.afollestad.materialdialogs.util.DialogUtils
+import org.autojs.autojs.theme.ThemeColorManager
 import org.autojs.autojs6.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -24,6 +27,9 @@ import org.junit.runner.RunWith
  * zh-CN: 打包应用的共享存储申请 (InrtLaunchGate.StorageDialog) 在启动页的主题 (AppTheme.Splash, 继承平台主题) 上显示:
  * zh-CN: docs/inrt-slim/ROADMAP.md D32 之前, AppCompat 对话框在该主题上找不到 alertDialogTheme, 以 Resources$NotFoundException:
  * zh-CN: Resource ID #0x0 崩溃 (Q64).
+ *
+ * Its buttons follow the theme color of the app like the other dialogs (docs/multi-column/ROADMAP.md P12, Q31, Q32).
+ * zh-CN: 它的按钮与其他对话框一样跟随应用的主题色 (docs/multi-column/ROADMAP.md P12, Q31, Q32).
  */
 @RunWith(AndroidJUnit4::class)
 class InrtStorageDialogDeviceTest {
@@ -59,11 +65,20 @@ class InrtStorageDialogDeviceTest {
                 assertEquals(message, dialog.findViewById<TextView>(android.R.id.message)?.text?.toString())
                 assertEquals(activity.getString(R.string.text_cancel), dialog.getButton(AlertDialog.BUTTON_NEGATIVE).text.toString())
                 val positive = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                // Cancel keeps the blue accent color next to another button, the other buttons follow the theme color
+                // (docs/multi-column/ROADMAP.md P12, Q31, Q32).
+                // zh-CN: 与其他按钮并存的 "取消" 保持蓝色强调色, 其他按钮跟随主题色 (docs/multi-column/ROADMAP.md P12, Q31, Q32).
+                val background = DialogUtils.resolveColor(dialog.context, android.R.attr.colorBackgroundFloating)
+                val theme = ActionColorContrast.readable(ThemeColorManager.colorPrimary, background)
+                val cancel = dialog.getButton(AlertDialog.BUTTON_NEGATIVE).currentTextColor
                 if (requestable) {
                     assertEquals(View.VISIBLE, positive.visibility)
                     assertEquals(activity.getString(R.string.text_settings), positive.text.toString())
+                    assertEquals(theme, positive.currentTextColor)
+                    assertEquals(DialogUtils.resolveColor(dialog.context, android.R.attr.colorAccent), cancel)
                 } else {
                     assertNotEquals(View.VISIBLE, positive.visibility)
+                    assertEquals(theme, cancel)
                 }
                 fragment.dismissNow()
             }
