@@ -260,6 +260,10 @@
     <string name="entry_multi_column_mode_split">分割</string>
     <string name="entry_multi_column_mode_split_tiled">分割 + タイル</string>
     <string name="entry_multi_column_mode_tiled">タイル</string>
+    <string name="entry_multi_column_pinch_direction_enlarge_items">項目を拡大 (列数を減らす)</string>
+    <string name="entry_multi_column_pinch_direction_enlarge_items_panes">項目を拡大 (ペイン数を減らす)</string>
+    <string name="entry_multi_column_pinch_direction_more_columns">列数を増やす</string>
+    <string name="entry_multi_column_pinch_direction_more_panes">ペイン数を増やす</string>
     <string name="entry_night_mode_always_off">常にオフ</string>
     <string name="entry_night_mode_always_on">常にオン</string>
     <string name="entry_night_mode_follow_system">システムに従う</string>
@@ -1956,6 +1960,8 @@
     <string name="text_multi_column_pane_columns_portrait">縦向きのペインごとの列数</string>
     <string name="text_multi_column_panes_landscape">横向きのペイン数</string>
     <string name="text_multi_column_panes_portrait">縦向きのペイン数</string>
+    <string name="text_multi_column_pinch_direction">2 本の指を広げたとき</string>
+    <string name="text_multi_column_pinch_direction_note">ピンチインでは逆になります. この設定はファイルエクスプローラーとプラグインセンターで共通です.</string>
     <string name="text_multi_column_summary_split">分割: 縦 %1$d, 横 %2$d</string>
     <string name="text_multi_column_summary_split_tiled">分割 + タイル: 縦 %1$d x %2$d, 横 %3$d x %4$d</string>
     <string name="text_multiple_options">複数のオプション</string>

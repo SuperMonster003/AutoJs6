@@ -261,6 +261,10 @@
     <string name="entry_multi_column_mode_split">분할</string>
     <string name="entry_multi_column_mode_split_tiled">분할 + 바둑판</string>
     <string name="entry_multi_column_mode_tiled">바둑판</string>
+    <string name="entry_multi_column_pinch_direction_enlarge_items">항목 확대 (열 수 감소)</string>
+    <string name="entry_multi_column_pinch_direction_enlarge_items_panes">항목 확대 (분할 창 수 감소)</string>
+    <string name="entry_multi_column_pinch_direction_more_columns">열 수 늘리기</string>
+    <string name="entry_multi_column_pinch_direction_more_panes">분할 창 수 늘리기</string>
     <string name="entry_night_mode_always_off">항상 꺼져 있습니다</string>
     <string name="entry_night_mode_always_on">항상 켜져 있습니다</string>
     <string name="entry_night_mode_follow_system">시스템을 따르십시오</string>
@@ -1957,6 +1961,8 @@
     <string name="text_multi_column_pane_columns_portrait">세로 모드 창당 열 수</string>
     <string name="text_multi_column_panes_landscape">가로 모드 분할 창 수</string>
     <string name="text_multi_column_panes_portrait">세로 모드 분할 창 수</string>
+    <string name="text_multi_column_pinch_direction">두 손가락을 벌릴 때</string>
+    <string name="text_multi_column_pinch_direction_note">오므리면 반대로 작동합니다. 파일 탐색기와 플러그인 센터가 이 설정을 함께 사용합니다.</string>
     <string name="text_multi_column_summary_split">분할: 세로 %1$d, 가로 %2$d</string>
     <string name="text_multi_column_summary_split_tiled">분할 + 바둑판: 세로 %1$d x %2$d, 가로 %3$d x %4$d</string>
     <string name="text_multiple_options">여러 옵션</string>

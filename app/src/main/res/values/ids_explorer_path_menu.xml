@@ -33,4 +33,5 @@
     <item name="multi_column_pane_columns_portrait" type="id" />
     <item name="multi_column_panes_landscape" type="id" />
     <item name="multi_column_panes_portrait" type="id" />
+    <item name="multi_column_pinch_direction" type="id" />
 </resources>

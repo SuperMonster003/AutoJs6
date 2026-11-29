@@ -38,8 +38,12 @@ import kotlin.math.roundToInt
  * updates its disabled numbers and checked choice at once. In landscape the dialog opens scrolled to the landscape
  * groups of the mode (T17). The choices wrap to further rows ([WrappingRadioGroup]) and keep `tag = value` (the
  * ordinal for the modes). A choice is stored through [Spec.store] and reported at once. The options menu of the title
- * holds "Use default" (the mode and all three groups back to their defaults, [MultiColumnStore.restoreDefaults]) and
- * "Learn more" ([Spec.details]), as in the other settings dialogs.
+ * holds "Use default" (the mode, all three groups and the direction of the pinch back to their defaults,
+ * [MultiColumnStore.restoreDefaults], T81) and "Learn more" ([Spec.details]), as in the other settings dialogs.
+ *
+ * The last row, "When spreading two fingers" (P11.2), holds the two directions of the pinch ([MultiColumnPinchDirection]),
+ * one setting for all pages, with a note that pinching in does the opposite and that the pages share it. In the mode
+ * "Split", where the pinch adjusts the panes, its choices speak of panes (T82).
  *
  * zh-CN: "多栏显示" 对话框 (docs/multi-column/ROADMAP.md D2, T4 / T7), 由 Explorer (路径菜单行与 设置 > 文件管理器,
  * docs/explorer/ROADMAP.md D13 / P4.7) 与插件中心 (其菜单, 主页插件标签的 "更多" 与其设置页, docs/plugin-center/ROADMAP.md D19 /
@@ -52,7 +56,11 @@ import kotlin.math.roundToInt
  * (从更大屏幕导入的超限存储值显示为收紧后的值, 在做出选择之前不改写; 点按选中的数字即写入该数字, T16). "每栏列数" 跟随所选的
  * 分栏数: 改变 "分栏数" 后立即更新它的灰显与选中项. 横屏时对话框打开即滚动到当前模式的横屏各组 (T17). 选项换行排列
  * ([WrappingRadioGroup]) 并保持 `tag = 值` (模式为序号). 选择后立即经 [Spec.store] 写入并通知调用方. 标题栏的选项菜单含
- * "使用默认值" (模式与三组数字恢复默认, [MultiColumnStore.restoreDefaults]) 与 "了解更多" ([Spec.details]), 与其他设置对话框一致.
+ * "使用默认值" (模式, 三组数字与双指缩放方向恢复默认, [MultiColumnStore.restoreDefaults], T81) 与 "了解更多" ([Spec.details]), 与其他
+ * 设置对话框一致.
+ *
+ * 最后一行 "双指张开时" (P11.2) 为双指缩放的两个方向 ([MultiColumnPinchDirection]), 各界面共用一个设置, 下方说明捏合时效果相反且各界面
+ * 共用. "分栏" 模式下双指调整的是分栏数, 选项文字随之改为分栏数 (T82).
  */
 internal object ColumnsDialog {
 
@@ -143,15 +151,17 @@ internal object ColumnsDialog {
      * tag = ordinal, only when the host can show panes) and for each group and orientation (ids
      * `explorer_columns_portrait` / `_landscape`, `multi_column_panes_portrait` / `_landscape`,
      * `multi_column_pane_columns_portrait` / `_landscape`, tag = value; the portrait groups first, then the landscape
-     * ones), the groups the mode does not read hidden with their headers (T19). A choice is stored and reported through [onChanged]; refreshing the checks after "Use
-     * default" or a change of "Panes" stores nothing.
+     * ones), the groups the mode does not read hidden with their headers (T19), and last the direction of the pinch (id
+     * `multi_column_pinch_direction`, tag = ordinal) with its note below. A choice is stored and reported through
+     * [onChanged] (the direction is only stored: no layout follows it, the next pinch reads it); refreshing the checks
+     * after "Use default" or a change of "Panes" stores nothing.
      *
      * zh-CN: [spec] 对应的对话框内容 ([view]), 给定设置下的上限由 [limitsOf] 计算 (对话框所在的显示屏, 测试中为固定尺寸): 模式一个
      * 标题与一个 [WrappingRadioGroup] (id 为 `multi_column_mode`, tag = 序号, 仅宿主能分栏时), 每组每个方向各一个 (id 为
      * `explorer_columns_portrait` / `_landscape`, `multi_column_panes_portrait` / `_landscape`,
      * `multi_column_pane_columns_portrait` / `_landscape`, tag = 取值; 先竖屏各组, 再横屏各组), 当前模式不读取的组连同标题隐藏
-     * (T19). 选择后写入并经
-     * [onChanged] 通知; "使用默认值" 或 "分栏数" 改变后刷新选中项时不写入.
+     * (T19), 最后是双指缩放的方向 (id 为 `multi_column_pinch_direction`, tag = 序号) 及其下方的说明. 选择后写入并经
+     * [onChanged] 通知 (方向只写入: 没有排列跟随它, 下一次缩放时读取); "使用默认值" 或 "分栏数" 改变后刷新选中项时不写入.
      */
     @VisibleForTesting
     class Content(
@@ -166,6 +176,7 @@ internal object ColumnsDialog {
         private val store = spec.store
         private val groups = LinkedHashMap<Pair<MultiColumnGroup, Boolean>, WrappingRadioGroup>()
         private val modeGroup: WrappingRadioGroup?
+        private val pinchDirectionGroup: WrappingRadioGroup
 
         // Set while the checks follow the store (after "Use default" or a change of "Panes"): nothing is stored then.
         // zh-CN: 选中项跟随存储刷新时 ("使用默认值" 或 "分栏数" 改变后) 置位, 此时不写入.
@@ -203,6 +214,17 @@ internal object ColumnsDialog {
                     ) { value -> pick(group, landscape, value) }
                 }
             }
+            pinchDirectionGroup = addOptionGroup(
+                content = view,
+                id = R.id.multi_column_pinch_direction,
+                header = context.getString(R.string.text_multi_column_pinch_direction),
+                options = MultiColumnPinchDirection.entries.map { direction ->
+                    context.getString(pinchDirectionText(direction, mode)).let { Option(direction.ordinal, it, it) }
+                },
+                checked = store.pinchDirection().ordinal,
+                multiline = true,
+            ) { ordinal -> pickPinchDirection(MultiColumnPinchDirection.entries[ordinal]) }
+            addNote(view, context.getString(R.string.text_multi_column_pinch_direction_note))
             updateVisibility()
         }
 
@@ -212,14 +234,18 @@ internal object ColumnsDialog {
         /** The option group of the modes, null for a host without panes. zh-CN: 模式的选项组, 宿主不支持分栏时为 null. */
         fun modeGroup(): WrappingRadioGroup? = modeGroup
 
+        /** The option group of the direction of the pinch. zh-CN: 双指缩放方向的选项组. */
+        fun pinchDirectionGroup(): WrappingRadioGroup = pinchDirectionGroup
+
         /** The header shown above [group]. zh-CN: [group] 上方的标题. */
         fun header(group: View): View? = view.getChildAt(view.indexOfChild(group) - 1)
 
         /**
-         * "Use default": the mode and the three groups back to their defaults ([MultiColumnStore.restoreDefaults]), the
-         * checks and the visible groups following them.
+         * "Use default": the mode, the three groups and the direction of the pinch back to their defaults
+         * ([MultiColumnStore.restoreDefaults], T81), the checks and the visible groups following them.
          *
-         * zh-CN: "使用默认值": 模式与三组数字恢复默认 ([MultiColumnStore.restoreDefaults]), 选中项与显示的组随之更新.
+         * zh-CN: "使用默认值": 模式, 三组数字与双指缩放方向恢复默认 ([MultiColumnStore.restoreDefaults], T81), 选中项与显示的组随之
+         * 更新.
          */
         fun restoreDefaults() {
             store.restoreDefaults()
@@ -243,6 +269,13 @@ internal object ColumnsDialog {
             onChanged()
         }
 
+        // No layout follows the direction, the next pinch reads it: nothing to report.
+        // zh-CN: 没有排列跟随方向, 下一次缩放时读取: 不需要通知.
+        private fun pickPinchDirection(direction: MultiColumnPinchDirection) {
+            if (refreshing || direction == store.pinchDirection()) return
+            store.setPinchDirection(direction)
+        }
+
         // The checks, the disabled numbers and the visible groups follow the store again; the buttons stay.
         // zh-CN: 选中项, 灰显的数字与显示的组重新跟随存储; 按钮本身不变.
         private fun refresh() {
@@ -250,6 +283,7 @@ internal object ColumnsDialog {
             try {
                 val limits = limitsOf(store.settings())
                 modeGroup?.let { group -> group.findViewWithTag<RadioButton>(mode.ordinal)?.let { group.check(it.id) } }
+                pinchDirectionGroup.findViewWithTag<RadioButton>(store.pinchDirection().ordinal)?.let { pinchDirectionGroup.check(it.id) }
                 groups.forEach { (key, radioGroup) ->
                     val (group, landscape) = key
                     val limit = limits.forGroup(group).forOrientation(landscape)
@@ -274,6 +308,15 @@ internal object ColumnsDialog {
                 val visible = key.first in shown
                 radioGroup.isVisible = visible
                 header(radioGroup)?.isVisible = visible
+            }
+            // The pinch adjusts the panes in the mode "Split", otherwise columns (T82).
+            // zh-CN: "分栏" 模式下双指调整分栏数, 其他模式调整列数 (T82).
+            MultiColumnPinchDirection.entries.forEach { direction ->
+                val text = view.context.getString(pinchDirectionText(direction, mode))
+                pinchDirectionGroup.findViewWithTag<RadioButton>(direction.ordinal)?.let { button ->
+                    button.text = text
+                    button.contentDescription = text
+                }
             }
         }
 
@@ -323,15 +366,32 @@ internal object ColumnsDialog {
     }
 
     /**
+     * The text of [direction] in [mode] (P11.2): the number the pinch adjusts is that of the panes in the mode "Split",
+     * of the columns otherwise (T82).
+     *
+     * zh-CN: [direction] 在 [mode] 下的文字 (P11.2): 双指调整的数字在 "分栏" 模式下是分栏数, 其他模式下是列数 (T82).
+     */
+    @StringRes
+    fun pinchDirectionText(direction: MultiColumnPinchDirection, mode: MultiColumnMode): Int {
+        val panes = mode.scaleGroup == MultiColumnGroup.PANES
+        return when (direction) {
+            MultiColumnPinchDirection.ENLARGE_ITEMS -> if (panes) R.string.entry_multi_column_pinch_direction_enlarge_items_panes else R.string.entry_multi_column_pinch_direction_enlarge_items
+            MultiColumnPinchDirection.MORE_COLUMNS -> if (panes) R.string.entry_multi_column_pinch_direction_more_panes else R.string.entry_multi_column_pinch_direction_more_columns
+        }
+    }
+
+    /**
      * Adds a header and a group of single choices to [content]: [options] wrap to further rows ([singleRow] keeps them
-     * in one), each button tagged with its value, the one of [checked] checked. [onPick] gets a value chosen by the
+     * in one), each button tagged with its value, the one of [checked] checked; a text longer than a row takes further
+     * lines with [multiline], otherwise it has one line. [onPick] gets a value chosen by the
      * user (or by "Use default"), not the initial check; a tap on the checked choice reports it as well (T16: a tightened
      * value is stored then), so one tap may report a value twice and [onPick] ignores a value that is already stored.
      * Shared by the groups of the dialog.
      *
      * zh-CN: 向 [content] 添加一个标题与一组单选: [options] 换行排列 ([singleRow] 为真时保持一行), 每个按钮的 tag 为其取值, 选中
-     * [checked] 对应的一项. [onPick] 收到用户 (或 "使用默认值") 选择的值, 初始选中不触发; 点按已选中的一项同样上报 (T16: 此时写入
-     * 收紧后的值), 因此一次点按可能上报两次, [onPick] 对已存储的值不做处理. 由对话框的各组共用.
+     * [checked] 对应的一项; [multiline] 为真时比一行长的文字占多行, 否则只有一行. [onPick] 收到用户 (或 "使用默认值") 选择的值, 初始
+     * 选中不触发; 点按已选中的一项同样上报 (T16: 此时写入收紧后的值), 因此一次点按可能上报两次, [onPick] 对已存储的值不做处理. 由对话框
+     * 的各组共用.
      */
     fun addOptionGroup(
         content: LinearLayout,
@@ -341,6 +401,7 @@ internal object ColumnsDialog {
         checked: Int,
         first: Boolean = false,
         singleRow: Boolean = false,
+        multiline: Boolean = false,
         onPick: (Int) -> Unit,
     ): WrappingRadioGroup {
         val context = content.context
@@ -368,7 +429,7 @@ internal object ColumnsDialog {
                     setTextColor(primary)
                     buttonTintList = tint
                     minHeight = dp(48)
-                    maxLines = 1
+                    if (!multiline) maxLines = 1
                     setAvailable(this, option.enabled)
                     // A tap on the checked choice changes no check, so it is reported here (T16).
                     // zh-CN: 点按已选中的一项不改变选中状态, 因此在这里上报 (T16).
@@ -383,6 +444,19 @@ internal object ColumnsDialog {
         }
         content.addView(group, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         return group
+    }
+
+    // A short explanation below an option group. zh-CN: 选项组下方的简短说明.
+    private fun addNote(content: LinearLayout, text: String) {
+        val context = content.context
+        val density = context.resources.displayMetrics.density
+        content.addView(TextView(context).apply {
+            this.text = text
+            textSize = 12f
+            setTextColor(context.getColor(R.color.day_night))
+            alpha = 0.7f
+            setPadding(0, (2 * density).roundToInt(), 0, (4 * density).roundToInt())
+        })
     }
 
     // A disabled choice keeps its place but reads as unavailable.

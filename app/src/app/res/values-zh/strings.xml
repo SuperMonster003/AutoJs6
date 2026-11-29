@@ -255,6 +255,10 @@
     <string name="entry_multi_column_mode_split">分栏</string>
     <string name="entry_multi_column_mode_split_tiled">分栏 + 平铺</string>
     <string name="entry_multi_column_mode_tiled">平铺</string>
+    <string name="entry_multi_column_pinch_direction_enlarge_items">放大条目 (列数减少)</string>
+    <string name="entry_multi_column_pinch_direction_enlarge_items_panes">放大条目 (分栏数减少)</string>
+    <string name="entry_multi_column_pinch_direction_more_columns">增加列数</string>
+    <string name="entry_multi_column_pinch_direction_more_panes">增加分栏数</string>
     <string name="entry_night_mode_always_off">总是关闭</string>
     <string name="entry_night_mode_always_on">总是开启</string>
     <string name="entry_night_mode_follow_system">跟随系统</string>
@@ -1951,6 +1955,8 @@
     <string name="text_multi_column_pane_columns_portrait">竖屏每栏列数</string>
     <string name="text_multi_column_panes_landscape">横屏分栏数</string>
     <string name="text_multi_column_panes_portrait">竖屏分栏数</string>
+    <string name="text_multi_column_pinch_direction">双指张开时</string>
+    <string name="text_multi_column_pinch_direction_note">捏合时效果相反. 文件管理器与插件中心共用此设置.</string>
     <string name="text_multi_column_summary_split">分栏: 竖 %1$d, 横 %2$d</string>
     <string name="text_multi_column_summary_split_tiled">分栏 + 平铺: 竖 %1$d x %2$d, 横 %3$d x %4$d</string>
     <string name="text_multiple_options">多个可选项</string>

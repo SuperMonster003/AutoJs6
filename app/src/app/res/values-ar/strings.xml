@@ -261,6 +261,10 @@
     <string name="entry_multi_column_mode_split">مقسم</string>
     <string name="entry_multi_column_mode_split_tiled">مقسم + متجانب</string>
     <string name="entry_multi_column_mode_tiled">متجانب</string>
+    <string name="entry_multi_column_pinch_direction_enlarge_items">تكبير العناصر (أعمدة أقل)</string>
+    <string name="entry_multi_column_pinch_direction_enlarge_items_panes">تكبير العناصر (أجزاء أقل)</string>
+    <string name="entry_multi_column_pinch_direction_more_columns">زيادة الأعمدة</string>
+    <string name="entry_multi_column_pinch_direction_more_panes">زيادة الأجزاء</string>
     <string name="entry_night_mode_always_off">دائما خارج</string>
     <string name="entry_night_mode_always_on">دائما متاح</string>
     <string name="entry_night_mode_follow_system">اتبع النظام</string>
@@ -1957,6 +1961,8 @@
     <string name="text_multi_column_pane_columns_portrait">الأعمدة لكل جزء في الوضع العمودي</string>
     <string name="text_multi_column_panes_landscape">الأجزاء في الوضع الأفقي</string>
     <string name="text_multi_column_panes_portrait">الأجزاء في الوضع العمودي</string>
+    <string name="text_multi_column_pinch_direction">عند تباعد الإصبعين</string>
+    <string name="text_multi_column_pinch_direction_note">ضم الإصبعين يفعل العكس. هذا الإعداد مشترك بين مستكشف الملفات ومركز الإضافات.</string>
     <string name="text_multi_column_summary_split">مقسم: عمودي %1$d, أفقي %2$d</string>
     <string name="text_multi_column_summary_split_tiled">مقسم + متجانب: عمودي %1$d x %2$d, أفقي %3$d x %4$d</string>
     <string name="text_multiple_options">خيارات متعددة</string>

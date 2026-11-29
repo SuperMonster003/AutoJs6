@@ -256,6 +256,10 @@
     <string name="entry_multi_column_mode_split">Split</string>
     <string name="entry_multi_column_mode_split_tiled">Split + tiled</string>
     <string name="entry_multi_column_mode_tiled">Tiled</string>
+    <string name="entry_multi_column_pinch_direction_enlarge_items">Enlarge items (fewer columns)</string>
+    <string name="entry_multi_column_pinch_direction_enlarge_items_panes">Enlarge items (fewer panes)</string>
+    <string name="entry_multi_column_pinch_direction_more_columns">Add columns</string>
+    <string name="entry_multi_column_pinch_direction_more_panes">Add panes</string>
     <string name="entry_night_mode_always_off">Always off</string>
     <string name="entry_night_mode_always_on">Always on</string>
     <string name="entry_night_mode_follow_system">Follow system</string>
@@ -1952,6 +1956,8 @@
     <string name="text_multi_column_pane_columns_portrait">Columns per pane in portrait</string>
     <string name="text_multi_column_panes_landscape">Panes in landscape</string>
     <string name="text_multi_column_panes_portrait">Panes in portrait</string>
+    <string name="text_multi_column_pinch_direction">When spreading two fingers</string>
+    <string name="text_multi_column_pinch_direction_note">Pinching in does the opposite. File explorer and Plugin center share this setting.</string>
     <string name="text_multi_column_summary_split">Split: portrait %1$d, landscape %2$d</string>
     <string name="text_multi_column_summary_split_tiled">Split + tiled: portrait %1$d x %2$d, landscape %3$d x %4$d</string>
     <string name="text_multiple_options">Multiple options</string>

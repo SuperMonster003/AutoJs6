@@ -259,6 +259,10 @@
     <string name="entry_multi_column_mode_split">Dividido</string>
     <string name="entry_multi_column_mode_split_tiled">Dividido + mosaico</string>
     <string name="entry_multi_column_mode_tiled">Mosaico</string>
+    <string name="entry_multi_column_pinch_direction_enlarge_items">Ampliar los elementos (menos columnas)</string>
+    <string name="entry_multi_column_pinch_direction_enlarge_items_panes">Ampliar los elementos (menos paneles)</string>
+    <string name="entry_multi_column_pinch_direction_more_columns">Añadir columnas</string>
+    <string name="entry_multi_column_pinch_direction_more_panes">Añadir paneles</string>
     <string name="entry_night_mode_always_off">Siempre desactivado</string>
     <string name="entry_night_mode_always_on">Siempre activado</string>
     <string name="entry_night_mode_follow_system">Seguir el sistema</string>
@@ -1955,6 +1959,8 @@
     <string name="text_multi_column_pane_columns_portrait">Columnas por panel en vertical</string>
     <string name="text_multi_column_panes_landscape">Paneles en horizontal</string>
     <string name="text_multi_column_panes_portrait">Paneles en vertical</string>
+    <string name="text_multi_column_pinch_direction">Al separar dos dedos</string>
+    <string name="text_multi_column_pinch_direction_note">Juntar los dedos tiene el efecto contrario. El explorador de archivos y el centro de plugins comparten este ajuste.</string>
     <string name="text_multi_column_summary_split">Dividido: vertical %1$d, horizontal %2$d</string>
     <string name="text_multi_column_summary_split_tiled">Dividido + mosaico: vertical %1$d x %2$d, horizontal %3$d x %4$d</string>
     <string name="text_multiple_options">Opciones múltiples</string>

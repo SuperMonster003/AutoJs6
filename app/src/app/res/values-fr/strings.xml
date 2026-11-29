@@ -259,6 +259,10 @@
     <string name="entry_multi_column_mode_split">Scindé</string>
     <string name="entry_multi_column_mode_split_tiled">Scindé + mosaïque</string>
     <string name="entry_multi_column_mode_tiled">Mosaïque</string>
+    <string name="entry_multi_column_pinch_direction_enlarge_items">Agrandir les éléments (moins de colonnes)</string>
+    <string name="entry_multi_column_pinch_direction_enlarge_items_panes">Agrandir les éléments (moins de panneaux)</string>
+    <string name="entry_multi_column_pinch_direction_more_columns">Ajouter des colonnes</string>
+    <string name="entry_multi_column_pinch_direction_more_panes">Ajouter des panneaux</string>
     <string name="entry_night_mode_always_off">Toujours désactivé</string>
     <string name="entry_night_mode_always_on">Toujours activé</string>
     <string name="entry_night_mode_follow_system">Suivre le système</string>
@@ -1955,6 +1959,8 @@
     <string name="text_multi_column_pane_columns_portrait">Colonnes par panneau en portrait</string>
     <string name="text_multi_column_panes_landscape">Panneaux en paysage</string>
     <string name="text_multi_column_panes_portrait">Panneaux en portrait</string>
+    <string name="text_multi_column_pinch_direction">En écartant deux doigts</string>
+    <string name="text_multi_column_pinch_direction_note">Rapprocher les doigts a l\'effet inverse. Réglage commun à l\'explorateur de fichiers et au centre des plugins.</string>
     <string name="text_multi_column_summary_split">Scindé: portrait %1$d, paysage %2$d</string>
     <string name="text_multi_column_summary_split_tiled">Scindé + mosaïque: portrait %1$d x %2$d, paysage %3$d x %4$d</string>
     <string name="text_multiple_options">Options multiples</string>

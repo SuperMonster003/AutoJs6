@@ -259,6 +259,10 @@
     <string name="entry_multi_column_mode_split">Разделение</string>
     <string name="entry_multi_column_mode_split_tiled">Разделение + плитка</string>
     <string name="entry_multi_column_mode_tiled">Плитка</string>
+    <string name="entry_multi_column_pinch_direction_enlarge_items">Увеличить элементы (меньше столбцов)</string>
+    <string name="entry_multi_column_pinch_direction_enlarge_items_panes">Увеличить элементы (меньше панелей)</string>
+    <string name="entry_multi_column_pinch_direction_more_columns">Добавить столбцы</string>
+    <string name="entry_multi_column_pinch_direction_more_panes">Добавить панели</string>
     <string name="entry_night_mode_always_off">Всегда выключено</string>
     <string name="entry_night_mode_always_on">Всегда включено</string>
     <string name="entry_night_mode_follow_system">Следовать за системой</string>
@@ -1955,6 +1959,8 @@
     <string name="text_multi_column_pane_columns_portrait">Столбцы на панель в книжной ориентации</string>
     <string name="text_multi_column_panes_landscape">Панели в альбомной ориентации</string>
     <string name="text_multi_column_panes_portrait">Панели в книжной ориентации</string>
+    <string name="text_multi_column_pinch_direction">При разведении двух пальцев</string>
+    <string name="text_multi_column_pinch_direction_note">Сведение пальцев действует наоборот. Настройка общая для проводника файлов и Центра плагинов.</string>
     <string name="text_multi_column_summary_split">Разделение: книжная %1$d, альбомная %2$d</string>
     <string name="text_multi_column_summary_split_tiled">Разделение + плитка: книжная %1$d x %2$d, альбомная %3$d x %4$d</string>
     <string name="text_multiple_options">Несколько вариантов</string>

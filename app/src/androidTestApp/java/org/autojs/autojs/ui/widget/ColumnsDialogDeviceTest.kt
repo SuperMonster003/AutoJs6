@@ -64,6 +64,10 @@ import kotlin.math.roundToInt
  * defaults, "Panes" moves the limit of "Columns per pane", "Use default" of the title menu brings everything back, and
  * the summary has a form for each mode in every language (T7).
  *
+ * The last row, the direction of the pinch (P11.2), is one setting of both pages: a tap in the dialog of one page is
+ * stored at once and shows in the dialog of the other, "Use default" of either brings it back (T81), its choices speak of
+ * the number the mode's pinch adjusts (T82), and they and the note below keep their whole text in every language.
+ *
  * zh-CN: "多栏显示" 对话框 (docs/multi-column/ROADMAP.md P1.3 / P2.2, D1 / D2 / T1 / T3 / T4 / T7 / T16 - T19).
  *
  * 各组跟随显示屏的上限: "列数" 显示 "自动" 与 1 到 max(m, n), "分栏数" 显示 1 到显示屏能容纳的栏数, "每栏列数" 显示 "自动" 与
@@ -76,6 +80,9 @@ import kotlin.math.roundToInt
  * 并隐藏分栏的两组 (T4), 存储的分栏模式按平铺排版且保留 (T18). 三种模式用同一
  * 策略, 宿主能分栏的对话框核对 ([splitSpec], 内存存储): 每种模式只显示自己的组 (T19) 及其默认值, "分栏数" 改变 "每栏列数" 的上限,
  * 标题菜单的 "使用默认值" 恢复全部设置, 副标题在各语言下每种模式各有一种写法 (T7).
+ *
+ * 最后一行 "双指张开时" (P11.2) 是两个界面共用的一个设置: 在一个界面的对话框里点按立即写入, 另一个界面的对话框随之显示, 任一界面的
+ * "使用默认值" 都恢复它 (T81), 选项文字按当前模式双指调整的数字书写 (T82), 选项与下方说明在各语言下文字完整.
  */
 @RunWith(AndroidJUnit4::class)
 class ColumnsDialogDeviceTest {
@@ -197,6 +204,70 @@ class ColumnsDialogDeviceTest {
     private fun buttons(group: RadioGroup) = (0 until group.childCount).map { group.getChildAt(it) as RadioButton }
 
     private fun checkedValue(group: RadioGroup) = group.findViewById<View>(group.checkedRadioButtonId)?.tag as? Int
+
+    private fun pinchGroup(content: View): WrappingRadioGroup = content.findViewById(R.id.multi_column_pinch_direction)
+
+    private fun pinchButton(content: View, direction: MultiColumnPinchDirection): RadioButton = pinchGroup(content).findViewWithTag(direction.ordinal)
+
+    /** The note below the direction of the pinch. zh-CN: 双指缩放方向下方的说明. */
+    private fun pinchNote(content: View): TextView = pinchGroup(content).let { (it.parent as ViewGroup).getChildAt((it.parent as ViewGroup).indexOfChild(it) + 1) as TextView }
+
+    /**
+     * Checks the last row of a dialog in [mode]: its header, the two choices with the texts of the mode (T82), the stored
+     * one ([direction]) checked, what they are read as (a radio button with its text, checked or not), and the note.
+     * zh-CN: 核对对话框在 [mode] 下的最后一行: 标题, 按模式书写的两个选项 (T82), 选中存储的方向 ([direction]), 朗读内容 (单选按钮及其
+     * 文字, 是否选中), 以及说明.
+     */
+    private fun assertPinchDirection(label: String, content: View, mode: MultiColumnMode, direction: MultiColumnPinchDirection) {
+        val strings = content.context
+        val group = pinchGroup(content)
+        assertTrue("$label: the direction shows", group.isVisible && header(group).isVisible && pinchNote(content).isVisible)
+        assertEquals("$label: header of the direction", strings.getString(R.string.text_multi_column_pinch_direction), (header(group) as TextView).text.toString())
+        assertEquals("$label: note of the direction", strings.getString(R.string.text_multi_column_pinch_direction_note), pinchNote(content).text.toString())
+        assertEquals("$label: the note is last", (content as ViewGroup).childCount - 1, content.indexOfChild(pinchNote(content)))
+        val texts = when (mode) {
+            MultiColumnMode.SPLIT -> listOf(R.string.entry_multi_column_pinch_direction_enlarge_items_panes, R.string.entry_multi_column_pinch_direction_more_panes)
+            else -> listOf(R.string.entry_multi_column_pinch_direction_enlarge_items, R.string.entry_multi_column_pinch_direction_more_columns)
+        }.map(strings::getString)
+        assertEquals("$label: the directions", texts, buttons(group).map { it.text.toString() })
+        assertEquals("$label: tags of the directions", MultiColumnPinchDirection.entries.map { it.ordinal }, buttons(group).map { it.tag })
+        assertEquals("$label: direction checked", direction.ordinal, checkedValue(group))
+        buttons(group).forEachIndexed { index, button ->
+            assertTrue("$label: ${button.text} can be chosen", button.isEnabled && button.alpha == 1f)
+            val node = button.createAccessibilityNodeInfo()
+            assertEquals("$label: ${button.text} is read as its text", texts[index], node.contentDescription.toString())
+            assertEquals("$label: ${button.text} is read as a radio button", RadioButton::class.java.name, node.className.toString())
+            assertTrue("$label: ${button.text} is read as checkable", node.isCheckable)
+            @Suppress("DEPRECATION")
+            assertEquals("$label: ${button.text} is read as checked or not", index == direction.ordinal, node.isChecked)
+        }
+    }
+
+    /**
+     * Every button of [group] lies inside it and shows its whole text, on one line or wrapped, and so does the [note].
+     * zh-CN: [group] 的每个按钮都在组内, 文字完整 (一行或换行), 说明 [note] 同样完整.
+     */
+    private fun assertWholeText(label: String, group: WrappingRadioGroup, note: TextView, header: TextView): Int {
+        var lines = 0
+        (buttons(group) + note + header).forEach { view ->
+            val name = "$label: \"${view.text}\""
+            assertTrue("$name starts inside (${view.left})", view.left >= 0)
+            assertTrue("$name ends inside (${view.right})", view.right <= (view.parent as View).width)
+            val layout = view.layout
+            assertNotNull("$name is laid out", layout)
+            assertEquals("$name keeps every character", view.text.length, layout.getLineEnd(layout.lineCount - 1))
+            (0 until layout.lineCount).forEach { line ->
+                assertEquals("$name: no ellipsis in line $line", 0, layout.getEllipsisCount(line))
+                assertTrue("$name: line $line fits (${layout.getLineMax(line)} of ${layout.width})", layout.getLineMax(line) <= layout.width + 1f)
+            }
+            assertTrue("$name: its lines fit (${layout.height} of ${view.height})", layout.height + view.compoundPaddingTop + view.compoundPaddingBottom <= view.height)
+            if (view is RadioButton) lines = maxOf(lines, layout.lineCount)
+        }
+        buttons(group).zipWithNext().forEach { (a, b) ->
+            assertTrue("$label: ${a.text} and ${b.text} do not overlap", a.bottom <= b.top || a.right <= b.left || b.right <= a.left)
+        }
+        return lines
+    }
 
     private fun orientation(landscape: Boolean) = if (landscape) "landscape" else "portrait"
 
@@ -334,6 +405,7 @@ class ColumnsDialogDeviceTest {
                 }
             }
         }
+        assertPinchDirection(label, content, mode, store.pinchDirection())
     }
 
     /**
@@ -652,9 +724,22 @@ class ColumnsDialogDeviceTest {
                 }
                 assertEquals("The stored columns per pane stay", most, store.read(MultiColumnGroup.PANE_COLUMNS, true))
             }
+            // The direction of the pinch: stored at once, kept through a change of the mode, and nothing to report.
+            // zh-CN: 双指缩放方向: 立即写入, 切换模式后保留, 不需要通知.
             val before = changes
+            tap(pinchButton(content, MultiColumnPinchDirection.MORE_COLUMNS))
+            assertEquals(MultiColumnPinchDirection.MORE_COLUMNS, store.pinchDirection())
+            assertEquals("No layout follows the direction", before, changes)
+            MultiColumnMode.entries.forEach { mode ->
+                tap(modeButton(content, mode))
+                instrumentation.runOnMainSync { assertMode("more columns, $mode", content, mode, limits(), store) }
+                assertEquals(MultiColumnPinchDirection.MORE_COLUMNS, store.pinchDirection())
+            }
+            tap(modeButton(content, MultiColumnMode.SPLIT_TILED))
+            changes = before
             instrumentation.runOnMainSync { useDefault(dialog!!) }
             assertEquals("\"Use default\" restores once", 1, store.restores)
+            assertEquals("\"Use default\" restores the direction", MultiColumnPinchDirection.ENLARGE_ITEMS, store.pinchDirection())
             assertEquals(MultiColumnMode.TILED, store.mode())
             assertTrue(store.values.isEmpty())
             assertEquals("\"Use default\" reported", before + 1, changes)
@@ -668,6 +753,88 @@ class ColumnsDialogDeviceTest {
                 assertDefaults("split + tiled after \"Use default\"", content, limits())
             }
             instrumentation.runOnMainSync { dialog!!.dismiss() }
+        }
+    }
+
+    /**
+     * P11.2: the direction of the pinch is one setting of both pages. Chosen with a real tap in the dialog of one page, it
+     * is stored at once, shows in the dialog of the other page and when a dialog opens again, touches neither the modes nor
+     * the numbers of either page, and is brought back by "Use default" of either page (T81). Opening a dialog stores
+     * nothing, an unknown stored value shows as the default.
+     *
+     * zh-CN: P11.2: 双指缩放方向是两个界面共用的一个设置. 在一个界面的对话框里真实点按后立即写入, 另一个界面的对话框与再次打开的对话框
+     * 都随之显示, 不改变两个界面的模式与数字, 任一界面的 "使用默认值" 都恢复它 (T81). 打开对话框不写入, 未知的存储值显示为默认值.
+     */
+    @Test
+    fun theDirectionOfThePinchIsSharedByTheDialogsOfBothPages() {
+        val key = ExplorerKeys.MULTI_COLUMN_PINCH_DIRECTION
+        ActivityScenario.launch(PluginCenterSettingsActivity::class.java).use { scenario ->
+            var changes = 0
+            fun open(files: Boolean): MaterialDialog {
+                var dialog: MaterialDialog? = null
+                scenario.onActivity { activity ->
+                    dialog = if (files) ExplorerColumnsDialog.show(activity) { changes += 1 } else PluginCenterColumns.showDialog(activity) { changes += 1 }
+                }
+                instrumentation.waitForIdleSync()
+                return dialog!!
+            }
+
+            fun check(label: String, files: Boolean, direction: MultiColumnPinchDirection, block: (MaterialDialog) -> Unit = {}) {
+                val dialog = open(files)
+                try {
+                    val store = if (files) ExplorerKeys.MULTI_COLUMN else PluginCenterKeys.MULTI_COLUMN
+                    instrumentation.runOnMainSync { assertPinchDirection("$label, ${if (files) "files" else "plugins"}", dialog.customView!!, store.mode(), direction) }
+                    block(dialog)
+                } finally {
+                    instrumentation.runOnMainSync { dialog.dismiss() }
+                    instrumentation.waitForIdleSync()
+                }
+            }
+
+            val default = MultiColumnPinchDirection.ENLARGE_ITEMS
+            val more = MultiColumnPinchDirection.MORE_COLUMNS
+            assertFalse("Nothing stored at first", key.isStored())
+            listOf(true, false).forEach { files -> check("default", files, default) }
+            assertFalse("Opening stores nothing", key.isStored())
+
+            // Chosen on one page, shown on both; a page split or tiled keeps its own mode.
+            // zh-CN: 在一个界面选择, 两个界面都显示; 分栏或平铺的界面各自的模式不变.
+            PluginCenterKeys.MULTI_COLUMN.setMode(MultiColumnMode.SPLIT)
+            val explorer = ExplorerKeys.MULTI_COLUMN.settings()
+            val plugins = PluginCenterKeys.MULTI_COLUMN.settings()
+            listOf(true, false).forEach { files ->
+                listOf(more, default).forEach { direction ->
+                    check("before choosing $direction", files, if (direction == more) default else more) { dialog ->
+                        tap(pinchButton(dialog.customView!!, direction))
+                        assertEquals(key.candidates[direction.ordinal], key.storedKey())
+                        instrumentation.runOnMainSync {
+                            assertPinchDirection("a tap on $direction", dialog.customView!!, if (files) MultiColumnMode.TILED else MultiColumnMode.SPLIT, direction)
+                        }
+                    }
+                    listOf(ExplorerKeys.MULTI_COLUMN, PluginCenterKeys.MULTI_COLUMN).forEach { assertEquals(direction, it.pinchDirection()) }
+                    listOf(!files, files).forEach { other -> check("after choosing $direction", other, direction) }
+                }
+            }
+            assertEquals("Nothing to report", 0, changes)
+            assertEquals("The settings of the files stay", explorer, ExplorerKeys.MULTI_COLUMN.settings())
+            assertEquals("The settings of the plugins stay", plugins, PluginCenterKeys.MULTI_COLUMN.settings())
+
+            // "Use default" of either page. zh-CN: 任一界面的 "使用默认值".
+            listOf(true, false).forEach { files ->
+                key.set(key.candidates[more.ordinal])
+                check("before \"Use default\"", files, more) { dialog ->
+                    instrumentation.runOnMainSync {
+                        useDefault(dialog)
+                        assertPinchDirection("after \"Use default\"", dialog.customView!!, MultiColumnMode.TILED, default)
+                    }
+                    assertFalse("\"Use default\" removes the key", key.isStored())
+                }
+                check("after \"Use default\" of the other page", !files, default)
+            }
+
+            key.setStoredKey("key_removed")
+            listOf(true, false).forEach { files -> check("an unknown value", files, default) }
+            assertEquals("It is kept", "key_removed", key.storedKey())
         }
     }
 
@@ -716,6 +883,10 @@ class ColumnsDialogDeviceTest {
                         }
                         Log.i(TAG, "$label: $taps taps")
                         assertTrue("$label: something to tap", taps > 0)
+                        listOf(MultiColumnPinchDirection.MORE_COLUMNS, MultiColumnPinchDirection.ENLARGE_ITEMS).forEach { direction ->
+                            tap(pinchButton(content, direction))
+                            assertEquals("$label: a tap on $direction", direction, store.pinchDirection())
+                        }
                         instrumentation.runOnMainSync { dialog!!.dismiss() }
                     }
                 }
@@ -814,6 +985,8 @@ class ColumnsDialogDeviceTest {
                                     assertInside("$label, $group ${orientation(landscape)}", groupOf(content, group, landscape))
                                 }
                             }
+                            val lines = assertWholeText("$label, direction", pinchGroup(content), pinchNote(content), header(pinchGroup(content)) as TextView)
+                            if (limits === limitSets[0]) Log.i(TAG, "$label: direction in ${pinchGroup(content).rowCount} row(s), $lines line(s), note ${pinchNote(content).lineCount} line(s)")
                             if (widthDp == 308 && limits.columns == ColumnPolicy.Limits(4, 16) && mode == MultiColumnMode.TILED) {
                                 // A phone row of "Auto" and 1 to 10 or more wraps instead of running over.
                                 // zh-CN: 手机上 "自动" 加 1 到 10 以上的一组换行而不溢出.
@@ -865,6 +1038,14 @@ class ColumnsDialogDeviceTest {
                 assertTrue("\"Tiled\" at the right edge", modes.width - tiled.right <= modes.paddingRight + 1)
                 assertEquals(dialog!!.context.getString(R.string.entry_multi_column_mode_tiled), tiled.text.toString())
                 assertInside("ar, modes", modes)
+                // The direction row (P11.2). zh-CN: 双指缩放方向一行 (P11.2).
+                assertPinchDirection("ar", content, MultiColumnMode.SPLIT_TILED, MultiColumnPinchDirection.ENLARGE_ITEMS)
+                assertWholeText("ar, direction", pinchGroup(content), pinchNote(content), header(pinchGroup(content)) as TextView)
+                buttons(pinchGroup(content)).let { (first) ->
+                    assertEquals("ar: the direction follows the layout", View.LAYOUT_DIRECTION_RTL, first.layoutDirection)
+                    assertTrue("ar: the first direction at the right edge", pinchGroup(content).width - first.right <= pinchGroup(content).paddingRight + 1)
+                    assertTrue("ar: its text starts at the right", first.compoundPaddingRight > first.compoundPaddingLeft)
+                }
                 listOf(MultiColumnGroup.PANES, MultiColumnGroup.PANE_COLUMNS).forEach { group ->
                     listOf(false, true).forEach { landscape ->
                         val radio = groupOf(content, group, landscape)

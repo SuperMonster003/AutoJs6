@@ -256,6 +256,10 @@
     <string name="entry_multi_column_mode_split">分割窗格</string>
     <string name="entry_multi_column_mode_split_tiled">分割窗格 + 並排</string>
     <string name="entry_multi_column_mode_tiled">並排</string>
+    <string name="entry_multi_column_pinch_direction_enlarge_items">放大項目 (欄數減少)</string>
+    <string name="entry_multi_column_pinch_direction_enlarge_items_panes">放大項目 (窗格數減少)</string>
+    <string name="entry_multi_column_pinch_direction_more_columns">增加欄數</string>
+    <string name="entry_multi_column_pinch_direction_more_panes">增加窗格數</string>
     <string name="entry_night_mode_always_off">總是關閉</string>
     <string name="entry_night_mode_always_on">總是開啟</string>
     <string name="entry_night_mode_follow_system">跟隨系統</string>
@@ -1952,6 +1956,8 @@
     <string name="text_multi_column_pane_columns_portrait">直向每窗格欄數</string>
     <string name="text_multi_column_panes_landscape">橫向窗格數</string>
     <string name="text_multi_column_panes_portrait">直向窗格數</string>
+    <string name="text_multi_column_pinch_direction">雙指張開時</string>
+    <string name="text_multi_column_pinch_direction_note">捏合時效果相反. 檔案管理器與外掛中心共用此設定.</string>
     <string name="text_multi_column_summary_split">分割窗格: 直向 %1$d, 橫向 %2$d</string>
     <string name="text_multi_column_summary_split_tiled">分割窗格 + 並排: 直向 %1$d x %2$d, 橫向 %3$d x %4$d</string>
     <string name="text_multiple_options">多個可選項</string>
