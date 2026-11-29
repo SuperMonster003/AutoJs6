@@ -91,13 +91,29 @@ internal enum class MultiColumnGroup(val allowsAuto: Boolean, val default: Int) 
 }
 
 /**
- * The multi-column settings of one page as stored: the display mode and the three groups of numbers. Implemented by the
- * settings domains ([org.autojs.autojs.core.pref.keys.ExplorerKeys], [org.autojs.autojs.core.pref.keys.PluginCenterKeys])
- * and read by the dialog, the floating bar and the pinch of the page (docs/multi-column/ROADMAP.md T3 / T4 / T8 / T9).
+ * What spreading two fingers on a multi-column list does (docs/multi-column/ROADMAP.md P11.1, appendix A Q21 / Q22):
+ * [ENLARGE_ITEMS] (the default, T8) enlarges the items, so the number of the mode's scale group goes one step down;
+ * [MORE_COLUMNS] binds the gesture to that number, so it goes one step up. Pinching the fingers together does the
+ * opposite in both. One setting for all pages. The order is that of the stored choices and of the dialog.
  *
- * zh-CN: 一个界面存储的多栏显示设置: 显示模式与三组数字. 由各设置领域 ([org.autojs.autojs.core.pref.keys.ExplorerKeys],
- * [org.autojs.autojs.core.pref.keys.PluginCenterKeys]) 实现, 由该界面的对话框, 浮动条与双指缩放读写
- * (docs/multi-column/ROADMAP.md T3 / T4 / T8 / T9).
+ * zh-CN: 在多栏列表上双指张开的作用 (docs/multi-column/ROADMAP.md P11.1, 附录 A Q21 / Q22): [ENLARGE_ITEMS] (默认, T8) 放大条目,
+ * 因此当前模式缩放组的数字减少一档; [MORE_COLUMNS] 把手势绑定到数字本身, 因此增加一档. 两者的捏合效果都与张开相反. 各界面共用
+ * 一个设置. 顺序与存储的候选项及对话框一致.
+ */
+internal enum class MultiColumnPinchDirection {
+
+    ENLARGE_ITEMS, MORE_COLUMNS,
+}
+
+/**
+ * The multi-column settings of one page as stored: the display mode and the three groups of numbers, with the direction
+ * of the pinch, which all pages share. Implemented by the settings domains
+ * ([org.autojs.autojs.core.pref.keys.ExplorerKeys], [org.autojs.autojs.core.pref.keys.PluginCenterKeys]) and read by the
+ * dialog, the floating bar and the pinch of the page (docs/multi-column/ROADMAP.md T3 / T4 / T8 / T9, P11.1).
+ *
+ * zh-CN: 一个界面存储的多栏显示设置: 显示模式与三组数字, 以及各界面共用的双指缩放方向. 由各设置领域
+ * ([org.autojs.autojs.core.pref.keys.ExplorerKeys], [org.autojs.autojs.core.pref.keys.PluginCenterKeys]) 实现, 由该界面的对话框,
+ * 浮动条与双指缩放读写 (docs/multi-column/ROADMAP.md T3 / T4 / T8 / T9, P11.1).
  */
 internal interface MultiColumnStore {
 
@@ -112,7 +128,23 @@ internal interface MultiColumnStore {
     /** Stores [value] (a value of [group]) for [landscape] or portrait. zh-CN: 为该组该方向写入 [value] (须为该组的取值). */
     fun write(group: MultiColumnGroup, landscape: Boolean, value: Int)
 
-    /** "Use default": the mode and all three groups back to their defaults (T4). zh-CN: "使用默认值": 模式与三组数字恢复默认 (T4). */
+    /**
+     * The stored direction of the pinch, shared by all pages; [MultiColumnPinchDirection.ENLARGE_ITEMS] for none or an
+     * unknown value.
+     *
+     * zh-CN: 存储的双指缩放方向, 各界面共用; 未存储或未知值为 [MultiColumnPinchDirection.ENLARGE_ITEMS].
+     */
+    fun pinchDirection(): MultiColumnPinchDirection
+
+    /** Stores the direction of the pinch for all pages. zh-CN: 写入各界面共用的双指缩放方向. */
+    fun setPinchDirection(direction: MultiColumnPinchDirection)
+
+    /**
+     * "Use default": the mode and all three groups of the page (T4) and the shared direction of the pinch back to their
+     * defaults (T81).
+     *
+     * zh-CN: "使用默认值": 本界面的模式与三组数字 (T4), 以及共用的双指缩放方向恢复默认 (T81).
+     */
     fun restoreDefaults()
 
     /** All stored settings at once. zh-CN: 一次读出全部存储的设置. */

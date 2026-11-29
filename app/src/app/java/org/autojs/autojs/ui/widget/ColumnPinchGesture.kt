@@ -12,8 +12,9 @@ import kotlin.math.abs
 /**
  * A two-finger pinch on a list that follows the multi-column settings (docs/multi-column/ROADMAP.md T8, T24): spreading the
  * fingers takes the number of the current mode's scale group (MultiColumnMode.scaleGroup) one step down, pinching them
- * one step up ([ColumnPinchStepper]). The list is told about each step so that it lays itself out with the new number
- * at once, and about the end of the gesture so that it stores the number of the current orientation.
+ * one step up, or the other way round by the setting MultiColumnPinchDirection ([ColumnPinchStepper], P11.1). The list is
+ * told about each step so that it lays itself out with the new number at once, and about the end of the gesture so that
+ * it stores the number of the current orientation.
  *
  * The gesture listens as an item touch listener of the list: one finger reaches the list as before (scrolling, taps,
  * long presses, pull-to-refresh and the swipes of a pager). When a second finger touches down and [Callback.canPinch]
@@ -24,8 +25,8 @@ import kotlin.math.abs
  * scroll until it is lifted.
  *
  * zh-CN: 跟随多栏显示设置的列表上的双指缩放 (docs/multi-column/ROADMAP.md T8, T24): 张开把当前模式的缩放组 (MultiColumnMode.scaleGroup)
- * 的数字减少一档, 捏合增加一档 ([ColumnPinchStepper]). 每变一档都通知列表, 由它立即按新数字排列; 手势结束时也通知列表, 由它写入当前
- * 方向的数字.
+ * 的数字减少一档, 捏合增加一档, 也可按设置 MultiColumnPinchDirection 反过来 ([ColumnPinchStepper], P11.1). 每变一档都通知列表, 由它
+ * 立即按新数字排列; 手势结束时也通知列表, 由它写入当前方向的数字.
  *
  * 手势作为列表的条目触摸监听器工作: 单指照旧交给列表 (滚动, 点按, 长按, 下拉刷新与翻页滑动). 第二根手指按下且 [Callback.canPinch]
  * 同意时, 列表接管整个手势: 各行收到取消 (不会再触发点按或长按), 滚动停止, 并请求每一层父视图不再拦截, 其中的 SwipeRefreshLayout

@@ -192,9 +192,9 @@ object PluginCenterKeys : SettingsDomain {
     )
 
     /**
-     * The multi-column settings of the plugin lists (mode, columns, panes, columns per pane), for the dialog
-     * "Multi-column" and the pinch gesture.
-     * zh-CN: 插件列表的多栏显示设置 (模式, 列数, 分栏数, 每栏列数), 供对话框 "多栏显示" 与双指缩放使用.
+     * The multi-column settings of the plugin lists (mode, columns, panes, columns per pane, and the direction of the
+     * pinch shared with the file list), for the dialog "Multi-column" and the pinch gesture.
+     * zh-CN: 插件列表的多栏显示设置 (模式, 列数, 分栏数, 每栏列数, 以及与文件列表共用的双指缩放方向), 供对话框 "多栏显示" 与双指缩放使用.
      */
     internal val MULTI_COLUMN: MultiColumnStore = MultiColumnKeys(
         PLUGIN_CENTER_DISPLAY_MODE, DISPLAY_MODE_VALUES,
@@ -202,6 +202,7 @@ object PluginCenterKeys : SettingsDomain {
         PLUGIN_CENTER_PANES_PORTRAIT, PLUGIN_CENTER_PANES_LANDSCAPE,
         PLUGIN_CENTER_PANE_COLUMNS_PORTRAIT, PLUGIN_CENTER_PANE_COLUMNS_LANDSCAPE,
         COLUMNS_VALUES,
+        ExplorerKeys.MULTI_COLUMN_PINCH_DIRECTION,
     )
 
     // --------------------------------------------------------------------- plugin_center_filter_state (P3.1)

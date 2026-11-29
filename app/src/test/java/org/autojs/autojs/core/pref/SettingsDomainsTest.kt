@@ -249,6 +249,9 @@ class SettingsDomainsTest {
             // appendix A Q2): the working directory by default, no custom directories.
             "key_explorer_pane_start_directory" to "R.string.default_key_explorer_pane_start_directory",
             "key_explorer_pane_start_directories" to "[]",
+            // What spreading two fingers on the file list and the plugin lists does (docs/multi-column/ROADMAP.md P11.1,
+            // appendix A Q21 / Q22): one setting of both, enlarging the items by default.
+            "key_multi_column_pinch_direction" to "R.string.default_key_multi_column_pinch_direction",
         )
 
         /**

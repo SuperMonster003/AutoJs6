@@ -4,6 +4,7 @@ import org.autojs.autojs.core.pref.SettingCategory
 import org.autojs.autojs.ui.widget.ColumnPolicy
 import org.autojs.autojs.ui.widget.MultiColumnGroup
 import org.autojs.autojs.ui.widget.MultiColumnMode
+import org.autojs.autojs.ui.widget.MultiColumnPinchDirection
 import org.autojs.autojs.ui.widget.MultiColumnPolicy
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -14,10 +15,12 @@ import org.junit.Test
 /**
  * The multi-column settings of the file list and the plugin lists (docs/multi-column/ROADMAP.md P2.1, T3): one set of
  * keys per page, the display mode tiled by default, the panes 2 and the columns per pane "Auto" by default; "Columns"
- * are the existing column keys (not migrated). Values of no choice read as the defaults, "Use default" removes all.
+ * are the existing column keys (not migrated). Values of no choice read as the defaults, "Use default" removes all. The
+ * direction of the pinch is one key both pages share (P11.1, T80 / T81).
  *
  * zh-CN: 文件列表与插件列表的多栏显示设置 (docs/multi-column/ROADMAP.md P2.1, T3): 每个界面一组键, 显示模式默认平铺, 分栏数默认 2,
- * 每栏列数默认 "自动"; "列数" 即现有的列数键 (不迁移). 不是候选值的存储值读作默认值, "使用默认值" 删除全部键.
+ * 每栏列数默认 "自动"; "列数" 即现有的列数键 (不迁移). 不是候选值的存储值读作默认值, "使用默认值" 删除全部键. 双指缩放方向是两个界面
+ * 共用的一个键 (P11.1, T80 / T81).
  */
 class MultiColumnKeysTest : DomainKeysTestBase() {
 
@@ -162,6 +165,56 @@ class MultiColumnKeysTest : DomainKeysTestBase() {
         assertEquals(ColumnPolicy.AUTO, explorer.read(MultiColumnGroup.PANE_COLUMNS, landscape = true))
         store.put(paneColumnsKey, "key_\$_explorer_columns_2")
         assertEquals(2, explorer.read(MultiColumnGroup.PANE_COLUMNS, landscape = true))
+    }
+
+    /**
+     * The direction of the pinch (P11.1): one key of the category of the file manager, read and written through both
+     * stores, enlarging the items by default; no choice and another type read as the default, "Use default" of either
+     * page removes it.
+     *
+     * zh-CN: 双指缩放方向 (P11.1): 文件管理器分类的一个键, 经两个界面的存储读写, 默认放大条目; 不是候选值或类型不符的存储值读作默认值,
+     * 任一界面的 "使用默认值" 都删除它.
+     */
+    @Test
+    fun theDirectionOfThePinchIsOneKeyBothPagesShare() {
+        val setting = ExplorerKeys.MULTI_COLUMN_PINCH_DIRECTION
+        assertEquals(key("key_multi_column_pinch_direction"), setting.name)
+        assertEquals(SettingCategory.EXPLORER, setting.category)
+        assertTrue(setting in ExplorerKeys.keys)
+        assertFalse(setting in PluginCenterKeys.keys)
+        val choices = listOf("enlarge_items", "more_columns").map { key("key_multi_column_pinch_direction_$it") }
+        assertEquals(choices, setting.candidates)
+        assertEquals(choices[0], setting.storedKeyOrDefault())
+        assertFalse(setting.isStored())
+
+        val stores = listOf(explorer, pluginCenter)
+        stores.forEach { assertEquals(MultiColumnPinchDirection.ENLARGE_ITEMS, it.pinchDirection()) }
+        // Written through one page, read by both. zh-CN: 经一个界面写入, 两个界面都读到.
+        stores.forEach { writer ->
+            MultiColumnPinchDirection.entries.reversed().forEach { direction ->
+                writer.setPinchDirection(direction)
+                assertEquals(choices[direction.ordinal], store.getString(setting.name, null))
+                stores.forEach { assertEquals(direction, it.pinchDirection()) }
+            }
+        }
+
+        listOf<Any>("key_\$_multi_column_pinch_direction_removed", 1).forEach { stored ->
+            store.put(setting.name, stored)
+            stores.forEach { assertEquals("$stored", MultiColumnPinchDirection.ENLARGE_ITEMS, it.pinchDirection()) }
+        }
+
+        // "Use default" of either page brings it back, the other settings of the other page staying.
+        // zh-CN: 任一界面的 "使用默认值" 都恢复它, 另一界面的其他设置保留.
+        stores.forEach { store ->
+            val other = stores.first { it !== store }
+            other.setMode(MultiColumnMode.SPLIT)
+            store.setPinchDirection(MultiColumnPinchDirection.MORE_COLUMNS)
+            store.restoreDefaults()
+            assertFalse(setting.isStored())
+            stores.forEach { assertEquals(MultiColumnPinchDirection.ENLARGE_ITEMS, it.pinchDirection()) }
+            assertEquals(MultiColumnMode.SPLIT, other.mode())
+            other.restoreDefaults()
+        }
     }
 
     @Test

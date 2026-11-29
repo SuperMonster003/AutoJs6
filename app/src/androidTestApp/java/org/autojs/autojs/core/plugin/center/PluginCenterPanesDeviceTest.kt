@@ -39,6 +39,7 @@ import org.autojs.autojs.core.plugin.center.wizard.PluginInstallWizardCategory.I
 import org.autojs.autojs.core.plugin.center.wizard.PluginInstallWizardCategory.RUNTIME
 import org.autojs.autojs.core.plugin.center.wizard.PluginInstallWizardCategory.TOOLS
 import org.autojs.autojs.core.pref.PrefKey
+import org.autojs.autojs.core.pref.keys.ExplorerKeys
 import org.autojs.autojs.core.pref.keys.MiscStateKeys
 import org.autojs.autojs.core.pref.keys.PluginCenterKeys
 import org.autojs.autojs.ui.main.MainActivity
@@ -124,6 +125,8 @@ class PluginCenterPanesDeviceTest {
         keep(PluginCenterKeys.PLUGIN_CENTER_PANES_LANDSCAPE)
         keep(PluginCenterKeys.PLUGIN_CENTER_PANE_COLUMNS_PORTRAIT)
         keep(PluginCenterKeys.PLUGIN_CENTER_PANE_COLUMNS_LANDSCAPE)
+        keep(ExplorerKeys.MULTI_COLUMN_PINCH_DIRECTION)
+        ExplorerKeys.MULTI_COLUMN_PINCH_DIRECTION.remove()
         keep(MiscStateKeys.SETUP_WIZARD_WELCOME_DONE)
         keepAndClear(SORT_STORE)
         keepAndClear(FILTER_STORE)

@@ -111,6 +111,8 @@ class ExplorerPanesDeviceTest {
         keep(ExplorerKeys.EXPLORER_PANES_LANDSCAPE)
         keep(ExplorerKeys.EXPLORER_PANE_COLUMNS_PORTRAIT)
         keep(ExplorerKeys.EXPLORER_PANE_COLUMNS_LANDSCAPE)
+        keep(ExplorerKeys.MULTI_COLUMN_PINCH_DIRECTION)
+        ExplorerKeys.MULTI_COLUMN_PINCH_DIRECTION.remove()
         keep(ExplorerKeys.EXPLORER_RECENT_ITEMS)
         keep(ExplorerKeys.WORKING_DIRECTORY)
         keep(ExplorerKeys.EXPLORER_PANE_START_DIRECTORY)

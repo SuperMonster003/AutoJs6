@@ -114,6 +114,7 @@ class ColumnsDialogDeviceTest {
     private class MemoryStore(private var mode: MultiColumnMode = MultiColumnMode.TILED) : MultiColumnStore {
 
         val values = HashMap<Pair<MultiColumnGroup, Boolean>, Int>()
+        private var direction = MultiColumnPinchDirection.ENLARGE_ITEMS
         var writes = 0
         var restores = 0
 
@@ -131,8 +132,16 @@ class ColumnsDialogDeviceTest {
             writes += 1
         }
 
+        override fun pinchDirection() = direction
+
+        override fun setPinchDirection(direction: MultiColumnPinchDirection) {
+            this.direction = direction
+            writes += 1
+        }
+
         override fun restoreDefaults() {
             mode = MultiColumnMode.TILED
+            direction = MultiColumnPinchDirection.ENLARGE_ITEMS
             values.clear()
             restores += 1
         }

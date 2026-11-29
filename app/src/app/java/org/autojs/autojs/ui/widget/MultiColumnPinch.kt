@@ -14,14 +14,16 @@ import kotlin.math.roundToInt
  * P3.2, T8 / T9): a two-finger pinch on the list ([ColumnPinchGesture]) changes the number of the current mode's scale
  * group step by step, the list laid out with each step at once and anchored at the item under the fingers, and stores it
  * for the current orientation when the fingers lift; the pinch shows the floating bar ([MultiColumnBar]), which follows
- * the steps and stays a few seconds for the slider, the mode and the dialog.
+ * the steps and stays a few seconds for the slider, the mode and the dialog. Whether spreading the fingers takes the
+ * number down or up is the setting [MultiColumnStore.pinchDirection] (P11.1); the slider keeps its direction.
  *
  * The bar sits above the navigation bar and above [Page.obstacles] (a Fab, a selection toolbar) that reach into its
  * width at the bottom of the list area, as they are when it shows or follows a pinch.
  *
  * zh-CN: 跟随多栏显示设置的页面列表的双指缩放与浮动条 (docs/multi-column/ROADMAP.md P3.2, T8 / T9): 在列表上双指缩放 ([ColumnPinchGesture])
  * 逐档改变当前模式缩放组的数字, 每一档立即排列列表并以两指下的条目为锚点, 手指抬起时写入当前方向的设置; 缩放会显示浮动条
- * ([MultiColumnBar]), 它跟随各档变化, 并停留几秒供使用滑块, 模式与对话框.
+ * ([MultiColumnBar]), 它跟随各档变化, 并停留几秒供使用滑块, 模式与对话框. 张开是减少还是增加数字由设置
+ * [MultiColumnStore.pinchDirection] 决定 (P11.1); 滑块的方向不变.
  *
  * 浮动条位于导航栏之上, 也位于在列表区域底部伸入其宽度范围的 [Page.obstacles] (Fab, 多选工具栏) 之上, 以显示或跟随缩放时的位置为准.
  *
@@ -112,7 +114,9 @@ internal class MultiColumnPinch(
         override fun onPinchStart(): ColumnPinchStepper {
             bar.onPinchStart()
             val group = bar.group
-            return ColumnPinchStepper(start = page.current(group), max = page.limit(group))
+            // Read at the start of each pinch, so a change of the setting takes effect at the next one (P11.1).
+            // zh-CN: 每次缩放开始时读取, 因此修改设置后下一次缩放即生效 (P11.1).
+            return ColumnPinchStepper(start = page.current(group), max = page.limit(group), direction = store.pinchDirection())
         }
 
         override fun onPinchStep(stepper: ColumnPinchStepper, focusX: Float, focusY: Float) {

@@ -255,10 +255,30 @@ object ExplorerKeys : SettingsDomain {
         keyResource(R.string.default_key_explorer_columns, "default_key_explorer_columns"),
     )
 
+    // The choices of the direction of the pinch in the order of MultiColumnPinchDirection (enlarge items, more columns).
+    // zh-CN: 双指缩放方向的候选项, 顺序与 MultiColumnPinchDirection 一致 (放大条目, 增加列数).
+    private val MULTI_COLUMN_PINCH_DIRECTION_VALUES = intArrayOf(
+        R.string.key_multi_column_pinch_direction_enlarge_items,
+        R.string.key_multi_column_pinch_direction_more_columns,
+    )
+
     /**
-     * The multi-column settings of the main file page (mode, columns, panes, columns per pane), for the dialog
-     * "Multi-column" and the pinch gesture.
-     * zh-CN: 主界面文件页的多栏显示设置 (模式, 列数, 分栏数, 每栏列数), 供对话框 "多栏显示" 与双指缩放使用.
+     * What spreading two fingers on a multi-column list does: enlarge the items, so fewer columns (the default, T8), or
+     * add columns (docs/multi-column/ROADMAP.md P11.1). One setting for the file list and the plugin lists, kept in this
+     * category as the choices both share are (T80).
+     * zh-CN: 在多栏列表上双指张开的作用: 放大条目, 因此列数减少 (默认, T8), 或增加列数 (docs/multi-column/ROADMAP.md P11.1). 文件列表与
+     * 插件列表共用这一个设置, 与两者共用的候选项一样归本分类 (T80).
+     */
+    @JvmField
+    val MULTI_COLUMN_PINCH_DIRECTION = SettingKey.Enum(
+        R.string.key_multi_column_pinch_direction, EXPLORER, keyChoices(*MULTI_COLUMN_PINCH_DIRECTION_VALUES),
+        keyResource(R.string.default_key_multi_column_pinch_direction, "default_key_multi_column_pinch_direction"),
+    )
+
+    /**
+     * The multi-column settings of the main file page (mode, columns, panes, columns per pane, and the shared direction
+     * of the pinch), for the dialog "Multi-column" and the pinch gesture.
+     * zh-CN: 主界面文件页的多栏显示设置 (模式, 列数, 分栏数, 每栏列数, 以及共用的双指缩放方向), 供对话框 "多栏显示" 与双指缩放使用.
      */
     internal val MULTI_COLUMN: MultiColumnStore = MultiColumnKeys(
         EXPLORER_DISPLAY_MODE, EXPLORER_DISPLAY_MODE_VALUES,
@@ -266,6 +286,7 @@ object ExplorerKeys : SettingsDomain {
         EXPLORER_PANES_PORTRAIT, EXPLORER_PANES_LANDSCAPE,
         EXPLORER_PANE_COLUMNS_PORTRAIT, EXPLORER_PANE_COLUMNS_LANDSCAPE,
         EXPLORER_COLUMNS_VALUES,
+        MULTI_COLUMN_PINCH_DIRECTION,
     )
 
     // Where panes 2 and up of the main file page open after a cold start (docs/multi-column/ROADMAP.md P5.4, T11,
@@ -366,6 +387,7 @@ object ExplorerKeys : SettingsDomain {
         EXPLORER_FAVORITES, EXPLORER_RECENT_ITEMS, EXPLORER_RECENT_HISTORY,
         EXPLORER_COLUMNS_PORTRAIT, EXPLORER_COLUMNS_LANDSCAPE,
         EXPLORER_DISPLAY_MODE, EXPLORER_PANES_PORTRAIT, EXPLORER_PANES_LANDSCAPE, EXPLORER_PANE_COLUMNS_PORTRAIT, EXPLORER_PANE_COLUMNS_LANDSCAPE,
+        MULTI_COLUMN_PINCH_DIRECTION,
         EXPLORER_PANE_START_DIRECTORY, EXPLORER_PANE_START_DIRECTORIES,
         EXPLORER_SHORTCUT_CLICK_ACTION, EXPLORER_RECENT_RECORDS_DIRECTORIES,
         EXPLORER_MENU_CUSTOMIZATION,
@@ -373,7 +395,7 @@ object ExplorerKeys : SettingsDomain {
 
     override val names: List<RegisteredName> = valueConstants(
         *HIDDEN_FILES_VALUES, *FILE_EXTENSIONS_VALUES, *EXPLORER_COLUMNS_VALUES, *EXPLORER_SHORTCUT_CLICK_ACTION_VALUES,
-        *EXPLORER_DISPLAY_MODE_VALUES, *EXPLORER_PANE_START_DIRECTORY_VALUES,
+        *EXPLORER_DISPLAY_MODE_VALUES, *EXPLORER_PANE_START_DIRECTORY_VALUES, *MULTI_COLUMN_PINCH_DIRECTION_VALUES,
     ) +
             // Entries of the page that hold no value.
             excludedNames(

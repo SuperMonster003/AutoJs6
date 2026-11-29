@@ -4,6 +4,7 @@ import org.autojs.autojs.core.pref.SettingKey
 import org.autojs.autojs.ui.widget.ColumnPolicy
 import org.autojs.autojs.ui.widget.MultiColumnGroup
 import org.autojs.autojs.ui.widget.MultiColumnMode
+import org.autojs.autojs.ui.widget.MultiColumnPinchDirection
 import org.autojs.autojs.ui.widget.MultiColumnStore
 
 /**
@@ -12,12 +13,16 @@ import org.autojs.autojs.ui.widget.MultiColumnStore
  * portrait and landscape: "Columns" and "Columns per pane" as Enum keys of [columnValues] (index = value, 0 = "Auto"),
  * "Panes" as Int keys. Values that are no choice (old, hand-written or of another type) read as the defaults of
  * [MultiColumnGroup.normalize]; values above what the display holds stay and are tightened when laid out (D1).
- * [ExplorerKeys] and [PluginCenterKeys] each hold one ([ExplorerKeys.MULTI_COLUMN], [PluginCenterKeys.MULTI_COLUMN]).
+ * [ExplorerKeys] and [PluginCenterKeys] each hold one ([ExplorerKeys.MULTI_COLUMN], [PluginCenterKeys.MULTI_COLUMN]);
+ * the direction of the pinch ([pinchDirection], candidates in the order of [MultiColumnPinchDirection]) is the one key
+ * both share ([ExplorerKeys.MULTI_COLUMN_PINCH_DIRECTION], docs/multi-column/ROADMAP.md P11.1, T80).
  *
  * zh-CN: 一个界面存在其设置领域中的多栏显示设置 (docs/multi-column/ROADMAP.md T3): 显示模式 [mode] (候选键为 [modeValues] 的
  * 枚举, 顺序同 [MultiColumnMode]) 与三组数字, 各分竖屏与横屏: "列数" 与 "每栏列数" 为 [columnValues] 的枚举键 (下标即取值, 0 =
  * "自动"), "分栏数" 为整数键. 不是候选值的存储值 (旧值, 手工写入或其他类型) 读作 [MultiColumnGroup.normalize] 的默认值; 超过
- * 显示屏能容纳的值照样保留, 排版时收紧 (D1). [ExplorerKeys] 与 [PluginCenterKeys] 各持有一份.
+ * 显示屏能容纳的值照样保留, 排版时收紧 (D1). [ExplorerKeys] 与 [PluginCenterKeys] 各持有一份; 双指缩放方向 ([pinchDirection], 候选项
+ * 顺序同 [MultiColumnPinchDirection]) 是两者共用的一个键 ([ExplorerKeys.MULTI_COLUMN_PINCH_DIRECTION], docs/multi-column/ROADMAP.md
+ * P11.1, T80).
  */
 internal class MultiColumnKeys(
     private val mode: SettingKey.Enum<String>,
@@ -29,6 +34,7 @@ internal class MultiColumnKeys(
     private val paneColumnsPortrait: SettingKey.Enum<String>,
     private val paneColumnsLandscape: SettingKey.Enum<String>,
     private val columnValues: IntArray,
+    private val pinchDirection: SettingKey.Enum<String>,
 ) : MultiColumnStore {
 
     init {
@@ -36,7 +42,7 @@ internal class MultiColumnKeys(
         require(columnValues.size == ColumnPolicy.STORED_MAX + 1) { "Auto and 1 to ${ColumnPolicy.STORED_MAX}" }
     }
 
-    /** All keys of the set, for the key list of the domain. zh-CN: 这一组的全部键, 用于所在领域的键列表. */
+    /** All keys of the page, without the shared [pinchDirection]. zh-CN: 本界面的全部键, 不含共用的 [pinchDirection]. */
     val keys: List<SettingKey<*>>
         get() = listOf(mode, columnsPortrait, columnsLandscape, panesPortrait, panesLandscape, paneColumnsPortrait, paneColumnsLandscape)
 
@@ -83,8 +89,22 @@ internal class MultiColumnKeys(
         }
     }
 
+    override fun pinchDirection(): MultiColumnPinchDirection {
+        val stored = try {
+            pinchDirection.storedKeyOrDefault()
+        } catch (_: ClassCastException) {
+            return MultiColumnPinchDirection.ENLARGE_ITEMS
+        }
+        return MultiColumnPinchDirection.entries.getOrNull(pinchDirection.candidates.indexOf(stored)) ?: MultiColumnPinchDirection.ENLARGE_ITEMS
+    }
+
+    override fun setPinchDirection(direction: MultiColumnPinchDirection) {
+        pinchDirection.set(pinchDirection.candidates[direction.ordinal])
+    }
+
     override fun restoreDefaults() {
         keys.forEach { it.remove() }
+        pinchDirection.remove()
     }
 
     private fun columnKey(group: MultiColumnGroup, landscape: Boolean): SettingKey.Enum<String> = when (group) {

@@ -36,6 +36,7 @@
     <string name="default_key_hidden_files" translatable="false">@string/key_hidden_files_not_show</string>
     <string name="default_key_keep_screen_on_when_in_foreground" translatable="false">@string/key_keep_screen_on_when_in_foreground_disabled</string>
     <string name="default_key_launcher_icon" translatable="false">@string/key_launcher_icon_adaptive</string>
+    <string name="default_key_multi_column_pinch_direction" translatable="false">@string/key_multi_column_pinch_direction_enlarge_items</string>
     <string name="default_key_night_mode" translatable="false">@string/key_night_mode_follow_system</string>
     <string name="default_key_restart_strategy" translatable="false">@string/key_restart_strategy_quick</string>
     <string name="default_key_root_mode" translatable="false">@string/key_root_mode_auto_detect</string>
@@ -315,6 +316,9 @@
     <string name="key_mcp_server_normally_closed" translatable="false">key_$_mcp_server_normally_closed</string>
     <string name="key_memory_script_heap_dump" translatable="false">key_$_memory_script_heap_dump</string>
     <string name="key_memory_unreclaimed_warning" translatable="false">key_$_memory_unreclaimed_warning</string>
+    <string name="key_multi_column_pinch_direction" translatable="false">key_$_multi_column_pinch_direction</string>
+    <string name="key_multi_column_pinch_direction_enlarge_items" translatable="false">key_$_multi_column_pinch_direction_enlarge_items</string>
+    <string name="key_multi_column_pinch_direction_more_columns" translatable="false">key_$_multi_column_pinch_direction_more_columns</string>
     <string name="key_night_mode" translatable="false">key_$_night_mode</string>
     <string name="key_night_mode_always_off" translatable="false">key_$_night_mode_always_off</string>
     <string name="key_night_mode_always_on" translatable="false">key_$_night_mode_always_on</string>

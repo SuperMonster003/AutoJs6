@@ -31,8 +31,8 @@ class ExplorerKeysTest : DomainKeysTestBase() {
         // items and the switch "Record folders" (docs/explorer/ROADMAP.md P6.4), 18 since the menu layout
         // (docs/explorer/ROADMAP.md P7.4), 23 since the display mode, the panes and the columns per pane
         // (docs/multi-column/ROADMAP.md P2.1), 25 since the start directory of panes 2 and up and their custom
-        // directories (docs/multi-column/ROADMAP.md P5.4).
-        assertEquals(25, ExplorerKeys.keys.size)
+        // directories (docs/multi-column/ROADMAP.md P5.4), 26 since the direction of the pinch (P11.1).
+        assertEquals(26, ExplorerKeys.keys.size)
         assertEquals("/Scripts", ExplorerKeys.WORKING_DIRECTORY.get())
         assertEquals(DeploymentKind.CREATE_DIRECTORY, ExplorerKeys.WORKING_DIRECTORY.deployment)
         assertFalse(ExplorerKeys.WORKING_DIRECTORY.isStored())
@@ -158,9 +158,9 @@ class ExplorerKeysTest : DomainKeysTestBase() {
         assertThrows(IllegalArgumentException::class.java) { ExplorerKeys.setColumnsSetting(landscape = false, columns = -1) }
         // The 17 choices are registered value constants (22 with the hidden files and the extensions, 25 with the
         // three tap actions of P6.4, 28 with the three display modes of docs/multi-column/ROADMAP.md P2.1, 31 with the three
-        // start directories of panes 2 and up of P5.4).
+        // start directories of panes 2 and up of P5.4, 33 with the two directions of the pinch of P11.1).
         val constants = ExplorerKeys.names.filter { it.kind == SettingKind.VALUE_CONSTANT }.size
-        assertEquals(31, constants)
+        assertEquals(33, constants)
     }
 
     @Test

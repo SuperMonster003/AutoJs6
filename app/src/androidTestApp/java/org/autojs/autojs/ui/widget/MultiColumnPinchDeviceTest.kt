@@ -12,6 +12,7 @@ import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
+import android.widget.SeekBar
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentActivity
@@ -64,13 +65,16 @@ import kotlin.math.sqrt
  * to refresh (a finger moving down at the top), turns no page of the home pager (a finger moving towards a neighbour),
  * starts no long press or selection and keeps a selection as it is; the bar keeps clear of the floating button and of the
  * selection toolbar. While the list refreshes nothing happens. One finger still pulls to refresh, long-presses into a
- * selection and swipes to the next page. The deferred plugins page and the file lists of other hosts get no pinch.
+ * selection and swipes to the next page. The deferred plugins page and the file lists of other hosts get no pinch. The
+ * setting of the direction (P11.1) applies to the next pinch in each of the three modes on both pages, with the page
+ * left alone, and the row under the fingers stays there in both directions.
  *
  * zh-CN: 多栏列表在接入的页面上的双指缩放 (docs/multi-column/ROADMAP.md P3.2, T8 / T9, T26 / T27), 以注入的触摸驱动: 在插件中心
  * (独立页与主页 "插件" 标签) 与主界面文件页的列表上双指缩放逐档改变列数, 立即排列并以两指下的行为锚点, 只写入当前方向的设置,
  * 并显示浮动条. 缩放不会触发下拉刷新 (列表顶部向下移动的手指), 不会翻动主页的页面 (朝相邻页移动的手指), 不会触发长按或选择,
  * 已有的选择保持不变; 浮动条避开悬浮按钮与多选工具栏. 列表刷新期间缩放不起作用. 单指仍可下拉刷新, 长按进入选择, 滑动翻页.
- * 延后显示的插件页与其他宿主的文件列表没有缩放.
+ * 延后显示的插件页与其他宿主的文件列表没有缩放. 方向设置 (P11.1) 在两个界面的三种模式下对下一次缩放即生效, 页面不必重新加载, 两个
+ * 方向下两指下的行都保持在原处.
  */
 @RunWith(AndroidJUnit4::class)
 class MultiColumnPinchDeviceTest {
@@ -105,6 +109,7 @@ class MultiColumnPinchDeviceTest {
         keep(ExplorerKeys.EXPLORER_PANES_LANDSCAPE)
         keep(ExplorerKeys.EXPLORER_PANE_COLUMNS_PORTRAIT)
         keep(ExplorerKeys.EXPLORER_PANE_COLUMNS_LANDSCAPE)
+        keep(ExplorerKeys.MULTI_COLUMN_PINCH_DIRECTION)
         keep(ExplorerKeys.EXPLORER_RECENT_ITEMS)
         keep(MiscStateKeys.EXPLORER_VIEW_PAGE_STATE)
         keep(MiscStateKeys.EXPLORER_VIEW_CURRENT)
@@ -115,6 +120,7 @@ class MultiColumnPinchDeviceTest {
             store.setMode(MultiColumnMode.TILED)
             store.write(MultiColumnGroup.COLUMNS, false, 1)
             store.write(MultiColumnGroup.COLUMNS, true, 1)
+            store.setPinchDirection(MultiColumnPinchDirection.ENLARGE_ITEMS)
         }
     }
 
@@ -193,46 +199,115 @@ class MultiColumnPinchDeviceTest {
     }
 
     @Test
-    fun onTheMainFilePageAPinchTurnsNoPageAndOtherHostsHaveNone() {
-        val directory = File(context.filesDir, "mc-pinch").apply {
-            deleteRecursively()
-            mkdirs()
-            repeat(FILES) { File(this, "file-%02d.js".format(it)).writeText("// $it") }
-        }
-        try {
-            withHome { activity, pager ->
-                onMain { pager.setCurrentItem(activity.filesItemIndex, false) }
-                var view: ExplorerView? = null
-                await({ "The main file page shows its list" }, 20_000L) {
-                    view = activity.findViewById<ExplorerView>(R.id.item_list)?.takeIf { it.isShown }
-                    view != null
-                }
-                val explorer = view!!
-                onMain { explorer.setExplorer(directory.absolutePath, directory.absolutePath) }
-                val target = ExplorerTarget(activity, explorer, pager)
-                target.awaitReady()
-                awaitWindowFocus(activity)
-                val fab = activity.findViewById<View>(R.id.fab)
-                await({ "The floating button shows on the page" }) { fab.isShown }
-                target.installCounter()
-                try {
-                    log("file page", target)
-                    checkHomePage(target, fab)
-                } finally {
-                    target.removeCounter()
-                }
+    fun onTheMainFilePageAPinchTurnsNoPageAndOtherHostsHaveNone() = withFilePage { target ->
+        val explorer = target.view
+        log("file page", target)
+        checkHomePage(target, target.activity.findViewById(R.id.fab))
 
-                // Only the main file page follows the settings and has the pinch (other hosts keep the default).
-                // zh-CN: 只有读取设置的主界面文件页才有缩放 (其他宿主保持默认).
-                onMain {
-                    explorer.followsColumnSettings = false
-                    assertNull("A list that does not follow the settings has no pinch", explorer.multiColumnPinchForTest)
-                    explorer.followsColumnSettings = true
-                    assertNotNull("Following the settings again brings the pinch back", explorer.multiColumnPinchForTest)
-                }
+        // Only the main file page follows the settings and has the pinch (other hosts keep the default).
+        // zh-CN: 只有读取设置的主界面文件页才有缩放 (其他宿主保持默认).
+        onMain {
+            explorer.followsColumnSettings = false
+            assertNull("A list that does not follow the settings has no pinch", explorer.multiColumnPinchForTest)
+            explorer.followsColumnSettings = true
+            assertNotNull("Following the settings again brings the pinch back", explorer.multiColumnPinchForTest)
+        }
+    }
+
+    @Test
+    fun inThePluginCenterTheDirectionSettingAppliesToEveryMode() = withCenterPage { target ->
+        target.awaitReady()
+        checkDirections(target)
+    }
+
+    @Test
+    fun onTheMainFilePageTheDirectionSettingAppliesToEveryMode() = withFilePage { target -> checkDirections(target) }
+
+    /**
+     * Each mode starts from 1 (one column, one column per pane in one pane, one pane). For each direction, only its setting
+     * changes while the page stays as it is: the gesture that should add a step gives 2, the opposite one gives 1 again and
+     * takes no step further at that bound. Each step is stored in the number of the mode for the current orientation only,
+     * the row under the fingers stays there, and the slider of the bar keeps its direction.
+     *
+     * zh-CN: 每种模式都从 1 开始 (1 列, 一栏时每栏 1 列, 1 栏). 对每个方向, 页面保持不动, 只改变方向设置: 应当增加的手势变为 2, 相反的
+     * 手势回到 1, 到达下限后不再变化. 每一档只写入该模式的数字与当前方向, 两指下的行保持在原处, 浮动条滑块的方向不变.
+     */
+    private fun checkDirections(target: Target) {
+        listOf(MultiColumnMode.TILED, MultiColumnMode.SPLIT_TILED, MultiColumnMode.SPLIT).forEach { mode ->
+            val group = mode.scaleGroup
+            target.store.setMode(mode)
+            listOf(false, true).forEach { landscape ->
+                target.store.write(MultiColumnGroup.PANES, landscape, 1)
+                target.store.write(group, landscape, 1)
             }
-        } finally {
-            directory.deleteRecursively()
+            onMain { target.reload() }
+            await({ "$mode: ${target.count(group)} of $group, expected 1" }) { target.count(group) == 1 && target.list().isLaidOut && !target.list().isLayoutRequested }
+            val limit = main { target.limit(group) }
+            assertTrue("$mode: the page holds two of $group ($limit)", limit >= 2)
+            (MultiColumnPinchDirection.entries + MultiColumnPinchDirection.entries.first()).forEach { direction ->
+                target.store.setPinchDirection(direction)
+                val label = "${target.javaClass.simpleName}, $mode, $direction"
+                val adding = direction == MultiColumnPinchDirection.ENLARGE_ITEMS
+                onMain {
+                    target.pinch()?.hide()
+                    target.list().let { it.scrollToPosition(it.adapter!!.itemCount / 2) }
+                }
+                directionStep(target, "$label, ${if (adding) "pinching" else "spreading"}", group, inward = adding, expected = 2, limit = limit)
+                directionStep(target, "$label, ${if (adding) "spreading" else "pinching"}", group, inward = !adding, expected = 1, limit = limit)
+                directionStep(target, "$label, ${if (adding) "spreading" else "pinching"} at the bound", group, inward = !adding, expected = 1, limit = limit)
+            }
+        }
+    }
+
+    // One gesture of checkDirections. zh-CN: checkDirections 的一次手势.
+    private fun directionStep(target: Target, label: String, group: MultiColumnGroup, inward: Boolean, expected: Int, limit: Int) {
+        onMain { target.pinch()?.hide() }
+        settle(target)
+        val list = main { target.list() }
+        val before = main { target.count(group) }
+        val landscape = main { target.landscape() }
+        val other = target.store.read(group, !landscape)
+        val rest = MultiColumnGroup.entries.filter { it != group }.flatMap { g -> listOf(g to false, g to true) }
+        val kept = rest.map { (g, l) -> target.store.read(g, l) }
+        val rect = main { screenRect(list) }
+        // Beside the middle of the list, where two columns meet; a pane of a narrow screen leaves the fingers less room at
+        // its sides. zh-CN: 避开列表正中 (两列的分界处); 窄屏的一栏两侧留给手指的余量小一些.
+        val shift = if (group == MultiColumnGroup.PANES) 0 else (12 * density).roundToInt()
+        val sideDp = if (group == MultiColumnGroup.PANES && rect.width() < 240 * density) 12f else 40f
+        val fingers = fingers(Rect(rect).apply { offset(shift, 0) }, vertical = true, inward = inward, sign = 1, sideDp = sideDp)
+        val focusY = ((fingers.a0.y + fingers.b0.y) / 2f - rect.top)
+        var position = RecyclerView.NO_POSITION
+        var top = 0
+        onMain {
+            list.findChildViewUnder((fingers.a0.x + fingers.b0.x) / 2f - rect.left, focusY)?.let { child ->
+                position = list.getChildAdapterPosition(child)
+                top = list.layoutManager!!.getDecoratedTop(child)
+            }
+        }
+        assertNotEquals("$label: a row under the fingers", RecyclerView.NO_POSITION, position)
+        pinch(fingers, 0L)
+        await({ "$label: ${target.count(group)} of $group, expected $expected (from $before, limit $limit)" }) {
+            target.count(group) == expected && !list.isLayoutRequested
+        }
+        SystemClock.sleep(SETTLE_MS)
+        onMain {
+            assertEquals("$label: shown", expected, target.count(group))
+            assertEquals("$label: stored", expected, target.store.read(group, landscape))
+            assertEquals("$label: the other orientation is kept", other, target.store.read(group, !landscape))
+            assertEquals("$label: the other groups are kept", kept, rest.map { (g, l) -> target.store.read(g, l) })
+            val bar = target.pinch()!!.bar
+            assertTrue("$label: the bar shows", bar.isShown)
+            val slider = bar.view.findViewById<SeekBar>(R.id.multi_column_bar_slider)
+            // The slider counts up from the left ("Auto" first where the group has it) in both directions.
+            // zh-CN: 两个方向下滑块都从左到右递增 (有 "自动" 的组以 "自动" 开头).
+            assertEquals("$label: the slider", if (group.allowsAuto) expected else expected - 1, slider.progress)
+            if (expected == before) return@onMain
+            val holder = list.findViewHolderForAdapterPosition(position)
+            assertNotNull("$label: the anchor row $position is laid out", holder)
+            val now = list.layoutManager!!.getDecoratedTop(holder!!.itemView)
+            val bottom = list.layoutManager!!.getDecoratedBottom(holder.itemView)
+            Log.i(TAG, "$label: $before -> $expected, anchor row $position from $top to $now - $bottom, focus ${focusY.roundToInt()}")
+            assertTrue("$label: the anchor row $position moved from $top to $now", abs(now - top) <= 2)
         }
     }
 
@@ -306,6 +381,15 @@ class MultiColumnPinchDeviceTest {
         abstract fun pressTarget(holder: RecyclerView.ViewHolder): View?
         abstract fun ready(): Boolean
 
+        /** The number of [group] laid out now. zh-CN: 当前排列的 [group] 的数字. */
+        abstract fun count(group: MultiColumnGroup): Int
+
+        /** The most [group] allows at the current width. zh-CN: 当前宽度下 [group] 的上限. */
+        abstract fun limit(group: MultiColumnGroup): Int
+
+        /** Reads the stored settings into the page. zh-CN: 让页面读取存储的设置. */
+        abstract fun reload()
+
         private var counter: RefreshCounter? = null
         val refreshes: Int get() = counter?.count ?: 0
 
@@ -347,6 +431,10 @@ class MultiColumnPinchDeviceTest {
 
         override fun pressTarget(holder: RecyclerView.ViewHolder): View? = holder.itemView.findViewById(R.id.title)
         override fun ready() = (list().adapter as? PluginCenterItemAdapter)?.items()?.size == ROWS
+        private fun panes() = fragment.requireView().findViewById<MultiColumnPanes>(R.id.plugin_center_panes)
+        override fun count(group: MultiColumnGroup) = if (group == MultiColumnGroup.PANES) panes().panes.size else columns()
+        override fun limit(group: MultiColumnGroup) = if (group == MultiColumnGroup.PANES) panes().maxPanes() else limit()
+        override fun reload() = fragment.reloadColumnSettings()
 
         /** Stops the discovery and lists the rows of the fixture (main thread). zh-CN: 停止发现并列出夹具的行 (主线程). */
         @Suppress("UNCHECKED_CAST")
@@ -382,6 +470,10 @@ class MultiColumnPinchDeviceTest {
 
         override fun pressTarget(holder: RecyclerView.ViewHolder): View? = holder.itemView.findViewById(R.id.name)
         override fun ready() = (list().adapter?.itemCount ?: 0) >= FILES
+        private fun panes() = activity.findViewById<MultiColumnPanes>(R.id.explorer_panes)
+        override fun count(group: MultiColumnGroup) = if (group == MultiColumnGroup.PANES) panes().panes.size else columns()
+        override fun limit(group: MultiColumnGroup) = if (group == MultiColumnGroup.PANES) panes().maxPanes() else limit()
+        override fun reload() = view.reloadColumnSettings()
     }
 
     /** The state a pinch is checked against. zh-CN: 缩放前后对照的状态. */
@@ -543,7 +635,7 @@ class MultiColumnPinchDeviceTest {
     private class Fingers(val a0: PointF, val b0: PointF, val a1: PointF, val b1: PointF)
 
     /**
-     * Two fingers along the width or the height of [rect], 40dp from the sides or 24dp from the top and 120dp from the
+     * Two fingers along the width or the height of [rect], [sideDp] from the sides or 24dp from the top and 120dp from the
      * bottom, in the middle of the same margins the other way, 0.7 of that length apart at one end of the gesture and
      * all of it at the other: one step of 1.25 and not two, whatever the slop eats from the start. The first finger (a)
      * moves the way of [sign]. When that length keeps the fingers closer than the detector's minimum span, they are
@@ -551,19 +643,19 @@ class MultiColumnPinchDeviceTest {
      * the physical density of the display, which `wm size` / `wm density` do not change, so the narrow size on an
      * emulator with a dense display needs it.
      *
-     * zh-CN: 沿 [rect] 宽度或高度放置的两指, 距两侧 40dp, 或距顶部 24dp, 底部 120dp, 另一个方向上位于同样边距之间的中点;
+     * zh-CN: 沿 [rect] 宽度或高度放置的两指, 距两侧 [sideDp], 或距顶部 24dp, 底部 120dp, 另一个方向上位于同样边距之间的中点;
      * 手势一端两指间距为该长度的 0.7, 另一端为全长: 无论起始阶段被 slop 吃掉多少, 都恰好跨过一档 1.25 而不到两档.
      * 第一根手指 (a) 朝 [sign] 的方向移动. 该长度使两指间距小于检测器的最小跨度时, 两指沿另一个方向 (同样的边距之内, 中点不变)
      * 斜过去刚好足够的距离: 最小跨度是按屏幕物理密度计算的 27mm, `wm size` / `wm density` 不改变它,
      * 所以在屏幕密度较高的模拟器上模拟窄屏时需要这样做.
      */
-    private fun fingers(rect: Rect, vertical: Boolean, inward: Boolean, sign: Int): Fingers {
-        val low = if (vertical) rect.top + 24 * density else rect.left + 40 * density
-        val high = if (vertical) rect.bottom - 120 * density else rect.right - 40 * density
+    private fun fingers(rect: Rect, vertical: Boolean, inward: Boolean, sign: Int, sideDp: Float = 40f): Fingers {
+        val low = if (vertical) rect.top + 24 * density else rect.left + sideDp * density
+        val high = if (vertical) rect.bottom - 120 * density else rect.right - sideDp * density
         val middle = (low + high) / 2f
         val along = high - low
-        val crossLow = if (vertical) rect.left + 40 * density else rect.top + 24 * density
-        val crossHigh = if (vertical) rect.right - 40 * density else rect.bottom - 120 * density
+        val crossLow = if (vertical) rect.left + sideDp * density else rect.top + 24 * density
+        val crossHigh = if (vertical) rect.right - sideDp * density else rect.bottom - 120 * density
         val cross = (crossLow + crossHigh) / 2f
         val minSpan = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             ViewConfiguration.get(context).scaledMinimumScalingSpan.toFloat()
@@ -689,6 +781,39 @@ class MultiColumnPinchDeviceTest {
             } finally {
                 target.removeCounter()
             }
+        }
+    }
+
+    /** The main file page with the files of the fixture in front. zh-CN: 前台的主界面文件页, 列出夹具的文件. */
+    private fun withFilePage(block: (ExplorerTarget) -> Unit) {
+        val directory = File(context.filesDir, "mc-pinch").apply {
+            deleteRecursively()
+            mkdirs()
+            repeat(FILES) { File(this, "file-%02d.js".format(it)).writeText("// $it") }
+        }
+        try {
+            withHome { activity, pager ->
+                onMain { pager.setCurrentItem(activity.filesItemIndex, false) }
+                var view: ExplorerView? = null
+                await({ "The main file page shows its list" }, 20_000L) {
+                    view = activity.findViewById<ExplorerView>(R.id.item_list)?.takeIf { it.isShown }
+                    view != null
+                }
+                val explorer = view!!
+                onMain { explorer.setExplorer(directory.absolutePath, directory.absolutePath) }
+                val target = ExplorerTarget(activity, explorer, pager)
+                target.awaitReady()
+                awaitWindowFocus(activity)
+                await({ "The floating button shows on the page" }) { activity.findViewById<View>(R.id.fab).isShown }
+                target.installCounter()
+                try {
+                    block(target)
+                } finally {
+                    target.removeCounter()
+                }
+            }
+        } finally {
+            directory.deleteRecursively()
         }
     }
 
