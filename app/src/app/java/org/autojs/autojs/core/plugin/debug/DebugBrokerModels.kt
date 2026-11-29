@@ -121,10 +121,17 @@ interface DebugNodeLauncher {
     /**
      * Runs [program] until it ends. [onWaiting] is called once the inspector listens; [onStarted] gets the runtime's
      * execution id before that, so the broker can cancel it. Failures come back as [DebugNodeOutcome], not as throws.
+     * [waitForFrontendTimeoutMs] is how long the script waits for a front end; null is the default of 30 s (Q53, Q236).
      * zh-CN: 运行 [program] 直到结束. Inspector 开始监听时调用 [onWaiting]; [onStarted] 先拿到运行时的执行 id, 供 broker
-     * 取消. 失败以 [DebugNodeOutcome] 返回, 不抛出.
+     * 取消. 失败以 [DebugNodeOutcome] 返回, 不抛出. [waitForFrontendTimeoutMs] 是脚本等待前端的时长, null 表示缺省的 30 秒 (Q53, Q236).
      */
-    fun run(program: DebugBrokerProgram, stopOnEntry: Boolean, onStarted: (String) -> Unit, onWaiting: (DebugNodeWaiting) -> Unit): DebugNodeOutcome
+    fun run(
+        program: DebugBrokerProgram,
+        stopOnEntry: Boolean,
+        onStarted: (String) -> Unit,
+        onWaiting: (DebugNodeWaiting) -> Unit,
+        waitForFrontendTimeoutMs: Long? = null,
+    ): DebugNodeOutcome
 
     /** Stops the execution [executionId]. zh-CN: 停止执行 [executionId]. */
     fun cancel(executionId: String): Boolean

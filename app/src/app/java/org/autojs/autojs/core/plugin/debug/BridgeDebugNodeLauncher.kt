@@ -80,7 +80,13 @@ class BridgeDebugNodeLauncher internal constructor(
 
     private val launches = ConcurrentHashMap<String, Launch>()
 
-    override fun run(program: DebugBrokerProgram, stopOnEntry: Boolean, onStarted: (String) -> Unit, onWaiting: (DebugNodeWaiting) -> Unit): DebugNodeOutcome {
+    override fun run(
+        program: DebugBrokerProgram,
+        stopOnEntry: Boolean,
+        onStarted: (String) -> Unit,
+        onWaiting: (DebugNodeWaiting) -> Unit,
+        waitForFrontendTimeoutMs: Long?,
+    ): DebugNodeOutcome {
         val start = try {
             startOf(program)
         } catch (e: Exception) {
@@ -91,7 +97,11 @@ class BridgeDebugNodeLauncher internal constructor(
         val launch = Launch(EXECUTION_PREFIX + UUID.randomUUID())
         val debugLaunch = NodeDebugLaunch(
             executionId = launch.executionId,
-            inspector = NodeInspectorDebugLaunch(port = 0, breakOnStart = stopOnEntry),
+            inspector = NodeInspectorDebugLaunch(
+                port = 0,
+                waitForFrontendTimeoutMs = waitForFrontendTimeoutMs ?: NodeInspectorDebugLaunch.DEFAULT_WAIT_FOR_FRONTEND_TIMEOUT_MS,
+                breakOnStart = stopOnEntry,
+            ),
             onInspector = { info -> onWaiting(waitingOf(info)) },
             onResult = launch::finished,
         )

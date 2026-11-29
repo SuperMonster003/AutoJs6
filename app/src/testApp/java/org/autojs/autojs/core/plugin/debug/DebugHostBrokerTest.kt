@@ -922,6 +922,27 @@ class DebugHostBrokerTest {
     }
 
     @Test
+    fun aNodeLaunchSaysHowLongTheScriptWaitsForAFrontEnd() {
+        val launcher = FakeNodeLauncher { onStarted, onWaiting ->
+            onStarted("exec-1")
+            onWaiting(DebugNodeWaiting("exec-1", "127.0.0.1", 9229, null, null, 30_000, C.NODE_WAIT_ACTION_FAIL))
+            DebugNodeOutcome(true, exitCode = 0)
+        }
+        val client = broker(launcher = launcher)
+        client.subscribe()
+        val wait = F.INSPECTOR_WAIT_FOR_FRONTEND_TIMEOUT_MS
+        fun launch(value: Any?) = if (value == null) json(F.CONTENT to "1", F.ENGINE to C.ENGINE_NODE) else json(F.CONTENT to "1", F.ENGINE to C.ENGINE_NODE, wait to value)
+        for (value in listOf(null, 0, 120_000, 120_000.0)) client.ok(C.METHOD_TARGET_LAUNCH, launch(value))
+        // Longer than the runtime waits: its ceiling. zh-CN: 超过运行时的上限时按上限.
+        client.ok(C.METHOD_TARGET_LAUNCH, launch(600_001))
+        assertEquals(listOf(null, null, 120_000L, 120_000L, 600_000L), launcher.waitForFrontend)
+        for (bad in listOf<Any>(-1, "120000", true)) {
+            assertEquals("$bad", C.DEBUG_ERROR_INVALID_ARGUMENTS, client.error(C.METHOD_TARGET_LAUNCH, launch(bad)))
+        }
+        assertEquals(5, launcher.waitForFrontend.size)
+    }
+
+    @Test
     fun nodeLaunchFailuresMapToContractCodes() {
         var outcome = DebugNodeOutcome(false, DebugNodeLaunchErrors.DEBUG_LAUNCH_UNSUPPORTED, "old")
         val client = broker(launcher = FakeNodeLauncher { _, _ -> outcome })
@@ -942,7 +963,13 @@ class DebugHostBrokerTest {
         val cancelled = CountDownLatch(1)
         val launcher = object : DebugNodeLauncher {
             val ids = ArrayList<String>()
-            override fun run(program: DebugBrokerProgram, stopOnEntry: Boolean, onStarted: (String) -> Unit, onWaiting: (DebugNodeWaiting) -> Unit): DebugNodeOutcome {
+            override fun run(
+                program: DebugBrokerProgram,
+                stopOnEntry: Boolean,
+                onStarted: (String) -> Unit,
+                onWaiting: (DebugNodeWaiting) -> Unit,
+                waitForFrontendTimeoutMs: Long?,
+            ): DebugNodeOutcome {
                 onStarted("exec-9")
                 onWaiting(DebugNodeWaiting("exec-9", "127.0.0.1", 9230, null, null, 30_000, C.NODE_WAIT_ACTION_FAIL))
                 cancelled.await(5, TimeUnit.SECONDS)
@@ -1167,10 +1194,18 @@ class DebugHostBrokerTest {
 class FakeNodeLauncher(private val body: (onStarted: (String) -> Unit, onWaiting: (DebugNodeWaiting) -> Unit) -> DebugNodeOutcome) : DebugNodeLauncher {
 
     val stopOnEntry = ArrayList<Boolean>()
+    val waitForFrontend = ArrayList<Long?>()
     val cancelled = ArrayList<String>()
 
-    override fun run(program: DebugBrokerProgram, stopOnEntry: Boolean, onStarted: (String) -> Unit, onWaiting: (DebugNodeWaiting) -> Unit): DebugNodeOutcome {
+    override fun run(
+        program: DebugBrokerProgram,
+        stopOnEntry: Boolean,
+        onStarted: (String) -> Unit,
+        onWaiting: (DebugNodeWaiting) -> Unit,
+        waitForFrontendTimeoutMs: Long?,
+    ): DebugNodeOutcome {
         this.stopOnEntry += stopOnEntry
+        waitForFrontend += waitForFrontendTimeoutMs
         return body(onStarted, onWaiting)
     }
 

@@ -40,6 +40,9 @@ Two later additions follow the same rule: the address of the development connect
 the continue reason `ui_thread_kept_running` (Q143 B, T178), a vocabulary value that an older plugin
 treats like any other continue. AIDL, transaction order and `contractVersion` stay unchanged; an old
 plugin ignores the extra key, and a new plugin on an older host sees no feature and no key.
+The wait a Node.js launch may ask for (Q236, host 6.8.1: `inspectorWaitForFrontendTimeoutMs` as an
+argument of `target.launch`, a field name of version 1) needs no feature: an older host ignores the
+argument and answers with the wait that applies.
 
 ## V1 Binder Surface
 
@@ -389,7 +392,8 @@ Arguments and results (JSON field names from `DebugAdapterFields`; `?` marks opt
   `{targetId, name, engine, state, holdReason?, parentTargetId?, controller?, startTime, program?}`.
 - `target.launch` `{program? or content? or project?, name?, engine?, stopOnEntry?, justMyCode?,
   stopAllThreads?, uiThreadPauseTimeoutMs?, debugChildScripts?, childSessions?,
-  nodeChildTargets?}` -> `{target, protocol, node?, relayPort?}`. `program` is a device path, `content` a script text
+  nodeChildTargets?, inspectorWaitForFrontendTimeoutMs?}` -> `{target, protocol, node?, relayPort?}`. `program` is a
+  device path, `content` a script text
   (then `name` names it), `project` a device project directory started from its entry; exactly one
   is required. `engine` defaults to `auto`. A Rhino target is created in state `held` with
   `holdReason` `launch` and starts executing at `target.configurationDone`; `protocol` is `dap`.
@@ -571,7 +575,7 @@ of D9 ran out.
 | `INSPECTOR_PORT` | `inspectorPort` | Int: actual Inspector port |
 | `INSPECTOR_ENTRY_URL` | `inspectorEntryUrl` | String: entry script URL |
 | `INSPECTOR_REMOTE_ROOT` | `inspectorRemoteRoot` | String: per-execution sandbox directory for path mapping |
-| `INSPECTOR_WAIT_FOR_FRONTEND_TIMEOUT_MS` | `inspectorWaitForFrontendTimeoutMs` | Long: how long the runtime waits for a front end |
+| `INSPECTOR_WAIT_FOR_FRONTEND_TIMEOUT_MS` | `inspectorWaitForFrontendTimeoutMs` | Long: how long the runtime waits for a front end; also an optional argument of `target.launch` with engine `node` (Q236) |
 | `INSPECTOR_WAIT_TIMEOUT_ACTION` | `inspectorWaitTimeoutAction` | String: what the runtime does when the wait ends |
 | `SOURCE` | `source` | Source object |
 | `SOURCES` | `sources` | Array of source objects |
@@ -791,7 +795,11 @@ continues.
 
 - The host starts the execution through the Node.js runtime plugin with the Inspector enabled.
   Following Q52 = A it does not pass `timeoutMs`; the runtime's own wait applies (default 30 s,
-  ceiling 10 minutes, Q53; action `fail`, Q50).
+  ceiling 10 minutes, Q53; action `fail`, Q50). The launch may ask for another wait with
+  `inspectorWaitForFrontendTimeoutMs` (Q236, host 6.8.1): absent or 0 is the default, a value above
+  600000 counts as 600000, a negative one or one that is no whole number answers
+  `invalid_arguments`. It is an optional argument without a feature flag: a host from before it
+  ignores it, so the wait in the answer is the one that applies.
 - The answer arrives after the runtime reports `inspector_waiting`: `{target, protocol: "cdp",
   relayPort, node: {executionId, inspectorHost, inspectorPort, inspectorEntryUrl,
   inspectorRemoteRoot, inspectorWaitForFrontendTimeoutMs, inspectorWaitTimeoutAction}}`.

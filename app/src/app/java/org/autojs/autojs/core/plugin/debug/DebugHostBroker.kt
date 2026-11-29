@@ -26,6 +26,7 @@ import org.autojs.autojs.core.debug.ExceptionFilter
 import org.autojs.autojs.core.debug.StepKind
 import org.autojs.autojs.core.debug.VariablesFilter
 import org.autojs.autojs.runtime.exception.ScriptCompilationException
+import org.autojs.plugin.nodejs.api.NodeJsRuntimeContract
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
@@ -322,7 +323,8 @@ class DebugHostBroker(
         val options = attachOptions(args)
         val resolved = if (engine == C.LAUNCH_ENGINE_AUTO) engineOf(program) else engine
         if (resolved == C.ENGINE_NODE) {
-            return launchNode(s, program, stopOnEntry, options.takeIf { DebugBrokerArgs.bool(args, F.NODE_CHILD_TARGETS) == true }, reply)
+            val childOptions = options.takeIf { DebugBrokerArgs.bool(args, F.NODE_CHILD_TARGETS) == true }
+            return launchNode(s, program, stopOnEntry, childOptions, waitForFrontend(args), reply)
         }
         if (!backend.supportsLaunch) throw DebugBrokerException(C.DEBUG_ERROR_ENGINE_UNAVAILABLE, RHINO_LAUNCH_UNAVAILABLE)
         val control = backend.launch(program, s, options, stopOnEntry)
@@ -348,10 +350,18 @@ class DebugHostBroker(
     /**
      * Runs a Node.js launch until it ends. With [childOptions] (`nodeChildTargets`, Q99 B) the Rhino scripts it starts are
      * its child targets, joined to [s] or held per those options while the Node.js target is in [s].
+     * [waitForFrontendMs] is what [waitForFrontend] read.
      * zh-CN: 运行一次 Node.js 启动直到结束. 带 [childOptions] (`nodeChildTargets`, Q99 B) 时, 它启动的 Rhino 脚本是其子目标, 在 Node.js
-     * 目标属于 [s] 期间按这些选项并入 [s] 或被持有.
+     * 目标属于 [s] 期间按这些选项并入 [s] 或被持有. [waitForFrontendMs] 是 [waitForFrontend] 读到的值.
      */
-    private fun launchNode(s: Session, program: DebugBrokerProgram, stopOnEntry: Boolean, childOptions: DebugBrokerAttachOptions?, reply: Reply): JSONObject? {
+    private fun launchNode(
+        s: Session,
+        program: DebugBrokerProgram,
+        stopOnEntry: Boolean,
+        childOptions: DebugBrokerAttachOptions?,
+        waitForFrontendMs: Long?,
+        reply: Reply,
+    ): JSONObject? {
         val launcher = nodeLauncher ?: throw DebugBrokerException(C.DEBUG_ERROR_ENGINE_UNAVAILABLE, NODE_UNAVAILABLE)
         val node = synchronized(lock) {
             NodeTarget(NODE_PREFIX + (++nodeCounter), programName(program), programPath(program), clock(), s).also {
@@ -381,6 +391,7 @@ class DebugHostBroker(
                         offer(Pending.NodeStarted(node))
                     }
                 },
+                waitForFrontendTimeoutMs = waitForFrontendMs,
             )
         } catch (t: Throwable) {
             DebugNodeOutcome(false, errorMessage = t.message ?: t.javaClass.simpleName)
@@ -399,6 +410,18 @@ class DebugHostBroker(
             offer(Pending.NodeExited(node, outcome.exitCode, error?.let { DebugBrokerErrors.clip(it, C.MAX_EVENT_TEXT_BYTES) }))
         }
         return null
+    }
+
+    /**
+     * How long the launched Node.js script waits for a front end (`inspectorWaitForFrontendTimeoutMs`, Q236), at most the
+     * runtime's ceiling of 10 minutes; null (absent or 0) is the default of 30 s (Q53).
+     * zh-CN: 所启动的 Node.js 脚本等待前端的时长 (`inspectorWaitForFrontendTimeoutMs`, Q236), 最多为运行时的上限 10 分钟;
+     * null (缺省或 0) 表示缺省的 30 秒 (Q53).
+     */
+    private fun waitForFrontend(args: JSONObject): Long? {
+        val value = DebugBrokerArgs.long(args, F.INSPECTOR_WAIT_FOR_FRONTEND_TIMEOUT_MS) ?: return null
+        if (value < 0) throw DebugBrokerErrors.invalid("${F.INSPECTOR_WAIT_FOR_FRONTEND_TIMEOUT_MS} must not be negative")
+        return value.takeIf { it > 0L }?.coerceAtMost(NodeJsRuntimeContract.MAX_INSPECTOR_WAIT_FOR_FRONTEND_TIMEOUT_MS)
     }
 
     private fun nodeLaunchResult(node: NodeTarget, waiting: DebugNodeWaiting): JSONObject {

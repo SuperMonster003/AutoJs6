@@ -122,6 +122,14 @@ class BridgeDebugNodeLauncherTest {
     }
 
     @Test
+    fun theEngineGetsHowLongTheScriptWaitsForAFrontEnd() {
+        val executions = SimulatedNodeExecutions()
+        assertTrue(launcher(executions).run(DebugBrokerProgram.Text("1", null), false, {}, {}, 120_000L).ok)
+        assertEquals(120_000L, executions.launches.single().inspector.waitForFrontendTimeoutMs)
+        assertEquals("fail", executions.launches.single().inspector.waitTimeoutAction)
+    }
+
+    @Test
     fun badProgramsFailBeforeTheServiceIsCalled() {
         val executions = SimulatedNodeExecutions()
         val plainDir = folder.newFolder("plain")
@@ -154,6 +162,8 @@ class BridgeDebugNodeLauncherTest {
         assertTrue(id.startsWith(BridgeDebugNodeLauncher.EXECUTION_PREFIX))
         assertEquals(0, launch.inspector.port)
         assertTrue(launch.inspector.breakOnStart)
+        assertEquals(30_000L, launch.inspector.waitForFrontendTimeoutMs)
+        assertEquals("fail", launch.inspector.waitTimeoutAction)
         assertEquals(listOf("started:$id", "waiting"), order)
         assertEquals(DebugNodeWaiting(id, "127.0.0.1", 40123, "ws://127.0.0.1:40123/abc", "/data/user/0/x/w", 30_000, "fail"), waiting)
         assertEquals(DebugNodeOutcome(true, null, null, 0), outcome)
