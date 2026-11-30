@@ -23,7 +23,6 @@ import org.autojs.autojs.model.explorer.PrivilegedAccessMode
 import org.autojs.autojs.model.explorer.PrivilegedBackupManager
 import org.autojs.autojs.model.explorer.PrivilegedBackupManager.BackupEntry
 import org.autojs.autojs.model.explorer.PrivilegedBackupManager.RetentionPolicy
-import org.autojs.autojs.permission.ShizukuPermission
 import org.autojs.autojs.ui.edit.EditActivity
 import org.autojs.autojs.util.DialogUtils.makeTextCopyable
 import org.autojs.autojs.util.DialogUtils.showAdaptive
@@ -51,6 +50,7 @@ class PrivilegedBackupUi private constructor(
     private var readRequest: Disposable? = null
     private var busy = false
     private var closed = false
+    private val shizuku = ShizukuAccessRequest(context)
     private var policy = RetentionPolicy()
     private val rows = BackupAdapter()
     private lateinit var intro: TextView
@@ -313,12 +313,7 @@ class PrivilegedBackupUi private constructor(
                     PrivilegedBackupManager.changeAccessMode(applicationContext, entry, mode)
                 }) {
                     if (directory != null) discoveryMode = mode
-                    val permission = ShizukuPermission(context)
-                    if (mode == PrivilegedAccessMode.SHIZUKU && !permission.has()) {
-                        permission.request()
-                    } else {
-                        reload()
-                    }
+                    reloadWith(mode)
                 }
             }
             .negativeText(R.string.dialog_button_cancel)
@@ -331,12 +326,16 @@ class PrivilegedBackupUi private constructor(
             .content(R.string.text_privileged_backup_access_hint)
             .items(context.getString(R.string.text_explorer_access_shizuku), context.getString(R.string.text_explorer_access_root))
             .itemsCallback { _, _, index, _ ->
-                discoveryMode = if (index == 0) PrivilegedAccessMode.SHIZUKU else PrivilegedAccessMode.ROOT
-                val permission = ShizukuPermission(context)
-                if (discoveryMode == PrivilegedAccessMode.SHIZUKU && !permission.has()) permission.request() else reload()
+                val mode = if (index == 0) PrivilegedAccessMode.SHIZUKU else PrivilegedAccessMode.ROOT
+                discoveryMode = mode
+                reloadWith(mode)
             }
             .negativeText(R.string.dialog_button_cancel)
             .showAdaptive()
+    }
+
+    private fun reloadWith(mode: PrivilegedAccessMode) {
+        if (mode == PrivilegedAccessMode.SHIZUKU) shizuku.start { granted -> if (granted) reload() } else reload()
     }
 
     private fun <T : Any> run(title: Int, entry: BackupEntry?, work: () -> T, success: (T) -> Unit) {
@@ -399,6 +398,7 @@ class PrivilegedBackupUi private constructor(
     private fun close() {
         if (closed) return
         closed = true
+        shizuku.cancel()
         readRequest?.dispose()
         readRequest = null
         host.removeOnAttachStateChangeListener(attachment)

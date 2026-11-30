@@ -1509,6 +1509,8 @@
     <string name="text_explorer_access_restricted">Android によってこのディレクトリへのアクセスが制限されています. すべてのファイルへのアクセス権限には, 他のアプリの Android/data や Android/obb ディレクトリへのアクセスは含まれません. ディレクトリへのアクセス設定から Shizuku または Root をお試しください.</string>
     <string name="text_explorer_access_root">Root</string>
     <string name="text_explorer_access_shizuku">Shizuku</string>
+    <string name="text_explorer_access_shizuku_denied">許可が拒否されました. 再度 Shizuku を選ぶと要求できます</string>
+    <string name="text_explorer_access_shizuku_denied_for_good">許可が拒否されました. Shizuku アプリで許可してください</string>
     <string name="text_explorer_access_state_available">利用可能</string>
     <string name="text_explorer_access_state_current">現在</string>
     <string name="text_explorer_access_state_granted">許可済み</string>

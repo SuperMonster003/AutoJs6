@@ -1508,6 +1508,8 @@
     <string name="text_explorer_access_restricted">Android ограничивает доступ к этому каталогу. Разрешение на доступ ко всем файлам не предоставляет доступ к каталогам Android/data или Android/obb других приложений. Попробуйте Shizuku или Root в разделе доступа к каталогам.</string>
     <string name="text_explorer_access_root">Root</string>
     <string name="text_explorer_access_shizuku">Shizuku</string>
+    <string name="text_explorer_access_shizuku_denied">Доступ отклонён. Выберите Shizuku снова для запроса</string>
+    <string name="text_explorer_access_shizuku_denied_for_good">Доступ отклонён. Разрешите AutoJs6 в приложении Shizuku</string>
     <string name="text_explorer_access_state_available">Доступно</string>
     <string name="text_explorer_access_state_current">Текущий</string>
     <string name="text_explorer_access_state_granted">Предоставлено</string>

@@ -82,7 +82,6 @@ import org.autojs.autojs.model.script.Scripts.EXTRA_EXCEPTION_LINE_NUMBER
 import org.autojs.autojs.model.script.Scripts.EXTRA_EXCEPTION_MESSAGE
 import org.autojs.autojs.model.script.Scripts.openByOtherApps
 import org.autojs.autojs.model.script.Scripts.runWithBroadcastSenderInteractive
-import org.autojs.autojs.permission.ShizukuPermission
 import org.autojs.autojs.pio.PFiles
 import org.autojs.autojs.pio.PFiles.getNameWithoutExtension
 import org.autojs.autojs.script.JavaScriptFileSource
@@ -173,6 +172,7 @@ import org.autojs.autojs.ui.edit.toolbar.DebugToolbarFragment
 import org.autojs.autojs.ui.edit.toolbar.NormalToolbarFragment
 import org.autojs.autojs.ui.edit.toolbar.SearchToolbarFragment
 import org.autojs.autojs.ui.edit.toolbar.ToolbarFragment
+import org.autojs.autojs.ui.explorer.ShizukuAccessRequest
 import org.autojs.autojs.ui.log.LogActivity
 import org.autojs.autojs.ui.main.scripts.EditableFileInfoDialogManager
 import org.autojs.autojs.ui.project.BuildActivity
@@ -892,6 +892,7 @@ class EditorView : LinearLayout, OnHintClickListener, ClickCallback, ToolbarFrag
     private var mFullscreenMode = mFullscreenModeSupported && EditorKeys.EDITOR_FULLSCREEN_MODE.get()
     private var mFullscreenHintPending = mFullscreenMode
     private var mFullscreenHintSnackbar: Snackbar? = null
+    private val mShizukuAccessRequest by lazy { ShizukuAccessRequest(context) }
     private var mFullscreenSnackbarBottomProtection: View? = null
     private var mFullscreenSnackbarBottomProtectionOwner: Snackbar? = null
     private var mThemePreviewActive = false
@@ -6018,10 +6019,7 @@ class EditorView : LinearLayout, OnHintClickListener, ClickCallback, ToolbarFrag
                         .subscribeOn(Schedulers.io())
                         .observeOn(AndroidSchedulers.mainThread())
                         .subscribe({
-                            if (!mDestroyed && uri == currentUri && mode == PrivilegedAccessMode.SHIZUKU) {
-                                val permission = ShizukuPermission(context)
-                                if (!permission.has()) permission.request()
-                            }
+                            if (!mDestroyed && uri == currentUri && mode == PrivilegedAccessMode.SHIZUKU) mShizukuAccessRequest.start { }
                         }, { error -> showSnack(this, error.message, true) })
                 }
                 .negativeText(R.string.dialog_button_cancel)
@@ -8426,6 +8424,7 @@ class EditorView : LinearLayout, OnHintClickListener, ClickCallback, ToolbarFrag
 
     fun destroy() {
         mDestroyed = true
+        mShizukuAccessRequest.cancel()
         breakpointStore.removeListener(mBreakpointGutter)
         breakpointModelStore.setGutterLongPressListener(null)
         abandonAceProjectRenameOnDestroy()

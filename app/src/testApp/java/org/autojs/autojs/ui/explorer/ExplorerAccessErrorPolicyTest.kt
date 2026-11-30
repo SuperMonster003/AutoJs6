@@ -68,6 +68,16 @@ class ExplorerAccessErrorPolicyTest {
     }
 
     @Test
+    fun `a failure of Shizuku or Root names its reason also where Android restricts the directory`() {
+        val input = Input(Failure.OTHER, isWorkingDirectory = false, hasStoragePermission = true, isRestrictedPath = true, apiLevel = 35)
+        assertTrue(ExplorerAccessErrorPolicy.resolve(input).restrictedHint)
+        val privileged = ExplorerAccessErrorPolicy.resolve(input.copy(isPrivileged = true))
+        assertEquals(State.FAILED, privileged.state)
+        assertFalse(privileged.restrictedHint)
+        assertTrue(privileged.showErrorDetail)
+    }
+
+    @Test
     fun `restricted android data paths get the hint instead of the permission button`() {
         val restricted = panel(failure = Failure.ACCESS_DENIED, workingDirectory = true, restricted = true)
         assertEquals(State.FAILED, restricted.state)

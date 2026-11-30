@@ -1,7 +1,6 @@
 package org.autojs.autojs.ui.explorer
 
 import android.content.Context
-import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
@@ -15,6 +14,7 @@ import android.widget.Button
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.annotation.VisibleForTesting
 import androidx.core.graphics.ColorUtils
 import androidx.core.os.ConfigurationCompat
 import androidx.core.text.BidiFormatter
@@ -33,10 +33,8 @@ import org.autojs.autojs.model.explorer.ExplorerItem
 import org.autojs.autojs.model.explorer.ExplorerPage
 import org.autojs.autojs.model.explorer.PrivilegedAccessMode
 import org.autojs.autojs.permission.AllFilesAccessPermission
-import org.autojs.autojs.permission.ShizukuPermission
 import org.autojs.autojs.pio.PFile
 import org.autojs.autojs.pio.PFiles
-import org.autojs.autojs.runtime.api.WrappedShizuku
 import org.autojs.autojs.theme.ThemeColorManager
 import org.autojs.autojs.ui.explorer.DirectoryAccessOptionState.Kind
 import org.autojs.autojs.ui.explorer.DirectoryAccessOptionState.Label
@@ -47,7 +45,6 @@ import org.autojs.autojs.util.RootUtils
 import org.autojs.autojs.util.ViewUtils
 import org.autojs.autojs.util.WorkingDirectoryUtils
 import org.autojs.autojs6.R
-import rikka.shizuku.Shizuku
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 import kotlin.math.roundToInt
@@ -57,7 +54,8 @@ internal class ExplorerDirectoryAccessUi(private val explorer: ExplorerView) {
     private val context get() = explorer.context
     private var awaitingAllFilesAt: String? = null
     private var awaitingShizukuAt: String? = null
-    private var permissionListener: Shizuku.OnRequestPermissionResultListener? = null
+    internal var shizuku = ShizukuAccessRequest(explorer.context)
+        @VisibleForTesting set
     private var dialog: MaterialDialog? = null
     private var stateRequest: Disposable? = null
     private var ensureRequest: Disposable? = null
@@ -90,7 +88,7 @@ internal class ExplorerDirectoryAccessUi(private val explorer: ExplorerView) {
             // zh-CN: 探测未应答不能证明没有 Root: 该行保持可用.
             .timeout(ROOT_PROBE_TIMEOUT_MILLIS, TimeUnit.MILLISECONDS)
             .onErrorReturnItem(true)
-        val permissions = Single.fromCallable { readShizukuState(appContext) to AllFilesAccessPermission(appContext).has() }
+        val permissions = Single.fromCallable { readShizukuState(shizuku.backend) to AllFilesAccessPermission(appContext).has() }
             .subscribeOn(Schedulers.io())
         stateRequest = Single.zip(
             permissions, root,
@@ -133,7 +131,7 @@ internal class ExplorerDirectoryAccessUi(private val explorer: ExplorerView) {
     private fun choose(option: DirectoryAccessOptionState.Option, target: String) {
         awaitingAllFilesAt = null
         awaitingShizukuAt = null
-        removePermissionListener()
+        shizuku.cancel()
         // Shizuku that is not installed is reported by the Shizuku request itself.
         // zh-CN: Shizuku 未安装的情况由 Shizuku 申请流程自行提示.
         when (option.unavailableReason) {
@@ -161,31 +159,20 @@ internal class ExplorerDirectoryAccessUi(private val explorer: ExplorerView) {
         if (!AllFilesAccessPermission(context).request()) awaitingAllFilesAt = null
     }
 
+    /**
+     * Without a question to the user (Shizuku does not run, or no longer asks), the access may still be granted in the
+     * Shizuku app: [onWindowFocusGained] takes it from there.
+     *
+     * zh-CN: 没有询问用户时 (Shizuku 未运行或不再询问), 仍可能在 Shizuku 应用中授权: 由 [onWindowFocusGained] 接续.
+     */
     private fun requestShizuku(target: String) {
-        if (ShizukuPermission(context).has()) {
-            explorer.setDirectoryAccessMode(PrivilegedAccessMode.SHIZUKU)
-            return
-        }
         awaitingShizukuAt = target
-        if (!WrappedShizuku.isRunning() || Shizuku.isPreV11()) {
-            ShizukuPermission(context).request()
-            return
-        }
-        removePermissionListener()
-        permissionListener = Shizuku.OnRequestPermissionResultListener { requestCode, grantResult ->
-            if (requestCode != REQUEST_CODE) return@OnRequestPermissionResultListener
-            explorer.post {
-                removePermissionListener()
-                val pending = awaitingShizukuAt
-                awaitingShizukuAt = null
-                if (grantResult == PackageManager.PERMISSION_GRANTED && pending == explorer.currentPageState.page?.path && explorer.isAttachedToWindow) {
-                    explorer.setDirectoryAccessMode(PrivilegedAccessMode.SHIZUKU)
-                }
+        shizuku.start { granted ->
+            val pending = awaitingShizukuAt
+            awaitingShizukuAt = null
+            if (granted && pending == explorer.currentPageState.page?.path && explorer.isAttachedToWindow) {
+                explorer.setDirectoryAccessMode(PrivilegedAccessMode.SHIZUKU)
             }
-        }.also(Shizuku::addRequestPermissionResultListener)
-        runCatching { Shizuku.requestPermission(REQUEST_CODE) }.onFailure {
-            removePermissionListener()
-            ShizukuPermission(context).request()
         }
     }
 
@@ -205,16 +192,16 @@ internal class ExplorerDirectoryAccessUi(private val explorer: ExplorerView) {
                 }
             }
         }
-        if (awaitingShizukuAt != null && ShizukuPermission(context).has()) {
+        if (awaitingShizukuAt != null && shizuku.backend.isGranted) {
             val pending = awaitingShizukuAt
             awaitingShizukuAt = null
-            removePermissionListener()
+            shizuku.cancel()
             if (pending == explorer.currentPageState.page?.path) explorer.setDirectoryAccessMode(PrivilegedAccessMode.SHIZUKU)
         }
     }
 
     fun detach() {
-        removePermissionListener()
+        shizuku.cancel()
         stateRequest?.dispose()
         stateRequest = null
         ensureRequest?.dispose()
@@ -223,11 +210,6 @@ internal class ExplorerDirectoryAccessUi(private val explorer: ExplorerView) {
         dialog = null
         awaitingAllFilesAt = null
         awaitingShizukuAt = null
-    }
-
-    private fun removePermissionListener() {
-        permissionListener?.let(Shizuku::removeRequestPermissionResultListener)
-        permissionListener = null
     }
 
     private fun pathRow(target: String) = row().apply {
@@ -336,13 +318,12 @@ internal class ExplorerDirectoryAccessUi(private val explorer: ExplorerView) {
 
     companion object {
         private const val LOG_TAG = "ExplorerDirectoryAccess"
-        private const val REQUEST_CODE = 0x6458
         private const val ROOT_PROBE_TIMEOUT_MILLIS = 3000L
         private const val DISABLED_ALPHA = 0.5f
 
-        private fun readShizukuState(context: Context): ShizukuState = when {
-            WrappedShizuku.isRunning() -> if (ShizukuPermission(context).has()) ShizukuState.GRANTED else ShizukuState.NOT_GRANTED
-            !WrappedShizuku.isInstalled(context) -> ShizukuState.NOT_INSTALLED
+        private fun readShizukuState(backend: ShizukuAccessRequest.Backend): ShizukuState = when {
+            backend.isRunning -> if (backend.isGranted) ShizukuState.GRANTED else ShizukuState.NOT_GRANTED
+            !backend.isInstalled -> ShizukuState.NOT_INSTALLED
             else -> ShizukuState.NOT_RUNNING
         }
 

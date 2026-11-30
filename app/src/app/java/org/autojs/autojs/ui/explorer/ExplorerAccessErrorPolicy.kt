@@ -54,6 +54,12 @@ internal object ExplorerAccessErrorPolicy {
         val apiLevel: Int,
         /** The page is a folder in an archive session a plugin opened (Q287 (a)). zh-CN: 页面是插件打开的压缩包会话中的文件夹. */
         val isArchivePage: Boolean = false,
+        /**
+         * Shizuku or Root read the page, so its failure (a refused request, for instance) is the reason, and the advice to
+         * use them is of no help (docs/multi-column/ROADMAP.md P10.2).
+         * zh-CN: 页面由 Shizuku 或 Root 读取, 因此其失败 (例如请求被拒绝) 就是原因, 改用它们的建议没有帮助 (docs/multi-column/ROADMAP.md P10.2).
+         */
+        val isPrivileged: Boolean = false,
     )
 
     data class Panel(
@@ -101,7 +107,7 @@ internal object ExplorerAccessErrorPolicy {
             else -> Panel(
                 state = State.FAILED,
                 legacyStoragePermission = false,
-                restrictedHint = restricted,
+                restrictedHint = restricted && !input.isPrivileged,
                 showErrorDetail = input.failure == Failure.OTHER,
                 primary = Action.ACCESS_OPTIONS,
                 secondary = Action.REFRESH,

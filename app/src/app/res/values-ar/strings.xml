@@ -1510,6 +1510,8 @@
     <string name="text_explorer_access_restricted">يقيد Android الوصول إلى هذا الدليل. إذن الوصول إلى جميع الملفات لا يتيح الوصول إلى أدلة Android/data أو Android/obb الخاصة بالتطبيقات الأخرى. جرب Shizuku أو Root من إعدادات الوصول إلى الأدلة.</string>
     <string name="text_explorer_access_root">Root</string>
     <string name="text_explorer_access_shizuku">Shizuku</string>
+    <string name="text_explorer_access_shizuku_denied">تم رفض إذن Shizuku. اختر Shizuku مرة أخرى لإعادة الطلب</string>
+    <string name="text_explorer_access_shizuku_denied_for_good">تم رفض إذن Shizuku. امنح AutoJs6 الإذن في تطبيق Shizuku</string>
     <string name="text_explorer_access_state_available">متاح</string>
     <string name="text_explorer_access_state_current">الحالي</string>
     <string name="text_explorer_access_state_granted">ممنوح</string>

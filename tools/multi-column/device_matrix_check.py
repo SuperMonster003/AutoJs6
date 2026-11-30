@@ -47,11 +47,13 @@ GROUPS = {
         "ui.explorer.ExplorerCrossPaneTransferDeviceTest",
         "ui.explorer.ExplorerM3uPlaylistInstrumentationTest",
         "ui.explorer.ExplorerPanesDeviceTest",
+        "ui.explorer.ExplorerPanesResizeDeviceTest",
         "ui.explorer.ExplorerPathMenuInstrumentationTest",
         "ui.explorer.ExplorerPdfPreviewerInstrumentationTest",
         "ui.explorer.ExplorerPdfSearchableFormTintDeviceTest",
         "ui.explorer.ExplorerProjectToolbarInstrumentationTest",
         "ui.explorer.ExplorerRenameDialogMenuInstrumentationTest",
+        "ui.explorer.ExplorerShizukuAccessDeviceTest",
         "ui.explorer.ExplorerSnackbarAnchorDeviceTest",
         "ui.explorer.ExplorerSubmenuHeaderDeviceTest",
         "ui.explorer.ExplorerThemeColorCheckBoxDeviceTest",
@@ -90,6 +92,7 @@ GROUPS = {
     # The split cases rerun in Arabic. zh-CN: 以阿拉伯语重跑的分栏用例.
     "split": [
         "ui.explorer.ExplorerPanesDeviceTest",
+        "ui.explorer.ExplorerPanesResizeDeviceTest",
         "ui.explorer.ExplorerCrossPaneActionsDeviceTest",
         "ui.explorer.ExplorerCrossPaneTransferDeviceTest",
         "ui.explorer.ExplorerSnackbarAnchorDeviceTest",

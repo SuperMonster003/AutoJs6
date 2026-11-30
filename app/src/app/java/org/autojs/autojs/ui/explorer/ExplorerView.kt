@@ -20,6 +20,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.PopupMenu
+import androidx.annotation.VisibleForTesting
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.isVisible
 import androidx.core.view.ViewCompat
@@ -2111,6 +2112,9 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
 
     internal fun showDirectoryAccessOptions() = mDirectoryAccessUi.showOptions()
 
+    @get:VisibleForTesting
+    internal val directoryAccessUiForTest get() = mDirectoryAccessUi
+
     private fun recordRecentDirectory(page: ExplorerPage?) {
         val path = ExplorerRecentRecordPolicy.directoryToRecord(
             recordsRecentItems, ExplorerRecentRecordPolicy.kindOf(page), page?.path, WorkingDirectoryUtils.path, mLastRecordedDirectory,
@@ -2308,6 +2312,7 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
                 isRestrictedPath = ExplorerStorageCatalog.isAndroidRestrictedPath(page.path),
                 apiLevel = Build.VERSION.SDK_INT,
                 isArchivePage = archivePage != null,
+                isPrivileged = mDirectoryAccessMode != null,
             ),
         )
         mAccessErrorPanel = panel
