@@ -24,7 +24,7 @@ import org.autojs.autojs.core.pref.keys.DialogStateKeys
 import org.autojs.autojs.HostUi
 import org.autojs.autojs.network.UpdateIgnoreStore
 import org.autojs.autojs.network.entity.VersionInfo
-import org.autojs.autojs.theme.ThemeColorHelper
+import org.autojs.autojs.theme.dialog.DialogWidgetColors
 import org.autojs.autojs.theme.preference.MaterialPreference
 import org.autojs.autojs.theme.preference.ThemeColorSwitchPreference
 import org.autojs.autojs.ui.common.NotAskAgainDialog
@@ -1149,7 +1149,7 @@ class PluginSettingsFragment : PreferenceFragmentCompat() {
         input.setHintTextColor(context.getColor(R.color.day_night_alpha_30))
         input.setText(initialValue)
         input.setSelection(input.text?.length ?: 0)
-        ThemeColorHelper.setThemeColorPrimary(input, true)
+        DialogWidgetColors.tint(input)
 
         bindPresetButtons(primaryGroup, primaryPresets, input)
         if (secondaryPresets.isEmpty()) {

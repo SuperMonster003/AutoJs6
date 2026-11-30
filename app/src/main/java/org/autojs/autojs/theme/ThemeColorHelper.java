@@ -26,12 +26,15 @@ import android.widget.Switch;
 import android.widget.TextView;
 import androidx.annotation.ColorInt;
 import androidx.annotation.IdRes;
+import androidx.annotation.Nullable;
 import androidx.appcompat.content.res.AppCompatResources;
 import androidx.appcompat.widget.AppCompatImageView;
 import androidx.appcompat.widget.SwitchCompat;
 import androidx.core.graphics.drawable.DrawableCompat;
 import com.afollestad.materialdialogs.internal.MDTintHelper;
 import com.google.android.material.textfield.TextInputLayout;
+import org.autojs.autojs.theme.dialog.ControlColorContrast;
+import org.autojs.autojs.theme.dialog.DialogWidgetColors;
 import org.autojs.autojs.theme.internal.ScrollingViewEdgeGlowColorHelper;
 import org.autojs.autojs.util.ColorUtils;
 import org.autojs.autojs.util.ViewUtils;
@@ -76,6 +79,11 @@ public class ThemeColorHelper {
     }
 
     public static void setColorPrimary(SwitchCompat switchCompat, int color, boolean contrastMatters) {
+        Integer dialogBackground = dialogBackground(switchCompat, contrastMatters);
+        if (dialogBackground != null) {
+            setColorPrimaryInDialog(switchCompat.getThumbDrawable(), switchCompat.getTrackDrawable(), dialogBackground, color, true);
+            return;
+        }
         int adjustedThumbColor = contrastMatters
                 ? ColorUtils.adjustColorForContrast(switchCompat.getContext().getColor(R.color.window_background), color, 2.3)
                 : color;
@@ -133,6 +141,12 @@ public class ThemeColorHelper {
     }
 
     public static void setColorPrimary(SeekBar seekBar, int color, boolean contrastMatters) {
+        Integer dialogBackground = dialogBackground(seekBar, contrastMatters);
+        if (dialogBackground != null) {
+            seekBar.setThumbTintList(ColorStateList.valueOf(DialogWidgetColors.controlColor(dialogBackground, color)));
+            seekBar.setProgressTintList(ColorStateList.valueOf(ControlColorContrast.INSTANCE.progress(color, dialogBackground)));
+            return;
+        }
         int primaryColor = contrastMatters
                 ? ColorUtils.adjustColorForContrast(seekBar.getContext().getColor(R.color.window_background), color, 2.3)
                 : color;
@@ -147,10 +161,9 @@ public class ThemeColorHelper {
         setColorPrimary(checkBox, backgroundColor, ThemeColorManager.getColorPrimary());
     }
 
+    /** For the rows of the file chooser, a dialog whose rows have backgrounds of their own (docs/multi-column/ROADMAP.md P14.2). */
     public static void setColorPrimary(CheckBox checkBox, int backgroundColor, int referenceColor) {
-        int checkedColor = ColorUtils.adjustColorForContrast(backgroundColor, referenceColor, 2.3);
-        int uncheckedColor = ColorUtils.adjustColorForContrast(backgroundColor, referenceColor, 1.9, 0.6);
-        DrawableCompat.setTintList(DrawableCompat.wrap(checkBox.getButtonDrawable()), new ColorStateList(SWITCH_STATES, new int[]{checkedColor, uncheckedColor}));
+        DrawableCompat.setTintList(DrawableCompat.wrap(checkBox.getButtonDrawable()), DialogWidgetColors.choiceColors(backgroundColor, referenceColor));
     }
 
     public static void setColorPrimary(CheckBox checkBox, int color, boolean contrastMatters) {
@@ -163,6 +176,11 @@ public class ThemeColorHelper {
     }
 
     public static void setColorPrimary(CompoundButton button, int color, boolean contrastMatters) {
+        Integer dialogBackground = dialogBackground(button, contrastMatters);
+        if (dialogBackground != null) {
+            DrawableCompat.setTintList(DrawableCompat.wrap(button.getButtonDrawable().mutate()), DialogWidgetColors.choiceColors(dialogBackground, color));
+            return;
+        }
         int checkedColor = contrastMatters
                 ? ColorUtils.adjustColorForContrast(button.getContext().getColor(R.color.window_background), color, 2.3)
                 : color;
@@ -192,6 +210,11 @@ public class ThemeColorHelper {
     }
 
     public static void setColorPrimary(Switch sw, int color, boolean contrastMatters) {
+        Integer dialogBackground = dialogBackground(sw, contrastMatters);
+        if (dialogBackground != null) {
+            setColorPrimaryInDialog(sw.getThumbDrawable(), sw.getTrackDrawable(), dialogBackground, color, false);
+            return;
+        }
         int adjustedThumbColor = contrastMatters
                 ? ColorUtils.adjustColorForContrast(sw.getContext().getColor(R.color.window_background), color, 2.3)
                 : color;
@@ -212,6 +235,11 @@ public class ThemeColorHelper {
         if (editText != null) {
             setThemeColorPrimary(editText, contrastMatters);
         }
+        Integer dialogBackground = dialogBackground(textInputLayout, contrastMatters);
+        if (dialogBackground != null) {
+            DialogWidgetColors.tintLayout(textInputLayout, dialogBackground, color);
+            return;
+        }
         int tintColor = contrastMatters
                 ? ColorUtils.adjustColorForContrast(textInputLayout.getContext().getColor(R.color.window_background), color, 3.6)
                 : color;
@@ -223,26 +251,16 @@ public class ThemeColorHelper {
     }
 
     public static void setColorPrimary(EditText editText, int color, boolean contrastMatters) {
-        if (contrastMatters) {
+        Integer dialogBackground = dialogBackground(editText, contrastMatters);
+        if (dialogBackground != null) {
+            color = DialogWidgetColors.controlColor(dialogBackground, color);
+        } else if (contrastMatters) {
             color = ColorUtils.adjustColorForContrast(editText.getContext().getColor(R.color.window_background), color, 2.3);
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            Drawable textCursorDrawable = editText.getTextCursorDrawable();
-            textCursorDrawable.setTint(color);
-            editText.setTextCursorDrawable(textCursorDrawable);
-
-            Drawable textSelectHandle = editText.getTextSelectHandle();
-            textSelectHandle.setTint(color);
-            editText.setTextSelectHandle(textSelectHandle);
-
-            Drawable textSelectHandleLeft = editText.getTextSelectHandleLeft();
-            textSelectHandleLeft.setTint(color);
-            editText.setTextSelectHandleLeft(textSelectHandleLeft);
-
-            Drawable textSelectHandleRight = editText.getTextSelectHandleRight();
-            textSelectHandleRight.setTint(color);
-            editText.setTextSelectHandleRight(textSelectHandleRight);
-        }
+        // Tints drawables of its own: those of the platform share their state with every other input, which would take the
+        // color as well (docs/multi-column/ROADMAP.md P14.2).
+        // zh-CN: 给自己的 drawable 着色: 平台的 drawable 与其他所有输入框共用状态, 否则它们也会带上这个颜色 (docs/multi-column/ROADMAP.md P14.2).
+        MDTintHelper.setCursorAndHandleTint(editText, color);
         MDTintHelper.setTint(editText, color);
     }
 
@@ -256,19 +274,43 @@ public class ThemeColorHelper {
             color = ColorUtils.adjustColorForContrast(context.getColor(R.color.window_background), color, 2.3);
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            textView.setTextSelectHandle(tintDrawable(textView.getTextSelectHandle(), color));
-            textView.setTextSelectHandleLeft(tintDrawable(textView.getTextSelectHandleLeft(), color));
-            textView.setTextSelectHandleRight(tintDrawable(textView.getTextSelectHandleRight(), color));
+            MDTintHelper.setHandleTint(textView, color);
         }
     }
 
-    private static void setThumbDrawableTintList(Drawable drawable, int color) {
-        int unselectedColor = ViewUtils.isLuminanceLight(color)
+    /**
+     * Colors a theme color widget again when it turns out to be in a dialog (docs/multi-column/ROADMAP.md P14.2): it was
+     * colored when it was created, where nothing tells yet whether it belongs to a page or to a dialog.
+     * <p>
+     * zh-CN: 主题色控件位于对话框中时重新着色 (docs/multi-column/ROADMAP.md P14.2): 它在创建时已着色, 那时还无从得知它属于页面还是对话框.
+     */
+    public static <V extends View & ThemeColorMutable> void onAttachedToWindow(V view) {
+        if (DialogWidgetColors.backgroundAround(view) != null) {
+            view.setThemeColor(ThemeColorManager.getCurrentThemeColor());
+        }
+    }
+
+    @Nullable
+    private static Integer dialogBackground(View view, boolean contrastMatters) {
+        return contrastMatters ? DialogWidgetColors.backgroundAround(view) : null;
+    }
+
+    private static void setColorPrimaryInDialog(Drawable thumb, Drawable track, int background, int color, boolean isCompat) {
+        ColorStateList thumbColors = DialogWidgetColors.switchThumbColors(background, color, getUnselectedThumbColor(DialogWidgetColors.controlColor(background, color)));
+        DrawableCompat.setTintList(DrawableCompat.wrap(thumb.mutate()), thumbColors);
+        setTrackDrawableTintList(track.mutate(), ColorUtils.adjustColorForContrast(background, color, 3.6), isCompat);
+    }
+
+    private static int getUnselectedThumbColor(int color) {
+        return ViewUtils.isLuminanceLight(color)
                 ? Color.parseColor("#616161") // R.color.md_gray_700
                 : Color.DKGRAY;
+    }
+
+    private static void setThumbDrawableTintList(Drawable drawable, int color) {
         int[] thumbColors = new int[]{
                 color,
-                unselectedColor,
+                getUnselectedThumbColor(color),
         };
         DrawableCompat.setTintList(DrawableCompat.wrap(drawable), new ColorStateList(SWITCH_STATES, thumbColors));
     }

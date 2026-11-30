@@ -27,12 +27,11 @@ import org.autojs.autojs.core.pref.data.SettingsDataEntries
 import org.autojs.autojs.core.pref.keys.MiscStateKeys
 import org.autojs.autojs.core.pref.plugin.PluginSettingsCollector
 import org.autojs.autojs.core.pref.plugin.PluginSettingsTransferIOException
-import org.autojs.autojs.theme.ThemeColorManager
+import org.autojs.autojs.theme.dialog.DialogWidgetColors
 import org.autojs.autojs.ui.settings.transfer.SettingsWizardState.Failure
 import org.autojs.autojs.ui.settings.transfer.SettingsWizardState.Kind
 import org.autojs.autojs.ui.wizard.WizardUi
 import org.autojs.autojs.ui.wizard.WizardUi.showAndAwait
-import org.autojs.autojs.util.ColorUtils
 import org.autojs.autojs.util.DialogUtils.widgetThemeColor
 import org.autojs.autojs.util.ViewUtils
 import org.autojs.autojs6.R
@@ -522,8 +521,7 @@ class SettingsCategoryPickerStep @JvmOverloads constructor(
     private fun entryCounts(): Map<String, Int> =
         SettingsSnapshot.capture(SettingCategory.ALL).categories.associate { it.id to it.entries }
 
-    private fun actionColor(context: Context): Int =
-        ColorUtils.adjustColorForContrast(context.getColor(R.color.window_background), ThemeColorManager.colorPrimary, 2.3)
+    private fun actionColor(context: Context): Int = DialogWidgetColors.textColorIn(context, 2.3)
 
     /**
      * The rows of the step: the categories, then, when there are plugin rows or they are loading, the "Official plugins"
@@ -539,7 +537,7 @@ class SettingsCategoryPickerStep @JvmOverloads constructor(
         private val onPluginLocked: (SettingsPluginChoice) -> Unit,
     ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
-        private val refineColor = ColorUtils.adjustColorForContrast(context.getColor(R.color.window_background), ThemeColorManager.colorPrimary, 2.3)
+        private val refineColor = DialogWidgetColors.textColorIn(context, 2.3)
         private var rows: List<SettingsCategoryChoice> = emptyList()
         private var plugins: List<SettingsPluginChoice> = emptyList()
         private var pluginsLoading = false

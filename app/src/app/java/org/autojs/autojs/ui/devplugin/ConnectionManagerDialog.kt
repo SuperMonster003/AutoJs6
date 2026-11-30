@@ -16,9 +16,8 @@ import org.autojs.autojs.core.accessibility.diagnostics.A11yServiceInfoFormat
 import org.autojs.autojs.core.pref.SettingKey
 import org.autojs.autojs.core.pref.StateKey
 import org.autojs.autojs.ui.common.ManagerSettingsSection
-import org.autojs.autojs.theme.ThemeColorManager
+import org.autojs.autojs.theme.dialog.DialogWidgetColors
 import org.autojs.autojs.util.ClipboardUtils
-import org.autojs.autojs.util.ColorUtils
 import org.autojs.autojs.util.DialogUtils.showAdaptive
 import org.autojs.autojs.util.DisplayUtils
 import org.autojs.autojs.util.ViewUtils
@@ -119,8 +118,8 @@ abstract class ConnectionManagerDialog protected constructor(
     }
 
     init {
-        val sectionTitleColor = ColorUtils.adjustColorForContrast(context.getColor(R.color.window_background), ThemeColorManager.colorPrimary, 3.2)
-        headerTint = ColorStateList.valueOf(sectionTitleColor)
+        val sectionTitleColor = DialogWidgetColors.textColorIn(context, 3.2)
+        headerTint = ColorStateList.valueOf(DialogWidgetColors.iconColorIn(context, 3.2))
         listOf(binding.statusTitle, binding.clientsTitle, binding.controlTitle, binding.settingsTitle).forEach { it.setTextColor(sectionTitleColor) }
         listOf(binding.statusRefresh, binding.statusLess, binding.statusMore, binding.controlLess, binding.controlMore,
             binding.clientsLess, binding.clientsMore, binding.settingsOpen, binding.settingsLess, binding.settingsMore).forEach { it.imageTintList = headerTint }

@@ -16,11 +16,10 @@ import kotlinx.coroutines.withContext
 import org.autojs.autojs.core.plugin.center.PluginCenterActivity
 import org.autojs.autojs.core.plugin.center.PluginIndexSource
 import org.autojs.autojs.core.pref.deploy.DeploymentItem
-import org.autojs.autojs.theme.ThemeColorManager
+import org.autojs.autojs.theme.dialog.DialogWidgetColors
 import org.autojs.autojs.ui.settings.transfer.SettingsWizardState.Failure
 import org.autojs.autojs.ui.settings.transfer.SettingsWizardState.Step
 import org.autojs.autojs.ui.wizard.WizardUi
-import org.autojs.autojs.util.ColorUtils
 import org.autojs.autojs6.R
 import org.autojs.autojs6.databinding.DialogSettingsCategoryPickerBinding
 import org.autojs.autojs6.databinding.SettingsCategoryPickerItemBinding
@@ -104,7 +103,7 @@ class DeploymentConfirmStep : SettingsWizardStep(Step.CONFIRM_DEPLOYMENTS) {
         private val onInstall: () -> Unit,
     ) : RecyclerView.Adapter<ItemAdapter.ViewHolder>() {
 
-        private val actionColor = ColorUtils.adjustColorForContrast(context.getColor(R.color.window_background), ThemeColorManager.colorPrimary, 2.3)
+        private val actionColor = DialogWidgetColors.textColorIn(context, 2.3)
         private var rows: List<SettingsImporter.PendingDeployment> = emptyList()
         private var selected: Set<String> = emptySet()
 

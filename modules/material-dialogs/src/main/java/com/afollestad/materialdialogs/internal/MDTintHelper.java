@@ -146,8 +146,9 @@ public class MDTintHelper {
         }
     }
 
+    /** Tints the selection handles of a text. */
     @RequiresApi(Build.VERSION_CODES.Q)
-    private static void setHandleTint(@NonNull TextView view, @ColorInt int color) {
+    public static void setHandleTint(@NonNull TextView view, @ColorInt int color) {
         Drawable middle = tinted(view.getTextSelectHandle(), color);
         Drawable left = tinted(view.getTextSelectHandleLeft(), color);
         Drawable right = tinted(view.getTextSelectHandleRight(), color);

@@ -197,9 +197,14 @@ class ExplorerPdfSearchableFormTintDeviceTest {
         }
     }
 
-    /** The colors a theme-colored field uses (as in ThemeColorHelper): label at 3.6, underline at 2.3. zh-CN: 主题色输入框的颜色 (同 ThemeColorHelper): 标签 3.6, 下划线 2.3. */
+    /**
+     * The colors of a theme-colored field in a dialog (as in DialogWidgetColors, docs/multi-column/ROADMAP.md P14.2): the label,
+     * a text, at 4.5, the underline at 3.
+     *
+     * zh-CN: 对话框里主题色输入框的颜色 (同 DialogWidgetColors, docs/multi-column/ROADMAP.md P14.2): 标签是文字, 4.5, 下划线 3.
+     */
     private fun focusedColors(layout: TextInputLayout): Pair<Int, Int> {
-        val background = layout.context.getColor(R.color.window_background)
+        val background = MaterialDialog.getDefaultBackgroundColor(layout.context)
         val color = ThemeColorManager.colorPrimary
         return ColorUtils.adjustColorForContrast(background, color, LABEL_CONTRAST) to ColorUtils.adjustColorForContrast(background, color, UNDERLINE_CONTRAST)
     }
@@ -372,8 +377,8 @@ class ExplorerPdfSearchableFormTintDeviceTest {
         const val BLUE = 0xFF1E88E5.toInt()
         const val ENGINE = "rapid-ocr"
         const val SAMPLE_PASSWORD = "not-the-password"
-        const val LABEL_CONTRAST = 3.6
-        const val UNDERLINE_CONTRAST = 2.3
+        const val LABEL_CONTRAST = 4.5
+        const val UNDERLINE_CONTRAST = 3.0
         const val SETTLE_MS = 700L
         const val CARET_MS = 300L
         const val SELECTION_MS = 600L

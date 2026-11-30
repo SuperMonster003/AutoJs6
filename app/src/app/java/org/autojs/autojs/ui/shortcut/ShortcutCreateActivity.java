@@ -27,6 +27,7 @@ import org.autojs.autojs.external.shortcut.ShortcutActivity;
 import org.autojs.autojs.external.shortcut.ScriptShortcutIntentFactory;
 import org.autojs.autojs.model.script.ScriptFile;
 import org.autojs.autojs.theme.ThemeColorManager;
+import org.autojs.autojs.theme.dialog.DialogWidgetColors;
 import org.autojs.autojs.util.BitmapUtils;
 import org.autojs.autojs.util.ColorUtils;
 import org.autojs.autojs.util.ShortcutUtils;
@@ -65,7 +66,7 @@ public class ShortcutCreateActivity extends AppCompatActivity {
         mUseAndroidNShortcut = binding.useAndroidNShortcut;
 
         mAdjustedContrastColor = ColorUtils.adjustColorForContrast(mIcon.getContext().getColor(R.color.window_background), ThemeColorManager.getColorPrimary(), 1.15);
-        mAdjustedContrastColorConsiderable = ColorUtils.adjustColorForContrast(mIcon.getContext().getColor(R.color.window_background), ThemeColorManager.getColorPrimary(), 2.3);
+        mAdjustedContrastColorConsiderable = DialogWidgetColors.iconColorIn(this, 2.3);
         Drawable background = mIcon.getBackground();
         if (background != null) {
             background.setTint(mAdjustedContrastColor);

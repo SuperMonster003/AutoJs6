@@ -33,6 +33,11 @@ class ThemeColorSeekBar : AppCompatSeekBar, ThemeColorMutable {
         ThemeColorManager.add(this)
     }
 
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        ThemeColorHelper.onAttachedToWindow(this)
+    }
+
     override fun setThemeColor(color: ThemeColor) {
         ThemeColorHelper.setColorPrimary(this, color.colorPrimary, true)
     }

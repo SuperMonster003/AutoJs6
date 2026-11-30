@@ -8,6 +8,7 @@ import android.view.ViewGroup
 import android.widget.ProgressBar
 import androidx.activity.ComponentActivity
 import androidx.coordinatorlayout.widget.CoordinatorLayout
+import androidx.core.view.doOnAttach
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -18,6 +19,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 import org.autojs.autojs.theme.ThemeColorManager
+import org.autojs.autojs.theme.dialog.DialogWidgetColors
 import org.autojs.autojs.util.ColorUtils
 import org.autojs.autojs.util.ContextUtils.findActivity
 import org.autojs.autojs.util.SnackbarUtils.coverNavigationBar
@@ -39,7 +41,11 @@ object WizardUi {
     /** Alpha of a check box the user cannot change, such as the one of an installed plugin in the current profile. */
     const val LOCKED_CHECK_BOX_ALPHA = 0.38f
 
-    /** Tints the loading spinner of a wizard dialog with the theme color, kept readable on the dialog background. */
+    /**
+     * Tints the loading spinner of a wizard with the theme color, kept visible on its page, or on the background of the
+     * dialog it is added to (docs/multi-column/ROADMAP.md P14.2).
+     * zh-CN: 用主题色给向导的加载动画着色, 使其在页面背景上看得清; 加入对话框时改按对话框的背景 (docs/multi-column/ROADMAP.md P14.2).
+     */
     fun tintLoadingProgress(progressBar: ProgressBar) {
         val color = ColorUtils.adjustColorForContrast(
             progressBar.context.getColor(R.color.window_background),
@@ -47,6 +53,10 @@ object WizardUi {
             2.3,
         )
         progressBar.indeterminateTintList = ColorStateList.valueOf(color)
+        progressBar.doOnAttach {
+            val background = DialogWidgetColors.backgroundAround(it) ?: return@doOnAttach
+            progressBar.indeterminateTintList = ColorStateList.valueOf(DialogWidgetColors.controlColor(background))
+        }
     }
 
     /** Shows the dialog and suspends until it is dismissed; returns the pressed button, if any. */

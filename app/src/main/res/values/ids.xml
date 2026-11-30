@@ -15,4 +15,6 @@
     <item type="id" name="move_or_resize" />
     <!-- ViewUtils.setSnackbarAnchor (docs/multi-column/ROADMAP.md P9.1). -->
     <item type="id" name="snackbar_anchor" />
+    <!-- DialogWidgetColors.backgroundAround (docs/multi-column/ROADMAP.md P14.2). -->
+    <item type="id" name="dialog_content_background" />
 </resources>

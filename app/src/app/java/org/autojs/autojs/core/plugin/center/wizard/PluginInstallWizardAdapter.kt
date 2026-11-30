@@ -19,10 +19,9 @@ import org.autojs.autojs.core.plugin.center.PluginCenterColumns
 import org.autojs.autojs.core.plugin.center.PluginIconUrlResolver
 import org.autojs.autojs.core.plugin.center.PluginInstalledIconResolver
 import org.autojs.autojs.core.pref.keys.PluginCenterKeys
-import org.autojs.autojs.theme.ThemeColorManager
+import org.autojs.autojs.theme.dialog.DialogWidgetColors
 import org.autojs.autojs.ui.widget.ColumnGridLayoutManager
 import org.autojs.autojs.ui.wizard.WizardUi
-import org.autojs.autojs.util.ColorUtils
 import org.autojs.autojs6.R
 import org.autojs.autojs6.databinding.PluginInstallWizardHeaderItemBinding
 import org.autojs.autojs6.databinding.PluginInstallWizardPluginItemBinding
@@ -327,11 +326,7 @@ class PluginInstallWizardAdapter(
         private val PAYLOAD_DESCRIPTION = Any()
 
         private fun buildFallbackIcon(context: Context): Drawable? {
-            val tint = ColorUtils.adjustColorForContrast(
-                context.getColor(R.color.window_background),
-                ThemeColorManager.colorPrimary,
-                2.3,
-            )
+            val tint = DialogWidgetColors.iconColorIn(context, 2.3)
             return AppCompatResources.getDrawable(context, R.drawable.ic_plugin_center_default)
                 ?.mutate()
                 ?.also { drawable ->

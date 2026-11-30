@@ -37,12 +37,11 @@ import org.autojs.autojs.core.plugin.center.download.PluginDownloads
 import org.autojs.autojs.HostUi
 import org.autojs.autojs.network.UpdateIgnoreStore
 import org.autojs.autojs.runtime.api.modules.cvt.core.Bytes
-import org.autojs.autojs.theme.ThemeColorManager
+import org.autojs.autojs.theme.dialog.DialogWidgetColors
 import org.autojs.autojs.ui.dialog.InfoDialog
 import org.autojs.autojs.ui.dialog.InfoDialogItems
 import org.autojs.autojs.ui.settings.PluginReleaseHistorySources
 import org.autojs.autojs.ui.settings.ReleaseHistoryRepository
-import org.autojs.autojs.util.ColorUtils
 import org.autojs.autojs.util.DialogUtils.makeSettingsLaunchable
 import org.autojs.autojs.util.DialogUtils.makeTextCopyable
 import org.autojs.autojs.util.DialogUtils.showAdaptive
@@ -634,8 +633,7 @@ object PluginInfoDialogManager {
         AppCompatResources.getDrawable(context, R.drawable.ic_plugin_center_default)
             ?.mutate()
             ?.also { d ->
-                val adjustedImageContrastColor = ColorUtils.adjustColorForContrast(context.getColor(R.color.window_background), ThemeColorManager.colorPrimary, 2.3)
-                DrawableCompat.setTint(d, adjustedImageContrastColor)
+                DrawableCompat.setTint(d, DialogWidgetColors.iconColorIn(context, 2.3))
                 DrawableCompat.setTintMode(d, PorterDuff.Mode.SRC_IN)
             }
 

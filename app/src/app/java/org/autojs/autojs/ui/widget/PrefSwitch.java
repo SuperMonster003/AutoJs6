@@ -54,6 +54,12 @@ public class PrefSwitch extends JsSwitch implements SharedPreferences.OnSharedPr
     }
 
     @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        ThemeColorHelper.onAttachedToWindow(this);
+    }
+
+    @Override
     public void setThemeColor(ThemeColor color) {
         ThemeColorHelper.setColorPrimary(this, color.colorPrimary, true);
     }

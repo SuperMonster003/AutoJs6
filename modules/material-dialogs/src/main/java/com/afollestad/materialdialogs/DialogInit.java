@@ -139,6 +139,9 @@ class DialogInit {
         if (linkColor != null) {
             builder.linkColor = DialogUtils.getActionTextStateList(builder.context, linkColor);
         }
+        if (dialog.themeDelegate == null) {
+            provider.onDialogBackground(builder, dialog.view, background);
+        }
     }
 
     @StyleRes

@@ -1,5 +1,7 @@
 package com.afollestad.materialdialogs;
 
+import android.view.View;
+
 import androidx.annotation.ColorInt;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -30,4 +32,13 @@ public interface DefaultWidgetColorProvider {
     @Nullable
     @ColorInt
     Integer getDefaultLinkColor(@NonNull MaterialDialog.Builder builder, @ColorInt int background);
+
+    /**
+     * Called when a dialog without a {@link MaterialDialogThemeDelegate} is built, before its content is added, so that
+     * the controls of a custom content, which take no color from the dialog, can find out its background.
+     *
+     * @param root the view the content of the dialog is added to.
+     */
+    default void onDialogBackground(@NonNull MaterialDialog.Builder builder, @NonNull View root, @ColorInt int background) {
+    }
 }

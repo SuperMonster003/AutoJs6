@@ -219,7 +219,9 @@ class ThemeColorTextInputLayoutFormShotsDeviceTest {
         if (layout !is ThemeColorTextInputLayout) problems += "$where: ${layout.javaClass.name} instead of ThemeColorTextInputLayout"
         if (!layout.error.isNullOrEmpty()) problems += "$where: an error is shown"
         val tint = (layout.editText as? TintableBackgroundView)?.supportBackgroundTintList
-        val theme = ColorUtils.adjustColorForContrast(layout.context.getColor(R.color.window_background), ThemeColorManager.colorPrimary, UNDERLINE_CONTRAST)
+        // These forms are dialogs, whose controls stand out from the background of the dialog (docs/multi-column/ROADMAP.md P14.2).
+        // zh-CN: 这些表单都是对话框, 其控件按对话框的背景取色 (docs/multi-column/ROADMAP.md P14.2).
+        val theme = ColorUtils.adjustColorForContrast(MaterialDialog.getDefaultBackgroundColor(layout.context), ThemeColorManager.colorPrimary, UNDERLINE_CONTRAST)
         val normal = MaterialDialogUtils.resolveColor(layout.context, android.R.attr.colorControlNormal)
         STATES.forEach { (state, states) ->
             val expected = if (state == "focused") theme else normal
@@ -262,7 +264,7 @@ class ThemeColorTextInputLayoutFormShotsDeviceTest {
 
     private companion object {
         const val SAMPLE = "sample-password"
-        const val UNDERLINE_CONTRAST = 2.3
+        const val UNDERLINE_CONTRAST = 3.0
         const val SETTLE_MS = 700L
         val STATES = listOf(
             "focused" to intArrayOf(android.R.attr.state_enabled, android.R.attr.state_focused),

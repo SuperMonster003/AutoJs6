@@ -37,7 +37,7 @@ import org.autojs.autojs.permission.WriteSecureSettingsPermission
 import org.autojs.autojs.permission.ShizukuPermission
 import org.autojs.autojs.ui.main.drawer.IPermissionItem.Companion.ACTION
 import org.autojs.autojs.ui.common.ManagerSettingsSection
-import org.autojs.autojs.theme.ThemeColorManager
+import org.autojs.autojs.theme.dialog.DialogWidgetColors
 import org.autojs.autojs.util.ClipboardUtils
 import org.autojs.autojs.util.ColorUtils
 import org.autojs.autojs.util.DialogUtils.showAdaptive
@@ -180,8 +180,8 @@ class A11yServiceManagerDialog private constructor(
     }
 
     init {
-        val sectionTitleColor = ColorUtils.adjustColorForContrast(context.getColor(R.color.window_background), ThemeColorManager.colorPrimary, 3.2)
-        val headerTint = ColorStateList.valueOf(sectionTitleColor)
+        val sectionTitleColor = DialogWidgetColors.textColorIn(context, 3.2)
+        val headerTint = ColorStateList.valueOf(DialogWidgetColors.iconColorIn(context, 3.2))
         listOf(binding.statusTitle, binding.controlTitle, binding.settingsTitle).forEach { it.setTextColor(sectionTitleColor) }
         listOf(
             binding.statusRefresh, binding.statusLess, binding.statusMore,

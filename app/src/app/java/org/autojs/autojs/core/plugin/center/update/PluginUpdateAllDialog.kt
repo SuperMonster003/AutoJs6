@@ -24,8 +24,7 @@ import org.autojs.autojs.core.plugin.center.PluginInstalledIconResolver
 import org.autojs.autojs.core.plugin.center.download.PluginDownloadState
 import org.autojs.autojs.core.plugin.center.download.PluginDownloads
 import org.autojs.autojs.core.plugin.center.download.PluginPackageKey
-import org.autojs.autojs.theme.ThemeColorManager
-import org.autojs.autojs.util.ColorUtils
+import org.autojs.autojs.theme.dialog.DialogWidgetColors
 import org.autojs.autojs.util.DialogUtils.widgetThemeColor
 import org.autojs.autojs.util.ViewUtils
 import org.autojs.autojs6.R
@@ -55,14 +54,14 @@ internal class PluginUpdateAllDialog private constructor(
     private val inflater = LayoutInflater.from(context)
     private val binding = DialogPluginUpdateAllBinding.inflate(inflater)
     private val rows = HashMap<String, PluginUpdateAllItemBinding>()
-    private val accent = ColorUtils.adjustColorForContrast(context.getColor(R.color.window_background), ThemeColorManager.colorPrimary, 3.2)
+    private val accent = DialogWidgetColors.textColorIn(context, 3.2)
     private val downloaded: Set<String> = downloadedPackages()
     private var groupBinding: PluginUpdateAllGroupBinding? = null
     private var incompatibleExpanded = false
     private var dialog: MaterialDialog? = null
     private val fallbackIcon: Drawable? by lazy {
         AppCompatResources.getDrawable(context, R.drawable.ic_plugin_center_default)?.mutate()?.also {
-            DrawableCompat.setTint(it, ColorUtils.adjustColorForContrast(context.getColor(R.color.window_background), ThemeColorManager.colorPrimary, 2.3))
+            DrawableCompat.setTint(it, DialogWidgetColors.iconColorIn(context, 2.3))
             DrawableCompat.setTintMode(it, PorterDuff.Mode.SRC_IN)
         }
     }

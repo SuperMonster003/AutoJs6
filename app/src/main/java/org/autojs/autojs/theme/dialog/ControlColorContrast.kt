@@ -23,6 +23,10 @@ object ControlColorContrast {
     private const val UNCHECKED_CONTRAST = 1.9
     private const val UNCHECKED_ALPHA = 0.6
 
+    /** Every channel of the image of the thumb of a switch. zh-CN: 开关滑块图片的各通道. */
+    private const val THUMB_IMAGE = 0xfa
+    private const val THUMB_CONTRAST = 3.2
+
     private const val STEP = 0.02f
     private const val STEPS = 50
 
@@ -31,6 +35,27 @@ object ControlColorContrast {
         if (ActionColorContrast.contrast(color, background) >= minimum) return color
         return adjusted(color, background, minimum, STEP) ?: adjusted(color, background, minimum, -STEP) ?: color
     }
+
+    /** The color of the played part of a slider whose thumb shows [color]. zh-CN: 滑块显示 [color] 时, 已走过部分的颜色. */
+    fun progress(color: Int, background: Int): Int {
+        val paler = readable(color, background, UNCHECKED_CONTRAST)
+        if (ActionColorContrast.contrast(paler, background) >= MINIMUM_CONTRAST) return paler
+        return ActionColorContrast.readable(paler, background, MINIMUM_CONTRAST)
+    }
+
+    /**
+     * The color of the thumb of a switch, which its drawable multiplies with the near white of its image ([THUMB_IMAGE]):
+     * on a dark background a color that stands out just enough would fall below the minimum.
+     *
+     * zh-CN: 开关滑块的颜色; 滑块的 drawable 会把它与图片的近白色 ([THUMB_IMAGE]) 相乘, 在深色背景上, 刚好看得清的颜色会因此低于要求.
+     */
+    fun thumb(color: Int, background: Int): Int {
+        val control = readable(color, background)
+        if (ActionColorContrast.contrast(shaded(control), background) >= MINIMUM_CONTRAST) return control
+        return readable(color, background, THUMB_CONTRAST)
+    }
+
+    fun shaded(color: Int): Int = intArrayOf(16, 8, 0).fold(color ushr 24) { result, shift -> (result shl 8) or ((color shr shift and 0xff) * THUMB_IMAGE / 0xff) }
 
     /** The color of the unchecked choices next to [color] for the checked ones: a paler one, which stands out as well. */
     fun unchecked(color: Int, background: Int): Int {

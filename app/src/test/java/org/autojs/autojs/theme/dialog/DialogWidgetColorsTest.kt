@@ -6,7 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The colors of the dialog controls that were given none (docs/multi-column/ROADMAP.md P13): the theme color, lighter or
+ * The colors of the dialog controls that were given none (docs/multi-column/ROADMAP.md P13, P14.2): the theme color, lighter or
  * darker where it would not stand out from the background (T100, T101, Q36, Q37). Which dialogs and controls take them,
  * and that they are those of ColorUtils.adjustColorForContrast, is checked by DialogWidgetColorsDeviceTest.
  *
@@ -52,6 +52,24 @@ class DialogWidgetColorsTest {
         assertContrast("unchecked", color, background, unchecked, 3.0)
         val shown = ActionColorContrast.contrast(unchecked, background)
         assertTrue("${hex(color)} on ${hex(background)}: checked $checked, unchecked $shown", shown <= checked + 0.2)
+    }
+
+    @Test
+    fun thePlayedPartOfASliderStandsOutAndIsNotTheStrongerOne() = everyColor { color, background ->
+        val thumb = ActionColorContrast.contrast(ControlColorContrast.readable(color, background), background)
+        val progress = ControlColorContrast.progress(color, background)
+        assertContrast("progress", color, background, progress, 3.0)
+        assertEquals("opaque", 0xff, progress ushr 24)
+        val shown = ActionColorContrast.contrast(progress, background)
+        assertTrue("${hex(color)} on ${hex(background)}: thumb $thumb, progress $shown", shown <= thumb + 0.2)
+    }
+
+    @Test
+    fun theThumbOfASwitchStandsOutAsItIsDrawn() {
+        everyColor { color, background -> assertContrast("thumb", color, background, ControlColorContrast.shaded(ControlColorContrast.thumb(color, background)), 3.0) }
+        assertEquals("the control color where it is enough", ControlColorContrast.readable(NAVAJO_WHITE, WHITE), ControlColorContrast.thumb(NAVAJO_WHITE, WHITE))
+        assertEquals(hex(0xff7b97a5.toInt()), hex(ControlColorContrast.thumb(BLUE_GREY, DARK_DIALOG)))
+        assertEquals(hex(0xffe58900.toInt()), hex(ControlColorContrast.shaded(0xffea8c00.toInt())))
     }
 
     @Test

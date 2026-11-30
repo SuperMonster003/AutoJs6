@@ -13,9 +13,8 @@ import androidx.annotation.DrawableRes
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
 import org.autojs.autojs.core.companion.CompanionFileSelection.Check
-import org.autojs.autojs.theme.ThemeColorManager
+import org.autojs.autojs.theme.dialog.DialogWidgetColors
 import org.autojs.autojs.ui.wizard.WizardUi
-import org.autojs.autojs.util.ColorUtils
 import org.autojs.autojs6.R
 import org.autojs.autojs6.databinding.ItemCompanionExportRowBinding
 import java.util.Locale
@@ -46,7 +45,7 @@ class CompanionExportRow(
 class CompanionExportRowAdapter(context: Context) : RecyclerView.Adapter<CompanionExportRowAdapter.Holder>() {
 
     private var rows: List<CompanionExportRow> = emptyList()
-    private val actionColor = ColorUtils.adjustColorForContrast(context.getColor(R.color.window_background), ThemeColorManager.colorPrimary, 2.3)
+    private val actionColor = DialogWidgetColors.textColorIn(context, 2.3)
 
     @SuppressLint("NotifyDataSetChanged")
     fun submit(rows: List<CompanionExportRow>) {

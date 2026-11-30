@@ -14,6 +14,7 @@ import android.widget.LinearLayout
 import androidx.fragment.app.DialogFragment
 import org.autojs.autojs.theme.ThemeColorHelper
 import org.autojs.autojs.theme.ThemeColorManager
+import org.autojs.autojs.theme.dialog.DialogWidgetColors
 import org.autojs.autojs6.R
 import org.autojs.autojs6.databinding.DialogNewKeyStoreBinding
 
@@ -27,6 +28,7 @@ open class NewKeyStoreDialog(
         inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?,
     ): View {
         binding = DialogNewKeyStoreBinding.inflate(inflater)
+        DialogWidgetColors.markContent(binding.root, binding.root.cardBackgroundColor.defaultColor)
         return binding.root
     }
 

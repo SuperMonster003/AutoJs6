@@ -565,7 +565,8 @@ object DialogUtils {
     fun MaterialDialog.applyProgressThemeColorTintLists(): MaterialDialog = also {
         val progressBar = progressBar ?: return@also
 
-        val fgColor = ColorUtils.adjustColorForContrast(context.getColor(R.color.dialog_progress_gray_background_tint), ThemeColorManager.colorPrimary, 2.3)
+        val onGray = ColorUtils.adjustColorForContrast(context.getColor(R.color.dialog_progress_gray_background_tint), ThemeColorManager.colorPrimary, 2.3)
+        val fgColor = DialogWidgetColors.backgroundAround(progressBar)?.let { DialogWidgetColors.controlColor(it, onGray) } ?: onGray
         val bgColor = ColorUtils.applyAlpha(fgColor, 0.2)
 
         progressBar.setProgressTintList(ColorStateList.valueOf(fgColor))

@@ -31,6 +31,11 @@ class ThemeColorTextInputLayout : TextInputLayout, ThemeColorMutable {
         ThemeColorManager.add(this)
     }
 
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        ThemeColorHelper.onAttachedToWindow(this)
+    }
+
     override fun onGlobalLayout() {
         super.onGlobalLayout()
 
