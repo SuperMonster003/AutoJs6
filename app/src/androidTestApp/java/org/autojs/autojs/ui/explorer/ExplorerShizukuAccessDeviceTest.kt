@@ -191,6 +191,7 @@ class ExplorerShizukuAccessDeviceTest {
 
     @Test
     fun eachLanguageHasTheWholeMessage() {
+        assumeTrue("Before Android 12 a toast takes as many lines as its text needs", Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
         val tooLong = ArrayList<String>()
         listOf("en", "zh", "zh-HK", "zh-TW", "ja", "ko", "fr", "es", "ru", "ar").forEach { tag ->
             val context = targetContext.createConfigurationContext(

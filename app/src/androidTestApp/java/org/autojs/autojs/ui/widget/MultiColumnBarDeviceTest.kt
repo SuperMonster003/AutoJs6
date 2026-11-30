@@ -292,12 +292,18 @@ class MultiColumnBarDeviceTest {
             val midX = (x + toX) / 2
             instrumentation.sendPointerSync(MotionEvent.obtain(down, SystemClock.uptimeMillis(), MotionEvent.ACTION_MOVE, midX, toY, 0))
             instrumentation.sendPointerSync(MotionEvent.obtain(down, SystemClock.uptimeMillis(), MotionEvent.ACTION_MOVE, toX, toY, 0))
-            // A real touchscreen resamples the moves at the frame time and extrapolates the last two of them, which took
-            // the slider of XQ-AT72 a step past its point (P8.1); one more move at the same point a frame later leaves
-            // nothing to extrapolate. zh-CN: 真机触摸屏按帧时间重采样移动事件, 并沿最后两次移动外推, XQ-AT72 上的滑块因此越过了
-            // 目标一档 (P8.1); 一帧之后在同一点再移动一次, 就没有可外推的速度.
-            SystemClock.sleep(FRAME_MS)
-            instrumentation.sendPointerSync(MotionEvent.obtain(down, SystemClock.uptimeMillis(), MotionEvent.ACTION_MOVE, toX, toY, 0))
+            // The platform resamples the moves at the frame time and extrapolates the last two of them, which takes the
+            // slider up to a step past its point (P8.1), and it keeps the extrapolated point for as long as the following
+            // moves are at the same point (InputConsumer: a finger that rests is not to jitter), so that a move at the
+            // same point does not bring the slider back (P14.3). A pixel further and back does: the two points differ, and
+            // what is extrapolated from them is less than a pixel.
+            // zh-CN: 系统按帧时间重采样移动事件, 并沿最后两次移动外推, 滑块因此最多越过目标一档 (P8.1); 只要之后的移动仍在同一点, 系统就沿用外推出的点
+            // (InputConsumer: 手指停住时不应抖动), 所以在同一点再移动一次并不能让滑块回来 (P14.3). 多移动一个像素再移回来可以: 两点不同, 且由此外推的距离
+            // 不足一个像素.
+            for (offset in listOf(1f, 0f)) {
+                SystemClock.sleep(FRAME_MS)
+                instrumentation.sendPointerSync(MotionEvent.obtain(down, SystemClock.uptimeMillis(), MotionEvent.ACTION_MOVE, toX + offset, toY, 0))
+            }
             instrumentation.waitForIdleSync()
             x = toX
             y = toY

@@ -5,6 +5,7 @@ import android.app.Application
 import android.content.Context
 import android.content.SharedPreferences
 import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import android.graphics.PointF
 import android.graphics.Rect
 import android.os.Build
@@ -241,7 +242,13 @@ class PluginCenterPanesDeviceTest {
             val recreated = page.recreate { page.scenario!!.recreate() }
             recreated.checkKept("recreated")
 
-            val rotated = recreated.recreate { recreated.scenario!!.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE } }
+            // The other orientation: the display of a tablet may be landscape by nature. zh-CN: 取另一个方向: 平板的屏幕可能本来就是横屏.
+            val rotated = recreated.recreate {
+                recreated.scenario!!.onActivity {
+                    val landscape = it.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+                    it.requestedOrientation = if (landscape) ActivityInfo.SCREEN_ORIENTATION_PORTRAIT else ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                }
+            }
             try {
                 rotated.checkKept("rotated")
             } finally {

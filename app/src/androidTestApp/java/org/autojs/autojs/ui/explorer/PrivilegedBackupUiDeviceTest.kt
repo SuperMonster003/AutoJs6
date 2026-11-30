@@ -22,6 +22,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.autojs.autojs.core.plugin.explorer.ExplorerSurface
 import org.autojs.autojs.core.pref.Pref
+import org.autojs.autojs.core.pref.keys.MiscStateKeys
 import org.autojs.autojs.core.shizuku.IUserService
 import org.autojs.autojs.model.explorer.Explorer
 import org.autojs.autojs.model.explorer.ExplorerDirPage
@@ -63,6 +64,8 @@ class PrivilegedBackupUiDeviceTest {
     private val actualSessions = mutableListOf<Uri>()
     private val preferences = listOf(EditorEnginePreferences.KEY_EDITOR_ENGINE, EditorEnginePreferences.KEY_EDITOR_ENGINE_SELECTION_MODE)
         .associateWith { Pref.get().contains(it) to Pref.get().getString(it, null) }
+    private val moreExpanded = MiscStateKeys.EXPLORER_PATH_MENU_MORE_EXPANDED
+    private val storedMoreExpanded = moreExpanded.storedOrNull()
     private lateinit var localRoot: File
     private lateinit var remoteRoot: String
     private lateinit var fixtureContext: FixtureContext
@@ -112,6 +115,7 @@ class PrivilegedBackupUiDeviceTest {
             check(localRoot.canonicalFile.parentFile == context.cacheDir.canonicalFile)
             check(localRoot.deleteRecursively())
         }
+        storedMoreExpanded.let { if (it == null) moreExpanded.remove() else moreExpanded.set(it) }
         Pref.get().edit().apply {
             preferences.forEach { (key, value) -> if (value.first) putString(key, value.second) else remove(key) }
         }.commit()
@@ -122,8 +126,12 @@ class PrivilegedBackupUiDeviceTest {
         val source = createVersions("preview.txt", "before\n", "after\n")
         val entry = entries(source).single()
         onMain { assertTrue(explorer.findViewById<View>(R.id.explorer_path_more).performClick()) }
-        await("Path menu should contain Edit backups") { onMain { windowViews().any { it.id == R.id.explorer_privileged_backups && it.isShown } } }
-        onMain { assertTrue(windowViews().last { it.id == R.id.explorer_privileged_backups && it.isShown }.performClick()) }
+        // The row is in the section "More", which shows its rows once it is expanded.
+        // zh-CN: 该行位于 "更多" 区段, 展开后才显示.
+        await("Path menu should contain More") { onMain { shownView(R.id.explorer_menu_more) != null } }
+        if (!moreExpanded.get()) onMain { assertTrue(shownView(R.id.explorer_menu_more)!!.performClick()) }
+        await("Path menu should contain Edit backups") { onMain { shownView(R.id.explorer_privileged_backups) != null } }
+        onMain { assertTrue(shownView(R.id.explorer_privileged_backups)!!.performClick()) }
         awaitRow(entry)
         openEntry(entry)
         val monitor = instrumentation.addMonitor(EditActivity::class.java.name, null, false)
@@ -356,6 +364,7 @@ class PrivilegedBackupUiDeviceTest {
     }
 
     private fun clickableParent(view: View): View? = if (view.isClickable) view else (view.parent as? View)?.let(::clickableParent)
+    private fun shownView(id: Int): View? = windowViews().lastOrNull { it.id == id && it.isShown }
     private fun windowViews() = WindowInspector.getGlobalWindowViews().flatMap(::descendants)
     private fun descendants(view: View): List<View> = buildList {
         add(view)
