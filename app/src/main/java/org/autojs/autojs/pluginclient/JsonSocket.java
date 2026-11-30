@@ -5,6 +5,7 @@ import android.content.Context;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.util.Log;
 import android.util.Pair;
 import androidx.annotation.AnyThread;
@@ -75,11 +76,14 @@ abstract public class JsonSocket extends Socket implements DevDebugTunnels.Peer,
     public static final int MAX_FRAME_SIZE = 64 * 1024 * 1024;
 
     /**
-     * Heartbeat: ping when idle for HEARTBEAT_INTERVAL, treat as dead when idle for HEARTBEAT_TIMEOUT.
-     * zh-CN: 心跳: 空闲超过 HEARTBEAT_INTERVAL 发送 ping, 空闲超过 HEARTBEAT_TIMEOUT 判定连接失效.
+     * Heartbeat (details in PeerLiveness): ping after HEARTBEAT_INTERVAL without a whole message, treat as dead after
+     * HEARTBEAT_TIMEOUT without a byte; while a frame arrives, ping every RECEIVING_PING_INTERVAL as well.
+     * zh-CN: 心跳 (细节见 PeerLiveness): HEARTBEAT_INTERVAL 内没有完整消息则发送 ping, HEARTBEAT_TIMEOUT 内没有任何字节则判定连接失效;
+     * 接收一帧的途中另外每 RECEIVING_PING_INTERVAL 发送一次 ping.
      */
     public static final long HEARTBEAT_INTERVAL = 20_000L;
     public static final long HEARTBEAT_TIMEOUT = 60_000L;
+    public static final long RECEIVING_PING_INTERVAL = 5_000L;
 
     /**
      * Max pending outbound messages per connection; exceeding it means the peer is not reading.
@@ -155,6 +159,9 @@ abstract public class JsonSocket extends Socket implements DevDebugTunnels.Peer,
     private volatile long mLastInboundAt = System.currentTimeMillis();
     private volatile boolean mHeartbeatStarted = false;
 
+    private final PeerLiveness mLiveness = new PeerLiveness(
+            HEARTBEAT_INTERVAL, HEARTBEAT_TIMEOUT, RECEIVING_PING_INTERVAL, SystemClock::elapsedRealtime);
+
     // Peer metadata from its hello (extension 1.1.0+ sends name/platform) and the reason of its `bye`, if any.
     // zh-CN: 对端 hello 中的元数据 (插件 1.1.0+ 携带 name/platform) 及其 `bye` 原因 (如有).
     @Nullable
@@ -181,18 +188,17 @@ abstract public class JsonSocket extends Socket implements DevDebugTunnels.Peer,
             if (!isSocketReady()) {
                 return;
             }
-            long idle = System.currentTimeMillis() - mLastInboundAt;
-            if (idle >= HEARTBEAT_TIMEOUT) {
+            PeerLiveness.Check check = mLiveness.check();
+            if (check.lostAfterMillis != null) {
+                long idle = check.lostAfterMillis;
                 Log.w(TAG, "heartbeat timed out after " + idle + " ms");
                 onSocketError(new SocketTimeoutException("Heartbeat timed out after " + idle + " ms"));
                 return;
             }
-            if (idle >= HEARTBEAT_INTERVAL) {
-                JsonObject data = new JsonObject();
-                data.addProperty("ts", System.currentTimeMillis());
-                writeData(TYPE_PING, data);
+            if (check.ping != null) {
+                writePing(check.ping);
             }
-            mHandler.postDelayed(this, HEARTBEAT_INTERVAL);
+            mHandler.postDelayed(this, check.nextMillis);
         }
     };
 
@@ -292,6 +298,7 @@ abstract public class JsonSocket extends Socket implements DevDebugTunnels.Peer,
         return mPeerHelloAt;
     }
 
+    /** Time of the last received byte. zh-CN: 最近一次收到字节的时间. */
     public long getLastInboundAt() {
         return mLastInboundAt;
     }
@@ -392,8 +399,17 @@ abstract public class JsonSocket extends Socket implements DevDebugTunnels.Peer,
         writeMap(TYPE_COMMAND, builder.build());
     }
 
-    public void onMessage(String text) {
+    /** Bytes arrived; the frame they belong to may still be incomplete. zh-CN: 收到字节; 所属的帧可能还不完整. */
+    private void onBytesReceived() {
         mLastInboundAt = System.currentTimeMillis();
+        PeerLiveness.Ping ping = mLiveness.onReceived();
+        if (ping != null) {
+            writePing(ping);
+        }
+    }
+
+    public void onMessage(String text) {
+        mLiveness.onMessage();
         if (BuildConfig.DEBUG) {
             Log.d(TAG, "onMessage: text = " + abbreviate(text));
         }
@@ -401,7 +417,7 @@ abstract public class JsonSocket extends Socket implements DevDebugTunnels.Peer,
     }
 
     public void onMessage(ByteString bytes) {
-        mLastInboundAt = System.currentTimeMillis();
+        mLiveness.onMessage();
         // Never stringify the payload here: a project archive can be tens of megabytes (OOM).
         // zh-CN: 切勿在此将载荷转为字符串: 项目归档可能达数十 MB (会导致 OOM).
         Log.d(TAG, "onMessage: bytes length = " + bytes.size() + ", md5 hex = " + bytes.md5().hex());
@@ -531,7 +547,7 @@ abstract public class JsonSocket extends Socket implements DevDebugTunnels.Peer,
             return;
         }
         mHeartbeatStarted = true;
-        mLastInboundAt = System.currentTimeMillis();
+        mLiveness.start();
         mHandler.removeCallbacks(mHeartbeatRunnable);
         mHandler.postDelayed(mHeartbeatRunnable, HEARTBEAT_INTERVAL);
     }
@@ -639,6 +655,15 @@ abstract public class JsonSocket extends Socket implements DevDebugTunnels.Peer,
         writeEnvelope(type, null, data);
     }
 
+    private void writePing(@NonNull PeerLiveness.Ping ping) {
+        JsonObject data = new JsonObject();
+        data.addProperty("ts", System.currentTimeMillis());
+        JsonObject json = new JsonObject();
+        json.addProperty("type", TYPE_PING);
+        json.add("data", data);
+        writeMessage(json, true, () -> mLiveness.onWritten(ping));
+    }
+
     /**
      * Write a `dap` tunnel frame (P2.4); debug logs carry its kind and size, never the DAP message.
      * zh-CN: 写入 `dap` 隧道帧 (P2.4); 调试日志只记录种类与大小, 不记录 DAP 消息.
@@ -660,7 +685,7 @@ abstract public class JsonSocket extends Socket implements DevDebugTunnels.Peer,
         JsonObject json = new JsonObject();
         json.addProperty("type", TYPE_DAP);
         json.add("data", data);
-        writeMessage(json, false);
+        writeMessage(json, false, null);
     }
 
     @Nullable
@@ -697,10 +722,10 @@ abstract public class JsonSocket extends Socket implements DevDebugTunnels.Peer,
      * zh-CN: 将 JSON 帧放入本连接的写入队列, 不阻塞调用方.
      */
     private void writeMessage(JsonElement element) {
-        writeMessage(element, true);
+        writeMessage(element, true, null);
     }
 
-    private void writeMessage(JsonElement element, boolean logContent) {
+    private void writeMessage(JsonElement element, boolean logContent, @Nullable Runnable onWritten) {
         String json = element.toString();
         if (BuildConfig.DEBUG) {
             Log.d(TAG, "writeMessage: length = " + json.length() + (logContent ? ", json = " + abbreviate(json) : ""));
@@ -710,6 +735,9 @@ abstract public class JsonSocket extends Socket implements DevDebugTunnels.Peer,
             mWriteExecutor.execute(() -> {
                 try {
                     writeFrame(getSocket(), payload, Type.JSON);
+                    if (onWritten != null) {
+                        onWritten.run();
+                    }
                 } catch (IOException e) {
                     e.printStackTrace();
                     // Fail fast on write errors to avoid half-dead connections.
@@ -737,7 +765,7 @@ abstract public class JsonSocket extends Socket implements DevDebugTunnels.Peer,
             byte[] headerBytes = getHeaderBytes(new int[]{payload.length, messageType});
 
             synchronized (mWriteLock) {
-                OutputStream os = socket.getOutputStream();
+                OutputStream os = new PeerLiveness.Output(socket.getOutputStream(), mLiveness::onTaken);
                 BufferedOutputStream writer = new BufferedOutputStream(os);
 
                 writer.write(headerBytes);
@@ -775,6 +803,7 @@ abstract public class JsonSocket extends Socket implements DevDebugTunnels.Peer,
             // zh-CN: 在 TCP 层检测失效对端, 并避免小帧的 Nagle 延迟.
             socket.setKeepAlive(true);
             socket.setTcpNoDelay(true);
+            socket.setSendBufferSize(PeerLiveness.SEND_BUFFER_BYTES);
         } catch (Exception e) {
             e.printStackTrace();
         }
@@ -783,7 +812,7 @@ abstract public class JsonSocket extends Socket implements DevDebugTunnels.Peer,
             // Use byte stream to read framed binary protocol reliably.
             // zh-CN: 使用字节流读取分帧二进制协议, 提升可靠性.
             try (InputStream inputStream = socket.getInputStream();
-                 BufferedInputStream bis = new BufferedInputStream(inputStream)
+                 BufferedInputStream bis = new BufferedInputStream(new PeerLiveness.Input(inputStream, this::onBytesReceived))
             ) {
                 Log.d(TAG, "bufferedReader is reading...");
 
