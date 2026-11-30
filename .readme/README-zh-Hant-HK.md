@@ -346,6 +346,9 @@ AutoJs4 同時是 AutoJs6 的行為基準: 除少數特定情況外, 能在 Auto
 * `修復` 文件管理器中瀏覽壓縮檔時, "文件編碼" 對話框的單選按鈕固定為藍色, 不隨主題色變化的問題
 * `修復` 文件管理器中用 "複製到" 把目錄複製到它本身或其子目錄中時會不斷嵌套複製的問題 (現在會提示不能這樣複製或移動)
 * `修復` 文件管理器與插件中心多選期間, 從頁面底部彈出的提示 (如複製或移動完成時的 "已完成", "複製到另一個窗格" 等按鈕變暗時的原因說明, 主頁的歡迎提示, 權限提醒與新版本提示) 蓋住多選工具欄, 提示顯示期間無法點按工具欄按鈕的問題 (現在多選工具欄顯示期間這些提示顯示在工具欄上方, 工具欄收起後回到底部)
+* `修復` 文件管理器返回先前的目錄, 進入或退出分屏, 或頁面被系統重建後, 列表頂部只露出一部分的條目移到顯示範圍之外 (列表停在下一個條目的頂部) 的問題, 以及頁面重建後目前目錄中收起的文件夾或文件分類重新展開的問題
+* `修復` 文件管理器, 特權編輯備份與代碼編輯器中選擇以 Shizuku 存取後, 在授權對話框中拒絕時沒有任何說明, 以及拒絕且不再詢問 (如 Sui 的同名選項) 後再次選擇沒有任何反應的問題 (現在提示授權已被拒絕與接下來的做法)
+* `修復` 文件管理器以 Shizuku 或 Root 讀取 Android/data 等受限目錄失敗時, 頁面只建議改用 Shizuku 或 Root 而不顯示失敗原因的問題
 * `修復` project.json 的 permissions 未包含前台服務權限時, 打包應用在設置頁開啓 "前台服務" 即崩潰的問題; 現在打包時始終保留 FOREGROUND_SERVICE 與 FOREGROUND_SERVICE_SPECIAL_USE 兩項權限 (打包頁中這兩項固定勾選), 應用缺少這兩項權限時不再開啓前台服務, 改為提示原因 _[`issue #594`](http://issues.autojs6.com/594)_
 * `修復` project.json 的 permissions 未包含 FOREGROUND_SERVICE_MEDIA_PROJECTION 時, 打包應用在 Android 14 及以上版本調用 images.requestScreenCapture 仍彈出截圖授權, 同意後才因系統拒絕啓動前台服務而失敗的問題; 現在缺少該權限時不再彈出授權, images.requestScreenCapture 直接拋出寫明所缺權限的異常; 已打包的應用需用 6.8.1 或更高版本的 APK Builder Template 插件重新打包 _[`issue #594`](http://issues.autojs6.com/594)_
 * `修復` 打包應用在 Android 11 及以上看不到其他應用, app.launch / launchPackage / launchApp 對已安裝的應用返回 false 且不打開界面, app.isInstalled 與 app.getPackageName 等也按未安裝處理的問題 (打包時未勾選 QUERY_ALL_PACKAGES 權限時出現); 現在打包應用可以看到有桌面圖標的應用, 操作沒有桌面圖標的應用時仍需勾選該權限; 已打包的應用需用 6.8.1 或更高版本的 APK Builder Template 插件重新打包

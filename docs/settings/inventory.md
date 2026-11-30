@@ -2,7 +2,7 @@
 
 由 `tools/settings/inventory.py` 生成, 不要手工编辑; kind / 分类 id / 备注来自 `tools/settings/classification.json`. 路线图见 [ROADMAP.md](ROADMAP.md) (P0.2 / P0.3).
 
-- 生成日期: 2026-11-29, 扫描基线: `master@1fb33b66d` (扫描范围内未提交文件 8 个)
+- 生成日期: 2026-11-30, 扫描基线: `master@37c03eeab` (扫描范围内未提交文件 0 个)
 - 源码路径相对 `org/autojs/autojs/` (`app/src/main/java` 与 app 风味源集 `app/src/app/java`, 后者自 inrt-slim P4.3 起放宿主界面簇; 其他包保留 `com/...` 等前缀); 资源路径相对 `app/src/main/`.
 - 引用处只计非注释行; 超过 6 处时只列前 6 处, 完整列表见 JSON 基线.
 - kind: Setting (用户设置), State (记忆型状态, 归 `other`), Cache (缓存, 不可导出), ValueConstant (设置值常量, 列表项候选值或默认值别名), Excluded (不是偏好键或永久排除, 见 ROADMAP 附录 A.2).
@@ -16,7 +16,7 @@
 | 设置页中不经字符串资源的字面量键 | 7 (developer_options 2, plugin_center_preferences 5) |
 | 不在设置页的 `key_*` 键 | 232 |
 | 源码 (`app/src/main/java` 与 `app/src/app/java`) 没有引用的键 | 4 (其中设置页, 数组与其他资源也没有引用的 0 个: 无) |
-| 源码字面量键 (不对应 `key_*` 资源) | 140 |
+| 源码字面量键 (不对应 `key_*` 资源) | 141 |
 | 命名 SharedPreferences / 调用文件 / 已登记 `StoreId` | 30 / 10 / 30 |
 | 绕过 `Pref` 读默认偏好的文件 | 0 |
 | 经 `Pref.` 读写的文件 (不含两个 `Pref.kt`) | 38 |
@@ -36,7 +36,7 @@ kind 统计 (`key_*` 资源): Setting 157, State 42, Cache 1, ValueConstant 111,
 | `key_about_app_and_developer` | 设置 > 关于 |  | Excluded |  | 动作条目 (打开关于页), 不持久化值 |
 | `key_about_app_tips` | 设置 > 关于 |  | Excluded |  | 动作条目 (提示对话框), 不持久化值 |
 | `key_ace_custom_scrollbar_enabled` | 代码编辑器设置 > 外观 | core/pref/keys/EditorKeys.kt:143, ui/settings/CodeEditorSettingsFragment.kt:252, ui/settings/EditorSettingActionRegistry.kt:33, ui/edit/editor/EditorDisplayPreferences.kt:22 | Setting | `editor_appearance` | 开关 |
-| `key_ace_editor_font` | 代码编辑器设置 > 外观 | core/pref/keys/EditorKeys.kt:110, ui/edit/EditorView.kt:1072, ui/settings/CodeEditorSettingsFragment.kt:245, ui/settings/CodeEditorSettingsFragment.kt:287, ui/settings/EditorSettingActionRegistry.kt:22, ui/edit/editor/ace/AceEditorFontPreferences.kt:7 | Setting | `editor_appearance`, deployment `DOWNLOAD_EDITOR_FONT` | 字体 id; 字体未安装时作为部署项下载 (D20 / Q2) |
+| `key_ace_editor_font` | 代码编辑器设置 > 外观 | core/pref/keys/EditorKeys.kt:110, ui/edit/EditorView.kt:1073, ui/settings/CodeEditorSettingsFragment.kt:245, ui/settings/CodeEditorSettingsFragment.kt:287, ui/settings/EditorSettingActionRegistry.kt:22, ui/edit/editor/ace/AceEditorFontPreferences.kt:7 | Setting | `editor_appearance`, deployment `DOWNLOAD_EDITOR_FONT` | 字体 id; 字体未安装时作为部署项下载 (D20 / Q2) |
 | `key_ace_editor_font_cascadia_code` |  | core/pref/keys/EditorKeys.kt:73 | ValueConstant |  | 字体 id 常量, 源码与资源均无引用 (Q12) |
 | `key_ace_editor_font_fira_code` |  | core/pref/keys/EditorKeys.kt:74 | ValueConstant |  | 字体 id 常量, 源码与资源均无引用 (Q12) |
 | `key_ace_editor_font_hack` |  | core/pref/keys/EditorKeys.kt:75 | ValueConstant |  | 字体 id 常量, 源码与资源均无引用 (Q12) |
@@ -54,9 +54,9 @@ kind 统计 (`key_*` 资源): Setting 157, State 42, Cache 1, ValueConstant 111,
 | `key_ace_inline_completion_preview_enabled` | 代码编辑器设置 > 智能提示 | core/pref/keys/EditorKeys.kt:285, ui/settings/CodeEditorSettingsFragment.kt:268, ui/settings/EditorSettingActionRegistry.kt:49, ui/edit/editor/EditorDisplayPreferences.kt:34 | Setting | `editor_smart_hint` | 开关 |
 | `key_ace_language_support_matrix` | 代码编辑器设置 > 辅助 | core/pref/keys/EditorKeys.kt:359, ui/settings/CodeEditorSettingsFragment.kt:293, ui/settings/EditorSettingActionRegistry.kt:38 | Excluded |  | 动作条目 (语言支持矩阵对话框), 不持久化值 |
 | `key_ace_line_numbers_enabled` | 代码编辑器设置 > 边栏标记 | core/pref/keys/EditorKeys.kt:299, ui/settings/EditorSettingActionRegistry.kt:54, ui/edit/editor/EditorDisplayPreferences.kt:9 | Setting | `editor_gutter` | 开关 |
-| `key_ace_lsp_declaration_groups` | 代码编辑器设置 > 辅助 | core/pref/keys/EditorKeys.kt:218, ui/edit/EditorView.kt:1087, ui/settings/CodeEditorSettingsFragment.kt:295, ui/settings/EditorSettingActionRegistry.kt:40, ui/edit/editor/ace/AceEditorLspPreferences.kt:11 | Setting | `editor_assistance` | 声明组集合 |
-| `key_ace_lsp_enabled` | 代码编辑器设置 > 辅助 | core/pref/keys/EditorKeys.kt:201, ui/edit/EditorView.kt:1086, ui/settings/CodeEditorSettingsFragment.kt:93, ui/settings/CodeEditorSettingsFragment.kt:256, ui/settings/EditorSettingActionRegistry.kt:39, ui/edit/editor/ace/AceEditorLspPreferences.kt:8 | Setting | `editor_assistance` | 开关 |
-| `key_ace_lsp_file_types` | 代码编辑器设置 > 辅助 | core/pref/keys/EditorKeys.kt:211, ui/edit/EditorView.kt:1088, ui/settings/CodeEditorSettingsFragment.kt:296, ui/settings/EditorSettingActionRegistry.kt:41, ui/edit/editor/ace/AceEditorLspPreferences.kt:9 | Setting | `editor_assistance` | 文件类型列表; 迁移版本号见字面量键 `key_$_ace_lsp_file_types_revision` |
+| `key_ace_lsp_declaration_groups` | 代码编辑器设置 > 辅助 | core/pref/keys/EditorKeys.kt:218, ui/edit/EditorView.kt:1088, ui/settings/CodeEditorSettingsFragment.kt:295, ui/settings/EditorSettingActionRegistry.kt:40, ui/edit/editor/ace/AceEditorLspPreferences.kt:11 | Setting | `editor_assistance` | 声明组集合 |
+| `key_ace_lsp_enabled` | 代码编辑器设置 > 辅助 | core/pref/keys/EditorKeys.kt:201, ui/edit/EditorView.kt:1087, ui/settings/CodeEditorSettingsFragment.kt:93, ui/settings/CodeEditorSettingsFragment.kt:256, ui/settings/EditorSettingActionRegistry.kt:39, ui/edit/editor/ace/AceEditorLspPreferences.kt:8 | Setting | `editor_assistance` | 开关 |
+| `key_ace_lsp_file_types` | 代码编辑器设置 > 辅助 | core/pref/keys/EditorKeys.kt:211, ui/edit/EditorView.kt:1089, ui/settings/CodeEditorSettingsFragment.kt:296, ui/settings/EditorSettingActionRegistry.kt:41, ui/edit/editor/ace/AceEditorLspPreferences.kt:9 | Setting | `editor_assistance` | 文件类型列表; 迁移版本号见字面量键 `key_$_ace_lsp_file_types_revision` |
 | `key_ace_print_margin_enabled` | 代码编辑器设置 > 外观 | core/pref/keys/EditorKeys.kt:122, ui/settings/CodeEditorSettingsFragment.kt:248, ui/settings/EditorSettingActionRegistry.kt:27, ui/edit/editor/EditorDisplayPreferences.kt:10 | Setting | `editor_appearance` | 开关 |
 | `key_ace_scrollbar_auto_hide_enabled` | 代码编辑器设置 > 外观 | core/pref/keys/EditorKeys.kt:146, ui/settings/CodeEditorSettingsFragment.kt:253, ui/settings/EditorSettingActionRegistry.kt:34, ui/edit/editor/EditorDisplayPreferences.kt:23 | Setting | `editor_appearance` | 开关 |
 | `key_ace_semantic_languages` | 代码编辑器设置 > 辅助 | core/pref/keys/EditorKeys.kt:360, ui/settings/CodeEditorSettingsFragment.kt:297, ui/settings/EditorSettingActionRegistry.kt:42 | Excluded |  | 动作条目, 值存于 5 个 `key_$_ace_semantic_*_enabled` 字面量键 |
@@ -135,11 +135,11 @@ kind 统计 (`key_*` 资源): Setting 157, State 42, Cache 1, ValueConstant 111,
 | `key_editor_auto_show_log_bottom_sheet_on_run` | 设置 > 代码编辑器; 代码编辑器设置 > 日志 | core/pref/keys/EditorKeys.kt:177, ui/settings/EditorSettingActionRegistry.kt:36, ui/settings/PreferencesFragment.kt:103, ui/settings/PreferencesFragment.kt:116 | Setting | `editor_log` | 开关, 设置页与代码编辑器设置两处 |
 | `key_editor_breakpoint_markers_enabled` | 代码编辑器设置 > 边栏标记 | core/pref/keys/EditorKeys.kt:305, ui/settings/EditorSettingActionRegistry.kt:53, ui/edit/editor/EditorDisplayPreferences.kt:12 | Setting | `editor_gutter` | 开关 |
 | `key_editor_code_highlight_threshold_bytes` | 代码编辑器设置 > 性能 | core/pref/keys/EditorKeys.kt:321, ui/settings/CodeEditorSettingsFragment.kt:269, ui/settings/EditorSettingActionRegistry.kt:57 | Setting | `editor_performance` | 阈值 |
-| `key_editor_engine` | 设置 > 代码编辑器; 代码编辑器设置 > 常规 | core/pref/keys/EditorKeys.kt:97, ui/edit/EditorView.kt:1078, ui/settings/CodeEditorSettingsFragment.kt:92, ui/settings/CodeEditorSettingsFragment.kt:99, ui/settings/EditorSettingActionRegistry.kt:19, ui/settings/PreferencesFragment.kt:101 等 8 处 | Setting | `editor_general` | 列表项, 与字面量键 `key_$_editor_engine_selection_mode` 一起写入 |
+| `key_editor_engine` | 设置 > 代码编辑器; 代码编辑器设置 > 常规 | core/pref/keys/EditorKeys.kt:97, ui/edit/EditorView.kt:1079, ui/settings/CodeEditorSettingsFragment.kt:92, ui/settings/CodeEditorSettingsFragment.kt:99, ui/settings/EditorSettingActionRegistry.kt:19, ui/settings/PreferencesFragment.kt:101 等 8 处 | Setting | `editor_general` | 列表项, 与字面量键 `key_$_editor_engine_selection_mode` 一起写入 |
 | `key_editor_engine_ace` | 候选值 `keys_editor_engine` (`key_editor_engine`) | core/pref/keys/EditorKeys.kt:45 | ValueConstant |  | 候选值 |
 | `key_editor_engine_native` | 候选值 `keys_editor_engine` (`key_editor_engine`); 默认值 `default_key_editor_engine` | core/pref/keys/EditorKeys.kt:45 | ValueConstant |  | 候选值, 默认值 |
 | `key_editor_fold_markers_enabled` | 代码编辑器设置 > 边栏标记 | core/pref/keys/EditorKeys.kt:308, ui/settings/CodeEditorSettingsFragment.kt:261, ui/settings/EditorSettingActionRegistry.kt:55, ui/edit/editor/EditorDisplayPreferences.kt:13 | Setting | `editor_gutter` | 开关 |
-| `key_editor_fullscreen_mode` | 代码编辑器设置 > 外观 | core/pref/keys/EditorKeys.kt:149, ui/edit/EditorView.kt:1079, ui/settings/EditorSettingActionRegistry.kt:24 | Setting | `editor_appearance` | 开关, 编辑器菜单也会写入 |
+| `key_editor_fullscreen_mode` | 代码编辑器设置 > 外观 | core/pref/keys/EditorKeys.kt:149, ui/edit/EditorView.kt:1080, ui/settings/EditorSettingActionRegistry.kt:24 | Setting | `editor_appearance` | 开关, 编辑器菜单也会写入 |
 | `key_editor_gutter_width_mode` | 代码编辑器设置 > 边栏标记 | core/pref/keys/EditorKeys.kt:312, ui/settings/CodeEditorSettingsFragment.kt:260, ui/settings/EditorSettingActionRegistry.kt:52, ui/edit/editor/EditorDisplayPreferences.kt:14 | Setting | `editor_gutter` | 列表项 |
 | `key_editor_gutter_width_mode_dynamic` | 候选值 `keys_editor_gutter_width_mode` (`key_editor_gutter_width_mode`); 默认值 `default_key_editor_gutter_width_mode` | core/pref/keys/EditorKeys.kt:49 | ValueConstant |  | 候选值, 默认值 |
 | `key_editor_gutter_width_mode_fixed` | 候选值 `keys_editor_gutter_width_mode` (`key_editor_gutter_width_mode`) | core/pref/keys/EditorKeys.kt:49 | ValueConstant |  | 候选值 |
@@ -152,16 +152,16 @@ kind 统计 (`key_*` 资源): Setting 157, State 42, Cache 1, ValueConstant 111,
 | `key_editor_log_panel_time_visible` |  | core/pref/keys/EditorKeys.kt:190 | Setting | `editor_log` | ConsoleTimeSettings.EDITOR_PANEL |
 | `key_editor_log_panel_typescript_console_visible` |  | core/pref/keys/EditorKeys.kt:196 | Setting | `editor_log` | 日志面板开关 |
 | `key_editor_pinch_to_zoom_change_text_size` | 候选值 `keys_editor_pinch_to_zoom_strategy`; 默认值 `default_key_editor_pinch_to_zoom_strategy` | core/pref/keys/EditorKeys.kt:87, ui/settings/EditorPinchToZoomPreference.kt:82 | ValueConstant |  | 旧策略键 `key_editor_pinch_to_zoom_strategy` 的候选值, `default_key_editor_pinch_to_zoom_strategy` 的目标 |
-| `key_editor_pinch_to_zoom_change_text_size_enabled` | 代码编辑器设置 > 操作手势 | core/pref/keys/EditorKeys.kt:294, ui/edit/EditorView.kt:1085, ui/settings/EditorSettingActionRegistry.kt:50, ui/settings/EditorSettingActionRegistry.kt:11 | Setting | `editor_gestures` | 开关, 取代旧策略键 |
+| `key_editor_pinch_to_zoom_change_text_size_enabled` | 代码编辑器设置 > 操作手势 | core/pref/keys/EditorKeys.kt:294, ui/edit/EditorView.kt:1086, ui/settings/EditorSettingActionRegistry.kt:50, ui/settings/EditorSettingActionRegistry.kt:11 | Setting | `editor_gestures` | 开关, 取代旧策略键 |
 | `key_editor_pinch_to_zoom_disable` | 候选值 `keys_editor_pinch_to_zoom_strategy` | core/pref/keys/EditorKeys.kt:88, ui/edit/editor/EditorPinchToZoomPreferences.kt:15, ui/edit/editor/EditorPinchToZoomPreferences.kt:22 | ValueConstant |  | 旧策略键的候选值, 迁移时比较 |
 | `key_editor_pinch_to_zoom_scale_view` |  | core/pref/keys/EditorKeys.kt:89, ui/settings/EditorPinchToZoomPreference.kt:81 | ValueConstant |  | 旧策略键的候选值, 只在未被设置页引用的 EditorPinchToZoomPreference 中使用 |
 | `key_editor_pinch_to_zoom_strategy` |  | core/pref/keys/MiscStateKeys.kt:51, ui/settings/EditorSettingActionRegistry.kt:10 | State | `other` | 旧版策略设置, 只作 migrateLegacyPreferenceIfNeeded 的迁移来源; 写入方 EditorPinchToZoomPreference 已不在任何设置页; P4.2 声明为 MiscStateKeys |
 | `key_editor_shortcut_input_bar` | 代码编辑器设置 > 辅助 | core/pref/keys/EditorKeys.kt:361, ui/settings/EditorSettingActionRegistry.kt:37 | Excluded |  | 动作条目, 打开 SymbolsSettingsActivity (数据在命名存储 `editor_symbols_config`) |
-| `key_editor_text_size` | 代码编辑器设置 > 外观 | core/pref/keys/EditorKeys.kt:154, ui/edit/EditorView.kt:1071, ui/settings/EditorSettingActionRegistry.kt:23 | Setting | `editor_appearance` | 字号 |
-| `key_editor_theme` | 代码编辑器设置 > 外观 | core/pref/keys/EditorKeys.kt:160, ui/edit/EditorView.kt:1073, ui/settings/CodeEditorSettingsFragment.kt:101, ui/settings/CodeEditorSettingsFragment.kt:105, ui/settings/CodeEditorSettingsFragment.kt:278, ui/settings/EditorSettingActionRegistry.kt:21 | Setting | `editor_appearance` | 统一模式下的主题名 |
-| `key_editor_theme_dark` |  | core/pref/keys/EditorKeys.kt:166, ui/edit/EditorView.kt:1075, ui/settings/CodeEditorSettingsFragment.kt:103 | Setting | `editor_appearance` | 分离模式下的深色主题名 (Themes.java) |
-| `key_editor_theme_light` |  | core/pref/keys/EditorKeys.kt:163, ui/edit/EditorView.kt:1074, ui/settings/CodeEditorSettingsFragment.kt:102 | Setting | `editor_appearance` | 分离模式下的浅色主题名 (Themes.java) |
-| `key_editor_theme_mode` | 代码编辑器设置 > 外观 | core/pref/keys/EditorKeys.kt:170, ui/edit/EditorView.kt:1076, ui/settings/CodeEditorSettingsFragment.kt:100, ui/settings/EditorSettingActionRegistry.kt:20 | Setting | `editor_appearance` | 列表项 |
+| `key_editor_text_size` | 代码编辑器设置 > 外观 | core/pref/keys/EditorKeys.kt:154, ui/edit/EditorView.kt:1072, ui/settings/EditorSettingActionRegistry.kt:23 | Setting | `editor_appearance` | 字号 |
+| `key_editor_theme` | 代码编辑器设置 > 外观 | core/pref/keys/EditorKeys.kt:160, ui/edit/EditorView.kt:1074, ui/settings/CodeEditorSettingsFragment.kt:101, ui/settings/CodeEditorSettingsFragment.kt:105, ui/settings/CodeEditorSettingsFragment.kt:278, ui/settings/EditorSettingActionRegistry.kt:21 | Setting | `editor_appearance` | 统一模式下的主题名 |
+| `key_editor_theme_dark` |  | core/pref/keys/EditorKeys.kt:166, ui/edit/EditorView.kt:1076, ui/settings/CodeEditorSettingsFragment.kt:103 | Setting | `editor_appearance` | 分离模式下的深色主题名 (Themes.java) |
+| `key_editor_theme_light` |  | core/pref/keys/EditorKeys.kt:163, ui/edit/EditorView.kt:1075, ui/settings/CodeEditorSettingsFragment.kt:102 | Setting | `editor_appearance` | 分离模式下的浅色主题名 (Themes.java) |
+| `key_editor_theme_mode` | 代码编辑器设置 > 外观 | core/pref/keys/EditorKeys.kt:170, ui/edit/EditorView.kt:1077, ui/settings/CodeEditorSettingsFragment.kt:100, ui/settings/EditorSettingActionRegistry.kt:20 | Setting | `editor_appearance` | 列表项 |
 | `key_editor_theme_mode_separate` | 候选值 `keys_editor_theme_mode` (`key_editor_theme_mode`); 默认值 `default_key_editor_theme_mode` | core/pref/keys/EditorKeys.kt:46 | ValueConstant |  | 候选值, 默认值 |
 | `key_editor_theme_mode_unified` | 候选值 `keys_editor_theme_mode` (`key_editor_theme_mode`) | core/pref/keys/EditorKeys.kt:46, ui/edit/theme/Themes.java:252 | ValueConstant |  | 候选值 |
 | `key_editor_word_wrap_indent_style` | 代码编辑器设置 > 外观 | core/pref/keys/EditorKeys.kt:135, ui/settings/CodeEditorSettingsFragment.kt:307, ui/settings/CodeEditorSettingsFragment.kt:312, ui/settings/EditorSettingActionRegistry.kt:31, ui/edit/editor/EditorDisplayPreferences.kt:8 | Setting | `editor_appearance` | 列表项 |
@@ -170,7 +170,7 @@ kind 统计 (`key_*` 资源): Setting 157, State 42, Cache 1, ValueConstant 111,
 | `key_enable_a11y_service_with_root_access` | 设置 > 无障碍服务; 其他资源 res/xml/fragment_preferences_inrt.xml:85 | core/pref/keys/A11yKeys.kt:21, inrt/Pref.kt:40, runtime/api/modules/settings/Settings.kt:37 | Setting | `a11y` | 开关, 也是脚本 API settings 的 ROOT_ACCESSIBILITY_SERVICE |
 | `key_enable_a11y_service_with_secure_settings` | 设置 > 无障碍服务 | core/pref/keys/A11yKeys.kt:27 | Setting | `a11y` | 开关 |
 | `key_enable_a11y_service_with_shizuku` | 设置 > 无障碍服务 | core/pref/keys/A11yKeys.kt:33 | Setting | `a11y` | 开关 |
-| `key_enable_observe_key` |  | core/pref/keys/MiscStateKeys.kt:347 | State | `other` | 按键观察, 源码与资源均无读写方, 不作为可导入设置 (Q12 已拍板); P4.2 声明为 MiscStateKeys, 只登记不使用 |
+| `key_enable_observe_key` |  | core/pref/keys/MiscStateKeys.kt:359 | State | `other` | 按键观察, 源码与资源均无读写方, 不作为可导入设置 (Q12 已拍板); P4.2 声明为 MiscStateKeys, 只登记不使用 |
 | `key_explorer_columns` | 设置 > 文件管理器 |  | Excluded |  | 动作条目 (设置页 "列数" 打开列数对话框, 值存于 key_explorer_columns_portrait / _landscape; docs/explorer/ROADMAP.md D13) |
 | `key_explorer_columns_1` |  | core/pref/keys/ExplorerKeys.kt:56, core/pref/keys/PluginCenterKeys.kt:58 | ValueConstant |  | 候选值 |
 | `key_explorer_columns_10` |  | core/pref/keys/ExplorerKeys.kt:65, core/pref/keys/PluginCenterKeys.kt:67 | ValueConstant |  | 候选值 |
@@ -208,7 +208,7 @@ kind 统计 (`key_*` 资源): Setting 157, State 42, Cache 1, ValueConstant 111,
 | `key_explorer_pane_start_directory_working` | 默认值 `default_key_explorer_pane_start_directory` | core/pref/keys/ExplorerKeys.kt:314 | ValueConstant |  | 候选值 (默认) |
 | `key_explorer_panes_landscape` |  | core/pref/keys/ExplorerKeys.kt:236 | Setting | `explorer` | 文件列表横屏分栏数: 1 - 16 (每栏不窄于 180 dp, 排版时收紧), 默认 2 (docs/multi-column/ROADMAP.md T3 / T5) |
 | `key_explorer_panes_portrait` |  | core/pref/keys/ExplorerKeys.kt:229 | Setting | `explorer` | 文件列表竖屏分栏数: 1 - 16 (每栏不窄于 180 dp, 排版时收紧), 默认 2 (docs/multi-column/ROADMAP.md T3 / T5) |
-| `key_explorer_path_menu_more_expanded` |  | core/pref/keys/MiscStateKeys.kt:328 | State | `other` | 路径菜单 "更多" 区段的展开状态 (docs/explorer/ROADMAP.md T9), 不随文件管理器分类导出 |
+| `key_explorer_path_menu_more_expanded` |  | core/pref/keys/MiscStateKeys.kt:340 | State | `other` | 路径菜单 "更多" 区段的展开状态 (docs/explorer/ROADMAP.md T9), 不随文件管理器分类导出 |
 | `key_explorer_playback_history` | 设置 > 文件管理器 | core/pref/keys/ExplorerKeys.kt:111 | Setting | `explorer` | 开关; 历史数据在命名存储 `explorer_playback_history` (永久排除) |
 | `key_explorer_recent_history` | 设置 > 文件管理器 | core/pref/keys/ExplorerKeys.kt:169 | Setting | `explorer` | 开关 "记录最近访问", 默认开 (docs/explorer/ROADMAP.md D9 / T6) |
 | `key_explorer_recent_items` |  | core/pref/keys/ExplorerKeys.kt:160 | Setting | `explorer` | 文件管理器最近访问 (JSON 数组, ExplorerRecentList, 目录与文件各 10 条; docs/explorer/ROADMAP.md D9 / T6) |
@@ -259,13 +259,13 @@ kind 统计 (`key_*` 资源): Setting 157, State 42, Cache 1, ValueConstant 111,
 | `key_launcher_icon_adaptive` | 候选值 `keys_launcher_icon` (`key_launcher_icon`); 默认值 `default_key_launcher_icon` | core/pref/keys/GeneralKeys.kt:42, ui/settings/LauncherIconPreference.kt:54, ui/settings/LauncherIconPreference.kt:93, ui/settings/LauncherIconPreference.kt:157, util/LauncherIconComponents.kt:54 | ValueConstant |  | 候选值, 默认值 |
 | `key_launcher_icon_transparent_background` | 候选值 `keys_launcher_icon` (`key_launcher_icon`) | core/pref/keys/GeneralKeys.kt:43, ui/settings/LauncherIconPreference.kt:53, ui/settings/LauncherIconPreference.kt:156, util/LauncherIconComponents.kt:46 | ValueConstant |  | 候选值 |
 | `key_launcher_shortcuts` | 设置 > 配置 | core/pref/keys/GeneralKeys.kt:135 | Excluded |  | 动作条目 (启动器快捷方式对话框), 不持久化值 |
-| `key_layout_inspector_field_mode_introduced` |  | core/pref/keys/MiscStateKeys.kt:334 | State | `other` | 功能介绍已展示; P4.2 声明为 MiscStateKeys |
+| `key_layout_inspector_field_mode_introduced` |  | core/pref/keys/MiscStateKeys.kt:346 | State | `other` | 功能介绍已展示; P4.2 声明为 MiscStateKeys |
 | `key_layout_inspector_filter_profile_selected` |  | core/pref/keys/LayoutInspectorKeys.kt:31 | Setting | `layout_inspector` | 选中的筛选配置档 id |
 | `key_layout_inspector_filter_profiles` |  | core/pref/keys/LayoutInspectorKeys.kt:27 | Setting | `layout_inspector` | 筛选配置档 JSON |
 | `key_layout_inspector_node_copy_mode` |  | core/pref/keys/LayoutInspectorKeys.kt:35 | Setting | `layout_inspector` | 节点复制模式 |
-| `key_layout_inspector_query_history` |  | core/pref/keys/MiscStateKeys.kt:342 | State | `other` | 查询历史 JSON; P4.2 声明为 MiscStateKeys |
+| `key_layout_inspector_query_history` |  | core/pref/keys/MiscStateKeys.kt:354 | State | `other` | 查询历史 JSON; P4.2 声明为 MiscStateKeys |
 | `key_layout_inspector_query_mode` |  | core/pref/keys/LayoutInspectorKeys.kt:39 | Setting | `layout_inspector` | 查询模式 |
-| `key_layout_inspector_selector_mode_introduced` |  | core/pref/keys/MiscStateKeys.kt:337 | State | `other` | 功能介绍已展示; 资源值缺少 `$_` 中缀 (键名不得改, R1); P4.2 声明为 MiscStateKeys |
+| `key_layout_inspector_selector_mode_introduced` |  | core/pref/keys/MiscStateKeys.kt:349 | State | `other` | 功能介绍已展示; 资源值缺少 `$_` 中缀 (键名不得改, R1); P4.2 声明为 MiscStateKeys |
 | `key_leakcanary_enabled` | 开发者选项 > 内存诊断 | core/pref/keys/DeveloperKeys.kt:43, ui/settings/DeveloperOptionsFragment.kt:29 | Setting | `developer` | LeakCanary 开关 (开发者选项, 页面不可见, XML 默认 true); 来自内存路线图 P1 的新资源, 由调度会话决定登记 (附录 C Q15) |
 | `key_local_network_permission` | 其他资源 res/xml/fragment_preferences_inrt.xml:24 | inrt/SettingsActivity.kt:56 | Excluded |  | inrt 设置页的权限开关, 反映系统授权状态 (附录 A.2, Q13 已拍板) |
 | `key_log_activity_input_bar_visible` |  | core/pref/keys/ConsoleKeys.kt:30 | Setting | `console` | 日志页 (LogPageConsoleSettings) |
@@ -384,11 +384,12 @@ kind 统计 (`key_*` 资源): Setting 157, State 42, Cache 1, ValueConstant 111,
 | `COLOR_FAVORITE_SORT` | default | core/pref/keys/AppearanceKeys.kt:122 | Setting | `appearance` | 收藏颜色的排序方式, FavoriteSort 的键 (VirtualColorLibraryActivity); P0 清单未识别 (附录 C Q18), P4.2 声明为 AppearanceKeys |
 | `COLOR_HISTORY_MERGE_SIMILAR` | default | core/pref/keys/AppearanceKeys.kt:118 | Setting | `appearance` | 颜色历史列表的 "合并相似颜色" (ColorSelectBaseActivity); P3.6 声明为 AppearanceKeys (附录 C Q15) |
 | `DrawerMenuToggleableItem$` | default | core/pref/keys/DialogStateKeys.kt:116 | State | `other` | 前缀键族 (后接抽屉开关在当前语言下的标题): 抽屉开关提示的不再提示 (DrawerMenuToggleableItem.getPrompt), 切换语言后按新标题另记; P0 清单未识别, P4.1 声明为 DialogStateKeys.DRAWER_TOGGLE_PROMPT (附录 C Q22) |
-| `ExplorerView.explorer_current` | default | core/pref/keys/MiscStateKeys.kt:281 | State | `other` | 文件管理器的当前目录 (ExplorerViewStateStore); P0 清单未识别 (附录 C Q24), P4.2 声明为 MiscStateKeys |
-| `ExplorerView.explorer_history` | default | core/pref/keys/MiscStateKeys.kt:293 | State | `other` | 文件管理器的页面历史, 页面对象组成的 JSON 数组 (ExplorerViewStateStore; 旧版本的逗号拼接项仍可读, 附录 C Q40); P0 清单未识别 (附录 C Q24), P4.2 声明为 MiscStateKeys |
-| `ExplorerView.explorer_pane_last_directories` | default | core/pref/keys/MiscStateKeys.kt:318 | State | `other` | 文件管理器第 2 栏起各栏上次的目录, JSON 字符串数组 (ExplorerViewStateStore, docs/multi-column/ROADMAP.md P5.4), 供 "第 2 栏起的启动目录" 的 "上次的目录" 读取; 冷启动不清除, 不随文件管理器分类导出 |
-| `ExplorerView.explorer_panes` | default | core/pref/keys/MiscStateKeys.kt:304 | State | `other` | 文件管理器第 2 栏起各栏的目录, 历史与滚动位置, JSON 数组 (ExplorerViewStateStore, docs/multi-column/ROADMAP.md P5.1); 不随文件管理器分类导出 |
-| `ExplorerView.explorer_root` | default | core/pref/keys/MiscStateKeys.kt:284 | State | `other` | 文件管理器的根目录 (ExplorerViewStateStore); P0 清单未识别 (附录 C Q24), P4.2 声明为 MiscStateKeys |
+| `ExplorerView.explorer_current` | default | core/pref/keys/MiscStateKeys.kt:292 | State | `other` | 文件管理器的当前目录 (ExplorerViewStateStore); P0 清单未识别 (附录 C Q24), P4.2 声明为 MiscStateKeys |
+| `ExplorerView.explorer_history` | default | core/pref/keys/MiscStateKeys.kt:304 | State | `other` | 文件管理器的页面历史, 页面对象组成的 JSON 数组 (ExplorerViewStateStore; 旧版本的逗号拼接项仍可读, 附录 C Q40); P0 清单未识别 (附录 C Q24), P4.2 声明为 MiscStateKeys |
+| `ExplorerView.explorer_page` | default | core/pref/keys/MiscStateKeys.kt:288 | State | `other` | 文件管理器第 1 栏当前显示的页面 (首个可见行, 像素偏移与收起的分类), JSON 对象 (ExplorerViewStateStore, docs/multi-column/ROADMAP.md P10.1), 声明为 MiscStateKeys; 不随文件管理器分类导出 |
+| `ExplorerView.explorer_pane_last_directories` | default | core/pref/keys/MiscStateKeys.kt:330 | State | `other` | 文件管理器第 2 栏起各栏上次的目录, JSON 字符串数组 (ExplorerViewStateStore, docs/multi-column/ROADMAP.md P5.4), 供 "第 2 栏起的启动目录" 的 "上次的目录" 读取; 冷启动不清除, 不随文件管理器分类导出 |
+| `ExplorerView.explorer_panes` | default | core/pref/keys/MiscStateKeys.kt:316 | State | `other` | 文件管理器第 2 栏起各栏的目录, 历史与滚动位置, JSON 数组 (ExplorerViewStateStore, docs/multi-column/ROADMAP.md P5.1); 不随文件管理器分类导出 |
+| `ExplorerView.explorer_root` | default | core/pref/keys/MiscStateKeys.kt:295 | State | `other` | 文件管理器的根目录 (ExplorerViewStateStore); P0 清单未识别 (附录 C Q24), P4.2 声明为 MiscStateKeys |
 | `ExplorerView.page_state` | default | core/pref/keys/MiscStateKeys.kt:277 | State | `other` | 文件管理器页面的滚动位置 (ExplorerViewStateStore); P0 清单未识别 (附录 C Q24), P4.2 声明为 MiscStateKeys |
 | `INTELLIGENT_COLOR_ACTIVE_SNAPSHOT` | default | core/pref/keys/MiscStateKeys.kt:256 | State | `other` | 智能配色的当前快照, JSON 对象文本 (IntelligentColorEngine); P0 清单未识别 (附录 C Q18), P4.2 声明为 MiscStateKeys |
 | `INTELLIGENT_COLOR_RUNTIME_STATE` | default | core/pref/keys/MiscStateKeys.kt:259 | State | `other` | 智能配色的运行状态, JSON 对象文本 (IntelligentColorEngine); P0 清单未识别 (附录 C Q18), P4.2 声明为 MiscStateKeys |
@@ -408,7 +409,7 @@ kind 统计 (`key_*` 资源): Setting 157, State 42, Cache 1, ValueConstant 111,
 | `find_or_replace_using_regex` | default | core/pref/keys/MiscStateKeys.kt:39 | State | `other` | 查找 / 替换对话框的正则开关 (FindOrReplaceDialogBuilder); P2.6 声明为 MiscStateKeys (附录 C Q15) |
 | `github_token` | github_auth | core/pref/keys/CredentialKeys.kt:31 | Setting | `credentials` | GitHub 令牌 (GitHubTokenStore); P3.4 声明为 CredentialKeys.GITHUB_TOKEN, sensitive, 属于命名存储, 随整份计数 |
 | `initialized_sources` | plugin_center_attention | core/pref/keys/PluginCenterKeys.kt:477 | State | `other` | 已比对过一次的索引来源 (PluginCenterAttentionStore); P3.1 声明为 PluginCenterKeys 的 State; 属于命名存储, 随整份计数 |
-| `key_$_a11y_restricted_settings_guide_period` | default | core/pref/keys/MiscStateKeys.kt:354 | State | `other` | 无障碍开关 "受限设置" 引导上次显示时的受限期 (A11yRestrictedSettingsGuide); feedback-680 P8.2 声明为 MiscStateKeys |
+| `key_$_a11y_restricted_settings_guide_period` | default | core/pref/keys/MiscStateKeys.kt:366 | State | `other` | 无障碍开关 "受限设置" 引导上次显示时的受限期 (A11yRestrictedSettingsGuide); feedback-680 P8.2 声明为 MiscStateKeys |
 | `key_$_ace_editor_font_name_sort_type_locked` | ace_editor_font_ui_preferences | core/pref/keys/EditorKeyboardKeys.kt:71 | Setting | `editor_keyboard` | 属于命名存储, 随整份计数 |
 | `key_$_ace_editor_font_preview_excluded_features` | ace_editor_font_ui_preferences | core/pref/keys/EditorKeyboardKeys.kt:85 | Setting | `editor_keyboard` | 属于命名存储, 随整份计数 |
 | `key_$_ace_editor_font_preview_excluded_types` | ace_editor_font_ui_preferences | core/pref/keys/EditorKeyboardKeys.kt:92 | Setting | `editor_keyboard` | 属于命名存储, 随整份计数 |
@@ -580,7 +581,7 @@ kind 统计 (`key_*` 资源): Setting 157, State 42, Cache 1, ValueConstant 111,
 | ui/edit/debug/EditorBreakpointStore.kt | `editor-debug/state.json` | 325 | `editor-debug/state.json` `EDITOR_DEBUG_STATE` | Excluded |  | 代码编辑器调试的断点与监视表达式, 以本机文件的绝对路径为键, 只在本机有效 (附录 A.2); 3-Probe P8.4 2208c8c59 引入, 数据断点不写盘 |
 | ui/edit/editor/ace/font/FontCatalogRepository.kt | `catalog-v1.json`, `catalog-v1.sig.json` | 93 | `../no_backup/ace_fonts/catalog-v1.json` `FONT_CATALOG`, `../no_backup/ace_fonts/catalog-v1.sig.json` `FONT_CATALOG_SIGNATURE` | Cache |  | 字体目录缓存与签名 (附录 A.2) |
 | ui/edit/editor/ace/font/FontStore.kt | `installed.json` | 26 | `../no_backup/ace_fonts/fonts/*/installed.json` `INSTALLED_FONTS` | Cache |  | 已安装字体清单与字体文件 (附录 A.2) |
-| ui/project/BuildActivity.java | `.json` | 2298 | 无 (不是存储) | Excluded |  | `.json` 是 SAF 导出配置档的建议文件名, 不是内部存储 |
+| ui/project/BuildActivity.java | `.json` | 2300 | 无 (不是存储) | Excluded |  | `.json` 是 SAF 导出配置档的建议文件名, 不是内部存储 |
 | ui/settings/NodeDoctorReportGenerator.kt | `node-doctor-report.json` | 43 | `node-doctor/node-doctor-report.json` `NODE_DOCTOR_REPORT` | Excluded |  | 诊断报告输出文件 (供分享, 不读回), 不是存储 |
 
 - ROADMAP 列出但启发式未命中: 无 (目录或 JSON 文件名在其他类中拼接, 归属以 ROADMAP 为准)
@@ -623,4 +624,4 @@ Setting 与 State 计入条目数; 默认偏好中的字面量键 (含前缀键,
 | `data_shortcuts` | 0 | 0 | 0 | 数据 |  |
 | `data_color_library` | 0 | 0 | 0 | 数据 |  |
 | `credentials` | 0 | 0 | 5 | 5 |  |
-| `other` | 43 | 38 | 3 | 84 |  |
+| `other` | 43 | 39 | 3 | 85 |  |
