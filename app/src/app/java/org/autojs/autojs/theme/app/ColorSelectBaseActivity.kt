@@ -1,5 +1,6 @@
 package org.autojs.autojs.theme.app
 
+import android.app.Dialog
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -9,6 +10,8 @@ import android.view.Menu
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewAnimationUtils
+import android.view.ViewGroup
+import android.widget.EditText
 import android.widget.LinearLayout
 import androidx.appcompat.widget.SearchView
 import androidx.appcompat.widget.Toolbar
@@ -40,6 +43,7 @@ import org.autojs.autojs.theme.app.ColorEntities.LibraryColor
 import org.autojs.autojs.theme.app.ColorHistoryItemViewHolder.Companion.ColorHistoryItem
 import org.autojs.autojs.theme.app.ColorInfoDialogManager.CustomColorInfoDialogNeutral.NeutralButtonCallback
 import org.autojs.autojs.theme.dialog.DialogActionColors
+import org.autojs.autojs.theme.dialog.DialogWidgetColors
 import org.autojs.autojs.theme.intelligent.IntelligentColorEngine
 import org.autojs.autojs.theme.intelligent.IntelligentSnapshot
 import org.autojs.autojs.theme.library.ColorLibraryIds
@@ -116,11 +120,14 @@ abstract class ColorSelectBaseActivity : BaseActivity() {
         // zh-CN: 任一主题色页面打开期间, 智能修改暂缓 (Roadmap D6).
         ThemeColorCoordinator.pause(this)
 
-        // The palette dialog is an alert dialog, whose buttons have no default color of their own (multi-column P12).
-        // zh-CN: 调色盘对话框是 AlertDialog, 它的按钮没有可设的默认颜色 (multi-column P12).
+        // The palette dialog is an alert dialog, whose buttons and input have no default color of their own (multi-column P12, P13).
+        // zh-CN: 调色盘对话框是 AlertDialog, 它的按钮与输入框没有可设的默认颜色 (multi-column P12, P13).
         supportFragmentManager.registerFragmentLifecycleCallbacks(object : FragmentManager.FragmentLifecycleCallbacks() {
             override fun onFragmentStarted(fm: FragmentManager, f: Fragment) {
-                (f as? ColorPickerDialog)?.dialog?.let { DialogActionColors.applyTo(it) }
+                (f as? ColorPickerDialog)?.dialog?.let {
+                    DialogActionColors.applyTo(it)
+                    tintHexInput(it)
+                }
             }
         }, false)
 
@@ -413,6 +420,23 @@ abstract class ColorSelectBaseActivity : BaseActivity() {
         isForciblyEnableAppBarColorTransition = true
 
         ThemeColorCoordinator.apply(color, ThemeColorSource.USER)
+    }
+
+    /**
+     * The palette creates its input anew whenever it switches from the presets.
+     * zh-CN: 每次从预设切换过来时, 调色盘都会重新创建输入框.
+     */
+    private fun tintHexInput(palette: Dialog) {
+        val root = palette.findViewById<ViewGroup>(androidx.appcompat.R.id.custom)?.getChildAt(0) as? ViewGroup ?: return
+        val background = DialogActionColors.backgroundOf(palette)
+        fun tint() {
+            root.findViewById<EditText>(com.jaredrummler.android.colorpicker.R.id.cpv_hex)?.let { DialogWidgetColors.tint(it, background) }
+        }
+        tint()
+        root.setOnHierarchyChangeListener(object : ViewGroup.OnHierarchyChangeListener {
+            override fun onChildViewAdded(parent: View, child: View) = tint()
+            override fun onChildViewRemoved(parent: View, child: View) = Unit
+        })
     }
 
     private fun showColorPickerHistory(colorPickerDialog: ColorPickerDialog) {

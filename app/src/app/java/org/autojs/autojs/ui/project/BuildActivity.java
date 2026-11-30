@@ -74,6 +74,7 @@ import org.autojs.autojs.ui.filechooser.FileChooserDialogBuilder;
 import org.autojs.autojs.ui.keystore.ManageKeyStoreActivity;
 import org.autojs.autojs.ui.main.scripts.ApkInfoDialogManager;
 import org.autojs.autojs.core.plugin.installer.PackageInstallRouter;
+import org.autojs.autojs.theme.dialog.DialogWidgetColors;
 import org.autojs.autojs.ui.shortcut.AppsIconSelectActivity;
 import org.autojs.autojs.ui.viewmodel.KeyStoreViewModel;
 import org.autojs.autojs.ui.widget.RoundCheckboxWithText;
@@ -1260,6 +1261,7 @@ public class BuildActivity extends BaseActivity {
         checkBox.setText(textRes);
         checkBox.setChecked(checked);
         checkBox.setEnabled(enabled);
+        DialogWidgetColors.tint(checkBox);
         if (!enabled) {
             checkBox.setAlpha(0.62f);
         }

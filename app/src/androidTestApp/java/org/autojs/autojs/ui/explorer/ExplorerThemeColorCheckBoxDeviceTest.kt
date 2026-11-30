@@ -22,6 +22,7 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
+import com.afollestad.materialdialogs.MaterialDialog
 import org.autojs.autojs.core.pref.SettingKey
 import org.autojs.autojs.core.pref.keys.ExplorerKeys
 import org.autojs.autojs.model.explorer.Explorer
@@ -43,6 +44,7 @@ import java.io.File
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.abs
+import org.autojs.autojs.theme.dialog.ControlColorContrast
 
 /**
  * The check boxes and radio buttons of the file manager dialogs and popup menus follow the theme color, adjusted for
@@ -178,11 +180,11 @@ class ExplorerThemeColorCheckBoxDeviceTest {
         }
     }
 
-    /** The checked / unchecked colors of the dialogs (ThemeColorHelper.getThemeColorStateList). */
+    /** The checked / unchecked colors of the dialogs (DialogWidgetColors.choiceColors). */
     private fun dialogColors(view: View): Pair<Int, Int> = onMain {
-        val background = view.context.getColor(R.color.window_background)
-        ColorUtils.adjustColorForContrast(background, ThemeColorManager.colorPrimary, 2.3) to
-            ColorUtils.adjustColorForContrast(background, ThemeColorManager.colorPrimary, 1.9, 0.6)
+        val background = MaterialDialog.getDefaultBackgroundColor(view.context)
+        ColorUtils.adjustColorForContrast(background, ThemeColorManager.colorPrimary, 3.0) to
+            ControlColorContrast.unchecked(ThemeColorManager.colorPrimary, background)
     }
 
     private fun checked(colors: Pair<Int, Int>) = colors.first

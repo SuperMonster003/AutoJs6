@@ -14,7 +14,7 @@ import androidx.annotation.StringRes
 import androidx.annotation.VisibleForTesting
 import androidx.core.view.isVisible
 import com.afollestad.materialdialogs.MaterialDialog
-import org.autojs.autojs.theme.ThemeColorHelper
+import org.autojs.autojs.theme.dialog.DialogWidgetColors
 import org.autojs.autojs.theme.preference.MaterialDialogPreference
 import org.autojs.autojs.util.DialogUtils.showAdaptive
 import org.autojs.autojs6.R
@@ -407,7 +407,7 @@ internal object ColumnsDialog {
         val context = content.context
         val density = context.resources.displayMetrics.density
         fun dp(value: Int) = (value * density).roundToInt()
-        val tint = ThemeColorHelper.getThemeColorStateList(context)
+        val tint = DialogWidgetColors.choiceColors(context)
         val primary = context.getColor(R.color.day_night)
         content.addView(TextView(context).apply {
             text = header

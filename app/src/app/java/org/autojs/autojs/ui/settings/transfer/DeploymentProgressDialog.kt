@@ -10,6 +10,7 @@ import com.afollestad.materialdialogs.DialogAction
 import com.afollestad.materialdialogs.MaterialDialog
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.autojs.autojs.core.pref.DeploymentKind
+import org.autojs.autojs.theme.dialog.DialogWidgetColors
 import org.autojs.autojs.util.DialogUtils.widgetThemeColor
 import org.autojs.autojs.util.DisplayUtils
 import org.autojs.autojs6.R
@@ -59,7 +60,10 @@ class DeploymentProgressDialog(context: Context, @StringRes titleRes: Int, priva
 
     private val context = context
     private val lines = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-    private val bar = ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal).apply { max = 100 }
+    private val bar = ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal).apply {
+        max = 100
+        DialogWidgetColors.tint(this)
+    }
     private val dialog: MaterialDialog
 
     init {

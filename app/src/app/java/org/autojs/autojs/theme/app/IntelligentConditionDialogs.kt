@@ -14,6 +14,7 @@ import org.autojs.autojs.theme.app.IntelligentSummaryFormatter.hemisphereLabel
 import org.autojs.autojs.theme.app.IntelligentSummaryFormatter.inferredLocationLabel
 import org.autojs.autojs.theme.app.IntelligentSummaryFormatter.monthDay
 import org.autojs.autojs.theme.dialog.DialogActionColors
+import org.autojs.autojs.theme.dialog.DialogWidgetColors
 import org.autojs.autojs.theme.intelligent.DateCondition
 import org.autojs.autojs.theme.intelligent.DateOverride
 import org.autojs.autojs.theme.intelligent.GeoLocation
@@ -155,6 +156,7 @@ object IntelligentConditionDialogs {
             hint = context.getString(hintRes)
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL or InputType.TYPE_NUMBER_FLAG_SIGNED
             setText("%.4f".format(java.util.Locale.ROOT, value))
+            DialogWidgetColors.tint(this)
         }
         val latitude = field(R.string.text_latitude_range, initial.latitude)
         val longitude = field(R.string.text_longitude_range, initial.longitude)
@@ -312,6 +314,7 @@ object IntelligentConditionDialogs {
             hint = context.getString(hintRes)
             inputType = type
             setText(value)
+            DialogWidgetColors.tint(this)
         }
         val from = field(R.string.text_override_from, range?.let { monthDay(it.fromMonth, it.fromDay) } ?: "12-24", InputType.TYPE_CLASS_DATETIME)
         val to = field(R.string.text_override_to, range?.let { monthDay(it.toMonth, it.toDay) } ?: "12-26", InputType.TYPE_CLASS_DATETIME)
@@ -368,6 +371,7 @@ object IntelligentConditionDialogs {
             hint = context.getString(hintRes)
             inputType = InputType.TYPE_CLASS_NUMBER
             setText(value.toString())
+            DialogWidgetColors.tint(this)
         }
         val before = days(R.string.text_override_days_before, holiday?.daysBefore ?: 0)
         val after = days(R.string.text_override_days_after, holiday?.daysAfter ?: 0)

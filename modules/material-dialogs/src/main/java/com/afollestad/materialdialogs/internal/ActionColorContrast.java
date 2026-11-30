@@ -16,7 +16,12 @@ public final class ActionColorContrast {
 
     /** The color itself if it is readable on the opaque background, otherwise its closest blend with white or black that is. */
     public static int readable(int color, int background) {
-        if (contrast(color, background) >= MINIMUM_CONTRAST) {
+        return readable(color, background, MINIMUM_CONTRAST);
+    }
+
+    /** The same with another minimum, e.g. for the parts of a control that are no text. */
+    public static int readable(int color, int background, double minimum) {
+        if (contrast(color, background) >= minimum) {
             return color;
         }
         int target = contrast(WHITE, background) >= contrast(BLACK, background) ? WHITE : BLACK;
@@ -27,7 +32,7 @@ public final class ActionColorContrast {
         for (int i = 0; i < 16; i++) {
             float fraction = (low + high) / 2f;
             int candidate = blend(color, target, fraction);
-            if (contrast(candidate, background) >= MINIMUM_CONTRAST) {
+            if (contrast(candidate, background) >= minimum) {
                 high = fraction;
                 result = candidate;
             } else {
@@ -44,7 +49,7 @@ public final class ActionColorContrast {
     }
 
     /** The color as it looks on the opaque background. */
-    private static int over(int color, int background) {
+    public static int over(int color, int background) {
         int alpha = color >>> 24;
         if (alpha == 0xff) {
             return color;

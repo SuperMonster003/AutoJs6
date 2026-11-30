@@ -54,6 +54,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import androidx.work.Configuration as WorkManagerConfiguration
 import org.autojs.autojs.inrt.Pref as InrtPref
 import org.autojs.autojs.theme.app.ScriptThemeChanges
+import org.autojs.autojs.theme.dialog.DialogWidgetColors
 
 /**
  * Created by Stardust on Jan 27, 2017.
@@ -107,6 +108,7 @@ class App : Application(), WorkManagerConfiguration.Provider {
             ":crash_report".matchesProcessNameSuffix() -> {
                 ThemeColorManager.init()
                 DialogActionColors.install()
+                DialogWidgetColors.install()
                 setUpDefaultNightMode()
             }
             else /* Main process. */ -> {
@@ -140,6 +142,7 @@ class App : Application(), WorkManagerConfiguration.Provider {
 
                 ThemeColorManager.init()
                 DialogActionColors.install()
+                DialogWidgetColors.install()
                 setUpDefaultNightMode()
 
                 if (getProcessNameCompat() == applicationInfo.processName) {

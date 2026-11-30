@@ -23,6 +23,7 @@ import io.reactivex.android.schedulers.AndroidSchedulers
 import io.reactivex.disposables.CompositeDisposable
 import io.reactivex.schedulers.Schedulers
 import org.autojs.autojs.core.pref.keys.RunningKeys
+import org.autojs.autojs.theme.dialog.DialogWidgetColors
 import org.autojs.autojs.theme.widget.ThemeColorScrollView
 import org.autojs.autojs.util.DialogUtils.showAdaptive
 import org.autojs.autojs.util.IntentUtils.startSafely
@@ -158,6 +159,7 @@ class RootManagerAppsDialog private constructor(private val context: Context) {
             addView(AppCompatEditText(context).apply {
                 setHint(R.string.text_search)
                 setSingleLine()
+                DialogWidgetColors.tint(this)
                 doAfterTextChanged { text ->
                     val query = text?.toString().orEmpty().trim()
                     adapter.clear()

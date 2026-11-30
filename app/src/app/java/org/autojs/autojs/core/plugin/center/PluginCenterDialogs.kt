@@ -18,7 +18,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.afollestad.materialdialogs.MaterialDialog
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
-import org.autojs.autojs.theme.ThemeColorHelper
+import org.autojs.autojs.theme.dialog.DialogWidgetColors
 import org.autojs.autojs6.R
 import org.autojs.autojs6.databinding.DialogPluginCenterFilterBinding
 import org.autojs.autojs6.databinding.DialogPluginCenterSortBinding
@@ -34,7 +34,7 @@ class PluginCenterDialogs(private val activity: FragmentActivity) {
         if (center == null) return
         val memory = center.activePaneMemory()
 
-        val themeColorStateList = ThemeColorHelper.getThemeColorStateList(activity)
+        val themeColorStateList = DialogWidgetColors.choiceColors(activity)
 
         val entries = PluginCenterFragment.Sort.primarySortDisplayOrder()
         val currentSort = memory.sort()
@@ -308,7 +308,7 @@ class PluginCenterDialogs(private val activity: FragmentActivity) {
         if (center == null) return
         val memory = center.activePaneMemory()
 
-        val themeColorStateList = ThemeColorHelper.getThemeColorStateList(activity)
+        val themeColorStateList = DialogWidgetColors.choiceColors(activity)
         val currentState = memory.filter()
         val binding = DialogPluginCenterFilterBinding.inflate(LayoutInflater.from(activity))
         val contentView = binding.root

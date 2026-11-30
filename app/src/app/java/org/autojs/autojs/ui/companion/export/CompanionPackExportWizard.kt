@@ -32,6 +32,7 @@ import org.autojs.autojs.core.pref.archive.SettingsPassword
 import org.autojs.autojs.core.pref.archive.SettingsSnapshot
 import org.autojs.autojs.core.pref.keys.MiscStateKeys
 import org.autojs.autojs.core.pref.plugin.PluginSettingsCollector
+import org.autojs.autojs.theme.dialog.DialogWidgetColors
 import org.autojs.autojs.ui.companion.export.CompanionPackExportState.Failure
 import org.autojs.autojs.ui.companion.export.CompanionPackExportState.Mode
 import org.autojs.autojs.ui.companion.export.CompanionPackExportState.Step
@@ -703,6 +704,7 @@ class CompanionPackExportWizard(val host: CompanionPackExportHost) {
         host.exportState = current
         val binding = DialogCompanionExportFormBinding.inflate(LayoutInflater.from(activity))
         binding.companionFormNameLayout.isVisible = true
+        DialogWidgetColors.tint(binding.companionFormNameLayout)
         binding.companionFormName.setText(current.name)
         binding.companionFormName.doAfterTextChanged {
             current = current.copy(name = it?.toString().orEmpty().take(CompanionPackExportState.MAX_NAME_LENGTH))

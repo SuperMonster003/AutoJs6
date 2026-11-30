@@ -18,7 +18,7 @@ import androidx.core.view.isVisible
 import com.afollestad.materialdialogs.MaterialDialog
 import org.autojs.autojs.core.pref.keys.ExplorerKeys
 import org.autojs.autojs.core.pref.keys.ExplorerKeys.PaneStartDirectory
-import org.autojs.autojs.theme.ThemeColorHelper
+import org.autojs.autojs.theme.dialog.DialogWidgetColors
 import org.autojs.autojs.theme.preference.MaterialDialogPreference
 import org.autojs.autojs.theme.preference.MaterialPreference
 import org.autojs.autojs.ui.explorer.ExplorerColumnsDialog
@@ -98,7 +98,7 @@ class ExplorerPaneStartDirectoryPreference : MaterialPreference {
         private val clearViews = ArrayList<View>()
 
         init {
-            val tint = ThemeColorHelper.getThemeColorStateList(context)
+            val tint = DialogWidgetColors.choiceColors(context)
             group = RadioGroup(context).apply {
                 PaneStartDirectory.entries.forEach { entry ->
                     addView(RadioButton(context).apply {

@@ -41,10 +41,13 @@ object DialogActionColors : DefaultActionColorProvider {
     fun install() = MaterialDialog.setDefaultActionColorProvider(this)
 
     override fun getDefaultActionColor(builder: MaterialDialog.Builder, which: DialogAction, text: CharSequence?, buttonCount: Int): ColorStateList? = when {
-        builder is JsDialogBuilder || builder is BlockedMaterialDialog.Builder -> null
+        isOfScript(builder) -> null
         !followsThemeColor(which, buttonCount, isCancel(builder.context, text)) -> null
         else -> themeColors(builder.context)
     }
+
+    /** Whether the dialog belongs to a script (`dialogs.*`). zh-CN: 对话框是否属于脚本 (`dialogs.*`). */
+    internal fun isOfScript(builder: MaterialDialog.Builder): Boolean = builder is JsDialogBuilder || builder is BlockedMaterialDialog.Builder
 
     /** Whether the button of a dialog that shows [buttonCount] buttons takes the theme color if it was given no color. */
     fun followsThemeColor(which: DialogAction, buttonCount: Int, isCancel: Boolean): Boolean =
@@ -76,7 +79,7 @@ object DialogActionColors : DefaultActionColorProvider {
     }
 
     /** What the dialog draws behind its buttons, which the theme alone does not tell (tints, night modes of the app). */
-    private fun backgroundOf(dialog: Dialog): Int = dialog.window?.decorView?.background?.let(::centerOf)?.takeIf { Color.alpha(it) == 0xff }
+    internal fun backgroundOf(dialog: Dialog): Int = dialog.window?.decorView?.background?.let(::centerOf)?.takeIf { Color.alpha(it) == 0xff }
         ?: MaterialDialogUtils.resolveColor(dialog.context, android.R.attr.colorBackgroundFloating)
 
     private fun centerOf(drawable: Drawable): Int {

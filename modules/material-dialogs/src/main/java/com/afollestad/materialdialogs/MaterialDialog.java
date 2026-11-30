@@ -65,6 +65,10 @@ public class MaterialDialog extends DialogBase implements View.OnClickListener, 
     @Nullable
     static volatile DefaultActionColorProvider defaultActionColorProvider;
 
+    /** Colors of the controls and links which were given none; null for the accent color of the theme. */
+    @Nullable
+    static volatile DefaultWidgetColorProvider defaultWidgetColorProvider;
+
     protected final Builder builder;
     private final Handler handler;
     @Nullable
@@ -92,6 +96,8 @@ public class MaterialDialog extends DialogBase implements View.OnClickListener, 
     TextView progressMinMax;
     TextView inputMinMax;
     CheckBox checkBoxPrompt;
+    /** Whether the controls took the color of {@link #defaultWidgetColorProvider}. */
+    boolean takesDefaultWidgetColor;
     MDButton positiveButton;
     MDButton neutralButton;
     MDButton negativeButton;
@@ -116,6 +122,17 @@ public class MaterialDialog extends DialogBase implements View.OnClickListener, 
     /** Sets where the action buttons which were given no color of their own take it from, for dialogs built from now on. */
     public static void setDefaultActionColorProvider(@Nullable DefaultActionColorProvider provider) {
         defaultActionColorProvider = provider;
+    }
+
+    /** Sets where the controls and links which were given no color of their own take it from, for dialogs built from now on. */
+    public static void setDefaultWidgetColorProvider(@Nullable DefaultWidgetColorProvider provider) {
+        defaultWidgetColorProvider = provider;
+    }
+
+    /** The background of the dialogs built with the context, unless their builder is given another one. */
+    @ColorInt
+    public static int getDefaultBackgroundColor(@NonNull Context context) {
+        return DialogInit.getDefaultBackgroundColor(context);
     }
 
     @NonNull
@@ -1234,6 +1251,10 @@ public class MaterialDialog extends DialogBase implements View.OnClickListener, 
         protected int widgetColor;
         protected ColorStateList widgetColorStateList;
         protected ColorStateList choiceWidgetColor;
+        @Nullable
+        protected WidgetColorFactory widgetColorFactory;
+        @Nullable
+        protected WidgetColorFactory choiceWidgetColorFactory;
         protected ColorStateList positiveColor;
         protected ColorStateList negativeColor;
         protected ColorStateList neutralColor;
@@ -1308,6 +1329,7 @@ public class MaterialDialog extends DialogBase implements View.OnClickListener, 
         protected boolean negativeColorAutoContrast = true;
         protected boolean neutralColorAutoContrast = true;
         protected boolean widgetColorSet = false;
+        protected boolean linkColorSet = false;
         protected boolean dividerColorSet = false;
 
         private boolean applyingThemeDelegate;
@@ -1947,6 +1969,7 @@ public class MaterialDialog extends DialogBase implements View.OnClickListener, 
 
         public Builder linkColor(@NonNull ColorStateList colorStateList) {
             this.linkColor = colorStateList;
+            this.linkColorSet = true;
             return this;
         }
 
@@ -2104,6 +2127,7 @@ public class MaterialDialog extends DialogBase implements View.OnClickListener, 
 
         public Builder widgetColor(@ColorInt int color) {
             this.widgetColor = color;
+            this.widgetColorFactory = null;
             this.widgetColorSet = true;
             return this;
         }
@@ -2111,6 +2135,14 @@ public class MaterialDialog extends DialogBase implements View.OnClickListener, 
         public Builder widgetColor(ColorStateList colorStateList) {
             this.widgetColor = colorStateList.getDefaultColor();
             this.widgetColorStateList = colorStateList;
+            this.widgetColorFactory = null;
+            this.widgetColorSet = true;
+            return this;
+        }
+
+        /** The color of the controls on the background of the dialog, in place of {@link #widgetColor(ColorStateList)}. */
+        public Builder widgetColors(@NonNull WidgetColorFactory factory) {
+            this.widgetColorFactory = factory;
             this.widgetColorSet = true;
             return this;
         }
@@ -2125,6 +2157,13 @@ public class MaterialDialog extends DialogBase implements View.OnClickListener, 
 
         public Builder choiceWidgetColor(@Nullable ColorStateList colorStateList) {
             this.choiceWidgetColor = colorStateList;
+            this.choiceWidgetColorFactory = null;
+            return this;
+        }
+
+        /** The color of the choices on the background of the dialog, in place of {@link #choiceWidgetColor(ColorStateList)}. */
+        public Builder choiceWidgetColors(@NonNull WidgetColorFactory factory) {
+            this.choiceWidgetColorFactory = factory;
             return this;
         }
 
@@ -2471,9 +2510,11 @@ public class MaterialDialog extends DialogBase implements View.OnClickListener, 
 
     /**
      * An entry of the title options menu. A non-null {@code checked} renders a checkable entry whose
-     * check box follows the widget color of the dialog when one was set.
+     * check box follows the widget color of the dialog when one was set, or else the default one
+     * ({@link DefaultWidgetColorProvider}).
      * <p>
-     * zh-CN: 标题选项菜单中的一项. {@code checked} 非 null 时显示为可勾选项, 若对话框设置了 widget 颜色, 复选框随之着色.
+     * zh-CN: 标题选项菜单中的一项. {@code checked} 非 null 时显示为可勾选项, 复选框随对话框设置的 widget 颜色着色, 没有设置时随默认颜色
+     * ({@link DefaultWidgetColorProvider}) 着色.
      */
     public record OptionMenuItemSpec(String title, OnClickListener onClickListener, @Nullable Boolean checked) {
 

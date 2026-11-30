@@ -1,12 +1,12 @@
 package com.afollestad.materialdialogs;
 
 import android.annotation.SuppressLint;
+import android.content.Context;
 import android.content.res.ColorStateList;
 import android.content.res.Resources;
 import android.graphics.Point;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
-import android.os.Build;
 import android.text.InputType;
 import android.text.method.LinkMovementMethod;
 import android.text.method.PasswordTransformationMethod;
@@ -29,6 +29,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.StyleRes;
 import androidx.annotation.UiThread;
+import androidx.appcompat.view.ContextThemeWrapper;
 import androidx.appcompat.view.menu.MenuPopupHelper;
 import androidx.appcompat.view.menu.ShowableListMenu;
 import androidx.appcompat.widget.PopupMenu;
@@ -102,6 +103,42 @@ class DialogInit {
                     : which == DialogAction.NEUTRAL ? builder.neutralColor : builder.negativeColor;
         }
         button.setDefaultTextColor(color);
+    }
+
+    /** The background of a dialog whose builder is given none, as {@link #init} resolves it. */
+    @ColorInt
+    static int getDefaultBackgroundColor(@NonNull Context context) {
+        boolean darkTheme = DialogUtils.resolveBoolean(
+                context, R.attr.md_dark_theme, !DialogUtils.isColorDark(DialogUtils.resolveColor(context, android.R.attr.textColorPrimary)));
+        Context themed = new ContextThemeWrapper(context, darkTheme ? R.style.MD_Dark : R.style.MD_Light);
+        return DialogUtils.resolveColor(
+                context, R.attr.md_background_color, DialogUtils.resolveColor(themed, android.R.attr.colorBackgroundFloating));
+    }
+
+    /** Resolves the colors that depend on the background of the dialog: those of the code, then the default ones. */
+    private static void resolveWidgetColors(MaterialDialog dialog) {
+        MaterialDialog.Builder builder = dialog.builder;
+        int background = builder.backgroundColor;
+        if (builder.widgetColorFactory != null) {
+            builder.widgetColorStateList = builder.widgetColorFactory.create(background);
+            builder.widgetColor = builder.widgetColorStateList.getDefaultColor();
+        }
+        if (builder.choiceWidgetColorFactory != null) {
+            builder.choiceWidgetColor = builder.choiceWidgetColorFactory.create(background);
+        }
+        DefaultWidgetColorProvider provider = MaterialDialog.defaultWidgetColorProvider;
+        if (provider == null) {
+            return;
+        }
+        Integer widgetColor = builder.widgetColorSet ? null : provider.getDefaultWidgetColor(builder, background);
+        if (widgetColor != null) {
+            builder.widgetColor = widgetColor;
+            dialog.takesDefaultWidgetColor = true;
+        }
+        Integer linkColor = builder.linkColorSet ? null : provider.getDefaultLinkColor(builder, background);
+        if (linkColor != null) {
+            builder.linkColor = DialogUtils.getActionTextStateList(builder.context, linkColor);
+        }
     }
 
     @StyleRes
@@ -185,6 +222,7 @@ class DialogInit {
             builder.widgetColor =
                     DialogUtils.resolveColor(builder.context, R.attr.md_widget_color, builder.widgetColor);
         }
+        resolveWidgetColors(dialog);
 
         // Retrieve default title/content colors
         if (!builder.titleColorSet) {
@@ -329,7 +367,7 @@ class DialogInit {
                         dialog.themeDelegate.onPrepareOptionsPopupMenu(popupMenu);
                     }
                     popupMenu.show();
-                    if (hasCheckable && builder.widgetColorSet) {
+                    if (hasCheckable && (builder.widgetColorSet || dialog.takesDefaultWidgetColor)) {
                         tintOptionsCheckBoxes(popupMenu, builder.widgetColor);
                     }
                 });
@@ -351,6 +389,9 @@ class DialogInit {
                         DialogUtils.resolveColor(dialog.getContext(), android.R.attr.textColorPrimary));
             } else {
                 dialog.content.setLinkTextColor(builder.linkColor);
+            }
+            if (dialog.takesDefaultWidgetColor) {
+                MDTintHelper.setSelectionTint(dialog.content, builder.widgetColor);
             }
             dialog.content.setTextColor(builder.contentColor);
             dialog.content.setGravity(builder.contentGravity.getGravityInt());
@@ -708,24 +749,10 @@ class DialogInit {
 
         int widgetColor = dialog.builder.widgetColor;
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            Drawable textCursorDrawable = dialog.input.getTextCursorDrawable();
-            textCursorDrawable.setTint(widgetColor);
-            dialog.input.setTextCursorDrawable(textCursorDrawable);
-
-            Drawable textSelectHandle = dialog.input.getTextSelectHandle();
-            textSelectHandle.setTint(widgetColor);
-            dialog.input.setTextSelectHandle(textSelectHandle);
-
-            Drawable textSelectHandleLeft = dialog.input.getTextSelectHandleLeft();
-            textSelectHandleLeft.setTint(widgetColor);
-            dialog.input.setTextSelectHandleLeft(textSelectHandleLeft);
-
-            Drawable textSelectHandleRight = dialog.input.getTextSelectHandleRight();
-            textSelectHandleRight.setTint(widgetColor);
-            dialog.input.setTextSelectHandleRight(textSelectHandleRight);
+        MDTintHelper.setCursorAndHandleTint(dialog.input, widgetColor);
+        if (dialog.takesDefaultWidgetColor) {
+            MDTintHelper.setSelectionTint(dialog.input, widgetColor);
         }
-
         MDTintHelper.setTint(dialog.input, widgetColor);
 
         if (builder.inputType != -1) {

@@ -13,6 +13,7 @@ import kotlinx.coroutines.withContext
 import org.autojs.autojs.theme.ThemeColorManager
 import org.autojs.autojs.theme.app.ColorEntities.ColorLibrary
 import org.autojs.autojs.theme.color.ColorHarmony
+import org.autojs.autojs.theme.dialog.DialogWidgetColors
 import org.autojs.autojs.theme.intelligent.IntelligentColorEngine
 import org.autojs.autojs.theme.intelligent.IntelligentSeedGenerator
 import org.autojs.autojs.theme.intelligent.IntelligentSeedGenerator.Scheme
@@ -102,6 +103,7 @@ class SeedLibraryWizard(
         val nameInput = AppCompatEditText(activity).apply {
             hint = activity.getString(R.string.text_color_library_name)
             setText(LibraryNaming.normalize(defaultName))
+            DialogWidgetColors.tint(this)
         }
         val swatches = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL

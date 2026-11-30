@@ -59,6 +59,7 @@ import org.autojs.autojs6.databinding.MtActivityIntelligentLibraryEditorBinding
 import org.autojs.autojs6.databinding.MtColorLibraryRecyclerViewItemBinding
 import java.time.ZoneId
 import org.autojs.autojs.theme.color.ThemeColorDerivation
+import org.autojs.autojs.theme.dialog.DialogWidgetColors
 
 /**
  * Creates or edits a user intelligent library (roadmap P1.3): name, state source, rotation triggers,
@@ -367,6 +368,7 @@ class IntelligentLibraryEditorActivity : ColorSelectBaseActivity() {
             inputType = InputType.TYPE_CLASS_NUMBER
             hint = getString(R.string.text_interval_value)
             setText(interval.every.toString())
+            DialogWidgetColors.tint(this)
         }
         val units = IntervalUnit.entries
         val unitLabels = listOf(R.string.text_interval_unit_second, R.string.text_interval_unit_minute, R.string.text_interval_unit_hour)
@@ -503,6 +505,7 @@ class IntelligentLibraryEditorActivity : ColorSelectBaseActivity() {
             hint = getString(R.string.text_group_name_optional)
             isSingleLine = true
             setText(original?.name.orEmpty())
+            DialogWidgetColors.tint(this)
         }
         val enabledCheck = ThemeColorCheckBox(this).apply {
             text = getString(R.string.text_group_enabled)

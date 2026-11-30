@@ -26,8 +26,8 @@ import kotlinx.coroutines.withContext
 import org.autojs.autojs.annotation.ReservedForCompatibility
 import org.autojs.autojs.app.GlobalAppContext
 import org.autojs.autojs.event.BackCompat
-import org.autojs.autojs.theme.ThemeColorHelper
 import org.autojs.autojs.theme.ThemeColorManager
+import org.autojs.autojs.theme.dialog.DialogWidgetColors
 import org.autojs.autojs.theme.preference.LongClickablePreferenceLike
 import org.autojs.autojs.util.ViewUtils.setLinesEllipsizedIndividually
 import org.autojs.autojs6.R
@@ -401,12 +401,12 @@ object DialogUtils {
 
     @JvmStatic
     fun MaterialDialog.Builder.choiceWidgetThemeColor() = also {
-        it.choiceWidgetColor(ThemeColorHelper.getThemeColorStateList(context))
+        it.choiceWidgetColors(DialogWidgetColors.CHOICE_COLORS)
     }
 
     @JvmStatic
     fun MaterialDialog.Builder.widgetThemeColor() = also {
-        it.widgetColor(ThemeColorHelper.getThemeColorStateList(context))
+        it.widgetColors(DialogWidgetColors.CHOICE_COLORS)
     }
 
     @JvmStatic
