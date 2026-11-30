@@ -23,6 +23,7 @@ import org.autojs.autojs.model.explorer.PrivilegedAccessMode
 import org.autojs.autojs.model.explorer.PrivilegedBackupManager
 import org.autojs.autojs.model.explorer.PrivilegedBackupManager.BackupEntry
 import org.autojs.autojs.model.explorer.PrivilegedBackupManager.RetentionPolicy
+import org.autojs.autojs.permission.ShizukuAccessRequest
 import org.autojs.autojs.ui.edit.EditActivity
 import org.autojs.autojs.util.DialogUtils.makeTextCopyable
 import org.autojs.autojs.util.DialogUtils.showAdaptive

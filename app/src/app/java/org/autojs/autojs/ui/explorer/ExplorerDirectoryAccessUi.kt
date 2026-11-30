@@ -33,6 +33,7 @@ import org.autojs.autojs.model.explorer.ExplorerItem
 import org.autojs.autojs.model.explorer.ExplorerPage
 import org.autojs.autojs.model.explorer.PrivilegedAccessMode
 import org.autojs.autojs.permission.AllFilesAccessPermission
+import org.autojs.autojs.permission.ShizukuAccessRequest
 import org.autojs.autojs.pio.PFile
 import org.autojs.autojs.pio.PFiles
 import org.autojs.autojs.theme.ThemeColorManager

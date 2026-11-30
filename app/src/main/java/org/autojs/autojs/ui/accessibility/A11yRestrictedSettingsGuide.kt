@@ -308,21 +308,14 @@ object A11yRestrictedSettingsGuide {
                 dialog.dismiss()
                 when (which) {
                     0 -> WriteSecureSettingsPermission(context).adbDialog(ACTION.REQUEST).showAdaptive()
-                    else -> requestShizuku(context)
+                    // Same as the Shizuku row of the service manager. zh-CN: 与服务管理器的 Shizuku 行相同.
+                    else -> ShizukuPermission(context).requestOrOpenShizuku()
                 }
             }
             .negativeText(R.string.dialog_button_dismiss)
             .negativeColorRes(R.color.dialog_button_default)
             .widgetThemeColor()
             .showAdaptive()
-    }
-
-    // Same as the Shizuku row of the service manager. zh-CN: 与服务管理器的 Shizuku 行相同.
-    private fun requestShizuku(context: Context) {
-        if (WrappedShizuku.hasPermission() || !WrappedShizuku.isRunning()) {
-            if (WrappedShizuku.isInstalled(context)) WrappedShizuku.configWithContext(context)
-            else ViewUtils.showToast(context, R.string.error_shizuku_is_not_installed)
-        } else ShizukuPermission(context).request()
     }
 
     private fun openDocs(context: Context) {

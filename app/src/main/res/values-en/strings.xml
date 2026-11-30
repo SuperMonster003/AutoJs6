@@ -603,7 +603,7 @@
     <string name="text_generate_code">Generate code</string>
     <string name="text_github_backup_url_used">Backup URL has been used</string>
     <string name="text_go_to_settings">Go to \"Settings\"</string>
-    <string name="text_grant_autojs6_access_in_shizuku_app">Grant AutoJs6 access in Shizuku app</string>
+    <string name="text_grant_autojs6_access_in_shizuku_app">Grant %1$s access in Shizuku app</string>
     <string name="text_granted">Granted</string>
     <string name="text_groups_enabled_of_total">%1$d/%2$d groups</string>
     <string name="text_help">Help</string>
@@ -894,7 +894,7 @@
     <string name="text_reset_to_initial_content">Reset initially</string>
     <string name="text_resize">Resize</string>
     <string name="text_restart">Restart</string>
-    <string name="text_revoke_autojs6_access_in_shizuku_app">Revoke AutoJs6 access in Shizuku app</string>
+    <string name="text_revoke_autojs6_access_in_shizuku_app">Revoke %1$s access in Shizuku app</string>
     <string name="text_rotation_app_start">App start</string>
     <string name="text_rotation_script_start">Script start</string>
     <string name="text_rotation_state_change">State change</string>
@@ -946,6 +946,8 @@
     <string name="text_service_management">Service management</string>
     <string name="text_settings">Settings</string>
     <string name="text_share">Share</string>
+    <string name="text_shizuku_access_denied">Shizuku access was denied. Choose Shizuku again to request it</string>
+    <string name="text_shizuku_access_denied_for_good">Shizuku access was denied. Allow %1$s in the Shizuku app</string>
     <string name="text_shizuku_service_may_need_to_be_run_first">Shizuku service may need to be run first</string>
     <string name="text_show_layout_bounds">View in layout bounds</string>
     <string name="text_show_layout_hierarchy">View in layout hierarchy</string>

@@ -631,6 +631,8 @@ open class DrawerFragment : Fragment() {
         mShizukuAccessItem = DrawerMenuToggleableItem(
             helper = object : ShizukuPermission(mContext) {
 
+                override fun onAnswered(granted: Boolean) = mShizukuAccessItem.sync()
+
                 // The switch is off both when AutoJs6 is not granted and when the binder of the Shizuku server has not been
                 // received (Shizuku is not running, or has not connected to this process yet), while the Shizuku app may
                 // show AutoJs6 as granted; the subtitle tells the second apart (docs/feedback-680/ROADMAP.md D13).

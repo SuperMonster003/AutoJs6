@@ -607,7 +607,7 @@
     <string name="text_generate_code">コードを生成</string>
     <string name="text_github_backup_url_used">バックアップ URL を使用しました</string>
     <string name="text_go_to_settings">\"設定\" に進む</string>
-    <string name="text_grant_autojs6_access_in_shizuku_app">Shizuku アプリケーションで AutoJs6 権限を付与する</string>
+    <string name="text_grant_autojs6_access_in_shizuku_app">Shizuku アプリケーションで %1$s 権限を付与する</string>
     <string name="text_granted">許可済み</string>
     <string name="text_groups_enabled_of_total">%1$d/%2$d グループ</string>
     <string name="text_help">ヘルプ</string>
@@ -898,7 +898,7 @@
     <string name="text_reset_to_initial_content">初期リセット</string>
     <string name="text_resize">サイズ変更</string>
     <string name="text_restart">再起動</string>
-    <string name="text_revoke_autojs6_access_in_shizuku_app">Shizuku アプリケーションで AutoJs6 権限を取り消す</string>
+    <string name="text_revoke_autojs6_access_in_shizuku_app">Shizuku アプリケーションで %1$s 権限を取り消す</string>
     <string name="text_rotation_app_start">アプリ起動</string>
     <string name="text_rotation_script_start">スクリプト開始</string>
     <string name="text_rotation_state_change">状態の変化</string>
@@ -950,6 +950,8 @@
     <string name="text_service_management">サービス管理</string>
     <string name="text_settings">設定</string>
     <string name="text_share">共有</string>
+    <string name="text_shizuku_access_denied">許可が拒否されました. 再度 Shizuku を選ぶと要求できます</string>
+    <string name="text_shizuku_access_denied_for_good">拒否されました. Shizuku アプリで %1$s を許可してください</string>
     <string name="text_shizuku_service_may_need_to_be_run_first">最初に Shizuku サービスを実行する必要があるかもしれない</string>
     <string name="text_show_layout_bounds">レイアウト境界内のビュー</string>
     <string name="text_show_layout_hierarchy">レイアウト階層内の表示</string>

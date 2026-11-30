@@ -25,6 +25,7 @@ import org.autojs.autojs.model.explorer.Explorer
 import org.autojs.autojs.model.explorer.ExplorerDirPage
 import org.autojs.autojs.model.explorer.ExplorerFileProvider
 import org.autojs.autojs.model.explorer.PrivilegedAccessMode
+import org.autojs.autojs.permission.ShizukuAccessRequest
 import org.autojs.autojs.permission.ShizukuPermission
 import org.autojs.autojs.runtime.api.WrappedShizuku
 import org.autojs.autojs6.R
@@ -82,9 +83,12 @@ class ExplorerShizukuAccessDeviceTest {
             onResult = null
         }
 
-        override fun requestInShizuku() {
+        override fun requestInShizuku(): Boolean {
             sentToShizuku++
+            return true
         }
+
+        override fun openShizuku() = Unit
 
         fun answer(granted: Boolean) = checkNotNull(onResult) { "Shizuku was not asked" }(granted)
     }
@@ -156,7 +160,7 @@ class ExplorerShizukuAccessDeviceTest {
         assertEquals("Shizuku is asked once", 1, onMain { backend.asked })
         assertTrue("No message before the answer: $toasts", toasts.isEmpty())
         onMain { backend.answer(false) }
-        awaitToast(R.string.text_explorer_access_shizuku_denied)
+        awaitToast(R.string.text_shizuku_access_denied)
         screenshot("denied")
         assertNull("The access stays standard", onMain { explorer.privilegedAccessMode })
         chooseShizuku()
@@ -172,7 +176,7 @@ class ExplorerShizukuAccessDeviceTest {
         val backend = installWithFake(Locale.SIMPLIFIED_CHINESE)
         chooseShizuku()
         onMain { backend.isRefusedForGood = true; backend.answer(false) }
-        awaitToast(R.string.text_explorer_access_shizuku_denied_for_good)
+        awaitToast(R.string.text_shizuku_access_denied_for_good)
         screenshot("denied-for-good")
         assertNull("The access stays standard", onMain { explorer.privilegedAccessMode })
         chooseShizuku()
@@ -192,8 +196,8 @@ class ExplorerShizukuAccessDeviceTest {
             val context = targetContext.createConfigurationContext(
                 Configuration(targetContext.resources.configuration).apply { setLocale(Locale.forLanguageTag(tag)) },
             )
-            listOf(R.string.text_explorer_access_shizuku_denied, R.string.text_explorer_access_shizuku_denied_for_good).forEach { message ->
-                val text = context.getString(message)
+            listOf(R.string.text_shizuku_access_denied, R.string.text_shizuku_access_denied_for_good).forEach { message ->
+                val text = ShizukuAccessRequest.messageText(context, message)
                 // Android 12 and later cut the text of a toast after two lines of about 230dp (296dp less the paddings and the
                 // icon); some room is left for the fonts of other devices.
                 // zh-CN: Android 12 起 toast 的文字最多两行, 每行约 230dp (296dp 减去边距与图标); 为其他设备的字体留出余量.
@@ -220,7 +224,7 @@ class ExplorerShizukuAccessDeviceTest {
         repeat(2) { time ->
             chooseShizuku()
             clickInShizuku { it.startsWith("Deny", ignoreCase = true) }
-            awaitToast(R.string.text_explorer_access_shizuku_denied)
+            awaitToast(R.string.text_shizuku_access_denied)
             if (time == 0) screenshot("real-denied")
             assertNull("The access stays standard", onMain { explorer.privilegedAccessMode })
             toasts.clear()
@@ -302,7 +306,7 @@ class ExplorerShizukuAccessDeviceTest {
     }
 
     private fun awaitToast(message: Int) {
-        val expected = localized.getString(message)
+        val expected = ShizukuAccessRequest.messageText(localized, message)
         awaitCondition("The message '$expected' shows, found $toasts") { expected in toasts }
     }
 

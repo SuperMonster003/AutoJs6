@@ -35,7 +35,6 @@ import org.autojs.autojs.core.pref.keys.A11yKeys
 import org.autojs.autojs.core.pref.keys.MiscStateKeys
 import org.autojs.autojs.permission.WriteSecureSettingsPermission
 import org.autojs.autojs.permission.ShizukuPermission
-import org.autojs.autojs.runtime.api.WrappedShizuku
 import org.autojs.autojs.ui.main.drawer.IPermissionItem.Companion.ACTION
 import org.autojs.autojs.ui.common.ManagerSettingsSection
 import org.autojs.autojs.theme.ThemeColorManager
@@ -153,6 +152,12 @@ class A11yServiceManagerDialog private constructor(
     private var isRestrictionChecking = false
     private val resumeListener = LifecycleEventObserver { _, event ->
         if (event == Lifecycle.Event.ON_RESUME) probeRestrictedSettings()
+    }
+
+    private val shizuku = object : ShizukuPermission(context) {
+        override fun onAnswered(granted: Boolean) {
+            if (dialog.isShowing) refresh()
+        }
     }
 
     private val settingsSection: ManagerSettingsSection
@@ -411,10 +416,7 @@ class A11yServiceManagerDialog private constructor(
                         return@setOnClickListener
                     }
                     Field.SHIZUKU -> {
-                        if (WrappedShizuku.hasPermission() || !WrappedShizuku.isRunning()) {
-                            if (WrappedShizuku.isInstalled(context)) WrappedShizuku.configWithContext(context)
-                            else ViewUtils.showToast(context, R.string.error_shizuku_is_not_installed)
-                        } else ShizukuPermission(context).request()
+                        shizuku.requestOrOpenShizuku()
                         return@setOnClickListener
                     }
                     Field.STABLE_MODE -> { showStableModeAdvice(); return@setOnClickListener }

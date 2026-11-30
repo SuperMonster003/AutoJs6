@@ -72,6 +72,7 @@ import org.autojs.autojs.model.autocomplete.CodeCompletion
 import org.autojs.autojs.model.autocomplete.CodeCompletions
 import org.autojs.autojs.model.explorer.PrivilegedAccessMode
 import org.autojs.autojs.model.explorer.PrivilegedEditSessions
+import org.autojs.autojs.permission.ShizukuAccessRequest
 import org.autojs.autojs.model.indices.AndroidClass
 import org.autojs.autojs.model.indices.ClassSearchingItem
 import org.autojs.autojs.model.indices.Module
@@ -172,7 +173,6 @@ import org.autojs.autojs.ui.edit.toolbar.DebugToolbarFragment
 import org.autojs.autojs.ui.edit.toolbar.NormalToolbarFragment
 import org.autojs.autojs.ui.edit.toolbar.SearchToolbarFragment
 import org.autojs.autojs.ui.edit.toolbar.ToolbarFragment
-import org.autojs.autojs.ui.explorer.ShizukuAccessRequest
 import org.autojs.autojs.ui.log.LogActivity
 import org.autojs.autojs.ui.main.scripts.EditableFileInfoDialogManager
 import org.autojs.autojs.ui.project.BuildActivity

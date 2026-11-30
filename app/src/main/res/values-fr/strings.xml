@@ -606,7 +606,7 @@
     <string name="text_generate_code">Générer un code</string>
     <string name="text_github_backup_url_used">L\'URL de sauvegarde a été utilisée</string>
     <string name="text_go_to_settings">Ouvrir les \"Paramètres\"</string>
-    <string name="text_grant_autojs6_access_in_shizuku_app">Accorder des privilèges AutoJs6 dans une application Shizuku</string>
+    <string name="text_grant_autojs6_access_in_shizuku_app">Accorder des privilèges %1$s dans une application Shizuku</string>
     <string name="text_granted">Accordé</string>
     <string name="text_groups_enabled_of_total">%1$d/%2$d groupes</string>
     <string name="text_help">Aide</string>
@@ -897,7 +897,7 @@
     <string name="text_reset_to_initial_content">Réinitialisation initiale</string>
     <string name="text_resize">Redimensionner</string>
     <string name="text_restart">Redémarrer</string>
-    <string name="text_revoke_autojs6_access_in_shizuku_app">Révoquer les privilèges AutoJs6 dans une application Shizuku</string>
+    <string name="text_revoke_autojs6_access_in_shizuku_app">Révoquer les privilèges %1$s dans une application Shizuku</string>
     <string name="text_rotation_app_start">Démarrage de l\'app</string>
     <string name="text_rotation_script_start">Démarrage d\'un script</string>
     <string name="text_rotation_state_change">Changement d\'état</string>
@@ -949,6 +949,8 @@
     <string name="text_service_management">Gestion des services</string>
     <string name="text_settings">Réglages</string>
     <string name="text_share">Partager</string>
+    <string name="text_shizuku_access_denied">Accès refusé. Choisissez de nouveau Shizuku pour le demander</string>
+    <string name="text_shizuku_access_denied_for_good">Accès refusé. Autorisez %1$s dans l\'application Shizuku</string>
     <string name="text_shizuku_service_may_need_to_be_run_first">Il se peut que vous deviez d\'abord exécuter le service Shizuku</string>
     <string name="text_show_layout_bounds">Afficher les bords de la disposition</string>
     <string name="text_show_layout_hierarchy">Afficher la hiérarchie de la disposition</string>

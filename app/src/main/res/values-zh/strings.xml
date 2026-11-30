@@ -603,7 +603,7 @@
     <string name="text_generate_code">生成代码</string>
     <string name="text_github_backup_url_used">备用 URL 已使用</string>
     <string name="text_go_to_settings">打开 \"设置\"</string>
-    <string name="text_grant_autojs6_access_in_shizuku_app">在 Shizuku 应用中授予 AutoJs6 权限</string>
+    <string name="text_grant_autojs6_access_in_shizuku_app">在 Shizuku 应用中授予 %1$s 权限</string>
     <string name="text_granted">已授予</string>
     <string name="text_groups_enabled_of_total">%1$d/%2$d 组</string>
     <string name="text_help">帮助</string>
@@ -894,7 +894,7 @@
     <string name="text_reset_to_initial_content">重置为初始内容</string>
     <string name="text_resize">调整尺寸</string>
     <string name="text_restart">重启</string>
-    <string name="text_revoke_autojs6_access_in_shizuku_app">在 Shizuku 应用中撤销 AutoJs6 权限</string>
+    <string name="text_revoke_autojs6_access_in_shizuku_app">在 Shizuku 应用中撤销 %1$s 权限</string>
     <string name="text_rotation_app_start">应用启动</string>
     <string name="text_rotation_script_start">脚本启动</string>
     <string name="text_rotation_state_change">状态变化</string>
@@ -946,6 +946,8 @@
     <string name="text_service_management">服务管理</string>
     <string name="text_settings">设置</string>
     <string name="text_share">分享</string>
+    <string name="text_shizuku_access_denied">Shizuku 授权已被拒绝, 再次选择 Shizuku 可重新申请</string>
+    <string name="text_shizuku_access_denied_for_good">Shizuku 授权已被拒绝, 请在 Shizuku 应用中授权 %1$s</string>
     <string name="text_shizuku_service_may_need_to_be_run_first">可能需要先运行 Shizuku 服务</string>
     <string name="text_show_layout_bounds">在布局范围中查看</string>
     <string name="text_show_layout_hierarchy">在布局层次中查看</string>

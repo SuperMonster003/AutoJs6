@@ -608,7 +608,7 @@
     <string name="text_generate_code">코드를 생성합니다</string>
     <string name="text_github_backup_url_used">백업 URL 이 사용되었습니다</string>
     <string name="text_go_to_settings">\"설정\"으로 이동</string>
-    <string name="text_grant_autojs6_access_in_shizuku_app">Shizuku 애플리케이션에서 AutoJs6 권한 부여하기</string>
+    <string name="text_grant_autojs6_access_in_shizuku_app">Shizuku 애플리케이션에서 %1$s 권한 부여하기</string>
     <string name="text_granted">부여된</string>
     <string name="text_groups_enabled_of_total">%1$d/%2$d개 그룹</string>
     <string name="text_help">도움말</string>
@@ -899,7 +899,7 @@
     <string name="text_reset_to_initial_content">처음에 재설정하십시오</string>
     <string name="text_resize">크기 조정</string>
     <string name="text_restart">재시작</string>
-    <string name="text_revoke_autojs6_access_in_shizuku_app">Shizuku 애플리케이션에서 AutoJs6 권한 취소하기</string>
+    <string name="text_revoke_autojs6_access_in_shizuku_app">Shizuku 애플리케이션에서 %1$s 권한 취소하기</string>
     <string name="text_rotation_app_start">앱 시작</string>
     <string name="text_rotation_script_start">스크립트 시작</string>
     <string name="text_rotation_state_change">상태 변경</string>
@@ -951,6 +951,8 @@
     <string name="text_service_management">서비스 관리</string>
     <string name="text_settings">설정</string>
     <string name="text_share">공유</string>
+    <string name="text_shizuku_access_denied">Shizuku 권한이 거부됨. 다시 선택하면 다시 요청합니다</string>
+    <string name="text_shizuku_access_denied_for_good">Shizuku 권한 거부됨. Shizuku 앱에서 %1$s 권한을 허용하세요</string>
     <string name="text_shizuku_service_may_need_to_be_run_first">먼저 Shizuku 서비스를 실행해야 할 수 있습니다</string>
     <string name="text_show_layout_bounds">레이아웃 경계보기</string>
     <string name="text_show_layout_hierarchy">레이아웃 계층 구조보기</string>

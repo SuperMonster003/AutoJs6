@@ -1505,8 +1505,6 @@
     <string name="text_explorer_access_restricted">Android 限制了此目錄的存取. 所有檔案存取權不包含其他應用程式的 Android/data 或 Android/obb 目錄. 可在目錄存取權限中嘗試 Shizuku 或 Root.</string>
     <string name="text_explorer_access_root">Root</string>
     <string name="text_explorer_access_shizuku">Shizuku</string>
-    <string name="text_explorer_access_shizuku_denied">Shizuku 授權已被拒絕, 再次選擇 Shizuku 可重新要求</string>
-    <string name="text_explorer_access_shizuku_denied_for_good">Shizuku 授權已被拒絕, 請在 Shizuku 應用程式中授權 AutoJs6</string>
     <string name="text_explorer_access_state_available">可用</string>
     <string name="text_explorer_access_state_current">目前</string>
     <string name="text_explorer_access_state_granted">已授權</string>

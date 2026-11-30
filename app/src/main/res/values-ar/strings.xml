@@ -608,7 +608,7 @@
     <string name="text_generate_code">إنشاء التعليمات البرمجية</string>
     <string name="text_github_backup_url_used">تم استخدام عنوان URL للنسخ الاحتياطي</string>
     <string name="text_go_to_settings">الانتقال إلى \"الإعدادات\"</string>
-    <string name="text_grant_autojs6_access_in_shizuku_app">منح الوصول إلى AutoJs6 في تطبيق Shizuku</string>
+    <string name="text_grant_autojs6_access_in_shizuku_app">منح الوصول إلى %1$s في تطبيق Shizuku</string>
     <string name="text_granted">ممنوح</string>
     <string name="text_groups_enabled_of_total">%1$d/%2$d مجموعات</string>
     <string name="text_help">مساعدة</string>
@@ -899,7 +899,7 @@
     <string name="text_reset_to_initial_content">إعادة تعيين في البداية</string>
     <string name="text_resize">تغيير الحجم</string>
     <string name="text_restart">إعادة بدء</string>
-    <string name="text_revoke_autojs6_access_in_shizuku_app">قم بإلغاء الوصول إلى AutoJs6 في تطبيق Shizuku</string>
+    <string name="text_revoke_autojs6_access_in_shizuku_app">قم بإلغاء الوصول إلى %1$s في تطبيق Shizuku</string>
     <string name="text_rotation_app_start">بدء التطبيق</string>
     <string name="text_rotation_script_start">بدء برنامج نصي</string>
     <string name="text_rotation_state_change">تغير الحالة</string>
@@ -951,6 +951,8 @@
     <string name="text_service_management">إدارة الخدمات</string>
     <string name="text_settings">إعدادات</string>
     <string name="text_share">مشاركة</string>
+    <string name="text_shizuku_access_denied">تم رفض إذن Shizuku. اختر Shizuku مرة أخرى لإعادة الطلب</string>
+    <string name="text_shizuku_access_denied_for_good">تم رفض إذن Shizuku. امنح %1$s الإذن في تطبيق Shizuku</string>
     <string name="text_shizuku_service_may_need_to_be_run_first">قد يلزم تشغيل خدمة Shizuku أولاً</string>
     <string name="text_show_layout_bounds">عرض في حدود التصميم</string>
     <string name="text_show_layout_hierarchy">عرض في التسلسل الهرمي للتخطيط</string>

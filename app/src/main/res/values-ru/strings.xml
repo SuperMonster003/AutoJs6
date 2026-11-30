@@ -606,7 +606,7 @@
     <string name="text_generate_code">Сгенерировать код</string>
     <string name="text_github_backup_url_used">Использован URL-адрес резервной копии</string>
     <string name="text_go_to_settings">Перейдите в \"Настройки\"</string>
-    <string name="text_grant_autojs6_access_in_shizuku_app">Предоставление привилегий AutoJs6 в приложении Shizuku</string>
+    <string name="text_grant_autojs6_access_in_shizuku_app">Предоставление привилегий %1$s в приложении Shizuku</string>
     <string name="text_granted">Разрешено</string>
     <string name="text_groups_enabled_of_total">Групп: %1$d/%2$d</string>
     <string name="text_help">Справка</string>
@@ -897,7 +897,7 @@
     <string name="text_reset_to_initial_content">Сброс первоначально</string>
     <string name="text_resize">Изменить размер</string>
     <string name="text_restart">Перезапустить</string>
-    <string name="text_revoke_autojs6_access_in_shizuku_app">Отмена привилегий AutoJs6 в приложении Shizuku</string>
+    <string name="text_revoke_autojs6_access_in_shizuku_app">Отмена привилегий %1$s в приложении Shizuku</string>
     <string name="text_rotation_app_start">Запуск приложения</string>
     <string name="text_rotation_script_start">Запуск скрипта</string>
     <string name="text_rotation_state_change">Смена состояния</string>
@@ -949,6 +949,8 @@
     <string name="text_service_management">Управление службами</string>
     <string name="text_settings">Настройки</string>
     <string name="text_share">Поделиться</string>
+    <string name="text_shizuku_access_denied">Доступ отклонён. Выберите Shizuku снова для запроса</string>
+    <string name="text_shizuku_access_denied_for_good">Доступ отклонён. Разрешите %1$s в приложении Shizuku</string>
     <string name="text_shizuku_service_may_need_to_be_run_first">Возможно, сначала потребуется запустить службу Shizuku</string>
     <string name="text_show_layout_bounds">Вид в границах макета</string>
     <string name="text_show_layout_hierarchy">Вид в иерархии макета</string>

@@ -606,7 +606,7 @@
     <string name="text_generate_code">Generar código</string>
     <string name="text_github_backup_url_used">Se ha utilizado la URL de copia de seguridad</string>
     <string name="text_go_to_settings">Ir a \"Configuración\"</string>
-    <string name="text_grant_autojs6_access_in_shizuku_app">Conceder privilegios AutoJs6 en una aplicación Shizuku</string>
+    <string name="text_grant_autojs6_access_in_shizuku_app">Conceder privilegios %1$s en una aplicación Shizuku</string>
     <string name="text_granted">Concedido</string>
     <string name="text_groups_enabled_of_total">%1$d/%2$d grupos</string>
     <string name="text_help">Ayuda</string>
@@ -897,7 +897,7 @@
     <string name="text_reset_to_initial_content">Restablecer inicialmente</string>
     <string name="text_resize">Cambiar tamaño</string>
     <string name="text_restart">Reiniciar</string>
-    <string name="text_revoke_autojs6_access_in_shizuku_app">Revocar privilegios de AutoJs6 en una aplicación Shizuku</string>
+    <string name="text_revoke_autojs6_access_in_shizuku_app">Revocar privilegios de %1$s en una aplicación Shizuku</string>
     <string name="text_rotation_app_start">Inicio de la app</string>
     <string name="text_rotation_script_start">Inicio de un script</string>
     <string name="text_rotation_state_change">Cambio de estado</string>
@@ -949,6 +949,8 @@
     <string name="text_service_management">Gestión de servicios</string>
     <string name="text_settings">Configuración</string>
     <string name="text_share">Compartir</string>
+    <string name="text_shizuku_access_denied">Acceso denegado. Elige Shizuku de nuevo para solicitarlo</string>
+    <string name="text_shizuku_access_denied_for_good">Acceso denegado. Permite %1$s en la aplicación Shizuku</string>
     <string name="text_shizuku_service_may_need_to_be_run_first">Puede que necesite ejecutar primero el servicio Shizuku</string>
     <string name="text_show_layout_bounds">Vista en los límites del diseño</string>
     <string name="text_show_layout_hierarchy">Vista en la jerarquía del diseño</string>

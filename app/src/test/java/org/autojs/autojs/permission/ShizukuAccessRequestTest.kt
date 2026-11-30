@@ -1,4 +1,4 @@
-package org.autojs.autojs.ui.explorer
+package org.autojs.autojs.permission
 
 import org.autojs.autojs6.R
 import org.junit.Assert.assertEquals
@@ -29,9 +29,12 @@ class ShizukuAccessRequestTest {
             onResult = null
         }
 
-        override fun requestInShizuku() {
+        override fun requestInShizuku(): Boolean {
             sentToShizuku++
+            return isInstalled
         }
+
+        override fun openShizuku() = Unit
     }
 
     private val backend = FakeBackend()
@@ -63,7 +66,7 @@ class ShizukuAccessRequestTest {
     fun `a refused request names the reason and the next choice asks again`() {
         start()
         answer(false)
-        assertEquals(listOf(R.string.text_explorer_access_shizuku_denied), messages)
+        assertEquals(listOf(R.string.text_shizuku_access_denied), messages)
         assertEquals(listOf(false), answers)
         start()
         assertEquals(2, backend.asked)
@@ -78,7 +81,7 @@ class ShizukuAccessRequestTest {
         start()
         backend.isRefusedForGood = true
         answer(false)
-        assertEquals(listOf(R.string.text_explorer_access_shizuku_denied_for_good), messages)
+        assertEquals(listOf(R.string.text_shizuku_access_denied_for_good), messages)
         start()
         assertEquals("Shizuku would refuse without showing anything", 1, backend.asked)
         assertEquals(1, backend.sentToShizuku)
@@ -90,7 +93,7 @@ class ShizukuAccessRequestTest {
         backend.isRefusedForGood = true
         backend.isInstalled = false
         start()
-        assertEquals(listOf(R.string.text_explorer_access_shizuku_denied_for_good), messages)
+        assertEquals(listOf(R.string.text_shizuku_access_denied_for_good), messages)
         assertEquals(0, backend.asked)
         assertEquals(0, backend.sentToShizuku)
     }
@@ -122,6 +125,23 @@ class ShizukuAccessRequestTest {
     }
 
     @Test
+    fun `a request tells whether it opened Shizuku instead of asking`() {
+        assertEquals(false, request.start { })
+        backend.isRefusedForGood = true
+        assertEquals(true, request.start { })
+        backend.isInstalled = false
+        assertEquals(false, request.start { })
+        backend.isGranted = true
+        assertEquals(false, request.start { })
+        backend.isGranted = false
+        backend.canAsk = false
+        backend.isInstalled = true
+        assertEquals(true, request.start { })
+        backend.isInstalled = false
+        assertEquals("Shizuku that is not installed says so", false, request.start { })
+    }
+
+    @Test
     fun `an answer after the request was cancelled or replaced is ignored`() {
         start()
         val first = checkNotNull(backend.onResult)
@@ -135,7 +155,7 @@ class ShizukuAccessRequestTest {
         runPosted()
         assertTrue(messages.isEmpty() && answers.isEmpty())
         answer(false)
-        assertEquals(listOf(R.string.text_explorer_access_shizuku_denied), messages)
+        assertEquals(listOf(R.string.text_shizuku_access_denied), messages)
         assertEquals(listOf(false), answers)
     }
 }
