@@ -103,6 +103,7 @@ class ExplorerCrossPaneActionsDeviceTest {
         keep(ExplorerKeys.EXPLORER_RECENT_ITEMS)
         keep(MiscStateKeys.EXPLORER_VIEW_PANE_LAST_DIRECTORIES)
         keep(MiscStateKeys.EXPLORER_VIEW_PAGE_STATE)
+        keep(MiscStateKeys.EXPLORER_VIEW_PAGE)
         keep(MiscStateKeys.EXPLORER_VIEW_CURRENT)
         keep(MiscStateKeys.EXPLORER_VIEW_ROOT)
         keep(MiscStateKeys.EXPLORER_VIEW_HISTORY)

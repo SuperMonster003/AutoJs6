@@ -122,7 +122,12 @@ internal class MultiColumnPanes @JvmOverloads constructor(
     private var laidOut = false
 
     // A change of size lays the panes out after the layout pass that reported it. zh-CN: 尺寸变化在报告它的布局之后重新排列各栏.
-    private val syncRunnable = Runnable { sync(removeExtras = preview == null, Change.RESIZE) }
+    private val syncRunnable = Runnable {
+        syncPosted = false
+        sync(removeExtras = preview == null, Change.RESIZE)
+    }
+
+    private var syncPosted = false
 
     /** The index of the active pane. zh-CN: 活动栏的序号. */
     var activeIndex = 0
@@ -147,7 +152,13 @@ internal class MultiColumnPanes @JvmOverloads constructor(
         this.store = store
         this.supportsSplit = supportsSplit
         this.host = host
-        if (width > 0) post(syncRunnable)
+        if (width > 0) postSync()
+    }
+
+    private fun postSync() {
+        removeCallbacks(syncRunnable)
+        post(syncRunnable)
+        syncPosted = true
     }
 
     /** The panes laid out now (the visible children), in index order. zh-CN: 当前排列的栏 (可见的子视图), 按序号排列. */
@@ -238,12 +249,20 @@ internal class MultiColumnPanes @JvmOverloads constructor(
 
     /**
      * Reads the settings again and lays the panes out after they changed ([Change.SETTING]): adds the panes missing and
-     * removes the ones beyond the layout.
+     * removes the ones beyond the layout. A change of size that is still to be laid out comes first, so that the panes it
+     * removes or adds count as such ([Change.RESIZE]: they keep what they had, docs/multi-column/ROADMAP.md T30 / T69) even
+     * when the page reads the settings right then (it does each time it resumes, e.g. after the divider of the split
+     * screen was dragged).
      *
-     * zh-CN: 设置变化后重新读取设置并排列各栏 ([Change.SETTING]): 补上缺少的栏, 移除超出排列的栏.
+     * zh-CN: 设置变化后重新读取设置并排列各栏 ([Change.SETTING]): 补上缺少的栏, 移除超出排列的栏. 尚待排列的尺寸变化先行处理, 因此即使页面恰在
+     * 此时读取设置 (每次恢复到前台都会读取, 例如拖动分屏线之后), 由尺寸变化移除或增加的栏仍按尺寸变化处理 ([Change.RESIZE]: 保留原有内容,
+     * docs/multi-column/ROADMAP.md T30 / T69).
      */
     fun reload() {
-        removeCallbacks(syncRunnable)
+        if (syncPosted) {
+            removeCallbacks(syncRunnable)
+            syncRunnable.run()
+        }
         sync(removeExtras = preview == null, Change.SETTING)
     }
 
@@ -286,8 +305,7 @@ internal class MultiColumnPanes @JvmOverloads constructor(
         super.onSizeChanged(w, h, oldw, oldh)
         if (w != oldw || h != oldh) {
             // Children are added and removed after this layout pass. zh-CN: 在本次布局之后增删子视图.
-            removeCallbacks(syncRunnable)
-            post(syncRunnable)
+            postSync()
         }
     }
 
@@ -317,6 +335,7 @@ internal class MultiColumnPanes @JvmOverloads constructor(
 
     override fun onDetachedFromWindow() {
         removeCallbacks(syncRunnable)
+        syncPosted = false
         super.onDetachedFromWindow()
     }
 

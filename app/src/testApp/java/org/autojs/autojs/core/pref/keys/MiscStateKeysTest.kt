@@ -81,6 +81,7 @@ class MiscStateKeysTest : DomainKeysTestBase() {
         assertEquals(FloatingControllerWindow::class.java.name + ".position.x_percent", FloatingKeys.FLOATING_CONTROLLER_POSITION_X_PERCENT.name)
         assertEquals(FloatingControllerWindow::class.java.name + ".position.y_percent", FloatingKeys.FLOATING_CONTROLLER_POSITION_Y_PERCENT.name)
         assertEquals(ExplorerViewStateStore.prefKey("page_state"), MiscStateKeys.EXPLORER_VIEW_PAGE_STATE.name)
+        assertEquals(ExplorerViewStateStore.prefKey("explorer_page"), MiscStateKeys.EXPLORER_VIEW_PAGE.name)
         assertEquals(ExplorerViewStateStore.prefKey("explorer_current"), MiscStateKeys.EXPLORER_VIEW_CURRENT.name)
         assertEquals(ExplorerViewStateStore.prefKey("explorer_root"), MiscStateKeys.EXPLORER_VIEW_ROOT.name)
         assertEquals(ExplorerViewStateStore.prefKey("explorer_history"), MiscStateKeys.EXPLORER_VIEW_HISTORY.name)
@@ -227,38 +228,56 @@ class MiscStateKeysTest : DomainKeysTestBase() {
             listOf(page, ExplorerStoredPageState("/sdcard", 0, directoriesCollapsed = false, filesCollapsed = false)),
             ExplorerViewStateStore.restoreExplorer().history,
         )
-        assertNull(ExplorerViewStateStore.restorePageScroll())
-        ExplorerViewStateStore.savePageScroll(40)
-        assertEquals(40, ExplorerViewStateStore.restorePageScroll())
+        // The page it shows, with the pixels of its first row and the collapsed categories (docs/multi-column/ROADMAP.md P10.1).
+        val shown = ExplorerStoredPageState("/sdcard/Scripts", 40, directoriesCollapsed = true, filesCollapsed = false, scrollOffset = -84)
+        assertNull(ExplorerViewStateStore.restorePage())
+        val pageCommits = store.commitCount
+        ExplorerViewStateStore.savePage(shown)
+        assertEquals(pageCommits + 1, store.commitCount)
+        assertEquals(
+            "{\"path\":\"/sdcard/Scripts\",\"scrollPosition\":40,\"directoriesCollapsed\":true,\"filesCollapsed\":false,\"scrollOffset\":-84}",
+            store.getString("ExplorerView.explorer_page", null),
+        )
+        assertEquals(shown, ExplorerViewStateStore.restorePage())
+        // The position of the key of before is kept beside it, and is what a version before the page object left.
+        assertEquals(40, MiscStateKeys.EXPLORER_VIEW_PAGE_STATE.get())
+        MiscStateKeys.EXPLORER_VIEW_PAGE.remove()
+        assertEquals(shown.copy(directoriesCollapsed = false, scrollOffset = 0), ExplorerViewStateStore.restorePage())
         ExplorerViewStateStore.clear()
         assertTrue(store.all().keys.none { it.startsWith("ExplorerView.") })
+        assertNull("Without a directory there is no page", ExplorerViewStateStore.restorePage())
         // Panes 2 and up of the main file page share one array (docs/multi-column/ROADMAP.md P5.1).
         assertEquals(emptyList<Any?>(), MiscStateKeys.EXPLORER_VIEW_PANES.get())
         assertFalse(ExplorerViewStateStore.hasPaneState(2))
         ExplorerViewStateStore.saveExplorer("/sdcard/Download", "/sdcard", listOf(page), pane = 2)
-        ExplorerViewStateStore.savePageScroll(7, pane = 2)
+        val shownInPane = ExplorerStoredPageState("/sdcard/Download", 7, directoriesCollapsed = false, filesCollapsed = true, scrollOffset = -3)
+        ExplorerViewStateStore.savePage(shownInPane, pane = 2)
         assertNull(store.getString("ExplorerView.explorer_current", null))
         assertEquals(
             "[{},{\"current\":\"/sdcard/Download\",\"root\":\"/sdcard\",\"history\":[{\"path\":\"/sdcard/Scripts,a\",\"scrollPosition\":12," +
-                "\"directoriesCollapsed\":true,\"filesCollapsed\":false}],\"scroll\":7}]",
+                "\"directoriesCollapsed\":true,\"filesCollapsed\":false}],\"page\":{\"path\":\"/sdcard/Download\",\"scrollPosition\":7," +
+                "\"directoriesCollapsed\":false,\"filesCollapsed\":true,\"scrollOffset\":-3}}]",
             store.getString("ExplorerView.explorer_panes", null),
         )
         assertFalse(ExplorerViewStateStore.hasPaneState(1))
         assertTrue(ExplorerViewStateStore.hasPaneState(2))
         assertEquals(ExplorerStoredViewState("/sdcard/Download", "/sdcard", listOf(page)), ExplorerViewStateStore.restoreExplorer(2))
-        assertEquals(7, ExplorerViewStateStore.restorePageScroll(2))
+        assertEquals(shownInPane, ExplorerViewStateStore.restorePage(2))
         assertEquals(ExplorerStoredViewState(null, null, emptyList()), ExplorerViewStateStore.restoreExplorer(1))
-        assertNull(ExplorerViewStateStore.restorePageScroll(1))
-        assertNull(ExplorerViewStateStore.restorePageScroll())
+        assertNull(ExplorerViewStateStore.restorePage(1))
+        assertNull(ExplorerViewStateStore.restorePage())
+        // A page of another directory than the one the pane is in is not its page.
+        ExplorerViewStateStore.savePage(shown, pane = 2)
+        assertNull(ExplorerViewStateStore.restorePage(2))
         ExplorerViewStateStore.clearPanes(3)
         assertTrue(ExplorerViewStateStore.hasPaneState(2))
         ExplorerViewStateStore.clearPanes(2)
         assertEquals(1, MiscStateKeys.EXPLORER_VIEW_PANES.get().size)
         assertFalse(ExplorerViewStateStore.hasPaneState(2))
-        ExplorerViewStateStore.savePageScroll(3, pane = 1)
+        ExplorerViewStateStore.savePage(shown, pane = 1)
         ExplorerViewStateStore.clearPanes(1)
         assertNull(store.getString("ExplorerView.explorer_panes", null))
-        ExplorerViewStateStore.savePageScroll(3, pane = 1)
+        ExplorerViewStateStore.savePage(shown, pane = 1)
         ExplorerViewStateStore.clear()
         assertTrue(store.all().keys.none { it.startsWith("ExplorerView.") })
         // The last directory of each pane from pane 1 on (docs/multi-column/ROADMAP.md P5.4) is kept over a cold start.

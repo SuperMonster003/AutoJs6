@@ -376,6 +376,7 @@
   "org.autojs.autojs.ui.viewmodel.ExplorerItemManager$SortConfig.file_ascending": {"kind": "Setting", "category": "explorer", "store": "default", "note": "文件管理器中文件是否升序 (ExplorerItemManager.SortConfig); P0 清单未识别 (附录 C Q18), P4.2 声明为 ExplorerKeys"},
   "org.autojs.autojs.ui.viewmodel.ExplorerItemManager$SortConfig.dir_ascending": {"kind": "Setting", "category": "explorer", "store": "default", "note": "文件管理器中目录是否升序 (ExplorerItemManager.SortConfig); P0 清单未识别 (附录 C Q18), P4.2 声明为 ExplorerKeys"},
   "ExplorerView.page_state": {"kind": "State", "category": "other", "store": "default", "note": "文件管理器页面的滚动位置 (ExplorerViewStateStore); P0 清单未识别 (附录 C Q24), P4.2 声明为 MiscStateKeys"},
+  "ExplorerView.explorer_page": {"kind": "State", "category": "other", "store": "default", "note": "文件管理器第 1 栏当前显示的页面 (首个可见行, 像素偏移与收起的分类), JSON 对象 (ExplorerViewStateStore, docs/multi-column/ROADMAP.md P10.1), 声明为 MiscStateKeys; 不随文件管理器分类导出"},
   "ExplorerView.explorer_current": {"kind": "State", "category": "other", "store": "default", "note": "文件管理器的当前目录 (ExplorerViewStateStore); P0 清单未识别 (附录 C Q24), P4.2 声明为 MiscStateKeys"},
   "ExplorerView.explorer_root": {"kind": "State", "category": "other", "store": "default", "note": "文件管理器的根目录 (ExplorerViewStateStore); P0 清单未识别 (附录 C Q24), P4.2 声明为 MiscStateKeys"},
   "ExplorerView.explorer_history": {"kind": "State", "category": "other", "store": "default", "note": "文件管理器的页面历史, 页面对象组成的 JSON 数组 (ExplorerViewStateStore; 旧版本的逗号拼接项仍可读, 附录 C Q40); P0 清单未识别 (附录 C Q24), P4.2 声明为 MiscStateKeys"},

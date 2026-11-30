@@ -13,6 +13,7 @@ import org.autojs.autojs.core.plugin.center.category.PluginCenterCategoryControl
 import org.autojs.autojs.theme.ThemeColorManager
 import org.autojs.autojs.ui.widget.ColumnGridDividers
 import org.autojs.autojs.ui.widget.ColumnGridLayoutManager
+import org.autojs.autojs.ui.widget.PlaceKeepingGridLayoutManager
 import org.autojs.autojs6.R
 import org.autojs.autojs6.databinding.PluginCenterPaneBinding
 
@@ -302,9 +303,10 @@ internal class PluginCenterPane(
      */
     fun saveScroll() {
         if (restoringScroll) return
-        val first = if (adapter.itemCount == 0) RecyclerView.NO_POSITION else grid.findFirstVisibleItemPosition()
-        state.scrollPosition = first
-        state.scrollOffset = if (first == RecyclerView.NO_POSITION) 0 else (grid.findViewByPosition(first)?.top ?: 0) - recyclerView.paddingTop
+        // The place the user left, not the one a width in between shows (P10.1). zh-CN: 用户离开时的位置, 而不是中间宽度下显示的位置 (P10.1).
+        val place = if (adapter.itemCount == 0) null else grid.place
+        state.scrollPosition = place?.position ?: RecyclerView.NO_POSITION
+        state.scrollOffset = place?.offset ?: 0
     }
 
     private fun restoreScrollIfReady() {
@@ -316,7 +318,7 @@ internal class PluginCenterPane(
         }
         if (adapter.itemCount <= position || adapter.itemCount < shownCount) return
         restoringScroll = false
-        grid.scrollToPositionWithOffset(position, state.scrollOffset)
+        grid.restore(PlaceKeepingGridLayoutManager.Place(position, state.scrollOffset))
     }
 
     /**

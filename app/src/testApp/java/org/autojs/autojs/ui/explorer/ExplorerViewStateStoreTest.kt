@@ -41,6 +41,17 @@ class ExplorerViewStateStoreTest {
     }
 
     @Test
+    fun `page state keeps the pixels of its first row when there are any`() {
+        val page = ExplorerStoredPageState("/workspace", 3, directoriesCollapsed = false, filesCollapsed = false, scrollOffset = -84)
+        val encoded = ExplorerViewStateStore.encodePageState(page)
+        assertEquals(-84, encoded["scrollOffset"])
+        assertEquals(page, ExplorerViewStateStore.decodePageState(encoded))
+        assertEquals(page.copy(scrollOffset = 0), ExplorerViewStateStore.decodePageState(encoded - "scrollOffset"))
+        assertEquals(page.copy(scrollOffset = 0), ExplorerViewStateStore.decodePageState(encoded + ("scrollOffset" to "far")))
+        assertFalse("scrollOffset" in ExplorerViewStateStore.encodePageState(page.copy(scrollOffset = 0)))
+    }
+
+    @Test
     fun `page state codec ignores malformed persisted entries`() {
         assertNull(ExplorerViewStateStore.decodePageState(mapOf("path" to "/workspace", "scrollPosition" to 1, "directoriesCollapsed" to true)))
         assertNull(ExplorerViewStateStore.decodePageState(mapOf("path" to "", "scrollPosition" to 1, "directoriesCollapsed" to true, "filesCollapsed" to false)))

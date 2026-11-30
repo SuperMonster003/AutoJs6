@@ -74,6 +74,7 @@ import org.autojs.autojs.ui.widget.BindableViewHolder
 import org.autojs.autojs.ui.widget.MultiColumnGroup
 import org.autojs.autojs.ui.widget.MultiColumnPinch
 import org.autojs.autojs.ui.widget.MultiColumnPolicy
+import org.autojs.autojs.ui.widget.PlaceKeepingGridLayoutManager
 import org.autojs.autojs.util.ClipboardUtils
 import org.autojs.autojs.util.EnvironmentUtils.externalStoragePath
 import org.autojs.autojs.util.ViewUtils
@@ -656,7 +657,7 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
     // Columns of the file list, recomputed from the list width (ROADMAP D7 / T10, ExplorerColumnPolicy).
     // zh-CN: 文件列表的列数, 按列表宽度重新计算 (ROADMAP D7 / T10, ExplorerColumnPolicy).
     private var mColumns = 1
-    private var mGridLayoutManager: GridLayoutManager? = null
+    private var mGridLayoutManager: PlaceKeepingGridLayoutManager? = null
 
     // Keep only one refresh chain running to avoid concurrent updates.
     // zh-CN: 只允许一个刷新链路运行, 避免并发更新导致竞态问题.
@@ -716,7 +717,7 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
                 this.explorerItemListView = it
                 it.adapter = mExplorerAdapter
                 it.setHasFixedSize(true)
-                it.layoutManager = GridLayoutManager(this.context, ExplorerColumnPolicy.spanCount(mColumns)).also { manager ->
+                it.layoutManager = PlaceKeepingGridLayoutManager(this.context, ExplorerColumnPolicy.spanCount(mColumns)).also { manager ->
                     manager.spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
                         // Files take one column, directories the host's span size, categories the whole row.
                         // zh-CN: 文件占一列, 目录占宿主设定的格数, 分类占满整行.
@@ -1187,6 +1188,7 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
 
     override fun onRefresh() {
         currentPageState.scrollY = 0
+        currentPageState.scrollOffset = 0
         mExplorer?.notifyChildrenChanged(currentPage)
         if (!directoryOperationsBlocked) mProjectToolbar.refresh()
         updateProjectToolbarVisibility()
@@ -2338,6 +2340,7 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
         mDirectoryAccessMode = mode
         setCurrentPageState(ExplorerPageState(ExplorerDirPage.createRoot(currentPath)).also {
             it.scrollY = previous.scrollY
+            it.scrollOffset = previous.scrollOffset
             it.dirsCollapsed = previous.dirsCollapsed
             it.filesCollapsed = previous.filesCollapsed
         }, keepPathMenu = true)
@@ -2463,12 +2466,17 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
         // The previous page's rows may still be visible during an asynchronous navigation.
         // zh-CN: 异步导航尚未应用新页面时, 列表中的滚动位置仍属于上一个页面.
         if (mApplyPageStateScrollOnRefresh) return
-        val layoutManager = explorerItemListView?.layoutManager as? LinearLayoutManager ?: return
+        val layoutManager = mGridLayoutManager ?: return
         // @Overwrite by SuperMonster003 on Apr 3, 2023.
         //  ! Should be "first" instead of "last".
         //  ! zh-CN: 应该是 "first" 而非 "last".
         //  # mCurrentPageState.scrollY = layoutManager.findLastCompletelyVisibleItemPosition();
-        currentPageState.scrollY = layoutManager.findFirstCompletelyVisibleItemPosition().coerceAtLeast(0)
+        // The first visible row and its offset (docs/multi-column/ROADMAP.md P10.1): the first completely visible one alone
+        // put the list at the top of that row, losing the row above it that was partly in sight.
+        // zh-CN: 首个可见行及其偏移 (docs/multi-column/ROADMAP.md P10.1): 仅记首个完整可见行时, 列表会停在该行的顶部, 丢掉其上方部分可见的行.
+        val place = layoutManager.place
+        currentPageState.scrollY = place?.position ?: 0
+        currentPageState.scrollOffset = place?.offset ?: 0
     }
 
     private fun enterChildPage(childPage: ExplorerPage) {
@@ -2538,15 +2546,17 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
     }
 
     private fun savePageState() {
-        val layoutManager = explorerItemListView?.layoutManager as? LinearLayoutManager ?: return
-        val currentScrollPosition = mArchiveNavigationState?.previousPageState?.scrollY
-            ?: layoutManager.findFirstCompletelyVisibleItemPosition()
-        ExplorerViewStateStore.savePageScroll(currentScrollPosition, paneIndex)
+        saveCurrentScrollPosition()
+        val pageState = mArchiveNavigationState?.previousPageState ?: currentPageState
+        pageState.toStoredState()?.let { ExplorerViewStateStore.savePage(it, paneIndex) }
     }
 
     private fun restorePageState() {
-        ExplorerViewStateStore.restorePageScroll(paneIndex)?.let { scrollPosition ->
-            currentPageState.scrollY = scrollPosition
+        ExplorerViewStateStore.restorePage(paneIndex)?.let { page ->
+            currentPageState.scrollY = page.scrollPosition
+            currentPageState.scrollOffset = page.scrollOffset
+            currentPageState.dirsCollapsed = page.directoriesCollapsed
+            currentPageState.filesCollapsed = page.filesCollapsed
         }
     }
 
@@ -2807,16 +2817,11 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
     }
 
     private fun scrollToPositionImmediately() {
-        val recyclerView = explorerItemListView ?: return
-        val layoutManager = recyclerView.layoutManager
         val position = currentPageState.scrollY
-
-        when (layoutManager) {
-            null -> recyclerView.scrollToPosition(position)
-            is GridLayoutManager -> layoutManager.scrollToPositionWithOffset(position, 0)
-            is LinearLayoutManager -> layoutManager.scrollToPositionWithOffset(position, 0)
-            else -> layoutManager.scrollToPosition(position)
-        }
+        val last = mExplorerAdapter.itemCount - 1
+        // The directory may have become shorter since. zh-CN: 目录此后可能变短.
+        val place = if (position <= last) PlaceKeepingGridLayoutManager.Place(position, currentPageState.scrollOffset) else PlaceKeepingGridLayoutManager.Place(last.coerceAtLeast(0), 0)
+        mGridLayoutManager?.restore(place)
     }
 
 
@@ -2830,7 +2835,10 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
         @JvmField
         var filesCollapsed: Boolean = false
 
+        // The first visible row and its top from the top of the list in pixels (docs/multi-column/ROADMAP.md P10.1).
+        // zh-CN: 首个可见行, 及其顶部距列表顶部的像素 (docs/multi-column/ROADMAP.md P10.1).
         var scrollY: Int = 0
+        var scrollOffset: Int = 0
 
         constructor()
 
@@ -2842,12 +2850,13 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
 
     private fun ExplorerPageState.toStoredState(): ExplorerStoredPageState? {
         val pagePath = page?.path ?: return null
-        return ExplorerStoredPageState(pagePath, scrollY, dirsCollapsed, filesCollapsed)
+        return ExplorerStoredPageState(pagePath, scrollY, dirsCollapsed, filesCollapsed, scrollOffset)
     }
 
     private fun ExplorerStoredPageState.toPageState(): ExplorerPageState {
         return ExplorerPageState(ExplorerDirPage.createRoot(path)).also { state ->
             state.scrollY = scrollPosition
+            state.scrollOffset = scrollOffset
             state.dirsCollapsed = directoriesCollapsed
             state.filesCollapsed = filesCollapsed
         }

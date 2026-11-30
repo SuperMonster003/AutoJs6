@@ -10,6 +10,7 @@ import android.graphics.Rect
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
+import android.util.Log
 import android.util.TypedValue
 import android.view.InputDevice
 import android.view.MotionEvent
@@ -44,6 +45,8 @@ import org.autojs.autojs.core.pref.keys.MiscStateKeys
 import org.autojs.autojs.core.pref.keys.PluginCenterKeys
 import org.autojs.autojs.ui.main.MainActivity
 import org.autojs.autojs.ui.pager.ScrollControllableViewPager
+import org.autojs.autojs.ui.widget.ColumnPolicy
+import org.autojs.autojs.ui.widget.DeviceTestDisplaySize
 import org.autojs.autojs.ui.widget.MultiColumnGroup
 import org.autojs.autojs.ui.widget.MultiColumnMode
 import org.autojs.autojs.ui.widget.MultiColumnPanes
@@ -55,6 +58,8 @@ import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.util.Locale
+import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
@@ -264,7 +269,7 @@ class PluginCenterPanesDeviceTest {
     @Test
     fun eachPaneKeepsItsScrollPositionThroughARecreation() = withCenter(rows = manyRows()) { page ->
         page.assumeTwoPanes()
-        page.awaitTitles(1, *manyRows().map { it.title }.toTypedArray())
+        repeat(2) { page.awaitTitles(it, *manyRows().map { row -> row.title }.toTypedArray()) }
         page.onMain {
             (page.pane(0).recyclerView.layoutManager as LinearLayoutManager).scrollToPositionWithOffset(24, 0)
             (page.pane(1).recyclerView.layoutManager as LinearLayoutManager).scrollToPositionWithOffset(36, 0)
@@ -272,6 +277,100 @@ class PluginCenterPanesDeviceTest {
         page.awaitCondition({ "The panes scroll: ${page.firstPositions()}" }) { page.firstPositions() == listOf(24, 36) }
         val recreated = page.recreate { page.scenario!!.recreate() }
         recreated.awaitCondition({ "Positions after the recreation: ${recreated.firstPositions()}" }) { recreated.firstPositions() == listOf(24, 36) }
+    }
+
+    // P10.1: as many panes as the page holds (up to four), each stopped in the middle of a row; half the width, about two
+    // thirds and the full width again (item 7 of the hand test) bring every pane back to its row and its offset, with the
+    // page resized and with the display resized (the page is recreated).
+    // zh-CN: P10.1: 页面能容纳的栏数 (最多四栏), 各栏停在某行中间; 依次变为一半宽度, 约三分之二宽度与原宽度 (手测第 7 项) 后, 每栏都回到原来的
+    // 行与偏移; 分别改变页面宽度与显示屏尺寸 (页面重建).
+    @Test
+    fun splitPanesComeBackToTheirRowsAfterANarrowerPage() = narrowerAndBack(MultiColumnMode.SPLIT, wholeDisplay = false)
+
+    @Test
+    fun splitTiledPanesComeBackToTheirRowsAfterANarrowerPage() = narrowerAndBack(MultiColumnMode.SPLIT_TILED, wholeDisplay = false)
+
+    @Test
+    fun splitPanesComeBackToTheirRowsAfterANarrowerDisplay() = narrowerAndBack(MultiColumnMode.SPLIT, wholeDisplay = true)
+
+    @Test
+    fun splitTiledPanesComeBackToTheirRowsAfterANarrowerDisplay() = narrowerAndBack(MultiColumnMode.SPLIT_TILED, wholeDisplay = true)
+
+    // Two panes of several columns each on a page of 1200dp or more (a tablet in landscape), of one column when it is
+    // narrower. zh-CN: 1200dp 及以上的页面 (平板横屏) 上的两栏各有多列, 变窄时各为一列.
+    @Test
+    fun tiledPanesComeBackToTheirRowsAfterFewerColumnsOfThePage() =
+        narrowerAndBack(MultiColumnMode.SPLIT_TILED, wholeDisplay = false, count = 2, severalColumns = true)
+
+    @Test
+    fun tiledPanesComeBackToTheirRowsAfterFewerColumnsOfTheDisplay() =
+        narrowerAndBack(MultiColumnMode.SPLIT_TILED, wholeDisplay = true, count = 2, severalColumns = true)
+
+    private fun narrowerAndBack(mode: MultiColumnMode, wholeDisplay: Boolean, count: Int = 4, severalColumns: Boolean = false) {
+        store.setMode(mode)
+        listOf(false, true).forEach { landscape ->
+            store.write(MultiColumnGroup.PANES, landscape, count)
+            store.write(MultiColumnGroup.PANE_COLUMNS, landscape, ColumnPolicy.AUTO)
+        }
+        val display = if (wholeDisplay) DeviceTestDisplaySize.read() else null
+        display?.let { size -> restores += { size.restore() } }
+        val rows = manyRows()
+        withCenter(rows) { first ->
+            var page = first
+            val full = page.main { page.container().width }
+            page.settle(rows.size)
+            assumeTrue("The page has no room for two panes", page.main { page.fragment.panesForTest.size } >= 2)
+            if (severalColumns) assumeTrue("The panes have one column each", page.main { page.fragment.panesForTest.all { it.grid.columns > 1 } })
+            page.onMain {
+                page.fragment.panesForTest.forEachIndexed { i, pane ->
+                    val list = pane.recyclerView
+                    list.scrollBy(0, (list.getChildAt(0).height * SCROLLS[i]).roundToInt())
+                }
+            }
+            page.settle(rows.size)
+            val before = page.places()
+            assertTrue("Every pane is scrolled, each elsewhere: $before", before.all { it.first > 0 && it.second < 0 } && before.distinct().size == before.size)
+            val problems = ArrayList<String>()
+            fun resize(fraction: Float, label: String) {
+                val width = (full * fraction).roundToInt()
+                if (display == null) page.onMain { page.container().layoutParams = page.container().layoutParams.apply { this.width = width } }
+                else page = page.recreate(required = false) { display.set((display.width * fraction).roundToInt()) }
+                page.awaitCondition({ "${page.container().width} px, not $width" }, 30_000L) { abs(page.container().width - width) <= 2 }
+                page.settle(rows.size)
+                page.onMain {
+                    Log.i(TAG, "$mode $label: ${page.fragment.panesForTest.map { it.grid.columns }} columns")
+                    page.fragment.panesForTest.forEachIndexed { i, pane ->
+                        val grid = pane.grid
+                        val top = grid.findViewByPosition(grid.findFirstVisibleItemPosition())?.let(grid::getDecoratedTop)
+                        val anchor = grid.findViewByPosition(before[i].first)?.let(grid::getDecoratedTop)
+                        if (top == null || top != anchor) problems += "$label, pane ${i + 1}: the first row (top $top) does not hold ${before[i].first} (top $anchor)"
+                    }
+                }
+            }
+            fun check(label: String) {
+                val found = page.places()
+                Log.i(TAG, "$mode $label: $before -> $found")
+                found.indices.forEach { i ->
+                    if (found[i].first != before[i].first || abs(found[i].second - before[i].second) > 2) problems += "$label, pane ${i + 1}: expected ${before[i]}, found ${found[i]}"
+                }
+            }
+            resize(1428f / 2880f, "half")
+            resize(1885f / 2880f, "middle")
+            resize(1f, "full")
+            check("full width again")
+            resize(1885f / 2880f, "middle again")
+            resize(1428f / 2880f, "half again")
+            resize(1f, "full again")
+            check("full width after a second round")
+            // One pane: the wider page lays it out in several columns before the others are added (Split + tiled).
+            // zh-CN: 只剩一栏: 页面变宽时先以多列排列这一栏, 再添加其他栏 (分栏 + 平铺).
+            if (display == null) {
+                resize(240f * density / full, "one pane")
+                resize(1f, "full, from one pane")
+                check("full width after one pane")
+            }
+            assertTrue("$mode, ${if (wholeDisplay) "display" else "page"}:\n" + problems.joinToString("\n"), problems.isEmpty())
+        }
     }
 
     @Test
@@ -556,9 +655,10 @@ class PluginCenterPanesDeviceTest {
          * Runs [action], which recreates the Activity, and returns the page of the new one with the same rows listed.
          * zh-CN: 执行会重建 Activity 的 [action], 返回新 Activity 的页面, 并列出相同的条目.
          */
-        fun recreate(action: () -> Unit): Page {
+        fun recreate(required: Boolean = true, action: () -> Unit): Page {
             val scenario = requireNotNull(scenario)
             val before = fragment
+            val width = main { container().width }
             // The new page loads the plugins of the device as its view is created; list the rows right then, before that
             // shorter list ends the restoring of the scroll positions (the list got shorter than the saved position).
             // zh-CN: 新页面在创建视图时加载设备上的插件; 就在那时列出这些条目, 以免那份较短的列表结束滚动位置的恢复 (列表短于保存的位置).
@@ -567,21 +667,29 @@ class PluginCenterPanesDeviceTest {
             application.registerActivityLifecycleCallbacks(listing)
             try {
                 action()
+                // A change of the display recreates the page some time later. zh-CN: 显示屏变化时, 页面在稍后才重建.
+                val deadline = SystemClock.uptimeMillis() + 15_000L
+                var resizedAt = 0L
+                while (SystemClock.uptimeMillis() < deadline) {
+                    instrumentation.waitForIdleSync()
+                    val page = runCatching { pageOf(scenario) }.getOrNull()
+                    if (page != null && page.fragment !== before && page.fragment.view != null) {
+                        page.onMain { page.start(rows) }
+                        page.awaitReady(rows.size)
+                        return page
+                    }
+                    // A width of the same resource qualifiers (a narrow display gets narrower) only resizes the page.
+                    // zh-CN: 宽度仍属同一组资源限定符时 (窄屏变得更窄), 页面只改变尺寸.
+                    if (!required && page?.fragment === before && main { container().width } != width) {
+                        if (resizedAt == 0L) resizedAt = SystemClock.uptimeMillis()
+                        if (SystemClock.uptimeMillis() - resizedAt > 3_000L) return this
+                    }
+                    SystemClock.sleep(100L)
+                }
+                throw AssertionError("The page was not recreated")
             } finally {
                 application.unregisterActivityLifecycleCallbacks(listing)
             }
-            val deadline = SystemClock.uptimeMillis() + 15_000L
-            while (SystemClock.uptimeMillis() < deadline) {
-                instrumentation.waitForIdleSync()
-                val page = runCatching { pageOf(scenario) }.getOrNull()
-                if (page != null && page.fragment !== before && page.fragment.view != null) {
-                    page.onMain { page.start(rows) }
-                    page.awaitReady(rows.size)
-                    return page
-                }
-                SystemClock.sleep(100L)
-            }
-            throw AssertionError("The page was not recreated")
         }
 
         fun onMain(block: () -> Unit) = instrumentation.runOnMainSync(block)
@@ -608,6 +716,28 @@ class PluginCenterPanesDeviceTest {
             val shown = fragment.panesForTest.filter { it.binding.root.isVisible }
             container.width > 0 && !container.isLayoutRequested && container.panes.size == shown.size && shown.isNotEmpty() &&
                     shown.all { it.recyclerView.isLaidOut && it.recyclerView.childCount > 0 && it.items().size in 1..rows }
+        }
+
+        /** The first visible row of each pane and its top from the top of the list. zh-CN: 各栏的首个可见行及其距列表顶部的距离. */
+        fun places(): List<Pair<Int, Int>> = main {
+            fragment.panesForTest.map { pane ->
+                val position = pane.grid.findFirstVisibleItemPosition()
+                position to pane.grid.getDecoratedTop(pane.grid.findViewByPosition(position)!!) - pane.recyclerView.paddingTop
+            }
+        }
+
+        /** The panes the width asks for all list the [rows] rows, for a while. zh-CN: 宽度所需的各栏都列出了 [rows] 行, 且保持片刻. */
+        fun settle(rows: Int) {
+            var since = 0L
+            awaitCondition({ "Not settled: ${fragment.panesForTest.map { it.items().size }} of ${container().computeLayout().panes} panes" }, 40_000L) {
+                val container = container()
+                val panes = fragment.panesForTest
+                val ready = !container.isLayoutRequested && container.panes.size == container.computeLayout().panes && panes.size == container.panes.size &&
+                    panes.all { it.items().size == rows && it.recyclerView.childCount > 0 && !it.recyclerView.isLayoutRequested }
+                val now = SystemClock.uptimeMillis()
+                if (!ready) since = 0L else if (since == 0L) since = now
+                ready && now - since >= 500L
+            }
         }
 
         /** Skips the test where the page has no room for two panes of 180dp. zh-CN: 页面容不下两栏 180dp 时跳过用例. */
@@ -805,8 +935,12 @@ class PluginCenterPanesDeviceTest {
         /** The floor width of a pane (T5). zh-CN: 每栏的宽度下限 (T5). */
         const val FLOOR_DP = 180f
 
+        const val TAG = "PluginCenterPanesTest"
         const val INNER = 0.7f
         const val MOVES = 12
+
+        // How far each pane is scrolled, in rows: never to the top of a row. zh-CN: 各栏滚动的距离 (以行计), 都不停在行的顶部.
+        val SCROLLS = listOf(5.4f, 9.7f, 2.3f, 14.6f)
 
         /** Titles in title order. zh-CN: 按标题排序的标题. */
         val ALL_TITLES = arrayOf("javalibs", "lua", "mcp", "mlkitocr", "nodejs", "opencv", "paddleocr", "thirdparty")
@@ -826,7 +960,7 @@ class PluginCenterPanesDeviceTest {
         )
 
         /** Enough rows for each pane to scroll. zh-CN: 足以让每栏滚动的条目. */
-        fun manyRows() = (0 until 60).map { i -> row("row%02d".format(i), "org.autojs.autojs6.test.panes.row%02d".format(i), 100L + i) }
+        fun manyRows() = (0 until 60).map { i -> row("row%02d".format(Locale.ROOT, i), "org.autojs.autojs6.test.panes.row%02d".format(Locale.ROOT, i), 100L + i) }
 
         private fun row(title: String, packageName: String, time: Long, source: PluginIndexSource = PluginIndexSource.OFFICIAL) = PluginCenterItem(
             title = title, packageName = packageName, versionName = "1.0", isInstalled = true, isEnabled = true,

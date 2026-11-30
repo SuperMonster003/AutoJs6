@@ -5,11 +5,18 @@ import org.autojs.autojs.core.pref.keys.MiscStateKeys
 import org.autojs.autojs.core.pref.store.SettingsStores
 import org.autojs.autojs.core.pref.store.set
 
+/**
+ * A page of the file manager: [scrollPosition] is the first visible row, [scrollOffset] its top from the top of the list in
+ * pixels, negative when it is partly out of sight (docs/multi-column/ROADMAP.md P10.1).
+ * zh-CN: 文件管理器的一个页面: [scrollPosition] 为首个可见行, [scrollOffset] 为其顶部距列表顶部的像素, 部分移出可见区域时为负值
+ * (docs/multi-column/ROADMAP.md P10.1).
+ */
 internal data class ExplorerStoredPageState(
     val path: String,
     val scrollPosition: Int,
     val directoriesCollapsed: Boolean,
     val filesCollapsed: Boolean,
+    val scrollOffset: Int = 0,
 )
 
 internal data class ExplorerStoredViewState(
@@ -23,20 +30,40 @@ internal data class ExplorerStoredViewState(
  * The keys are declared in [MiscStateKeys] (docs/settings/ROADMAP.md P4.2, names unchanged by R1).
  *
  * The functions take the index of a pane of the main file page (docs/multi-column/ROADMAP.md P5.1): pane 0 keeps the four
- * keys of before, panes 1 and up share [MiscStateKeys.EXPLORER_VIEW_PANES].
- * zh-CN: 各函数接受主界面文件页的栏序号 (docs/multi-column/ROADMAP.md P5.1): 第 0 栏沿用原来的 4 个键, 第 1 栏起共用
+ * keys of before and the page it shows in [MiscStateKeys.EXPLORER_VIEW_PAGE] (P10.1), panes 1 and up share
  * [MiscStateKeys.EXPLORER_VIEW_PANES].
+ * zh-CN: 各函数接受主界面文件页的栏序号 (docs/multi-column/ROADMAP.md P5.1): 第 0 栏沿用原来的 4 个键, 其当前页面存于
+ * [MiscStateKeys.EXPLORER_VIEW_PAGE] (P10.1), 第 1 栏起共用 [MiscStateKeys.EXPLORER_VIEW_PANES].
  */
 internal object ExplorerViewStateStore {
 
-    fun savePageScroll(scrollPosition: Int, pane: Int = 0) {
-        if (pane == 0) MiscStateKeys.EXPLORER_VIEW_PAGE_STATE.set(scrollPosition)
-        else updatePane(pane) { it[PANE_SCROLL] = scrollPosition }
+    /**
+     * Stores the page a pane shows: where its list is and which categories are collapsed.
+     * zh-CN: 存储一栏当前显示的页面: 列表所在的位置与收起的分类.
+     */
+    fun savePage(page: ExplorerStoredPageState, pane: Int = 0) {
+        if (pane != 0) {
+            updatePane(pane) { it[PANE_PAGE] = encodePageState(page) }
+            return
+        }
+        SettingsStores.default.edit {
+            this[MiscStateKeys.EXPLORER_VIEW_PAGE] = encodePageState(page)
+            this[MiscStateKeys.EXPLORER_VIEW_PAGE_STATE] = page.scrollPosition
+        }
     }
 
-    fun restorePageScroll(pane: Int = 0): Int? {
-        val scrollPosition = if (pane == 0) MiscStateKeys.EXPLORER_VIEW_PAGE_STATE.get() else SettingsJson.toInt(paneState(pane)?.get(PANE_SCROLL))
-        return scrollPosition?.takeIf { it > 0 }
+    /**
+     * The page stored for the directory the pane was in, or null; for pane 0 also what a version before the page object
+     * stored, the first row alone.
+     * zh-CN: 该栏所在目录存储的页面, 没有时为 null; 第 0 栏也读取页面对象出现之前的版本所存的内容, 即只有首行.
+     */
+    fun restorePage(pane: Int = 0): ExplorerStoredPageState? {
+        val current = restoreExplorer(pane).currentPath ?: return null
+        val page = decodePageState(if (pane == 0) MiscStateKeys.EXPLORER_VIEW_PAGE.storedOrNull() else paneState(pane)?.get(PANE_PAGE))
+        if (page != null && page.path == current) return page
+        if (pane != 0) return null
+        val scrollPosition = MiscStateKeys.EXPLORER_VIEW_PAGE_STATE.get().takeIf { it > 0 } ?: return null
+        return ExplorerStoredPageState(current, scrollPosition, directoriesCollapsed = false, filesCollapsed = false)
     }
 
     fun saveExplorer(
@@ -120,6 +147,7 @@ internal object ExplorerViewStateStore {
     fun clear() {
         SettingsStores.default.edit {
             remove(MiscStateKeys.EXPLORER_VIEW_PAGE_STATE.name)
+            remove(MiscStateKeys.EXPLORER_VIEW_PAGE.name)
             remove(MiscStateKeys.EXPLORER_VIEW_CURRENT.name)
             remove(MiscStateKeys.EXPLORER_VIEW_ROOT.name)
             remove(MiscStateKeys.EXPLORER_VIEW_HISTORY.name)
@@ -146,12 +174,12 @@ internal object ExplorerViewStateStore {
      * separated text ("path,scroll,directories collapsed,files collapsed") that older versions wrote.
      * zh-CN: 以 JSON 对象表示的页面 (附录 C Q40); [decodePageState] 也读取旧版本写入的逗号拼接文本.
      */
-    internal fun encodePageState(state: ExplorerStoredPageState): Map<String, Any?> = linkedMapOf(
+    internal fun encodePageState(state: ExplorerStoredPageState): Map<String, Any?> = linkedMapOf<String, Any?>(
         "path" to state.path,
         "scrollPosition" to state.scrollPosition,
         "directoriesCollapsed" to state.directoriesCollapsed,
         "filesCollapsed" to state.filesCollapsed,
-    )
+    ).also { if (state.scrollOffset != 0) it["scrollOffset"] = state.scrollOffset }
 
     internal fun decodePageState(value: Any?): ExplorerStoredPageState? = when (value) {
         is Map<*, *> -> {
@@ -160,7 +188,7 @@ internal object ExplorerViewStateStore {
             val directoriesCollapsed = value["directoriesCollapsed"] as? Boolean
             val filesCollapsed = value["filesCollapsed"] as? Boolean
             if (path.isNullOrEmpty() || scrollPosition == null || directoriesCollapsed == null || filesCollapsed == null) null
-            else ExplorerStoredPageState(path, scrollPosition, directoriesCollapsed, filesCollapsed)
+            else ExplorerStoredPageState(path, scrollPosition, directoriesCollapsed, filesCollapsed, SettingsJson.toInt(value["scrollOffset"]) ?: 0)
         }
         is String -> decodeLegacyPageState(value)
         else -> null
@@ -182,5 +210,5 @@ internal object ExplorerViewStateStore {
     private const val PANE_CURRENT = "current"
     private const val PANE_ROOT = "root"
     private const val PANE_HISTORY = "history"
-    private const val PANE_SCROLL = "scroll"
+    private const val PANE_PAGE = "page"
 }

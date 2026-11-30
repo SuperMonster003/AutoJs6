@@ -3,7 +3,6 @@ package org.autojs.autojs.ui.widget
 import android.content.Context
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 
 /**
@@ -11,20 +10,21 @@ import androidx.recyclerview.widget.RecyclerView
  * landscape): before each layout of the children it measures the list (its width without the paddings, and whether the
  * list area is wider than high) and changes the span count to [spansPerColumn] times the column count when it differs.
  * Rotation, split screen, window resizing and [reload] after a settings change therefore relayout the bound rows with
- * the new count without binding them again. While the soft keyboard shows, the orientation decided before stays (the
- * keyboard shortens the list, as in the Explorer). [onColumnsChanged] reports a new count (after the first layout too).
+ * the new count without binding them again, around the row the user left at the top ([PlaceKeepingGridLayoutManager]).
+ * While the soft keyboard shows, the orientation decided before stays (the keyboard shortens the list, as in the
+ * Explorer). [onColumnsChanged] reports a new count (after the first layout too).
  *
  * zh-CN: 列数跟随 [ColumnPolicy] 与一组列数设置 ([setting] 取竖屏或横屏) 的网格: 每次布局子项之前测量列表 (去掉内边距后的宽度,
  * 以及列表区域是否宽大于高), 列数变化时把总格数改为 [spansPerColumn] 乘以列数. 因此旋转, 分屏, 窗口尺寸变化以及设置修改后的
- * [reload] 都只按新列数重新排列已绑定的行, 不重新绑定. 软键盘可见时沿用之前的横竖判定 (键盘会压低列表, 与 Explorer 相同).
- * [onColumnsChanged] 报告新的列数 (首次布局后也会报告).
+ * [reload] 都只按新列数重新排列已绑定的行, 不重新绑定, 并以用户停下时位于顶部的行为准 ([PlaceKeepingGridLayoutManager]). 软键盘可见时沿用之前的
+ * 横竖判定 (键盘会压低列表, 与 Explorer 相同). [onColumnsChanged] 报告新的列数 (首次布局后也会报告).
  */
 internal class ColumnGridLayoutManager(
     context: Context,
     private val policy: ColumnPolicy,
     private val setting: (landscape: Boolean) -> Int,
     private val spansPerColumn: Int = 1,
-) : GridLayoutManager(context, spansPerColumn) {
+) : PlaceKeepingGridLayoutManager(context, spansPerColumn) {
 
     private val density = context.resources.displayMetrics.density
 

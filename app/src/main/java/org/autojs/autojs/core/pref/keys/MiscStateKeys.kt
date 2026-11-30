@@ -276,6 +276,17 @@ object MiscStateKeys : SettingsDomain {
     @JvmField
     val EXPLORER_VIEW_PAGE_STATE = StateKey.int(name = "ExplorerView.page_state", default = SettingDefault.of(-1))
 
+    /**
+     * The page the file manager shows, an object {"path", "scrollPosition", "scrollOffset", "directoriesCollapsed",
+     * "filesCollapsed"} (`ExplorerViewStateStore`, docs/multi-column/ROADMAP.md P10.1): the row at the top of the list, its
+     * offset in pixels and the collapsed categories, which the position alone ([EXPLORER_VIEW_PAGE_STATE]) does not tell.
+     * zh-CN: 文件管理器当前显示的页面, 对象 {"path", "scrollPosition", "scrollOffset", "directoriesCollapsed", "filesCollapsed"}
+     * (`ExplorerViewStateStore`, docs/multi-column/ROADMAP.md P10.1): 列表顶部的行, 其像素偏移与收起的分类, 仅有位置
+     * ([EXPLORER_VIEW_PAGE_STATE]) 无法表示这些.
+     */
+    @JvmField
+    val EXPLORER_VIEW_PAGE = StateKey.json(name = "ExplorerView.explorer_page", type = SettingType.Json(SettingsJson.OBJECT), default = SettingDefault.None)
+
     /** The current and the root directory of the file manager. */
     @JvmField
     val EXPLORER_VIEW_CURRENT = StateKey.str(name = "ExplorerView.explorer_current", default = SettingDefault.None)
@@ -295,9 +306,10 @@ object MiscStateKeys : SettingsDomain {
 
     /**
      * The state of panes 2 and up of the file manager page (docs/multi-column/ROADMAP.md P5.1), a JSON array whose item i
-     * is the object {"current", "root", "history", "scroll"} of pane i + 2; the first pane keeps the four keys above.
+     * is the object {"current", "root", "history", "page"} of pane i + 2 ("page" as [EXPLORER_VIEW_PAGE]); the first pane
+     * keeps the keys above.
      * zh-CN: 文件管理器页面第 2 栏起各栏的状态 (docs/multi-column/ROADMAP.md P5.1), JSON 数组, 第 i 项为第 i + 2 栏的对象
-     * {"current", "root", "history", "scroll"}; 第 1 栏沿用上面 4 个键.
+     * {"current", "root", "history", "page"} ("page" 同 [EXPLORER_VIEW_PAGE]); 第 1 栏沿用上面的键.
      */
     @JvmField
     val EXPLORER_VIEW_PANES = StateKey.json(
@@ -370,7 +382,7 @@ object MiscStateKeys : SettingsDomain {
         COLOR_SELECT_LIBRARY_NAME, COLOR_SELECT_ITEM_NAME,
         THEME_COLOR_SCRIPT_UNDO, INTELLIGENT_COLOR_ACTIVE_SNAPSHOT, INTELLIGENT_COLOR_RUNTIME_STATE, INTELLIGENT_COLOR_SCRIPT_STATE,
         CIRCULAR_MENU_LAST_ORIENTATION,
-        EXPLORER_VIEW_PAGE_STATE, EXPLORER_VIEW_CURRENT, EXPLORER_VIEW_ROOT, EXPLORER_VIEW_HISTORY, EXPLORER_VIEW_PANES, EXPLORER_VIEW_PANE_LAST_DIRECTORIES,
+        EXPLORER_VIEW_PAGE_STATE, EXPLORER_VIEW_PAGE, EXPLORER_VIEW_CURRENT, EXPLORER_VIEW_ROOT, EXPLORER_VIEW_HISTORY, EXPLORER_VIEW_PANES, EXPLORER_VIEW_PANE_LAST_DIRECTORIES,
         EXPLORER_PATH_MENU_MORE_EXPANDED,
         LAYOUT_INSPECTOR_FIELD_MODE_INTRODUCED, LAYOUT_INSPECTOR_SELECTOR_MODE_INTRODUCED, LAYOUT_INSPECTOR_QUERY_HISTORY,
         ENABLE_OBSERVE_KEY, A11Y_RESTRICTED_SETTINGS_GUIDE_PERIOD,

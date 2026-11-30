@@ -112,6 +112,7 @@ class MultiColumnPinchDeviceTest {
         keep(ExplorerKeys.MULTI_COLUMN_PINCH_DIRECTION)
         keep(ExplorerKeys.EXPLORER_RECENT_ITEMS)
         keep(MiscStateKeys.EXPLORER_VIEW_PAGE_STATE)
+        keep(MiscStateKeys.EXPLORER_VIEW_PAGE)
         keep(MiscStateKeys.EXPLORER_VIEW_CURRENT)
         keep(MiscStateKeys.EXPLORER_VIEW_ROOT)
         keep(MiscStateKeys.EXPLORER_VIEW_HISTORY)
