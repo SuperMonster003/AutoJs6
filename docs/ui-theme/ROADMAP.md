@@ -1,6 +1,6 @@
 # 界面风格路线图 (ui-theme)
 
-> 本项目已于 2026-12 停止维护, 以下内容没有实施. 已完成的只有 P0.4 (页面盘点, 产物 `inventory.md`), 其余条目没有完成; 附录 A 未决的各项不再拍板. 下文保留原定的设计与计划, 只作记录.
+> 本项目已于 2026-12 停止维护. P0 (验证与设施) 已完成, 产物是 `inventory.md`, `design-spec.md`, `tokens-draft/` 与 `evidence/`; 其余阶段没有实施, 新风格没有进入任何版本. 下面 P0 各条的勾选没有随实际更新. 附录 A 未决的各项不再拍板. 下文保留原定的设计与计划, 只作记录.
 
 - 立项: 2026-11-18, 立项会话 local_e206d3fd-6b1f-44f1-873f-68890fa6cf02
 - 看板: `D:/idea-projects/.claude/boards/ui-theme.md`; 调研笔记: `D:/idea-projects/.claude/boards/notes/ui-theme/` (brief.md, research-01 / 02 / 03 / 04, 玻璃验证应用 glass-spike/, 五风格预览 theme-preview.html)
