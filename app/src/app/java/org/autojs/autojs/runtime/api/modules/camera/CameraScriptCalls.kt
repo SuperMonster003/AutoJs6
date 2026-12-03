@@ -163,10 +163,10 @@ internal class CameraScriptCalls(val scriptRuntime: ScriptRuntime) {
          * zh-CN: 参数为 [args] 的 `camera` 发现类调用的回调 (路线图附录 D Q53 A): 无参数或为 `undefined` / null 时为 null; 除单个函数外的其他参数以
          * `INVALID_ARGUMENT` 失败.
          */
-        fun callbackArg(function: String, args: Array<out Any?>): Function? {
+        fun callbackArg(args: Array<out Any?>, function: String): Function? {
             val given = args.singleOrNull()
             val callback = functionArg(given)
-            if (args.size > 1 || callback == null && optionArg(given) != null) {
+            if (args.size !in 0..1 || callback == null && optionArg(given) != null) {
                 throw CameraScriptOptions.invalid("$function: the only argument is an optional callback")
             }
             return callback

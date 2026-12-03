@@ -23,16 +23,16 @@ class CameraModule(private val runtime: ScriptRuntime) {
     @ScriptInstall(names = [ScriptInstallNames(["CameraError"])])
     fun install(installation: ScriptModuleInstallation) = installation.onBuilt { AugmentMembers.defineProperties(impl.scriptProperties, it) }
 
-    @ScriptFunction(arity = [0])
+    @ScriptFunction(arity = [0, 1])
     fun isAvailable(vararg args: Any?): Any? = impl.isAvailable(runtime, args)
 
-    @ScriptFunction(arity = [0])
+    @ScriptFunction(arity = [0, 1])
     fun capabilities(vararg args: Any?): Any? = impl.capabilities(runtime, args)
 
-    @ScriptFunction(arity = [0])
+    @ScriptFunction(arity = [0, 1])
     fun requestPermission(vararg args: Any?): Any? = impl.requestPermission(runtime, args)
 
-    @ScriptFunction(arity = [0])
+    @ScriptFunction(arity = [0, 1])
     fun list(vararg args: Any?): Any? = impl.list(runtime, args)
 
     @ScriptFunction(arity = [0, 1])

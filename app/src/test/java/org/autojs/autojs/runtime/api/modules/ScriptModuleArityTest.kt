@@ -79,11 +79,12 @@ class ScriptModuleArityTest {
             }
         }
         assertTrue("Declared arities differ from the checks in the source:\n" + failures.joinToString("\n"), failures.isEmpty())
-        // The packaged app has no camera, gallery, terminal, yolo, installer or plugins.tools module (inrt-slim P6.25): 46 fewer;
-        // nor alarms.ringtones, alarms.timers, alarms.stopwatch, alarms.holidays or video.subtitles (P6.26): 27 fewer.
-        // zh-CN: 打包应用没有 camera, gallery, terminal, yolo, installer 与 plugins.tools 模块 (inrt-slim P6.25): 少 46 个; 也没有 alarms.ringtones,
-        // alarms.timers, alarms.stopwatch, alarms.holidays 与 video.subtitles (P6.26): 少 27 个.
-        assertEquals("arities checked in the source", 413 - if (BuildConfig.isInrt) 46 + 27 else 0, declared.size)
+        // The packaged app has no camera, gallery, terminal, yolo, installer or plugins.tools module (inrt-slim P6.25): 50 fewer;
+        // nor alarms.ringtones, alarms.timers, alarms.stopwatch, alarms.holidays or video.subtitles (P6.26): 27 fewer. The
+        // samples are the same in both apps, so these are the counts of the sampled test below.
+        // zh-CN: 打包应用没有 camera, gallery, terminal, yolo, installer 与 plugins.tools 模块 (inrt-slim P6.25): 少 50 个; 也没有 alarms.ringtones,
+        // alarms.timers, alarms.stopwatch, alarms.holidays 与 video.subtitles (P6.26): 少 27 个. 两个应用的抽样相同, 因此与下面抽样测试的差数一致.
+        assertEquals("arities checked in the source", 417 - if (BuildConfig.isInrt) 50 + 27 else 0, declared.size)
     }
 
     /**

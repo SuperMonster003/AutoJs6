@@ -9,6 +9,7 @@ import org.autojs.autojs.rhino.TopLevelScope
 import org.autojs.autojs.runtime.api.modules.bootstrap.BootstrapSides
 import org.autojs.autojs.runtime.api.modules.bootstrap.require.AssetModuleSource
 import org.autojs.autojs.runtime.api.modules.bootstrap.require.ScriptRequire
+import org.autojs.autojs6.BuildConfig
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -148,9 +149,14 @@ class PluginModuleDifferentialTest {
         both("attempt(function () { return dayjs; })", error)
         both("attempt(function () { return require('banana-i18n'); }).slice(4)", """["i18n","not-installed"]""")
         both("attempt(function () { return require('path'); }).slice(4)", """["path","not-installed"]""")
+        // A packaged app has no Plugin center, so it gets the message for its developer (roadmap P7.1, Q188).
+        // zh-CN: 打包应用没有插件中心, 改用面向开发者的消息 (P7.1, Q188).
         both(
             "message(function () { require('dayjs'); })",
-            "\"Cannot find module 'dayjs': it is provided by the official plugin \\\"Bundled Libraries\\\", which is not installed. Install the plugin in AutoJs6 > Plugin center.\"",
+            when {
+                BuildConfig.isInrt -> "\"Cannot find module 'dayjs': this app was packaged without the library \\\"dayjs\\\". Package the app again with AutoJs6 (select \\\"Bundled Libraries\\\" in \\\"Libraries\\\" if the module is loaded dynamically), or install the plugin \\\"Bundled Libraries\\\" on this device.\""
+                else -> "\"Cannot find module 'dayjs': it is provided by the official plugin \\\"Bundled Libraries\\\", which is not installed. Install the plugin in AutoJs6 > Plugin center.\""
+            },
         )
         same("message(function () { dayjs; })", "message(function () { require('lodash'); })")
         // The "kt" side reports the calling script. zh-CN: "kt" 侧报告调用脚本的位置.

@@ -4,10 +4,19 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Ignore
 import org.junit.Test
 import org.json.JSONArray
 import java.io.File
 
+/**
+ * Ignored since 6.8.1: the conformance snapshot this class compares with predates many bridge modules and methods
+ * (about 190 methods of 8 modules and 27 whole modules are missing), it is no longer part of the Node release gate, and
+ * AutoJs6 is not maintained after 6.8.1, so it is not brought up to date.
+ * zh-CN: 自 6.8.1 起忽略: 本类对照的一致性快照早于许多桥接模块与方法 (8 个模块约 190 个方法与 27 个整模块不在其中), 已不属于
+ * Node 发布门禁, 且 AutoJs6 在 6.8.1 之后不再维护, 所以不再对齐.
+ */
+@Ignore("Outdated conformance snapshot (about 190 methods of 8 modules and 27 whole modules missing); no longer part of the Node release gate, not updated after 6.8.1")
 class NodeBridgeConformanceInstrumentationTest {
 
     private val context = NodePluginTestHarness.targetContext

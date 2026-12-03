@@ -83,7 +83,7 @@ class Camera internal constructor(private val scriptRuntime: ScriptRuntime) : Ar
      * for, see above. zh-CN: 按参数与线程选择的形式运行发现类调用 [work] (普通值, 在脚本线程上转换), 见上文.
      */
     private fun discovery(function: String, args: Array<out Any?>, work: suspend () -> Any?): Any? = calls.guarded {
-        val callback = CameraScriptCalls.callbackArg(function, args)
+        val callback = CameraScriptCalls.callbackArg(args, function)
         when {
             callback != null -> calls.callback(callback, work).let { Undefined.instance }
             RhinoUtils.isUiThread() -> calls.async(work)

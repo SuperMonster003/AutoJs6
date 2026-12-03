@@ -25,19 +25,19 @@ class CameraDiscoveryArgsTest {
 
     @Test
     fun noArgumentMeansNoCallback() {
-        assertNull(CameraScriptCalls.callbackArg("camera.list", emptyArray()))
+        assertNull(CameraScriptCalls.callbackArg(emptyArray(), "camera.list"))
     }
 
     @Test
     fun undefinedAndNullMeanNoCallback() {
-        assertNull(CameraScriptCalls.callbackArg("camera.list", arrayOf(Undefined.instance)))
-        assertNull(CameraScriptCalls.callbackArg("camera.list", arrayOf<Any?>(null)))
-        assertNull(CameraScriptCalls.callbackArg("camera.list", arrayOf("undefined")))
+        assertNull(CameraScriptCalls.callbackArg(arrayOf(Undefined.instance), "camera.list"))
+        assertNull(CameraScriptCalls.callbackArg(arrayOf<Any?>(null), "camera.list"))
+        assertNull(CameraScriptCalls.callbackArg(arrayOf("undefined"), "camera.list"))
     }
 
     @Test
     fun oneFunctionIsTheCallback() {
-        assertSame(callback, CameraScriptCalls.callbackArg("camera.isAvailable", arrayOf(callback)))
+        assertSame(callback, CameraScriptCalls.callbackArg(arrayOf(callback), "camera.isAvailable"))
     }
 
     @Test
@@ -51,7 +51,7 @@ class CameraDiscoveryArgsTest {
 
     private fun refused(args: Array<Any?>) {
         try {
-            CameraScriptCalls.callbackArg("camera.capabilities", args)
+            CameraScriptCalls.callbackArg(args, "camera.capabilities")
             fail("accepted ${args.toList()}")
         } catch (e: CameraPluginException) {
             assertEquals(CameraErrorCodes.INVALID_ARGUMENT, e.code)
