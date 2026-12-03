@@ -467,6 +467,15 @@
       "source": "3-Probe Debugger roadmap appendix C (Rhino only, Node.js uses inspector), D18 / T21"
     },
     {
+      "id": "speech-resident-pause-rhino-only",
+      "match": ["speech.resident.pause", "speech.resident.resume", "speech.resident.paused"],
+      "columns": ["node_main", "node_worker", "bun"],
+      "status": "not-portable", "reason": "rhino-only",
+      "equivalent": "engines.execScript of a Rhino script that calls speech.resident.pause / resume and keeps running while the resident wake word should stay paused, events.broadcast between the scripts",
+      "note": "a script's pause of the resident wake word (3-Macaw Speech 1.7.0, P15.4.3) lasts until that Rhino script ends; the shared speech facade of the Node.js / Bun runtimes does not offer it, and neither the pause / resume of a wake session (a returned-object member, not in the matrix); autoYield and speech.resident.set({ autoYield }) do reach Node.js / Bun",
+      "source": "3-Macaw Speech roadmap Q202 (a) (D277), applied by P15.5.2"
+    },
+    {
       "id": "pdf-view-session-rhino-emitter",
       "match": ["PdfViewSession#emit", "PdfViewSession#emitSticky", "PdfViewSession#eventNames", "PdfViewSession#getMaxListeners", "PdfViewSession#getTimer", "PdfViewSession#listeners", "PdfViewSession#prependListener", "PdfViewSession#prependOnceListener", "PdfViewSession#setMaxListeners"],
       "columns": ["node_main", "node_worker", "bun"],

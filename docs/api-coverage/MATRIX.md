@@ -9,9 +9,9 @@
 
 | 列 | bridged | local-shim | capability-gated | not-portable | denied | pending |
 |---|---:|---:|---:|---:|---:|---:|
-| Node main | 2067 | 369 | 0 | 1910 | 0 | 6 |
-| Node Worker | 2067 | 366 | 0 | 1913 | 0 | 6 |
-| Bun | 0 | 377 | 2056 | 1913 | 0 | 6 |
+| Node main | 2067 | 369 | 0 | 1913 | 0 | 3 |
+| Node Worker | 2067 | 366 | 0 | 1916 | 0 | 3 |
+| Bun | 0 | 377 | 2056 | 1916 | 0 | 3 |
 
 | 列 | 取值 |
 |---|---|
@@ -25,7 +25,7 @@
 
 拒绝入口 (运行时声明只返回 never / Promise<never>, 记 pending, 排除须由规则给理由; Q26): Node main 2 / Node Worker 2 / Bun 2. 句柄类型 (runtime-policy.json returnedObjects, Q27) 的成员按运行时类型逐个比对.
 
-名称门禁暂缓 (policy.json deferredNameGate; doc / d.ts / Ace 列照实记录, 缺口不计入 check.py 失败): camera 8 行 (3-Prism Camera P1.4 / P1.5: 文档 / d.ts / Ace 由 3-Prism Camera P5.1 补); speech 46 行 (3-Macaw Speech P15.4.3: speech.resident.pause / resume / paused 的 d.ts / Ace 由 3-Macaw Speech P15.5.2 补 (文档在 P15.4.5)).
+名称门禁暂缓 (policy.json deferredNameGate; doc / d.ts / Ace 列照实记录, 缺口不计入 check.py 失败): camera 8 行 (3-Prism Camera P1.4 / P1.5: 文档 / d.ts / Ace 由 3-Prism Camera P5.1 补).
 
 ## 排除规则
 
@@ -49,6 +49,7 @@
 | obsoleted-functions | not-portable: obsoleted | 2 | 2 | 2 |  |
 | pdf-view-session-rhino-emitter | not-portable: rhino-only | 9 | 9 | 9 | on / once / off / removeAllListeners / listenerCount of the Node / Bun PdfViewSession |
 | rhino-engine | not-portable: rhino-only | 0 | 1 | 1 |  |
+| speech-resident-pause-rhino-only | not-portable: rhino-only | 3 | 3 | 3 | engines.execScript of a Rhino script that calls speech.resident.pause / resume and keeps running while the resident wake word should stay paused, events.broadcast between the scripts |
 
 ## 最低 API 标注
 
@@ -207,7 +208,7 @@
 | species | 37 | 37 | 37 | 37 / 37 | 37 | 37 / 0 / 0 | 37 / 0 / 0 | 37 / 0 / 0 |
 | speech | 20 | 20 | 20 | - | 20 | 20 / 0 / 0 | 20 / 0 / 0 | 20 / 0 / 0 |
 | speech.models | 8 | 8 | 8 | - | 8 | 8 / 0 / 0 | 8 / 0 / 0 | 8 / 0 / 0 |
-| speech.resident | 10 | 10 | 7 | 1 / 1 | 7 | 7 / 0 / 3 | 7 / 0 / 3 | 7 / 0 / 3 |
+| speech.resident | 10 | 10 | 10 | 2 / 2 | 10 | 7 / 3 / 0 | 7 / 3 / 0 | 7 / 3 / 0 |
 | speech.speaker | 8 | 8 | 8 | - | 8 | 8 / 0 / 0 | 8 / 0 / 0 | 8 / 0 / 0 |
 | sqlite | 1 | 1 | 1 | 1 / 1 | 1 | 1 / 0 / 0 | 1 / 0 / 0 | 1 / 0 / 0 |
 | storages | 5 | 5 | 5 | 5 / 5 | 5 | 5 / 0 / 0 | 5 / 0 / 0 | 5 / 0 / 0 |
@@ -2430,9 +2431,9 @@
 
 | 行 id | Node main | Node Worker | Bun |
 |---|---|---|---|
-| `speech.resident.pause` | pending | pending | pending |
-| `speech.resident.paused` | pending | pending | pending |
-| `speech.resident.resume` | pending | pending | pending |
+| `speech.resident.pause` | not-portable: rhino-only (speech-resident-pause-rhino-only) | not-portable: rhino-only (speech-resident-pause-rhino-only) | not-portable: rhino-only (speech-resident-pause-rhino-only) |
+| `speech.resident.paused` | not-portable: rhino-only (speech-resident-pause-rhino-only) | not-portable: rhino-only (speech-resident-pause-rhino-only) | not-portable: rhino-only (speech-resident-pause-rhino-only) |
+| `speech.resident.resume` | not-portable: rhino-only (speech-resident-pause-rhino-only) | not-portable: rhino-only (speech-resident-pause-rhino-only) | not-portable: rhino-only (speech-resident-pause-rhino-only) |
 
 ### timers
 
