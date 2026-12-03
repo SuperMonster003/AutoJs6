@@ -8,16 +8,16 @@
   <p>{{ text_autojs6_synopsis }}</p>
 
   <p>
-    <a href="http://download.autojs6.com"><img alt="GitHub release (latest by date)" src="https://img.shields.io/github/v/release/SuperMonster003/AutoJs6?label=Release"/></a>
-    <a href="http://issues.autojs6.com"><img alt="GitHub closed issues" src="https://img.shields.io/github/issues/SuperMonster003/AutoJs6?color=A24232&label=Issues"/></a>
-    <a href="http://commit.autojs6.com/99a1d8490fac5b6d55f6f183db59ad833a2064ed"><img alt="Created" src="https://img.shields.io/date/1636632233?color=2e7d32&label=Created"/></a>
+    <a href="https://github.com/SuperMonster003/AutoJs6/releases"><img alt="GitHub release (latest by date)" src="https://img.shields.io/github/v/release/SuperMonster003/AutoJs6?label=Release"/></a>
+    <a href="https://github.com/SuperMonster003/AutoJs6/issues"><img alt="GitHub closed issues" src="https://img.shields.io/github/issues/SuperMonster003/AutoJs6?color=A24232&label=Issues"/></a>
+    <a href="https://github.com/SuperMonster003/AutoJs6/commit/99a1d8490fac5b6d55f6f183db59ad833a2064ed"><img alt="Created" src="https://img.shields.io/date/1636632233?color=2e7d32&label=Created"/></a>
     <br>
     <a href="https://developer.android.com/studio/archive"><img alt="Android Studio" src="https://img.shields.io/badge/Android%20Studio-2023.3+-B64FC8"/></a>
     <a href="https://www.jetbrains.com/idea/download/other.html"><img alt="IntelliJ IDEA" src="https://img.shields.io/badge/IntelliJ%20IDEA-2023.3+-EE4677"/></a>
     <br>
     <a href="https://github.com/mozilla/rhino"><img alt="Rhino" src="https://img.shields.io/badge/Rhino-2.0.0--SNAPSHOT-795548"/></a>
     <a href="https://www.jetbrains.com/?from=AutoJs6"><img alt="JetBrains supporter" src="https://img.shields.io/badge/Supporter-JetBrains-AA2786"/></a>
-    <a href="http://project.autojs6.com/blob/master/LICENSE"><img alt="GitHub License" src="https://img.shields.io/github/license/SuperMonster003/AutoJs6?color=534BAE&label=License"/></a>
+    <a href="https://github.com/SuperMonster003/AutoJs6/blob/master/LICENSE"><img alt="GitHub License" src="https://img.shields.io/github/license/SuperMonster003/AutoJs6?color=534BAE&label=License"/></a>
   </p>
 </div>
 
@@ -73,11 +73,11 @@
 
 | <span style="word-break:keep-all;white-space:nowrap">{{ table_header_related_projects_project }}</span> | <span style="word-break:keep-all;white-space:nowrap">{{ table_header_related_projects_description }}</span> | <span style="word-break:keep-all;white-space:nowrap">{{ table_header_related_projects_links }}</span> |
 |:------:|:------|:------:|
-| <span style="word-break:keep-all;white-space:nowrap">[AutoJs6](http://project.autojs6.com)</span> | {{ li_related_projects_autojs6_description }} ({{ text_related_projects_current }}) | <span style="word-break:keep-all;white-space:nowrap">[{{ text_related_projects_link_documentation }}](http://docs-project.autojs6.com) / [{{ text_related_projects_link_read_online }}](https://docs.autojs6.com)</span> |
+| <span style="word-break:keep-all;white-space:nowrap">[AutoJs6](https://github.com/SuperMonster003/AutoJs6)</span> | {{ li_related_projects_autojs6_description }} ({{ text_related_projects_current }}) | <span style="word-break:keep-all;white-space:nowrap">[{{ text_related_projects_link_documentation }}](https://github.com/SuperMonster003/AutoJs6-Documentation) / [{{ text_related_projects_link_read_online }}](https://supermonster003.github.io/AutoJs6-Documentation)</span> |
 | <span style="word-break:keep-all;white-space:nowrap">[AutoJs4](https://github.com/SuperMonster003/AutoJs4)</span> | {{ li_related_projects_autojs4_description }} | <span style="word-break:keep-all;white-space:nowrap">[{{ text_related_projects_link_documentation }}](https://github.com/SuperMonster003/AutoJs4-Documentation)</span> |
-| <span style="word-break:keep-all;white-space:nowrap">[AutoJs6-Documentation](http://docs-project.autojs6.com)</span> | {{ li_related_projects_autojs6_documentation_description }} | <span style="word-break:keep-all;white-space:nowrap">[{{ text_related_projects_link_application }}](http://project.autojs6.com) / [{{ text_related_projects_link_read_online }}](https://docs.autojs6.com)</span> |
+| <span style="word-break:keep-all;white-space:nowrap">[AutoJs6-Documentation](https://github.com/SuperMonster003/AutoJs6-Documentation)</span> | {{ li_related_projects_autojs6_documentation_description }} | <span style="word-break:keep-all;white-space:nowrap">[{{ text_related_projects_link_application }}](https://github.com/SuperMonster003/AutoJs6) / [{{ text_related_projects_link_read_online }}](https://supermonster003.github.io/AutoJs6-Documentation)</span> |
 | <span style="word-break:keep-all;white-space:nowrap">[AutoJs4-Documentation](https://github.com/SuperMonster003/AutoJs4-Documentation)</span> | {{ li_related_projects_autojs4_documentation_description }} | <span style="word-break:keep-all;white-space:nowrap">[{{ text_related_projects_link_application }}](https://github.com/SuperMonster003/AutoJs4)</span> |
-| <span style="word-break:keep-all;white-space:nowrap">[AutoJs6-Plugin-AutoJs4-Runtime](https://github.com/SuperMonster003/AutoJs6-Plugin-AutoJs4-Runtime)</span> | {{ li_related_projects_autojs4_runtime_description }} | <span style="word-break:keep-all;white-space:nowrap">[{{ text_related_projects_link_application }}](http://project.autojs6.com) / [AutoJs4](https://github.com/SuperMonster003/AutoJs4)</span> |
+| <span style="word-break:keep-all;white-space:nowrap">[AutoJs6-Plugin-AutoJs4-Runtime](https://github.com/SuperMonster003/AutoJs6-Plugin-AutoJs4-Runtime)</span> | {{ li_related_projects_autojs4_runtime_description }} | <span style="word-break:keep-all;white-space:nowrap">[{{ text_related_projects_link_application }}](https://github.com/SuperMonster003/AutoJs6) / [AutoJs4](https://github.com/SuperMonster003/AutoJs4)</span> |
 
 ******
 
@@ -124,9 +124,9 @@
 
 ******
 
-* [{{ li_manual_documentation }}](https://docs.autojs6.com)
-* [{{ li_manual_user_manual }}](https://docs.autojs6.com/#/manual)
-* [{{ li_manual_troubleshooting }}](https://docs.autojs6.com/#/qa)
+* [{{ li_manual_documentation }}](https://supermonster003.github.io/AutoJs6-Documentation)
+* [{{ li_manual_user_manual }}](https://supermonster003.github.io/AutoJs6-Documentation/#/manual)
+* [{{ li_manual_troubleshooting }}](https://supermonster003.github.io/AutoJs6-Documentation/#/qa)
 * [{{ h3_project_compilation_and_build }}](#project-compilation-and-build)
 * [{{ h3_script_development_assistance }}](#script-development-assistance)
 

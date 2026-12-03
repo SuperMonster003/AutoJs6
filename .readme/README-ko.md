@@ -8,16 +8,16 @@
   <p>안드로이드 플랫폼에서 접근성 서비스를 지원하는 JavaScript 자동화 도구</p>
 
   <p>
-    <a href="http://download.autojs6.com"><img alt="GitHub release (latest by date)" src="https://img.shields.io/github/v/release/SuperMonster003/AutoJs6?label=Release"/></a>
-    <a href="http://issues.autojs6.com"><img alt="GitHub closed issues" src="https://img.shields.io/github/issues/SuperMonster003/AutoJs6?color=A24232&label=Issues"/></a>
-    <a href="http://commit.autojs6.com/99a1d8490fac5b6d55f6f183db59ad833a2064ed"><img alt="Created" src="https://img.shields.io/date/1636632233?color=2e7d32&label=Created"/></a>
+    <a href="https://github.com/SuperMonster003/AutoJs6/releases"><img alt="GitHub release (latest by date)" src="https://img.shields.io/github/v/release/SuperMonster003/AutoJs6?label=Release"/></a>
+    <a href="https://github.com/SuperMonster003/AutoJs6/issues"><img alt="GitHub closed issues" src="https://img.shields.io/github/issues/SuperMonster003/AutoJs6?color=A24232&label=Issues"/></a>
+    <a href="https://github.com/SuperMonster003/AutoJs6/commit/99a1d8490fac5b6d55f6f183db59ad833a2064ed"><img alt="Created" src="https://img.shields.io/date/1636632233?color=2e7d32&label=Created"/></a>
     <br>
     <a href="https://developer.android.com/studio/archive"><img alt="Android Studio" src="https://img.shields.io/badge/Android%20Studio-2023.3+-B64FC8"/></a>
     <a href="https://www.jetbrains.com/idea/download/other.html"><img alt="IntelliJ IDEA" src="https://img.shields.io/badge/IntelliJ%20IDEA-2023.3+-EE4677"/></a>
     <br>
     <a href="https://github.com/mozilla/rhino"><img alt="Rhino" src="https://img.shields.io/badge/Rhino-2.0.0--SNAPSHOT-795548"/></a>
     <a href="https://www.jetbrains.com/?from=AutoJs6"><img alt="JetBrains supporter" src="https://img.shields.io/badge/Supporter-JetBrains-AA2786"/></a>
-    <a href="http://project.autojs6.com/blob/master/LICENSE"><img alt="GitHub License" src="https://img.shields.io/github/license/SuperMonster003/AutoJs6?color=534BAE&label=License"/></a>
+    <a href="https://github.com/SuperMonster003/AutoJs6/blob/master/LICENSE"><img alt="GitHub License" src="https://img.shields.io/github/license/SuperMonster003/AutoJs6?color=534BAE&label=License"/></a>
   </p>
 </div>
 
@@ -29,16 +29,16 @@
 
 현재 README.md 파일에서 지원하는 언어:
 
- - [简体中文 [zh-Hans]](http://project.autojs6.com/blob/master/.readme/README-zh-Hans.md)
- - [繁體中文 (香港) [zh-Hant-HK]](http://project.autojs6.com/blob/master/.readme/README-zh-Hant-HK.md)
- - [繁體中文 (台灣) [zh-Hant-TW]](http://project.autojs6.com/blob/master/.readme/README-zh-Hant-TW.md)
- - [English [en]](http://project.autojs6.com/blob/master/.readme/README-en.md)
- - [Français [fr]](http://project.autojs6.com/blob/master/.readme/README-fr.md)
- - [Español [es]](http://project.autojs6.com/blob/master/.readme/README-es.md)
- - [日本語 [ja]](http://project.autojs6.com/blob/master/.readme/README-ja.md)
+ - [简体中文 [zh-Hans]](https://github.com/SuperMonster003/AutoJs6/blob/master/.readme/README-zh-Hans.md)
+ - [繁體中文 (香港) [zh-Hant-HK]](https://github.com/SuperMonster003/AutoJs6/blob/master/.readme/README-zh-Hant-HK.md)
+ - [繁體中文 (台灣) [zh-Hant-TW]](https://github.com/SuperMonster003/AutoJs6/blob/master/.readme/README-zh-Hant-TW.md)
+ - [English [en]](https://github.com/SuperMonster003/AutoJs6/blob/master/.readme/README-en.md)
+ - [Français [fr]](https://github.com/SuperMonster003/AutoJs6/blob/master/.readme/README-fr.md)
+ - [Español [es]](https://github.com/SuperMonster003/AutoJs6/blob/master/.readme/README-es.md)
+ - [日本語 [ja]](https://github.com/SuperMonster003/AutoJs6/blob/master/.readme/README-ja.md)
  - 한국어 [ko] # 현재
- - [Русский [ru]](http://project.autojs6.com/blob/master/.readme/README-ru.md)
- - [العربية [ar]](http://project.autojs6.com/blob/master/.readme/README-ar.md)
+ - [Русский [ru]](https://github.com/SuperMonster003/AutoJs6/blob/master/.readme/README-ru.md)
+ - [العربية [ar]](https://github.com/SuperMonster003/AutoJs6/blob/master/.readme/README-ar.md)
 
 ******
 
@@ -89,17 +89,17 @@ AutoJs6는 Auto.js 최종 프로젝트를 기반으로 `2021/12/01` 에 다시 �
 
 AutoJs4 는 동시에 AutoJs6 의 동작 기준입니다. 일부 특정한 경우를 제외하고, AutoJs4 에서 정상적으로 실행되는 스크립트는 AutoJs6 에서도 정상적으로 실행되며 효과와 결과가 완전히 일치해야 합니다.
 
-[AutoJs4-Documentation](https://github.com/SuperMonster003/AutoJs4-Documentation) 과 [AutoJs6-Documentation](http://docs-project.autojs6.com) 의 관계도 이와 유사하며, 전자는 Auto.js `4.1.0` 문서의 최종 소스를 보존하고 후자의 참조 기준이 됩니다.
+[AutoJs4-Documentation](https://github.com/SuperMonster003/AutoJs4-Documentation) 과 [AutoJs6-Documentation](https://github.com/SuperMonster003/AutoJs6-Documentation) 의 관계도 이와 유사하며, 전자는 Auto.js `4.1.0` 문서의 최종 소스를 보존하고 후자의 참조 기준이 됩니다.
 
 다음 표는 위 프로젝트와 상호 관계를 나열하며 바로 이동할 수 있습니다:
 
 | <span style="word-break:keep-all;white-space:nowrap">프로젝트</span> | <span style="word-break:keep-all;white-space:nowrap">설명</span> | <span style="word-break:keep-all;white-space:nowrap">관련 링크</span> |
 |:------:|:------|:------:|
-| <span style="word-break:keep-all;white-space:nowrap">[AutoJs6](http://project.autojs6.com)</span> | Android 플랫폼 JavaScript 자동화 도구, Auto.js 의 2차 개발 프로젝트 (현재 프로젝트) | <span style="word-break:keep-all;white-space:nowrap">[문서 프로젝트](http://docs-project.autojs6.com) / [온라인으로 읽기](https://docs.autojs6.com)</span> |
+| <span style="word-break:keep-all;white-space:nowrap">[AutoJs6](https://github.com/SuperMonster003/AutoJs6)</span> | Android 플랫폼 JavaScript 자동화 도구, Auto.js 의 2차 개발 프로젝트 (현재 프로젝트) | <span style="word-break:keep-all;white-space:nowrap">[문서 프로젝트](https://github.com/SuperMonster003/AutoJs6-Documentation) / [온라인으로 읽기](https://supermonster003.github.io/AutoJs6-Documentation)</span> |
 | <span style="word-break:keep-all;white-space:nowrap">[AutoJs4](https://github.com/SuperMonster003/AutoJs4)</span> | Auto.js `4.1.1 Alpha2` 의 클론 프로젝트, 원본 소스 코드를 보존하고 AutoJs6 의 동작 기준이 됨 | <span style="word-break:keep-all;white-space:nowrap">[문서 프로젝트](https://github.com/SuperMonster003/AutoJs4-Documentation)</span> |
-| <span style="word-break:keep-all;white-space:nowrap">[AutoJs6-Documentation](http://docs-project.autojs6.com)</span> | AutoJs6 애플리케이션 문서, 온라인 사이트와 오프라인 문서 플러그인이 동일한 콘텐츠 소스를 공유 | <span style="word-break:keep-all;white-space:nowrap">[애플리케이션 프로젝트](http://project.autojs6.com) / [온라인으로 읽기](https://docs.autojs6.com)</span> |
+| <span style="word-break:keep-all;white-space:nowrap">[AutoJs6-Documentation](https://github.com/SuperMonster003/AutoJs6-Documentation)</span> | AutoJs6 애플리케이션 문서, 온라인 사이트와 오프라인 문서 플러그인이 동일한 콘텐츠 소스를 공유 | <span style="word-break:keep-all;white-space:nowrap">[애플리케이션 프로젝트](https://github.com/SuperMonster003/AutoJs6) / [온라인으로 읽기](https://supermonster003.github.io/AutoJs6-Documentation)</span> |
 | <span style="word-break:keep-all;white-space:nowrap">[AutoJs4-Documentation](https://github.com/SuperMonster003/AutoJs4-Documentation)</span> | Auto.js `4.1.0` 문서의 클론 프로젝트, 원본 문서를 보존하고 AutoJs6 문서의 참조 기준이 됨 | <span style="word-break:keep-all;white-space:nowrap">[애플리케이션 프로젝트](https://github.com/SuperMonster003/AutoJs4)</span> |
-| <span style="word-break:keep-all;white-space:nowrap">[AutoJs6-Plugin-AutoJs4-Runtime](https://github.com/SuperMonster003/AutoJs6-Plugin-AutoJs4-Runtime)</span> | AutoJs4 엔진을 내장한 AutoJs6 플러그인, 원본 엔진으로 스크립트를 실행하고 AutoJs6와 결과를 비교 | <span style="word-break:keep-all;white-space:nowrap">[애플리케이션 프로젝트](http://project.autojs6.com) / [AutoJs4](https://github.com/SuperMonster003/AutoJs4)</span> |
+| <span style="word-break:keep-all;white-space:nowrap">[AutoJs6-Plugin-AutoJs4-Runtime](https://github.com/SuperMonster003/AutoJs6-Plugin-AutoJs4-Runtime)</span> | AutoJs4 엔진을 내장한 AutoJs6 플러그인, 원본 엔진으로 스크립트를 실행하고 AutoJs6와 결과를 비교 | <span style="word-break:keep-all;white-space:nowrap">[애플리케이션 프로젝트](https://github.com/SuperMonster003/AutoJs6) / [AutoJs4](https://github.com/SuperMonster003/AutoJs4)</span> |
 
 ******
 
@@ -118,7 +118,7 @@ AutoJs4 는 동시에 AutoJs6 의 동작 기준입니다. 일부 특정한 경�
 * 스크립트 파일 또는 프로젝트를 APK 파일로 패키징 지원
 * Root 권한을 이용한 기능 확장 지원 (화면 클릭/스크롤/녹화/Shell)
 * Tasker 플러그인으로 사용 가능
-* VSCode와 연결하여 데스크톱 개발 지원 ([AutoJs6-VSCode-Extension](http://vscext-project.autojs6.com) 플러그인 필요)
+* VSCode와 연결하여 데스크톱 개발 지원 ([AutoJs6-VSCode-Extension](https://github.com/SuperMonster003/AutoJs6-VSCode-Extension) 플러그인 필요)
 
 플러그인 센터에서 공식 인덱스와 설치된 manifest의 페이지 정렬을 읽고, 16 KB 기기에서 호환되지 않는 버전을 설치하거나 활성화하기 전에 경고. [16 KB roadmap](https://github.com/SuperMonster003/AutoJs6/blob/master/docs/dev/page-size-16kb-roadmap.md)
 
@@ -146,9 +146,9 @@ AutoJs4 는 동시에 AutoJs6 의 동작 기준입니다. 일부 특정한 경�
 
 ******
 
-* [문서](https://docs.autojs6.com)
-* [사용 설명서 (작성 중)](https://docs.autojs6.com/#/manual)
-* [문제 해결](https://docs.autojs6.com/#/qa)
+* [문서](https://supermonster003.github.io/AutoJs6-Documentation)
+* [사용 설명서 (작성 중)](https://supermonster003.github.io/AutoJs6-Documentation/#/manual)
+* [문제 해결](https://supermonster003.github.io/AutoJs6-Documentation/#/qa)
 * [프로젝트 컴파일 및 빌드](#project-compilation-and-build)
 * [스크립트 개발 지원](#script-development-assistance)
 
@@ -161,13 +161,13 @@ AutoJs4 는 동시에 AutoJs6 의 동작 기준입니다. 일부 특정한 경�
 Auto.js 최종 오픈 소스 버전 `4.1.1 Alpha2` 와 비교하여 AutoJs6는 주요한 다음과 같은 업그레이드 및 변동사항이 있습니다:
 
 * [Shizuku](https://shizuku.rikka.app/introduction/)를 통해 ADB 특권을 얻고 시스템 API 사용 지원
-* [WebSocket](https://docs.autojs6.com/#/webSocketType) 인스턴스를 생성하여 [WebSocket 프로토콜](https://zh.wikipedia.org/wiki/WebSocket)에 기반한 네트워크 요청 지원
-* 새로운 모듈 추가 [ [base64](https://docs.autojs6.com/#/base64) / [crypto](https://docs.autojs6.com/#/crypto) / [sqlite](https://docs.autojs6.com/#/sqlite) / [i18n](https://docs.autojs6.com/#/i18n) / [notice](https://docs.autojs6.com/#/notice) / [ocr](https://docs.autojs6.com/#/ocr) / [opencc](https://docs.autojs6.com/#/opencc) / [qrcode](https://docs.autojs6.com/#/qrcode) / [shizuku](https://docs.autojs6.com/#/shizuku) / ... ]
+* [WebSocket](https://supermonster003.github.io/AutoJs6-Documentation/#/webSocketType) 인스턴스를 생성하여 [WebSocket 프로토콜](https://zh.wikipedia.org/wiki/WebSocket)에 기반한 네트워크 요청 지원
+* 새로운 모듈 추가 [ [base64](https://supermonster003.github.io/AutoJs6-Documentation/#/base64) / [crypto](https://supermonster003.github.io/AutoJs6-Documentation/#/crypto) / [sqlite](https://supermonster003.github.io/AutoJs6-Documentation/#/sqlite) / [i18n](https://supermonster003.github.io/AutoJs6-Documentation/#/i18n) / [notice](https://supermonster003.github.io/AutoJs6-Documentation/#/notice) / [ocr](https://supermonster003.github.io/AutoJs6-Documentation/#/ocr) / [opencc](https://supermonster003.github.io/AutoJs6-Documentation/#/opencc) / [qrcode](https://supermonster003.github.io/AutoJs6-Documentation/#/qrcode) / [shizuku](https://supermonster003.github.io/AutoJs6-Documentation/#/shizuku) / ... ]
 * 다국어 지원 [ 서 / 프 / 러 / 아 / 일 / 한 / 영어 / 중국어 / 번체 중 ... ]
 * 테마 색상 적응 [ 그룹화 / 위치 / 검색 / 기록 / 밝기 및 대비 자동 적응 / ...]
 * 야경 모드 지원 [ 설정 페이지 / 문서 페이지 / 레이아웃 분석 페이지 / 플로팅 창 / ... ]
-* [VSCode 플러그인](http://vscext-project.autojs6.com) 지원 클라이언트 (LAN) 및 서버 (LAN/ADB) 연결 방식
-* [Rhino](https://github.com/mozilla/rhino/) 엔진을 [v1.7.7.2](https://github.com/mozilla/rhino/releases/tag/Rhino1_7_7_2_Release) 에서 [v2.0.0-SNAPSHOT](http://rhino.autojs6.com/blob/master/gradle.properties#L3) 로 업그레이드 (2026 년 11 월 3 일 업데이트됨)
+* [VSCode 플러그인](https://github.com/SuperMonster003/AutoJs6-VSCode-Extension) 지원 클라이언트 (LAN) 및 서버 (LAN/ADB) 연결 방식
+* [Rhino](https://github.com/mozilla/rhino/) 엔진을 [v1.7.7.2](https://github.com/mozilla/rhino/releases/tag/Rhino1_7_7_2_Release) 에서 [v2.0.0-SNAPSHOT](https://github.com/SuperMonster003/Rhino-For-AutoJs6/blob/master/gradle.properties#L3) 로 업그레이드 (2026 년 11 월 3 일 업데이트됨)
     * 유니코드 [코드 포인트](https://developer.mozilla.org/zh-CN/docs/Glossary/Code_point) 이스케이프 지원 [보조 평면](https://zh.wikipedia.org/wiki/Unicode%E5%AD%97%E7%AC%A6%E5%B9%B3%E9%9D%A2%E6%98%A0%E5%B0%84#%E7%AC%AC%E4%B8%80%E8%BC%94%E5%8A%A9%E5%B9%B3%E9%9D%A2) 문자
        ```js
        '\u{1D160}'; /* 의 의미 "𝅘𝅥𝅮", 전통적인 방법: '\uD834\uDD60'. */
@@ -188,7 +188,7 @@ Auto.js 최종 오픈 소스 버전 `4.1.1 Alpha2` 와 비교하여 AutoJs6는 �
        ```js
        `Lucky number: ${(Math.random() * 100).toFixed(0)}`
        ```
-    * Rhino 엔진의 [더 많은 새로운 기능](http://project.autojs6.com/blob/master/app/src/main/assets-app/doc/RHINO.md) 보기
+    * Rhino 엔진의 [더 많은 새로운 기능](https://github.com/SuperMonster003/AutoJs6/blob/master/app/src/main/assets-app/doc/RHINO.md) 보기
     * Rhino 엔진 [호환성 목록](https://mozilla.github.io/rhino/compat/engines.html) 보기
 
 ******
@@ -212,7 +212,7 @@ Auto.js 최종 오픈 소스 버전 `4.1.1 Alpha2` 와 비교하여 AutoJs6는 �
 * `추가` 플러그인 센터의 플러그인 설정 페이지 "업데이트" 그룹에 "릴리스 기록" 옵션 추가, 설치된 플러그인의 버전별 변경 내용을 표시 (이전에는 업데이트가 있을 때 업데이트 대화 상자에서만 열 수 있었음; 표시할 릴리스 기록이 없는 플러그인에서는 이 옵션을 사용할 수 없음)
 * `추가` 플러그인 센터의 플러그인 설정 페이지 "정보" 그룹에 "플러그인과 개발자에 대해" 옵션 추가, 플러그인의 버전, 패키지 이름과 개발자를 표시하고 플러그인의 GitHub 프로젝트 페이지, 문제 보고, 릴리스 기록과 세부 정보를 열 수 있음 (GitHub 저장소를 확인할 수 없는 서드파티 플러그인은 프로젝트 페이지와 문제 보고를 표시하지 않음)
 * `추가` 플러그인 센터의 플러그인 세부 정보 대화 상자 메뉴에 "ABI 선택하여 다운로드 및 설치" 추가, 플러그인 색인에 있는 해당 플러그인의 ABI 별 패키지와 범용 패키지를 나열하여 그중 하나를 직접 고를 수 있음: 기기에서 지원하지 않거나, 이 버전에서 제공하지 않거나, AutoJs6 프로세스 안에서 로드되는 플러그인인데 AutoJs6 프로세스의 ABI 와 맞지 않는 항목은 회색으로 표시되고 이유가 적힘; AutoJs6 프로세스의 ABI 와 기기 우선 ABI 가 같으면 해당 항목에 "권장" 을 표시하고, 다르면 각각 "AutoJs6 프로세스의 ABI" 와 "기기 우선 ABI" 를 표시; 선택한 ABI 는 플러그인별로 기억되어 플러그인 세부 정보의 "선택한 ABI" 행에 표시되며, 이후 업데이트, "모두 업데이트" 와 업데이트 패키지 미리 다운로드에도 사용되고 "자동" 으로 되돌릴 수 있음; 새 버전에 선택한 ABI 의 패키지가 없으면 이번에는 자동으로 선택하고 플러그인 세부 정보, 업데이트 대화상자와 "모두 업데이트" 에서 이를 알리며, "모두 업데이트" 대화상자 상단에는 해당 플러그인 목록도 표시 (위치: 플러그인 센터 > 플러그인 세부 정보 > 메뉴 > ABI 선택하여 다운로드 및 설치)
-* `추가` MCP Server, 3-Shell Terminal, 3-Stove Agent 의 설정 페이지 오른쪽 위 메뉴에서 플러그인 센터에 있는 해당 플러그인의 플러그인 설정 페이지를 바로 열 수 있음 (각각 MCP Server 1.3.1, 3-Shell Terminal 1.2.0, 3-Stove Agent 1.4.1 이상 필요); 플러그인 설정 페이지의 "플러그인 설정 페이지 열기" 와 서로 오갈 때 이미 열려 있는 페이지로 돌아가 페이지가 겹치지 않음 (참조: 프로젝트 문서 > [플러그인 설정 페이지 입구](https://docs.autojs6.com/#/plugins?id=%e6%8f%92%e4%bb%b6%e8%ae%be%e7%bd%ae%e9%a1%b5%e5%85%a5%e5%8f%a3))
+* `추가` MCP Server, 3-Shell Terminal, 3-Stove Agent 의 설정 페이지 오른쪽 위 메뉴에서 플러그인 센터에 있는 해당 플러그인의 플러그인 설정 페이지를 바로 열 수 있음 (각각 MCP Server 1.3.1, 3-Shell Terminal 1.2.0, 3-Stove Agent 1.4.1 이상 필요); 플러그인 설정 페이지의 "플러그인 설정 페이지 열기" 와 서로 오갈 때 이미 열려 있는 페이지로 돌아가 페이지가 겹치지 않음 (참조: 프로젝트 문서 > [플러그인 설정 페이지 입구](https://supermonster003.github.io/AutoJs6-Documentation/#/plugins?id=%e6%8f%92%e4%bb%b6%e8%ae%be%e7%bd%ae%e9%a1%b5%e5%85%a5%e5%8f%a3))
 * `추가` 공식 플러그인이 내보내는 Java 클래스를 6.8.0 이전과 같은 방식으로 스크립트에서 다시 직접 사용 가능 (현재는 Pinyin4j 플러그인 1.4.0 이상의 Pinyin4j, 예: net.sourceforge.pinyin4j.PinyinHelper; Java Libraries 플러그인 1.0.0 이상의 Apache Commons Lang3, Commons IO, Jackson, 예: org.apache.commons.lang3.StringUtils, org.apache.commons.io.IOUtils, com.fasterxml.jackson.databind.ObjectMapper)
 * `추가` 패키징 앱에 스크립트가 사용하는 공식 플러그인의 Java 패키지 (현재는 Pinyin4j 와 Java Libraries 플러그인이 내보내는 패키지)를 포함할 수 있어, 패키징 앱을 실행하는 기기에 이러한 플러그인을 더 이상 설치할 필요가 없음 (패키징 시 클래스 이름으로 스크립트를 검사하며, 클래스 이름을 문자열로 연결하는 등 검사로 찾을 수 없는 방식에는 Java Libraries 라이브러리를 선택할 수 있음; 패키징하는 기기에 해당 플러그인이 설치 및 활성화되어 있어야 하며, 포함하지 못한 경우 "빌드가 성공했습니다" 대화상자에 원인과 해결 방법을 표시)
 * `추가` alarms 모듈, 알람 생성, 수정, 삭제 및 조회 (사용자가 플러그인 화면에서 만든 알람 포함) 및 울리고 있는 알람 제어 (3-Chime Alarm 플러그인 필요, 각 기능의 사용 가능 여부는 플러그인 버전에 따라 다름)
@@ -235,26 +235,26 @@ Auto.js 최종 오픈 소스 버전 `4.1.1 Alpha2` 와 비교하여 AutoJs6는 �
 * `추가` Node.js 및 Bun 스크립트의 pdf 모듈에서 32 KiB를 넘는 인수를 전달할 수 있어 긴 목차를 다시 쓰거나 긴 텍스트로 PDF를 만들 수 있음, 최대 약 16 MiB (Node.js Runtime 플러그인 2.2.0 또는 Bun Runtime 플러그인 0.23.0 이상 필요)
 * `추가` "APK 빌드" 페이지에 "유지할 언어" 옵션 추가, 일부 화면 언어만 남겨 패키징된 앱의 크기를 줄일 수 있음 (언어당 약 0.08 - 0.17 MB, 영어는 항상 유지), 기본값은 모든 언어 유지 (APK Builder Template 플러그인 1.3.0 이상 필요)
 * `추가` "APK 빌드" 페이지에 "시스템 서비스" 옵션 추가, 패키징된 앱이 접근성 서비스나 알림 리스너 서비스를 선언하지 않게 할 수 있으며, 이 경우 앱이 시스템의 접근성 설정이나 알림 액세스 목록에 나타나지 않고 스크립트가 자동화 작업 (auto, 선택기, 제스처) 이나 알림 이벤트를 사용하면 명확한 오류가 발생함; 기본값은 둘 다 선언 (APK Builder Template 플러그인 1.3.0 이상 필요)
-* `추가` 프로젝트 설정 화면의 메뉴에 "정식 키 이름 사용" 추가: project.json 에 별칭이나 다른 표기로 쓴 키 (package, version_code, AutoX 의 splashText, 섹션 이름 launch 등) 를 한 번에 정식 키 이름으로 바꾸며, 반전 별칭은 이름을 바꿀 때 값을 반전하므로 (예: "hideLogs": true 는 "logsVisible": false 가 됨) 각 설정은 그대로 유지됨; 이런 키가 있을 때만 표시되며, 그 밖의 저장과 패키징은 계속 원래 키 이름을 유지 (참조: 프로젝트 문서 > [정식 키 이름 사용](https://docs.autojs6.com/#/projectConfig?id=%e6%94%b9%e7%94%a8%e8%a7%84%e8%8c%83%e9%94%ae%e5%90%8d)) _[`issue #598`](http://issues.autojs6.com/598)_
+* `추가` 프로젝트 설정 화면의 메뉴에 "정식 키 이름 사용" 추가: project.json 에 별칭이나 다른 표기로 쓴 키 (package, version_code, AutoX 의 splashText, 섹션 이름 launch 등) 를 한 번에 정식 키 이름으로 바꾸며, 반전 별칭은 이름을 바꿀 때 값을 반전하므로 (예: "hideLogs": true 는 "logsVisible": false 가 됨) 각 설정은 그대로 유지됨; 이런 키가 있을 때만 표시되며, 그 밖의 저장과 패키징은 계속 원래 키 이름을 유지 (참조: 프로젝트 문서 > [정식 키 이름 사용](https://supermonster003.github.io/AutoJs6-Documentation/#/projectConfig?id=%e6%94%b9%e7%94%a8%e8%a7%84%e8%8c%83%e9%94%ae%e5%90%8d)) _[`issue #598`](https://github.com/SuperMonster003/AutoJs6/issues/598)_
 * `추가` 공식 플러그인이 생성한 코드를 AutoJs6 편집기에서 저장되지 않은 새 스크립트로 열 수 있으며, 사용자가 확인한 뒤 저장 (코드는 직접 전달하면 512 KB 및 200000자 이하, 플러그인이 공유하는 파일로 전달하면 4 MB 이하; 같은 이름의 스크립트가 있으면 파일 이름에 일련번호를 붙임)
 * `추가` "AutoJs6 설정 관리" 페이지의 내보내기/가져오기가 공식 플러그인 설정을 지원: 마법사가 앱 설정 분류 다음에 설치 및 활성화된 공식 플러그인을 나열하며, 키 또는 토큰을 포함한 플러그인은 기본적으로 선택 해제되고 선택하면 자격 증명과 같이 암호화하여 저장; 가져올 파일에 이 기기에 설치되지 않았거나 활성화되지 않은 플러그인이 있으면 마법사에서 플러그인 센터를 통해 설치 또는 활성화한 후 가져오기를 계속할 수 있음; "마지막 가져오기 취소"도 플러그인 설정을 복원하며, 주기적 백업에도 플러그인 설정이 포함됨 (키 또는 토큰을 포함한 플러그인 제외); 플러그인이 실행 중이 아니고 시스템이 직접 시작을 허용하지 않는 경우 (ColorOS 등) 플러그인을 먼저 깨운 뒤 설정을 읽고 쓰며, AutoJs6 가 백그라운드에 있고 부동 창 권한이 없으면 깨울 수 없어 주기적 백업에 해당 플러그인이 포함되지 않음 (플러그인 지원 필요, 첫 지원 버전은 3-Macaw Speech 1.5.0, MCP Server 1.3.0 및 3-Stove Agent 1.4.0 이상)
-* `추가` 컴패니언 팩 (.aj6pack 파일), 공식 플러그인, 설정 (플러그인 설정 포함), 권한 구성, 작업 디렉터리의 스크립트와 프로젝트를 하나의 파일로 묶어 새로 설치한 AutoJs6 에서 플러그인 설치, 설정 가져오기, 권한 요청, 파일 쓰기를 한 번에 진행하기 위한 기능: 플러그인은 APK 를 포함하거나 버전만 기록 (적용 시 공식 플러그인 인덱스에서 다운로드, "최신 버전 사용" 도 가능); 자격 증명과 키를 포함한 플러그인 설정은 암호화되며, 다른 기기에서 적용할 때는 내보낼 때 설정한 비밀번호가 필요; 적용 전에 무결성을 검사하고 개요와 확인 페이지를 거치며, 같거나 더 높은 버전이 설치된 플러그인은 건너뛰고, 같은 이름의 파일은 건너뛰기 또는 덮어쓰기 (이전 파일은 휴지통으로) 를 선택할 수 있으며, 중간에 중지해도 다시 적용 가능; 권한이 없으면 플러그인마다 시스템 화면에서 한 번 확인하고, 3-Setup Installer 가 Shizuku, Root 또는 Dhizuku 권한을 받은 경우 자동으로 설치 (위치: 설정 > AutoJs6 설정 관리 > 컴패니언 팩 내보내기 / 컴패니언 팩 적용; 파일 관리자에서 .aj6pack 파일을 AutoJs6 로 열기; 첫 실행 시 다운로드 폴더 등에서 팩을 발견하면 안내) (참조: 프로젝트 문서 > [Companion Pack](https://docs.autojs6.com/#/companionPack))
-* `추가` 컴패니언 팩의 무인 진입점, PC 에서 adb 로 하나 이상의 기기에 컴패니언 팩을 배포하기 위한 기능: PC 용 명령줄 autojs6-companion (npm 패키지) 과 함께 명령 하나로 AutoJs6 와 플러그인 설치, 권한 사전 부여, 설정 가져오기, 파일 쓰기를 진행하며, 보통 기기에서 탭할 필요가 없음 (ColorOS 에서는 기기에 없던 플러그인마다 시스템 설치 확인이 한 번 필요); 진입점은 adb shell 과 Root 만 호출 가능; 비밀번호는 명령줄 인수와 로그에 나타나지 않으며, 기기의 비밀번호 파일은 읽은 즉시 삭제; 가져온 설정은 "마지막 가져오기 취소" 로 되돌릴 수도 있음 (USB 디버깅 필요) (참조: 프로젝트 문서 > [Companion Pack](https://docs.autojs6.com/#/companionPack?id=从电脑部署))
+* `추가` 컴패니언 팩 (.aj6pack 파일), 공식 플러그인, 설정 (플러그인 설정 포함), 권한 구성, 작업 디렉터리의 스크립트와 프로젝트를 하나의 파일로 묶어 새로 설치한 AutoJs6 에서 플러그인 설치, 설정 가져오기, 권한 요청, 파일 쓰기를 한 번에 진행하기 위한 기능: 플러그인은 APK 를 포함하거나 버전만 기록 (적용 시 공식 플러그인 인덱스에서 다운로드, "최신 버전 사용" 도 가능); 자격 증명과 키를 포함한 플러그인 설정은 암호화되며, 다른 기기에서 적용할 때는 내보낼 때 설정한 비밀번호가 필요; 적용 전에 무결성을 검사하고 개요와 확인 페이지를 거치며, 같거나 더 높은 버전이 설치된 플러그인은 건너뛰고, 같은 이름의 파일은 건너뛰기 또는 덮어쓰기 (이전 파일은 휴지통으로) 를 선택할 수 있으며, 중간에 중지해도 다시 적용 가능; 권한이 없으면 플러그인마다 시스템 화면에서 한 번 확인하고, 3-Setup Installer 가 Shizuku, Root 또는 Dhizuku 권한을 받은 경우 자동으로 설치 (위치: 설정 > AutoJs6 설정 관리 > 컴패니언 팩 내보내기 / 컴패니언 팩 적용; 파일 관리자에서 .aj6pack 파일을 AutoJs6 로 열기; 첫 실행 시 다운로드 폴더 등에서 팩을 발견하면 안내) (참조: 프로젝트 문서 > [Companion Pack](https://supermonster003.github.io/AutoJs6-Documentation/#/companionPack))
+* `추가` 컴패니언 팩의 무인 진입점, PC 에서 adb 로 하나 이상의 기기에 컴패니언 팩을 배포하기 위한 기능: PC 용 명령줄 autojs6-companion (npm 패키지) 과 함께 명령 하나로 AutoJs6 와 플러그인 설치, 권한 사전 부여, 설정 가져오기, 파일 쓰기를 진행하며, 보통 기기에서 탭할 필요가 없음 (ColorOS 에서는 기기에 없던 플러그인마다 시스템 설치 확인이 한 번 필요); 진입점은 adb shell 과 Root 만 호출 가능; 비밀번호는 명령줄 인수와 로그에 나타나지 않으며, 기기의 비밀번호 파일은 읽은 즉시 삭제; 가져온 설정은 "마지막 가져오기 취소" 로 되돌릴 수도 있음 (USB 디버깅 필요) (참조: 프로젝트 문서 > [Companion Pack](https://supermonster003.github.io/AutoJs6-Documentation/#/companionPack?id=从电脑部署))
 * `추가` 개발자 옵션 페이지에 "플러그인 센터 캐시 정리" 옵션 추가, 온라인 인덱스, 설치된 플러그인 정보, 다운로드한 설치 패키지 및 아이콘 캐시를 정리하고 필요할 때 다시 가져옴 (정리 전에 각 항목의 사용량 표시; 5 분 이내에 다운로드하거나 수정한 설치 패키지는 유지; 아이콘 및 이미지 캐시는 스크립트 UI 의 이미지에도 사용됨) (위치: 설정 > 개발자 > 개발자 옵션 > 캐시와 초기화)
-* `추가` 설정 페이지에 "화면 캡처 범위" 옵션 추가, Android 14 이상의 화면 캡처 권한 대화상자에서 단일 앱 또는 전체 화면을 선택할 수 있음 (기본값은 전체 화면; 단일 앱 캡처 시 다른 앱의 플로팅 창이 캡처에 포함되지 않지만 캡처 좌표가 화면 좌표와 다를 수 있고, 선택한 앱이 보이지 않는 동안 화면 갱신이 중지될 수 있음; 다음 화면 캡처 권한 요청부터 적용) (위치: 설정 > 스크립트 실행) _[`issue #591`](http://issues.autojs6.com/591)_
+* `추가` 설정 페이지에 "화면 캡처 범위" 옵션 추가, Android 14 이상의 화면 캡처 권한 대화상자에서 단일 앱 또는 전체 화면을 선택할 수 있음 (기본값은 전체 화면; 단일 앱 캡처 시 다른 앱의 플로팅 창이 캡처에 포함되지 않지만 캡처 좌표가 화면 좌표와 다를 수 있고, 선택한 앱이 보이지 않는 동안 화면 갱신이 중지될 수 있음; 다음 화면 캡처 권한 요청부터 적용) (위치: 설정 > 스크립트 실행) _[`issue #591`](https://github.com/SuperMonster003/AutoJs6/issues/591)_
 * `추가` "스크린 캡처 전경 서비스" 알림에 "중지" 버튼 추가, 모든 화면 캡처 세션을 종료할 수 있음 (HyperOS 등 화면 캡처를 중지할 방법이 없는 시스템용); 캡처 중인 스크립트는 콘솔에서 알림을 받고 다음 캡처 때 화면 캡처를 다시 요청함 ("프로젝트 미디어 액세스" 가 허용된 경우 확인이 필요 없음)
 * `추가` 설정 페이지에 "응답 없을 때 자동 재시작" 옵션 추가, AutoJs6의 메인 스레드가 선택한 시간 동안 계속 응답하지 않으면 (예: 스크립트가 UI 스레드에서 무한 루프) AutoJs6를 자동으로 재시작하고 "AutoJs6 시작 시" 로 트리거되는 작업을 다시 실행 (30 초, 60 초, 120 초 또는 끄기 중 선택, 기본값 60 초; 재시작 전에 응답 없음 보고서를 기록; 10 분 이내 자동 재시작은 최대 2 회이며 이후에는 보고서만 기록; 재시작 후 다음에 AutoJs6를 열 때 한 번 알림) (위치: 설정 > 스크립트 실행)
 * `추가` 개발자 옵션 페이지에 "응답 없음 보고서" 옵션 추가, 메인 스레드가 10 초 이상 응답하지 않을 때 기록되는 보고서 (모든 스레드의 호출 스택, 실행 중인 스크립트, 마지막 로그 시각 포함) 와 AutoJs6가 시스템에 의해 동결된 기록을 보기, 복사, 공유할 수 있음 (보고서는 최대 5 개 보관) (위치: 설정 > 개발자 > 개발자 옵션 > 진단 보고서)
-* `추가` 3-Probe Debugger 플러그인을 통해 VS Code 등 디버그 어댑터 프로토콜 (DAP) 을 지원하는 디버거로 스크립트를 디버그할 수 있음: AutoJs6 스크립트 (.ts/.tsx 포함, 중단점은 TypeScript 소스의 줄 번호 기준) 는 중단점 (조건부 중단점, 적중 횟수 중단점, 로그 지점 포함), 단계 실행, 일시 중지, 호출 스택, 변수 보기와 변경, 식 평가와 자동 완성, 예외 시 일시 중지를 지원하며, 디버거는 디버그 서비스를 켠 뒤 시작한 스크립트에 연결할 수 있고 engines.execScript/execScriptFile 로 시작한 하위 스크립트도 함께 디버그할 수 있음; Node.js 스크립트 (.ts/.mts/.cts 진입점과 Node 프로젝트 포함) 는 Node.js 내장 디버거로 디버그하며, 중단점과 일시 중지의 줄 번호가 디스크의 파일과 일치하고, engines 로 시작한 AutoJs6 하위 스크립트도 하위 대상으로 디버그할 수 있음 (3-Probe Debugger 플러그인 1.0.0 이상 필요; VS Code 에서 디버그하려면 VSCode 플러그인 1.3.0 이상 필요; Node.js 스크립트를 디버그하려면 Node.js Runtime 플러그인 2.2.0 이상도 필요) _[`issue #62`](http://issues.autojs6.com/62)_
+* `추가` 3-Probe Debugger 플러그인을 통해 VS Code 등 디버그 어댑터 프로토콜 (DAP) 을 지원하는 디버거로 스크립트를 디버그할 수 있음: AutoJs6 스크립트 (.ts/.tsx 포함, 중단점은 TypeScript 소스의 줄 번호 기준) 는 중단점 (조건부 중단점, 적중 횟수 중단점, 로그 지점 포함), 단계 실행, 일시 중지, 호출 스택, 변수 보기와 변경, 식 평가와 자동 완성, 예외 시 일시 중지를 지원하며, 디버거는 디버그 서비스를 켠 뒤 시작한 스크립트에 연결할 수 있고 engines.execScript/execScriptFile 로 시작한 하위 스크립트도 함께 디버그할 수 있음; Node.js 스크립트 (.ts/.mts/.cts 진입점과 Node 프로젝트 포함) 는 Node.js 내장 디버거로 디버그하며, 중단점과 일시 중지의 줄 번호가 디스크의 파일과 일치하고, engines 로 시작한 AutoJs6 하위 스크립트도 하위 대상으로 디버그할 수 있음 (3-Probe Debugger 플러그인 1.0.0 이상 필요; VS Code 에서 디버그하려면 VSCode 플러그인 1.3.0 이상 필요; Node.js 스크립트를 디버그하려면 Node.js Runtime 플러그인 2.2.0 이상도 필요) _[`issue #62`](https://github.com/SuperMonster003/AutoJs6/issues/62)_
 * `추가` 3-Probe Debugger 플러그인으로 AutoJs6 스크립트를 디버그할 때 데이터 중단점을 지원: 디버거의 변수 보기에서 객체 속성, 배열 요소, 지역 변수, 클로저 변수, 전역 변수를 감시할 수 있으며, 값이 쓰이면 그 문의 다음 문에서 일시 중지하고 새 값과 쓰기가 일어난 줄을 표시; 조건 (새 값은 $newValue 로 참조 가능) 과 적중 횟수를 지원하며 스크립트마다 최대 32 개; 지역 변수가 속한 함수가 반환되거나 속성이 삭제되거나 배열이 짧아지면 데이터 중단점은 무효가 됨; 디버그 중인 스크립트에 속하지 않은 스레드 (다른 스크립트 등) 의 쓰기에서는 일시 중지하지 않고 디버그 콘솔에 알림만 표시 (3-Probe Debugger 플러그인 1.1.0 이상 필요)
 * `추가` 홈 서랍에 "디버그 서비스" 스위치 추가, 3-Probe Debugger 플러그인의 디버그 서비스를 시작하거나 중지하여 VS Code 등의 디버거가 연결해 스크립트를 디버그할 수 있음 (실행 중에는 포트와 "백그라운드 활동이 제한되어 있습니다" 등 플러그인의 경고 표시; 플러그인이 설치되지 않았거나 활성화되지 않았거나 호환되지 않으면 안내 표시; 스위치가 켜진 동안 시스템이 플러그인을 강제 중지하면 자동으로 깨워 다시 연결하고, 당장 복구할 수 없으면 "강제 중지됨, 활성화 필요" 표시; 백그라운드 제한이나 강제 중지 시 이 항목에서 플러그인의 앱 정보를 열 수 있음); "클라이언트 모드" 와 "서버 모드" 대화상자에 "개발 연결 시 디버그 서비스 자동 시작" 옵션 추가 (기본값은 켜짐; 디버그 서비스를 직접 중지하면 다시 시작할 때까지 자동으로 시작하지 않음) (3-Probe Debugger 플러그인 필요)
 * `추가` 파일 관리자의 스크립트 메뉴와 편집기의 "디버그" 메뉴에 "디버그 실행" 추가, .js/.ts/.tsx 스크립트가 디버거 연결을 기다린 뒤 실행되도록 함 (대기 중에는 남은 시간을 표시하며 취소하거나 바로 실행 가능; 디버그 중인 스크립트가 engines.execScript/execScriptFile 로 시작한 하위 스크립트도 함께 디버그 가능) (3-Probe Debugger 플러그인 필요)
 * `추가` 코드 편집기에서 디버그하는 동안 하단에 디버그 패널을 표시, 요약 줄, 화면 절반, 화면 대부분의 세 단계로 드래그해 조절 가능 (요약 줄에는 멈춘 위치, 스레드, 이유를 표시; 키보드가 표시되는 동안에는 잠시 접힘), "변수", "감시", "호출 스택", "중단점" 네 페이지로 구성: 변수는 지역, 클로저, 전역으로 묶어 단계별로 펼칠 수 있으며 (큰 배열은 인덱스 구간별로 묶음), 길게 눌러 값을 복사하거나 변경 가능; 감시 식은 추가, 편집, 제거가 가능하고 일시 중지할 때마다 새로 고치며, 첫 줄에는 항상 커서 위치의 값을 표시; 호출 스택은 각 스레드의 상태와 호출 프레임을 나열하며, 스레드나 프레임을 탭하면 해당 위치로 이동하고 변수를 전환 (다른 파일의 프레임은 그 파일을 읽기 전용으로 표시, 내부 프레임은 회색으로 표시); 중단점 페이지에서는 중단점을 활성화, 비활성화, 삭제하거나 해당 줄로 이동할 수 있으며, 중단점에 조건과 적중 횟수를 설정하거나 멈추지 않고 로그만 출력하는 로그 포인트로 바꿀 수 있음 ("디버그" 메뉴의 "중단점 편집..." 사용, 줄 번호를 길게 눌러도 됨; Ace 엔진에서는 Ace Editor 플러그인 2.51.0 이상이 필요하며, 마우스로는 줄 번호를 오른쪽 클릭); 중단점과 감시 식은 파일별로 저장되어 파일을 다시 열어도 유지됨 (기존 하단 디버그 바는 패널에 통합)
 * `추가` 코드 편집기의 디버그 패널에서 데이터 중단점을 지원: "변수" 페이지에서 변수를 길게 누르고 "값이 바뀌면 일시 중지..." 를 선택하면 값이 쓰일 때 그 문의 다음 문에서 일시 중지하며, 조건 (새 값은 $newValue 로 참조 가능) 과 적중 횟수도 설정 가능; 감시할 수 없는 변수 (getter / setter 속성, 배열의 length, Java 객체 등) 는 그 이유를 표시; "중단점" 페이지에서는 데이터 중단점을 별도 그룹으로 나열하여 활성화, 비활성화, 편집, 삭제할 수 있으며, 무효가 된 경우 (지역 변수가 속한 함수가 반환된 경우 등) 이유를 표시; 데이터 중단점으로 일시 중지하면 요약 줄에 바뀐 위치, 새 값, 쓰기가 일어난 줄을 표시; 데이터 중단점은 이번 디버그에서만 유효하고 파일과 함께 저장되지 않으며 최대 32 개
 * `추가` debugging 모듈 ($debugging로도 사용 가능), 스크립트가 자신이 디버그 중인지 알 수 있도록 함: isAttached 는 디버거 (편집기, 또는 3-Probe Debugger 플러그인으로 연결한 디버거) 가 연결되어 있는지 확인, waitForAttach 는 디버거가 연결되고 중단점이 설정될 때까지 기다린 뒤 계속 실행, breakpoint 는 연결된 상태에서 호출 위치에서 일시 중지, on/once/off 는 연결, 분리, 일시 중지, 재개를 감지 (AutoJs6 스크립트 전용, Node.js 스크립트는 inspector 모듈 사용 가능; 디버그가 꺼져 있거나 플러그인이 설치되지 않은 경우 waitForAttach 는 시간 초과 후 false 를 반환하고 다른 메서드는 동작하지 않으며, 패키지 앱에서는 항상 연결되지 않은 것으로 처리) (참조: 예제 코드 > 3-Probe Debugger)
-* `추가` speech.prepare/prepareAsync/release 메서드, 첫 받아쓰기나 호출어 전에 음성 엔진을 불러와 스크립트가 끝날 때까지 유지하여 이후 모델 로딩 대기를 없애는 데 사용; speech.listen/wake 메서드가 keepLoaded 옵션을 지원, 세션이 끝난 뒤에도 엔진을 유지; speech.wake 메서드가 background 옵션을 지원, 호출어 세션이 상시 호출어와 함께 백그라운드에서 듣다가 다른 받아쓰기 동안 일시 중지하고 끝나면 재개 (paused/resumed 이벤트); speech.resident 객체, 상시 호출어의 호출어와 동작 읽고 쓰기, 켜고 끄기, 모든 감지 받기에 사용 (3-Macaw Speech 1.6.0 이상 필요) (참조: 프로젝트 문서 > [음성](https://docs.autojs6.com/#/speech))
+* `추가` speech.prepare/prepareAsync/release 메서드, 첫 받아쓰기나 호출어 전에 음성 엔진을 불러와 스크립트가 끝날 때까지 유지하여 이후 모델 로딩 대기를 없애는 데 사용; speech.listen/wake 메서드가 keepLoaded 옵션을 지원, 세션이 끝난 뒤에도 엔진을 유지; speech.wake 메서드가 background 옵션을 지원, 호출어 세션이 상시 호출어와 함께 백그라운드에서 듣다가 다른 받아쓰기 동안 일시 중지하고 끝나면 재개 (paused/resumed 이벤트); speech.resident 객체, 상시 호출어의 호출어와 동작 읽고 쓰기, 켜고 끄기, 모든 감지 받기에 사용 (3-Macaw Speech 1.6.0 이상 필요) (참조: 프로젝트 문서 > [음성](https://supermonster003.github.io/AutoJs6-Documentation/#/speech))
 * `추가` 3-Macaw Speech 플러그인의 상시 호출어를 "스크립트 실행" 으로 설정 가능: 호출어가 감지되면 백그라운드와 잠금 상태에서도 AutoJs6 가 지정한 스크립트를 바로 실행하며, 스크립트는 engines.myEngine().execArgv (keyword, matchedText, arguments, timeMillis, source) 에서 호출어 등의 정보를 읽습니다 (3-Macaw Speech 1.6.0 이상 필요)
-* `추가` speech.recognize/recognizeAsync/listen 메서드가 timestamps 옵션을 지원 (speech.wake 메서드는 thenListen 안에서 지정), 인식 결과의 각 구간과 final 이벤트에서 단어별 시작 및 끝 시간 (words) 을 얻어 자막 만들기 등에 사용 (3-Macaw Speech 1.7.0 이상 필요, 플러그인이 오래된 경우 평소대로 인식하고 경고를 표시) (참조: 프로젝트 문서 > [음성](https://docs.autojs6.com/#/speech))
+* `추가` speech.recognize/recognizeAsync/listen 메서드가 timestamps 옵션을 지원 (speech.wake 메서드는 thenListen 안에서 지정), 인식 결과의 각 구간과 final 이벤트에서 단어별 시작 및 끝 시간 (words) 을 얻어 자막 만들기 등에 사용 (3-Macaw Speech 1.7.0 이상 필요, 플러그인이 오래된 경우 평소대로 인식하고 경고를 표시) (참조: 프로젝트 문서 > [음성](https://supermonster003.github.io/AutoJs6-Documentation/#/speech))
 * `추가` 파일 관리자 즐겨찾기 추가, 자주 쓰는 디렉터리와 파일을 고정 가능: 경로 메뉴의 "즐겨찾기"로 열며, 항목에는 파일 목록과 같은 버튼과 메뉴가 표시되고, 길게 눌러 드래그하면 순서 변경, 오른쪽으로 스와이프하면 고정, 왼쪽으로 스와이프하면 제거 (모두 실행 취소 가능), 페이지 메뉴에서 현재 디렉터리를 추가하거나 즐겨찾기를 지울 수 있음; 경로 메뉴의 "즐겨찾기 추가"와 홈 파일 탭의 부동 버튼 메뉴의 "즐겨찾기에 추가"로 현재 디렉터리를 추가하며, 이미 추가된 경우 즐겨찾기 해제로 바뀜 (최대 50개이며 가득 차면 고정하지 않은 항목 중 가장 먼저 추가한 항목을 대체; 경로가 없어진 항목은 회색으로 남음; 즐겨찾기는 설정과 함께 내보냄) (위치: 파일 / 디렉터리 메뉴 > 즐겨찾기에 추가, 경로 메뉴 > 즐겨찾기 추가 / 즐겨찾기, 홈 파일 탭의 부동 버튼 메뉴 > 즐겨찾기에 추가)
 * `추가` 파일 관리자 최근 항목 추가, 최근 연 파일과 방문한 디렉터리를 표시: 경로 메뉴의 "최근 항목"으로 열며, 순서 변경, 고정, 제거는 즐겨찾기와 같음 (파일과 디렉터리 각각 10개 보관, 고정한 항목은 세지 않음; 디렉터리는 "폴더 기록"이 필요하며 기본값은 꺼짐; 메인 화면의 파일 페이지와 플로팅 창의 스크립트 목록이 기록을 공유하며, 파일 선택 대화상자는 기록하지 않음; 경로가 없어진 항목은 자동으로 제거; 기록은 설정과 함께 내보냄) (위치: 설정 > 파일 탐색기 > 최근 항목 기록 / 폴더 기록)
 * `추가` 파일 관리자 즐겨찾기 및 최근 항목 탭 동작 설정 추가, 항목을 탭할 때 기본 동작 (디렉터리 또는 파일 열기), 파일 위치로 이동 (항목이 있는 디렉터리를 열고 항목까지 스크롤하여 강조 표시), 매번 묻기 (기본값; "다시 묻지 않기"를 선택하면 선택을 기억) 중에서 선택 가능 (위치: 설정 > 파일 탐색기 > 즐겨찾기 및 최근 항목 탭 동작, 즐겨찾기 / 최근 항목 페이지 메뉴 > 탭 동작)
@@ -275,14 +275,14 @@ Auto.js 최종 오픈 소스 버전 `4.1.1 Alpha2` 와 비교하여 AutoJs6는 �
 * `수정` 라이트 테마에서 툴바 오른쪽 위 메뉴의 사용할 수 없는 항목이 사용할 수 있는 항목과 같은 색으로 표시되어 구분하기 어려운 문제 (업데이트할 플러그인이 없을 때 플러그인 센터 메뉴의 "모두 업데이트 (0)" 등)
 * `수정` 야간 모드가 "시스템을 따르십시오"로 설정된 경우, AutoJs6가 실행되지 않는 동안 시스템의 라이트 또는 다크 테마를 전환한 뒤 AutoJs6를 열면 플러그인 센터 등 화면의 일부 아이콘과 색상이 전환 전의 테마대로 표시되는 문제
 * `수정` 설정 화면, 개발자 옵션 등의 화면과 패키징된 앱의 설정 화면에서 RTL 레이아웃에 영어처럼 왼쪽에서 오른쪽으로 쓰는 텍스트를 표시하면 분류 제목 (예: "모습") 이 왼쪽에 정렬되어 설정 항목과 정렬 방향이 반대가 되는 문제 (AutoJs6 가 번역되지 않은 히브리어 등의 RTL 언어를 시스템 언어로 쓸 때, 또는 패키징 시 "유지할 언어" 에 아랍어를 넣지 않았는데 기기 언어가 아랍어일 때 등)
-* `수정` RunIntentActivity 에서 file:// 접두사가 없는 로컬 경로로 스크립트를 실행할 때 파일을 처리하지 못하는 문제 _[`issue #587`](http://issues.autojs6.com/587)_
-* `수정` app.startActivity / app.intent / app.intentToShell 의 data, action, flags 및 extras 옵션에 런타임에 연결한 문자열 (예: "mqqwpa://im/chat?uin=" + uin) 을 전달하면 무시되거나 오류가 발생하여, 대상 앱이 열리기만 하고 지정한 페이지로 이동하지 못하는 문제 _[`issue #587`](http://issues.autojs6.com/587)_
-* `수정` events 모듈의 키 / 터치 / 제스처 / 알림 / Toast 이벤트 리스너가 스크립트 메인 스레드가 아닌 UI 스레드에서 실행되어, 리스너에서 click 을 호출하면 앱이 응답하지 않고 findOne 등 블로킹 메서드가 오류를 일으키는 문제 _[`issue #590`](http://issues.autojs6.com/590)_
+* `수정` RunIntentActivity 에서 file:// 접두사가 없는 로컬 경로로 스크립트를 실행할 때 파일을 처리하지 못하는 문제 _[`issue #587`](https://github.com/SuperMonster003/AutoJs6/issues/587)_
+* `수정` app.startActivity / app.intent / app.intentToShell 의 data, action, flags 및 extras 옵션에 런타임에 연결한 문자열 (예: "mqqwpa://im/chat?uin=" + uin) 을 전달하면 무시되거나 오류가 발생하여, 대상 앱이 열리기만 하고 지정한 페이지로 이동하지 못하는 문제 _[`issue #587`](https://github.com/SuperMonster003/AutoJs6/issues/587)_
+* `수정` events 모듈의 키 / 터치 / 제스처 / 알림 / Toast 이벤트 리스너가 스크립트 메인 스레드가 아닌 UI 스레드에서 실행되어, 리스너에서 click 을 호출하면 앱이 응답하지 않고 findOne 등 블로킹 메서드가 오류를 일으키는 문제 _[`issue #590`](https://github.com/SuperMonster003/AutoJs6/issues/590)_
 * `수정` Java 인터페이스로 전달된 JS 함수나 객체 (view.setOnClickListener(function ...) 의 리스너, new java.lang.Runnable 로 감싸 메인 스레드 Handler 에 전달한 작업 등) 가 UI 스레드에서 예외를 던지면 AutoJs6 가 충돌하고 켜져 있던 접근성 서비스도 꺼지던 문제; 이제 해당 객체를 만든 스크립트만 종료하고 그 스크립트의 콘솔에 예외를 출력하며, 프로세스와 다른 스크립트는 계속 실행됨
-* `수정` 홈 화면으로 돌아간 뒤 또는 최근 앱에서 앱으로 돌아간 뒤 currentPackage / currentActivity / currentComponent 가 한동안 이전 앱이나 홈 화면을 반환하는 문제 _[`issue #585`](http://issues.autojs6.com/585)_
+* `수정` 홈 화면으로 돌아간 뒤 또는 최근 앱에서 앱으로 돌아간 뒤 currentPackage / currentActivity / currentComponent 가 한동안 이전 앱이나 홈 화면을 반환하는 문제 _[`issue #585`](https://github.com/SuperMonster003/AutoJs6/issues/585)_
 * `수정` Shizuku 사용자 서비스가 예기치 않게 종료된 후 (시스템에 의해 종료된 경우 등) currentPackage / currentActivity / currentComponent 가 DeadObjectException 등의 예외를 던져 스크립트가 중단되던 문제; 이제 기본 자동 모드 (Shizuku, Root, 접근성 서비스 순으로 시도) 는 오류가 난 소스를 건너뛰고 다음 소스를 시도하며, 어느 것에서도 값을 얻지 못하면 빈 문자열을 반환함 (모드를 명시적으로 지정한 경우에는 여전히 예외를 던짐)
 * `수정` 리스너 실행 시간이 이벤트가 도착하는 간격보다 길 때 (계속 출력하는 shell.spawn 프로세스의 느린 output 이벤트 리스너, files.batchRename 의 진행 콜백 등) setTimeout / setInterval 타이머가 계속 실행되지 않는 문제
-* `수정` 여러 스크립트나 엔진 (engines.execScript 로 시작한 하위 스크립트, Node.js 및 Bun 스크립트, web.enableDisplayCapture 로 getDisplayMedia 를 사용하는 웹 페이지, 접근성 스크린샷을 사용할 수 없을 때 MCP Server / 3-Stove Agent 의 화면 캡처 포함) 가 동시에 화면을 캡처하면 서로 중단시켜 캡처가 실패하고 화면 캡처 권한 대화상자가 반복해서 나타나는 문제 _[`issue #551`](http://issues.autojs6.com/551)_
+* `수정` 여러 스크립트나 엔진 (engines.execScript 로 시작한 하위 스크립트, Node.js 및 Bun 스크립트, web.enableDisplayCapture 로 getDisplayMedia 를 사용하는 웹 페이지, 접근성 스크린샷을 사용할 수 없을 때 MCP Server / 3-Stove Agent 의 화면 캡처 포함) 가 동시에 화면을 캡처하면 서로 중단시켜 캡처가 실패하고 화면 캡처 권한 대화상자가 반복해서 나타나는 문제 _[`issue #551`](https://github.com/SuperMonster003/AutoJs6/issues/551)_
 * `수정` 일부 시스템 (HyperOS 등) 에서 화면 캡처를 시작한 뒤 다른 화면 미러링이나 화면 녹화 (scrcpy 등) 가 시작, 종료되거나 화면 회전 때 디스플레이를 다시 만들면 captureScreen 이 매번 약 10 초를 기다린 뒤 이전 화면을 반환하는 문제 (이제 프레임이 멈춘 뒤 약 2.5 초 안에 세션을 종료하고 같은 캡처에서 화면 캡처를 다시 요청하며, "프로젝트 미디어 액세스" 가 허용된 경우 확인이 필요 없음)
 * `수정` 비동기 화면 캡처 (requestScreenCapture 의 isAsync 옵션) 를 중지하거나 화면이 회전하거나 다른 화면 캡처 요청으로 대체될 때 AutoJs6 가 가끔 충돌하는 문제
 * `수정` Shizuku 가 실행 중이고 AutoJs6 에 권한을 부여했는데도 첫 shizuku 명령을 실행하기 전까지 shizuku.state 의 hasService 가 계속 false 일 수 있던 문제 (AutoJs6 를 종료한 뒤 다시 열었을 때, Shizuku 가 AutoJs6 보다 늦게 시작되었을 때 등); 이제 shizuku.state, hasService 또는 isOperational 을 읽으면 백그라운드에서 Shizuku 사용자 서비스를 바인딩하며 사용자 서비스 프로세스가 시작되면 (보통 약 2 초) hasService 는 true 가 됨
@@ -319,7 +319,7 @@ Auto.js 최종 오픈 소스 버전 `4.1.1 Alpha2` 와 비교하여 AutoJs6는 �
 * `수정` 연결할 수 없어 플러그인 센터가 플러그인을 일시적으로 비활성화한 뒤, 목록에는 스위치가 꺼진 것만 보여 직접 끈 경우와 구별할 수 없던 문제; 이제 해당 항목에 "일시적으로 비활성화됨: 시스템이 연결을 차단함" 또는 "일시적으로 비활성화됨: 연결할 수 없음"을 표시하고 (열 너비가 260dp 미만이면 이름 오른쪽의 경고 아이콘으로 표시), 탭하면 이유와 예외 세부 정보를 볼 수 있으며 (시스템이 차단한 공식 플러그인은 백그라운드 설정도 바로 열 수 있음), 플러그인이 다시 활성화될 때까지 (직접 스위치를 켜거나 이후 연결에 성공해 자동으로 켜질 때까지) 계속 표시하고 AutoJs6 를 다시 시작한 뒤에도 유지함; 직접 끈 플러그인에는 표시하지 않음
 * `수정` 3-Adapt A11y 등 접근성 동반 플러그인을 AutoJs6 를 따르도록 설정한 경우, 플러그인이 시스템에 의해 강제 중지되거나 프로세스가 종료되면 그 접근성 서비스가 꺼지거나 더 이상 실행되지 않아 플러그인을 열거나 시스템 접근성 설정에서 다시 켜야 했던 문제; 이제 AutoJs6 가 실행 중에 자체 Root, "보안 설정 수정" 또는 Shizuku 권한으로 서비스를 다시 켜며, 이러한 권한이 없으면 먼저 플러그인이 자체 권한으로 복구하도록 요청하고, 약 10초 후에도 서비스가 중지된 상태이면 알림을 표시하여 누르면 플러그인을 열어 복구할 수 있게 함 (프로세스 종료 후 자동 복구에는 Android 13 이상 필요; 시스템 설정에서 직접 끈 플러그인 서비스는 다시 켜지 않음)
 * `수정` 3-Stove Agent 가 연결 완료 전에 끊기거나, 압축 파일 탐색 중 로드가 끝나기 전에 돌아가거나, 앱 패키징을 중단했을 때, 플러그인이 그 뒤에 연 세션이 닫히지 않아 AutoJs6 와 해당 플러그인의 연결이 계속 해제되지 않는 문제
-* `수정` 3-Stove Agent 플러그인에 설정한 스크립트 디렉터리가 요구 사항에 맞지 않을 때 (디렉터리가 없거나, 공유 저장소 밖에 있거나, 작업 디렉터리의 상위 디렉터리인 경우 등) 첫 연결에서는 이유 없이 15 초 시간 초과만 표시되고, 이미 연결된 상태에서 디렉터리를 변경할 때만 디렉터리가 수락되지 않았다고 표시되는 문제; 이제 연결 요청을 받는 즉시 디렉터리를 검사하여 이유를 플러그인에 돌려주고, 전역 로그에 디렉터리 요구 사항을 기록하며, 작업 디렉터리 자체를 스크립트 디렉터리로 설정해도 더 이상 거부하지 않음 _[`issue #589`](http://issues.autojs6.com/589)_
+* `수정` 3-Stove Agent 플러그인에 설정한 스크립트 디렉터리가 요구 사항에 맞지 않을 때 (디렉터리가 없거나, 공유 저장소 밖에 있거나, 작업 디렉터리의 상위 디렉터리인 경우 등) 첫 연결에서는 이유 없이 15 초 시간 초과만 표시되고, 이미 연결된 상태에서 디렉터리를 변경할 때만 디렉터리가 수락되지 않았다고 표시되는 문제; 이제 연결 요청을 받는 즉시 디렉터리를 검사하여 이유를 플러그인에 돌려주고, 전역 로그에 디렉터리 요구 사항을 기록하며, 작업 디렉터리 자체를 스크립트 디렉터리로 설정해도 더 이상 거부하지 않음 _[`issue #589`](https://github.com/SuperMonster003/AutoJs6/issues/589)_
 * `수정` 플러그인을 호출하는 작업이 플러그인 연결이 완료되는 순간 취소되면 (스크립트 중지 등), 이후 AutoJs6 와 해당 플러그인의 연결이 유휴 상태에서도 끊기지 않는 문제
 * `수정` 앱 패키징 중 시스템이 APK Builder 플러그인 프로세스를 일시 중지하면 (백그라운드 동결 등) 패키징 대화상자가 현재 단계 ("서명되지 않은 APK 생성 중" 등) 에서 아무 안내 없이 멈춰 있다가 12 분 후에야 실패하는 문제; 이제 패키징 중에는 플러그인 프로세스가 패키징 화면과 함께 포그라운드 우선순위를 유지하며, 한 단계가 90 초 동안 진행되지 않으면 대화상자에 현재 단계와 대기 시간을 표시하고 권한 및 시스템의 백그라운드 제한을 확인하도록 안내함; 서명처럼 오래 걸리는 단계가 진행되는 동안 대화상자에 해당 단계의 경과 시간과 지금까지 기록한 크기를 계속 표시하며, 정상적으로 진행되는 동안에는 진행 없음 안내를 표시하지 않음 (APK Builder Template 플러그인 1.3.0 이상 필요)
 * `수정` 앱 패키징을 서명 단계에서 취소하면 취소됨으로 표시되지 않고 로그에 ClosedByInterruptException 오류가 기록되며 패키징 실패로 처리되는 문제; 이제 취소하면 서명을 즉시 중단하고 완성되지 않은 출력을 삭제한 뒤 취소됨으로 표시하며, 바로 다시 패키징할 수 있음 (APK Builder Template 플러그인 1.3.0 이상 필요)
@@ -332,14 +332,14 @@ Auto.js 최종 오픈 소스 버전 `4.1.1 Alpha2` 와 비교하여 AutoJs6는 �
 * `수정` 로그 페이지의 "복사"가 로그가 많을 때 (긴 로그 수천 개 등) 화면이 멈추고, 일부 기기 (Android 9 등) 에서는 아무것도 복사하지 않고 아무 안내도 없던 문제; 이제 최신 로그부터 거슬러 올라가며 클립보드에 담을 수 있는 만큼 (약 256 KB) 복사하고, 모두 복사하지 못하면 "최근 로그 N개를 복사했습니다 (전체 M개)"를 표시하며 "공유" (전체 로그를 파일로 공유) 와 "파일로 내보내기"를 제공
 * `수정` Android 17 이상 기기에서 홈 드로어의 서버 모드를 켜면 스위치가 아무 안내 없이 즉시 꺼지는 문제 ("로컬 네트워크" 권한이 없으면 이제 안내가 표시되며, "권한 부여"를 누르고 시스템 안내에 따라 허용하면 켤 수 있음; 일부 시스템에서는 이 권한이 "근처 기기" 아래에 있음)
 * `수정` LAN 검색 시작에 실패하면 서버 모드도 켤 수 없던 문제 (이제 한 번만 알리고 서버는 정상적으로 수신 대기)
-* `수정` 서버 모드 실행 중 기기가 다른 네트워크 (다른 Wi-Fi 등) 로 전환되어도 홈 드로어의 서버 모드에 표시되는 주소가 갱신되지 않던 문제 (이제 네트워크 전환 후 LAN 검색도 다시 등록하며, 서버 모드에 표시하는 주소는 Wi-Fi 또는 이더넷 주소를 우선함) _[`issue #600`](http://issues.autojs6.com/600)_
+* `수정` 서버 모드 실행 중 기기가 다른 네트워크 (다른 Wi-Fi 등) 로 전환되어도 홈 드로어의 서버 모드에 표시되는 주소가 갱신되지 않던 문제 (이제 네트워크 전환 후 LAN 검색도 다시 등록하며, 서버 모드에 표시하는 주소는 Wi-Fi 또는 이더넷 주소를 우선함) _[`issue #600`](https://github.com/SuperMonster003/AutoJs6/issues/600)_
 * `수정` 연결이 느릴 때 VSCode 또는 JetBrains 플러그인과 큰 데이터를 주고받는 도중 (큰 프로젝트를 실행하거나 저장하는 등 한 번의 전송이 약 60 초를 넘는 경우) AutoJs6 가 상대방이 응답하지 않는 것으로 잘못 판단하여 연결을 끊던 문제 (이제 데이터를 주고받는 동안에는 연결을 유지함)
 * `수정` VSCode 플러그인으로 프로젝트를 실행할 때 project.json 에 packageName, versionName 또는 versionCode 가 없는 프로젝트가 잘못된 프로젝트로 판정되어 실행되지 않던 문제
-* `수정` VSCode 플러그인으로 실행한 스크립트가 끝난 뒤 런타임이 회수되지 않아 로그에 "런타임이 회수되지 않았습니다" 경고가 표시되던 문제 (서로 다른 파일로 실행한 스크립트마다 하나씩 남아 AutoJs6 가 종료될 때까지 해제되지 않음) _[`issue #597`](http://issues.autojs6.com/597)_
+* `수정` VSCode 플러그인으로 실행한 스크립트가 끝난 뒤 런타임이 회수되지 않아 로그에 "런타임이 회수되지 않았습니다" 경고가 표시되던 문제 (서로 다른 파일로 실행한 스크립트마다 하나씩 남아 AutoJs6 가 종료될 때까지 해제되지 않음) _[`issue #597`](https://github.com/SuperMonster003/AutoJs6/issues/597)_
 * `수정` 다국어 UI 에서 일부 버튼, 권한, 로그 및 디버깅 문구가 잘못 번역되고, 로그 복원, 서버 모드, 접근성 제한된 설정 및 플러그인 안내 등의 메시지에 번역이 누락된 문제
-* `수정` AI 플러그인 (3-Stone AI 등) 을 호출하는 스크립트와 3-Stove Agent 작업이 플러그인 프로세스가 AutoJs6 에 연결되지 않을 때 (예: 시스템의 백그라운드 제한에 막힌 경우) 요청 시간 제한 전체를 기다린 뒤에야 TIMED_OUT 으로 실패하던 문제 (3-Stove Agent 작업은 5 분, 모델 시간 초과로 표시됨); 이제 연결과 모델 카탈로그 조회는 각각 최대 20 초만 기다린 뒤 바로 실패하며, 3-Stove Agent 작업에는 모델 시간 초과 대신 모델 소스를 사용할 수 없음 (이유 PROVIDER_UNREACHABLE) 으로 표시됨 _[`issue #589`](http://issues.autojs6.com/589)_
-* `수정` project.json 의 launchConfig 에 hideLogs, hideSplash, hideLauncher, hideLogShortcut 또는 hideSettingsShortcut 으로 쓴 옵션이 패키징된 앱에서 설정과 반대로 동작하고, 프로젝트 설정을 저장할 때마다 (패키징하거나 프로젝트 설정 화면에서 저장할 때 등) project.json 의 값이 반전되는 (예: "hideLogs": true 가 false 로 바뀜) 문제; 이미 반전된 값은 자동으로 되돌려지지 않으므로 한 번 확인하거나 logsVisible 등의 표기로 바꾸세요 _[`issue #596`](http://issues.autojs6.com/596)_
-* `수정` project.json 에 자동으로 복구할 수 없는 형식 오류가 있을 때 일부 키 이름 (launchConfig 의 showLogs, 최상위의 version 과 mainScript, build 의 id 등) 또는 작은따옴표로 쓴 옵션이 무시되고 기본값으로 처리되며, node, bun 또는 agent 안의 같은 이름의 키가 프로젝트 설정으로 읽히는 문제 (참조: 프로젝트 문서 > [키 이름과 읽기 규칙](https://docs.autojs6.com/#/projectConfig?id=%e9%94%ae%e5%90%8d%e4%b8%8e%e8%af%bb%e5%8f%96%e8%a7%84%e5%88%99))
+* `수정` AI 플러그인 (3-Stone AI 등) 을 호출하는 스크립트와 3-Stove Agent 작업이 플러그인 프로세스가 AutoJs6 에 연결되지 않을 때 (예: 시스템의 백그라운드 제한에 막힌 경우) 요청 시간 제한 전체를 기다린 뒤에야 TIMED_OUT 으로 실패하던 문제 (3-Stove Agent 작업은 5 분, 모델 시간 초과로 표시됨); 이제 연결과 모델 카탈로그 조회는 각각 최대 20 초만 기다린 뒤 바로 실패하며, 3-Stove Agent 작업에는 모델 시간 초과 대신 모델 소스를 사용할 수 없음 (이유 PROVIDER_UNREACHABLE) 으로 표시됨 _[`issue #589`](https://github.com/SuperMonster003/AutoJs6/issues/589)_
+* `수정` project.json 의 launchConfig 에 hideLogs, hideSplash, hideLauncher, hideLogShortcut 또는 hideSettingsShortcut 으로 쓴 옵션이 패키징된 앱에서 설정과 반대로 동작하고, 프로젝트 설정을 저장할 때마다 (패키징하거나 프로젝트 설정 화면에서 저장할 때 등) project.json 의 값이 반전되는 (예: "hideLogs": true 가 false 로 바뀜) 문제; 이미 반전된 값은 자동으로 되돌려지지 않으므로 한 번 확인하거나 logsVisible 등의 표기로 바꾸세요 _[`issue #596`](https://github.com/SuperMonster003/AutoJs6/issues/596)_
+* `수정` project.json 에 자동으로 복구할 수 없는 형식 오류가 있을 때 일부 키 이름 (launchConfig 의 showLogs, 최상위의 version 과 mainScript, build 의 id 등) 또는 작은따옴표로 쓴 옵션이 무시되고 기본값으로 처리되며, node, bun 또는 agent 안의 같은 이름의 키가 프로젝트 설정으로 읽히는 문제 (참조: 프로젝트 문서 > [키 이름과 읽기 규칙](https://supermonster003.github.io/AutoJs6-Documentation/#/projectConfig?id=%e9%94%ae%e5%90%8d%e4%b8%8e%e8%af%bb%e5%8f%96%e8%a7%84%e5%88%99))
 * `수정` project.json 에 자동으로 복구할 수 없는 형식 오류가 있을 때 문자열 안의 이스케이프 (`\"` 등) 가 복원되지 않고, launch 나 buildInfo 등으로 쓴 섹션 이름이 저장할 때 launchConfig 나 build 로 바뀌는 문제
 * `수정` project.json 에 자동으로 복구할 수 없는 형식 오류가 있을 때 키 이름이나 섹션 이름을 이스케이프로 쓰거나 (`"\u006eame"` 등) 키, 문자열 값, 목록 항목, 섹션 이름을 따옴표 없이 쓰거나 (`name: My_App`, `assets: [a.js, b.js]` 등) 목록에 주석, 세미콜론 또는 끝에 남는 쉼표가 있는 옵션이 무시되고 기본값으로 처리되는 문제
 * `수정` 프로젝트 설정 화면에서 저장한 뒤 파일 관리자에서 프로젝트의 상위 디렉터리로 돌아가면 프로젝트 폴더가 알 수 없는 유형의 파일 (물음표 아이콘과 크기가 표시되고 "실행" 및 "편집하다" 버튼이 없음) 로 표시되는 문제
@@ -351,11 +351,11 @@ Auto.js 최종 오픈 소스 버전 `4.1.1 Alpha2` 와 비교하여 AutoJs6는 �
 * `수정` 파일 관리자, "특권 편집 백업", 코드 편집기, 홈 드로어의 "Shizuku 권한" 항목, 접근성 서비스 관리자, 접근성 제한된 설정 안내에서 Shizuku 를 사용하도록 선택한 뒤 권한 대화상자에서 거부하면 아무 설명이 없던 문제, 그리고 다시 묻지 않음으로 거부한 (Sui 등에 있는 선택지) 뒤 다시 선택해도 아무 반응이 없던 문제 (이제 권한이 거부되었다는 사실과 다음 방법을 알려 줌; 패키징된 앱에서는 해당 앱의 이름으로 표시)
 * `수정` 파일 관리자에서 Shizuku 또는 Root 로 Android/data 등 제한된 디렉터리를 읽지 못했을 때 페이지에 Shizuku 또는 Root 를 사용하라는 안내만 있고 실패 원인이 표시되지 않던 문제
 * `수정` 한 입력란의 커서와 선택 핸들에 테마 색상을 적용하면 이후에 여는 다른 입력란 (스크립트 UI 의 입력란 등) 의 커서와 선택 핸들도 그 색상이 되던 문제 (Android 10 이상)
-* `수정` project.json 의 permissions 에 포그라운드 서비스 권한이 없을 때 패키징된 앱의 설정 화면에서 "전경 서비스" 를 켜면 앱이 충돌하는 문제; 이제 패키징 시 FOREGROUND_SERVICE 및 FOREGROUND_SERVICE_SPECIAL_USE 두 권한을 항상 유지하며 (패키징 화면에서 두 항목은 항상 선택됨), 이 권한이 없는 앱은 포그라운드 서비스를 시작하지 않고 이유를 표시 _[`issue #594`](http://issues.autojs6.com/594)_
-* `수정` project.json 의 permissions 에 FOREGROUND_SERVICE_MEDIA_PROJECTION 이 없어도 패키징된 앱이 Android 14 이상에서 images.requestScreenCapture 를 호출하면 화면 캡처 허용 대화상자가 표시되고, 허용한 뒤에야 시스템이 포그라운드 서비스 시작을 거부하여 실패하는 문제; 이제 이 권한이 없으면 허용 대화상자를 표시하지 않고 images.requestScreenCapture 가 누락된 권한을 밝힌 예외를 던짐; 이미 패키징된 앱은 6.8.1 이상의 APK Builder Template 플러그인으로 다시 패키징해야 함 _[`issue #594`](http://issues.autojs6.com/594)_
+* `수정` project.json 의 permissions 에 포그라운드 서비스 권한이 없을 때 패키징된 앱의 설정 화면에서 "전경 서비스" 를 켜면 앱이 충돌하는 문제; 이제 패키징 시 FOREGROUND_SERVICE 및 FOREGROUND_SERVICE_SPECIAL_USE 두 권한을 항상 유지하며 (패키징 화면에서 두 항목은 항상 선택됨), 이 권한이 없는 앱은 포그라운드 서비스를 시작하지 않고 이유를 표시 _[`issue #594`](https://github.com/SuperMonster003/AutoJs6/issues/594)_
+* `수정` project.json 의 permissions 에 FOREGROUND_SERVICE_MEDIA_PROJECTION 이 없어도 패키징된 앱이 Android 14 이상에서 images.requestScreenCapture 를 호출하면 화면 캡처 허용 대화상자가 표시되고, 허용한 뒤에야 시스템이 포그라운드 서비스 시작을 거부하여 실패하는 문제; 이제 이 권한이 없으면 허용 대화상자를 표시하지 않고 images.requestScreenCapture 가 누락된 권한을 밝힌 예외를 던짐; 이미 패키징된 앱은 6.8.1 이상의 APK Builder Template 플러그인으로 다시 패키징해야 함 _[`issue #594`](https://github.com/SuperMonster003/AutoJs6/issues/594)_
 * `수정` Android 11 이상에서 패키징된 앱이 다른 앱을 볼 수 없어 app.launch / launchPackage / launchApp 가 설치된 앱에 대해 false 를 반환하고 화면을 열지 않으며, app.isInstalled 와 app.getPackageName 등도 설치되지 않은 것으로 처리하던 문제 (패키징 시 QUERY_ALL_PACKAGES 권한을 선택하지 않은 경우); 이제 패키징된 앱은 런처 아이콘이 있는 앱을 볼 수 있음 (런처 아이콘이 없는 앱을 다룰 때는 여전히 이 권한이 필요); 이미 패키징된 앱은 6.8.1 이상의 APK Builder Template 플러그인으로 다시 패키징해야 함
-* `수정` 같은 이름의 앱이 여러 개이고 첫 번째 앱에 실행 진입점이 없을 때 (MIUI 영어 화면의 "Settings" 등) app.launchApp 가 false 를 반환하고 실행 진입점이 있는 앱을 실행하지 않던 문제; 이제 실행 진입점이 있는 앱을 우선 실행하며, app.getPackageName 은 여전히 처음 일치하는 패키지 이름을 반환함 (참조: 프로젝트 문서 > [app.launchApp](https://docs.autojs6.com/#/app?id=app-launchapp-appname))
-* `수정` 패키징된 앱의 접근성 서비스가 꺼져 있을 때 auto() 등이 접근성 설정을 연 뒤 AutoJs6 를 선택하라고 안내하지만, 실제로 켜야 하는 것은 패키징된 앱 자체의 서비스 (목록에 패키징된 앱의 이름으로 표시됨) 인 문제; 이제 안내에 현재 앱의 이름을 사용하며, 이미 패키징된 앱은 6.8.1 이상의 APK Builder Template 플러그인으로 다시 패키징해야 함; 중국어 간체와 번체의 "접근성 서비스 비활성화" 오류에 "스크립트가 중지됨" 을 추가 (참조: 프로젝트 문서 > [auto.waitFor](https://docs.autojs6.com/#/automator?id=auto-waitfor))
+* `수정` 같은 이름의 앱이 여러 개이고 첫 번째 앱에 실행 진입점이 없을 때 (MIUI 영어 화면의 "Settings" 등) app.launchApp 가 false 를 반환하고 실행 진입점이 있는 앱을 실행하지 않던 문제; 이제 실행 진입점이 있는 앱을 우선 실행하며, app.getPackageName 은 여전히 처음 일치하는 패키지 이름을 반환함 (참조: 프로젝트 문서 > [app.launchApp](https://supermonster003.github.io/AutoJs6-Documentation/#/app?id=app-launchapp-appname))
+* `수정` 패키징된 앱의 접근성 서비스가 꺼져 있을 때 auto() 등이 접근성 설정을 연 뒤 AutoJs6 를 선택하라고 안내하지만, 실제로 켜야 하는 것은 패키징된 앱 자체의 서비스 (목록에 패키징된 앱의 이름으로 표시됨) 인 문제; 이제 안내에 현재 앱의 이름을 사용하며, 이미 패키징된 앱은 6.8.1 이상의 APK Builder Template 플러그인으로 다시 패키징해야 함; 중국어 간체와 번체의 "접근성 서비스 비활성화" 오류에 "스크립트가 중지됨" 을 추가 (참조: 프로젝트 문서 > [auto.waitFor](https://supermonster003.github.io/AutoJs6-Documentation/#/automator?id=auto-waitfor))
 * `수정` 패키징된 앱이 project.json 의 useFeatures 를 읽지 않아 앱의 스크립트에서 continuation 을 사용할 수 없던 (continuation.enabled 가 false 이고 await 가 예외를 던짐) 문제; 이미 패키징된 앱은 6.8.1 이상의 APK Builder Template 플러그인으로 다시 패키징해야 함
 * `수정` "시작 시 공유 저장소 접근 필요" (project.json 의 launchConfig 의 requiresSharedStorage) 를 켠 패키징된 앱에서 저장소 접근 권한이 아직 없고 실행 시 시작 화면을 표시하는 경우, 저장소 접근 대화상자가 나타나자마자 앱이 비정상 종료되던 문제; Android 10 이하에서는 이 대화상자가 해당 버전에 없는 "모든 파일 접근 권한" 을 더 이상 언급하지 않음; 이미 패키징된 앱은 6.8.1 이상의 APK Builder Template 플러그인으로 다시 패키징해야 함
 * `개선` 스크립트가 공식 플러그인이 제공하는 Java 클래스를 사용할 때 해당 플러그인이 설치되지 않았거나, 승인되지 않았거나, 비활성화되었거나, 내보내기를 지원하지 않는 이전 버전이면 오류 메시지 뒤에 해당 설치 또는 활성화 안내를 표시
@@ -368,14 +368,14 @@ Auto.js 최종 오픈 소스 버전 `4.1.1 Alpha2` 와 비교하여 AutoJs6는 �
 * `개선` images.getScreenCaptureOptions 의 반환값에 isShared 와 participants 추가, 스크립트가 다른 스크립트나 엔진과 화면 캡처 세션을 공유하는지 여부와 세션의 현재 참여자 수를 나타냄 (Node.js 및 Bun 스크립트에서는 shared 와 participants 속성)
 * `개선` images.captureScreen 의 소요 시간: 화면 캡처 세션이 최신 프레임을 유지하여, 정지된 화면에서는 매번 약 0.3 초를 기다리지 않고 약 두 번의 새로 고침 주기 안에 그 프레임을 반환하며, 화면이 계속 바뀌는 동안에도 장마다 약 60 밀리초를 더 기다리지 않음; 일부 기기에서는 캡처마다 화면 전체를 한 번 덜 복사하여 약 10 - 15 밀리초 빨라짐; 새 프레임을 얻을 수 없을 때 (화면이 꺼진 경우 등) 는 최대 약 2.4 초 (이전에는 약 10 초) 후 이전 스크린샷을 반환; Node.js 및 Bun 스크립트의 캡처에도 동일하게 적용 (프레임을 얻을 수 없으면 오류 발생)
 * `개선` 여러 스크립트가 동시에 화면을 캡처할 때 더 이상 차례를 기다리지 않음: 화면 캡처 세션을 공유하는 스크립트 (Node.js 및 Bun 스크립트 포함) 는 세션의 최신 프레임을 바로 가져와 각자 동시에 복사함; 화면이 계속 바뀌는 동안 2 개의 스크립트가 동시에 연속 캡처하면 장당 소요 시간은 단일 스크립트의 약 1 - 1.6 배, 4 개일 때는 약 1 - 2.5 배 (기기에 따라 다름; 어떤 태블릿에서는 단일 스크립트가 캡처당 약 9 - 14 밀리초, 4 개의 스크립트가 약 21 - 26 밀리초) 이며, 정지된 화면에서는 단일 스크립트와 거의 같음
-* `개선` images.captureScreen 이 백그라운드 스레드에서 보낸 화면 캡처 자동 요청이 거부되거나 시간이 초과되면, 같은 스크립트 실행 중에는 더 이상 허용 대화상자를 반복해서 표시하지 않음: 이후의 captureScreen 은 이유 (거부 또는 시간 초과) 를 밝힌 예외를 던지며, images.requestScreenCapture 를 명시적으로 호출하면 다시 요청할 수 있고 허용되면 자동 요청도 다시 동작함; 스크립트를 다시 실행하면 자동 요청이 다시 허용됨 _[`issue #601`](http://issues.autojs6.com/601)_
-* `개선` "스크린 캡처 전경 서비스" 알림에 현재 캡처 주체 (스크립트 파일 이름, 웹 페이지 제목, MCP 클라이언트 이름 또는 플러그인 이름; 여러 개이면 첫 번째와 총 개수, 예: "캡처 중: main.js 외 (총 3개)") 를 표시하고, 캡처 주체가 바뀌면 다시 알리지 않고 내용을 갱신함; "프로젝트 미디어 액세스" 가 허용되어 허용 대화상자가 표시되지 않을 때도 누가 화면을 캡처하는지 알 수 있음 _[`issue #601`](http://issues.autojs6.com/601)_
+* `개선` images.captureScreen 이 백그라운드 스레드에서 보낸 화면 캡처 자동 요청이 거부되거나 시간이 초과되면, 같은 스크립트 실행 중에는 더 이상 허용 대화상자를 반복해서 표시하지 않음: 이후의 captureScreen 은 이유 (거부 또는 시간 초과) 를 밝힌 예외를 던지며, images.requestScreenCapture 를 명시적으로 호출하면 다시 요청할 수 있고 허용되면 자동 요청도 다시 동작함; 스크립트를 다시 실행하면 자동 요청이 다시 허용됨 _[`issue #601`](https://github.com/SuperMonster003/AutoJs6/issues/601)_
+* `개선` "스크린 캡처 전경 서비스" 알림에 현재 캡처 주체 (스크립트 파일 이름, 웹 페이지 제목, MCP 클라이언트 이름 또는 플러그인 이름; 여러 개이면 첫 번째와 총 개수, 예: "캡처 중: main.js 외 (총 3개)") 를 표시하고, 캡처 주체가 바뀌면 다시 알리지 않고 내용을 갱신함; "프로젝트 미디어 액세스" 가 허용되어 허용 대화상자가 표시되지 않을 때도 누가 화면을 캡처하는지 알 수 있음 _[`issue #601`](https://github.com/SuperMonster003/AutoJs6/issues/601)_
 * `개선` ai.agent.status 메서드의 반환값에 reason 속성을 추가하여 3-Stove Agent 에 연결하지 못한 이유 (미설치, 미신뢰, 비활성화됨, 호환되지 않는 버전 등) 를 알려줌; 플러그인에서 보낸 연결 요청을 완료하지 못하면 전역 로그에 이유와 해결 방법을 기록
 * `개선` 프로젝트의 메인 스크립트가 프로젝트 루트 디렉터리에 없을 때 (예: project.json 의 main 이 /src/main.js 인 경우), 메인 스크립트에서 상대 경로로 require 한 모듈을 먼저 프로젝트 루트 디렉터리에서 찾고, 없으면 메인 스크립트가 있는 디렉터리에서 찾으며, 둘 다 없으면 오류 메시지에 두 디렉터리를 모두 표시
-* `개선` currentPackage / currentActivity 의 접근성 모드가 시스템 창 목록의 포커스 변화를 따름: 이전에 기록된 창으로 포커스가 돌아오면 (홈 화면으로 돌아가기, 최근 앱에서 앱으로 돌아가기, 대화상자를 닫고 페이지로 돌아가기 등) 그 창의 패키지 이름과 Activity 를 즉시 복원하며 창 이벤트가 다시 오기를 기다리지 않음; 처음 나타난 창은 패키지 이름을 먼저 제공하고 Activity 는 창 이벤트가 도착한 뒤 채움 (참조: 프로젝트 문서 > [포그라운드 앱 판정](https://docs.autojs6.com/#/automator?id=%e5%89%8d%e5%8f%b0%e5%ba%94%e7%94%a8%e7%9a%84%e5%88%a4%e5%ae%9a-foreground-app)) _[`issue #585`](http://issues.autojs6.com/585)_
-* `개선` auto.registerEvent 리스너 안에서 currentPackage / currentActivity 를 호출하면 결과에 리스너를 트리거한 창 이벤트가 이미 반영됨 (이전에는 바로 앞 이벤트의 결과) _[`issue #585`](http://issues.autojs6.com/585)_
-* `개선` app.launch / launchPackage / launchApp 는 실행에 실패하거나 시스템에 의해 차단될 수 있을 때 콘솔에 경고를 출력하여 원인 (설치되지 않음, 현재 앱에서 보이지 않음, 실행 진입점 없음, 시스템이 실행을 거부함, 백그라운드에서의 실행이 차단될 수 있음) 과 해결 방법을 알려 주며 반환값은 바뀌지 않음; 백그라운드에서 실행할 때는 없는 권한 ("다른 앱 위에 표시", MIUI / HyperOS의 "백그라운드에서 실행 중 팝업 창 표시") 과 시스템 설정에서 허용하는 위치를 항목별로 알려 주고, SYSTEM_ALERT_WINDOW를 선언하지 않은 패키징한 앱에는 패키징 화면에서 선택한 뒤 다시 패키징하도록 안내함; 패키징 화면의 QUERY_ALL_PACKAGES 권한 설명에 용도 (런처 아이콘이 없는 앱을 다룰 때 선택) 를 추가하고, SYSTEM_ALERT_WINDOW 권한 설명에 "스크립트가 백그라운드에서 다른 앱을 실행하려면 이 권한이 필요합니다" 를 추가 (참조: 프로젝트 문서 > [실행 실패와 화면이 열리지 않는 경우](https://docs.autojs6.com/#/app?id=%e5%90%af%e5%8a%a8%e5%a4%b1%e8%b4%a5%e6%88%96%e7%95%8c%e9%9d%a2%e6%9c%aa%e6%89%93%e5%bc%80-launch-failures))
-* `개선` http 모듈의 client.proxy 는 java.net.Proxy 객체 외에 "host:port", "socks5://host:port", "direct" 등의 문자열과 { host, port, type } 객체도 받으며, null 이면 시스템 프록시를 다시 따름; 현재 요청에만 적용되고 client 에 저장된 프록시는 바꾸지 않는 요청 옵션 proxy 추가; 프록시 값이 잘못되면 요청을 보내지 않고 사용할 수 있는 형식을 나열한 오류를 표시 (참조: 프로젝트 문서 > [HttpRequestBuilderOptions](https://docs.autojs6.com/#/httpRequestBuilderOptionsType?id=p-proxy))
+* `개선` currentPackage / currentActivity 의 접근성 모드가 시스템 창 목록의 포커스 변화를 따름: 이전에 기록된 창으로 포커스가 돌아오면 (홈 화면으로 돌아가기, 최근 앱에서 앱으로 돌아가기, 대화상자를 닫고 페이지로 돌아가기 등) 그 창의 패키지 이름과 Activity 를 즉시 복원하며 창 이벤트가 다시 오기를 기다리지 않음; 처음 나타난 창은 패키지 이름을 먼저 제공하고 Activity 는 창 이벤트가 도착한 뒤 채움 (참조: 프로젝트 문서 > [포그라운드 앱 판정](https://supermonster003.github.io/AutoJs6-Documentation/#/automator?id=%e5%89%8d%e5%8f%b0%e5%ba%94%e7%94%a8%e7%9a%84%e5%88%a4%e5%ae%9a-foreground-app)) _[`issue #585`](https://github.com/SuperMonster003/AutoJs6/issues/585)_
+* `개선` auto.registerEvent 리스너 안에서 currentPackage / currentActivity 를 호출하면 결과에 리스너를 트리거한 창 이벤트가 이미 반영됨 (이전에는 바로 앞 이벤트의 결과) _[`issue #585`](https://github.com/SuperMonster003/AutoJs6/issues/585)_
+* `개선` app.launch / launchPackage / launchApp 는 실행에 실패하거나 시스템에 의해 차단될 수 있을 때 콘솔에 경고를 출력하여 원인 (설치되지 않음, 현재 앱에서 보이지 않음, 실행 진입점 없음, 시스템이 실행을 거부함, 백그라운드에서의 실행이 차단될 수 있음) 과 해결 방법을 알려 주며 반환값은 바뀌지 않음; 백그라운드에서 실행할 때는 없는 권한 ("다른 앱 위에 표시", MIUI / HyperOS의 "백그라운드에서 실행 중 팝업 창 표시") 과 시스템 설정에서 허용하는 위치를 항목별로 알려 주고, SYSTEM_ALERT_WINDOW를 선언하지 않은 패키징한 앱에는 패키징 화면에서 선택한 뒤 다시 패키징하도록 안내함; 패키징 화면의 QUERY_ALL_PACKAGES 권한 설명에 용도 (런처 아이콘이 없는 앱을 다룰 때 선택) 를 추가하고, SYSTEM_ALERT_WINDOW 권한 설명에 "스크립트가 백그라운드에서 다른 앱을 실행하려면 이 권한이 필요합니다" 를 추가 (참조: 프로젝트 문서 > [실행 실패와 화면이 열리지 않는 경우](https://supermonster003.github.io/AutoJs6-Documentation/#/app?id=%e5%90%af%e5%8a%a8%e5%a4%b1%e8%b4%a5%e6%88%96%e7%95%8c%e9%9d%a2%e6%9c%aa%e6%89%93%e5%bc%80-launch-failures))
+* `개선` http 모듈의 client.proxy 는 java.net.Proxy 객체 외에 "host:port", "socks5://host:port", "direct" 등의 문자열과 { host, port, type } 객체도 받으며, null 이면 시스템 프록시를 다시 따름; 현재 요청에만 적용되고 client 에 저장된 프록시는 바꾸지 않는 요청 옵션 proxy 추가; 프록시 값이 잘못되면 요청을 보내지 않고 사용할 수 있는 형식을 나열한 오류를 표시 (참조: 프로젝트 문서 > [HttpRequestBuilderOptions](https://supermonster003.github.io/AutoJs6-Documentation/#/httpRequestBuilderOptionsType?id=p-proxy))
 * `개선` gallery.convert 의 targetBytes 옵션을 PNG 출력에도 사용 가능 (이전에는 format 이 "png" 이면 오류 발생); PNG 출력에서 quality 또는 targetBytes 를 지정하면 손실 압축 PNG 가 되며, 둘 다 지정하지 않으면 이전처럼 무손실 (3-Maple Image 3.5.0 이상 필요; 이전 버전의 플러그인은 PNG 의 quality 를 무시하고 targetBytes 를 거부함)
 * `개선` 플러그인 센터와 플러그인 설치 마법사가 플러그인 목록을 가져올 때 raw.githubusercontent.com 에 연결할 수 없으면 jsDelivr 미러에서 가져옴; 모든 출처에서 실패하면 이전에 가져온 플러그인 목록을 유지하고 출처별 오류를 표시
 * `개선` 플러그인 다운로드가 중단되면 자동으로 다시 시도하고, 재시도와 이후의 다운로드는 중단된 위치부터 이어서 받으며 (이어받기), 그래도 실패하면 HTTP 상태 코드 등 실패 세부 정보를 표시하며 "다운로드 링크 복사", "브라우저로 다운로드", "시스템 다운로드 관리자로 다운로드"를 제공 (다운로드가 끝나면 자동으로 설치를 계속함); 플러그인 설치 마법사의 결과 요약에서도 같은 옵션을 제공
@@ -386,7 +386,7 @@ Auto.js 최종 오픈 소스 버전 `4.1.1 Alpha2` 와 비교하여 AutoJs6는 �
 * `개선` 플러그인 센터 목록 항목에서 "삭제", "업데이트", "설정", "세부" 작업 버튼을 더 이상 별도의 줄에 표시하지 않고, 대신 오른쪽에 주 작업과 "더보기" 두 버튼을 고정으로 표시하여 목록 항목이 더 간결해지고 한 화면에 더 많은 플러그인이 표시됨: 주 작업은 설치되지 않은 플러그인에서는 설치 버튼, 설치된 플러그인에서는 활성화 스위치; "더보기" 메뉴에는 "설정" (플러그인에 설정 페이지가 있을 때), "업데이트" (플러그인에 업데이트가 있을 때), "세부", "삭제" 가 있으며 설치되지 않은 플러그인은 "세부" 만 있음; 업데이트가 있는 플러그인은 새 버전 번호 뒤에 "업데이트" 버튼을 표시 (같은 줄에 들어가지 않으면 표시하지 않음), 현재 버전과 새 버전 번호 또는 "업데이트 가능" 표시를 탭해도 업데이트 가능; 플러그인 이름의 색으로 상태를 표시: 새로 설치됨은 테마 색, 활성화 실패는 경고 색 (테마 색과 비슷하면 다른 색으로 자동 변경), 비활성화됨은 흐리게 표시; 항목에서 버튼을 제외한 어느 곳을 탭해도 (여러 열일 때 이름 아래의 빈 공간 포함) 세부 정보를 볼 수 있으며, 누름 효과는 항목 전체에 표시됨
 * `개선` 플러그인 센터와 홈 플러그인 탭의 플러그인 목록 및 플러그인 세부 정보에서 비활성화된 플러그인의 아이콘을 라이트 테마에서 더 진하게 표시하여 배경과의 대비를 높임
 * `개선` 플러그인 센터에서 기기에 설치되어 있지만 플러그인 인덱스에 등록되지 않은 구형 SDK 플러그인 (Auto.js Pro 시절의 플러그인 등) 의 설명 위치에 "[ 알 수 없는 설명 ]" 대신 "[ 구형 SDK 플러그인 ]"을 표시
-* `개선` 플러그인 센터의 플러그인 설정 페이지 "실행" 그룹에 "플러그인 설정 페이지 열기" 항목을 추가하여 플러그인 자체의 설정 페이지 (MCP Server 의 포트, 네트워크 접근, 토큰, 도구 그룹 등) 를 열 수 있으며, MCP Server 처럼 시작 페이지가 없는 플러그인에 "현재 플러그인에는 시작 페이지가 없습니다"만 표시되지 않음; 서드파티 플러그인은 매니페스트의 meta-data `org.autojs.plugin.SETTINGS_ACTION` 로 자체 설정 페이지를 선언 가능 (참조: 프로젝트 문서 > [플러그인 설정 페이지 입구](https://docs.autojs6.com/#/plugins?id=%e6%8f%92%e4%bb%b6%e8%ae%be%e7%bd%ae%e9%a1%b5%e5%85%a5%e5%8f%a3))
+* `개선` 플러그인 센터의 플러그인 설정 페이지 "실행" 그룹에 "플러그인 설정 페이지 열기" 항목을 추가하여 플러그인 자체의 설정 페이지 (MCP Server 의 포트, 네트워크 접근, 토큰, 도구 그룹 등) 를 열 수 있으며, MCP Server 처럼 시작 페이지가 없는 플러그인에 "현재 플러그인에는 시작 페이지가 없습니다"만 표시되지 않음; 서드파티 플러그인은 매니페스트의 meta-data `org.autojs.plugin.SETTINGS_ACTION` 로 자체 설정 페이지를 선언 가능 (참조: 프로젝트 문서 > [플러그인 설정 페이지 입구](https://supermonster003.github.io/AutoJs6-Documentation/#/plugins?id=%e6%8f%92%e4%bb%b6%e8%ae%be%e7%bd%ae%e9%a1%b5%e5%85%a5%e5%8f%a3))
 * `개선` 플러그인 센터의 플러그인 설정 페이지에서 런처 항목이 없는 플러그인의 "런처 아이콘 표시" 옵션은 꺼진 상태로 사용할 수 없으며, 런처 아이콘이 없다는 안내를 표시함; "플러그인 숨기기" 는 "플러그인 표시" 스위치로 바뀜 (이미 숨긴 플러그인은 꺼짐으로 표시); "변형 우선순위" 를 "업데이트" 앞으로 옮겨 "업데이트" 와 "정보" 그룹이 마지막에 위치함
 * `개선` 플러그인 센터의 플러그인 설정 페이지에서 3-Adapt A11y 의 "고급 보호" 옵션 이름을 "고급 보호 (Android 17+)" 로 바꾸고, Android 17 이상에서만 새 "보안" 그룹에 표시함; 현재 상태는 옵션 바로 아래에 표시하고, 설명은 탭하면 대화 상자에서 확인함
 * `개선` 플러그인 사용 설명 페이지의 복사 버튼을 메뉴의 "내용 복사", "Markdown 복사", "코드 복사"로 바꾸고, 코드를 복사할 때 복사할 코드 블록을 선택할 수 있음 (JavaScript 코드로 한정되지 않음)
@@ -398,11 +398,11 @@ Auto.js 최종 오픈 소스 버전 `4.1.1 Alpha2` 와 비교하여 AutoJs6는 �
 * `개선` 플러그인 센터 메뉴와 플러그인 설치 마법사에 "6.7에서 6.8로 업그레이드" 옵션을 추가하여 프로젝트 문서의 업그레이드 안내 (플러그인이 제공하게 된 기능과 해당 플러그인, 자주 발생하는 오류의 의미, 플러그인 설치 실패 시 해결 방법 등) 를 열 수 있음
 * `개선` AutoJs6 업데이트 다운로드가 중단되면 자동으로 다시 시도하고, 재시도와 이후의 다운로드는 중단된 위치부터 이어서 받으며 (이어받기), 다운로드 후 설치 패키지의 무결성, 패키지 이름, 서명 인증서 및 버전 번호를 확인하여 일치하지 않으면 패키지를 삭제하고 이유를 설명; 다운로드 진행 대화상자에 "백그라운드" 버튼을 추가하여 대화상자를 닫아도 다운로드가 계속되며, 다운로드가 끝났을 때 AutoJs6 가 포그라운드에 있으면 바로 설치하고 그렇지 않으면 패키지를 보관하며, "정보" 페이지의 "업데이트" 버튼에 다운로드 진행률 또는 "업데이트 설치"를 표시; 다운로드한 패키지는 다시 설치할 때 다시 다운로드하지 않으며 (설치에 성공하거나, 새 버전이 나오거나, 7일 동안 사용하지 않으면 삭제; 다운로드가 끝나지 않은 부분은 3일 동안 보관), 업데이트 대화상자의 메뉴에서 Download 폴더에 저장할 수도 있음; 다운로드에 실패하면 HTTP 상태 코드 등 실패 세부 정보를 표시하며 "다시 시도" (중단된 위치부터 이어서 받음) 와 "브라우저로 다운로드"를 제공
 * `개선` 코드 생성 모델과 편집기 글꼴 다운로드가 중단되면 자동으로 다시 시도하며, 재시도와 취소 후 다시 시작한 다운로드는 중단된 위치부터 이어서 받음 (이어받기); 다운로드 URL 하나가 실패하면 다음 URL로 바꾸며 이미 받은 부분은 다시 받지 않음
-* `개선` settings.categories 및 settings.export 가 공식 플러그인 설정을 지원: categories 는 설치 및 활성화된 공식 플러그인마다 `plugin:<packageName>` 분류를 나열하고 (항목 수, 키 또는 토큰 포함 여부, 현재 사용 가능 여부 포함), export 는 `plugin:<packageName>` 을 지정하여 해당 플러그인의 설정을 내보낼 수 있으며, 분류를 지정하지 않으면 플러그인은 포함되지 않고, 키 또는 토큰을 포함하거나 사용할 수 없는 플러그인은 기록하지 않고 반환값의 skipped 에 남김 (참조: 프로젝트 문서 > [설정](https://docs.autojs6.com/#/settings))
+* `개선` settings.categories 및 settings.export 가 공식 플러그인 설정을 지원: categories 는 설치 및 활성화된 공식 플러그인마다 `plugin:<packageName>` 분류를 나열하고 (항목 수, 키 또는 토큰 포함 여부, 현재 사용 가능 여부 포함), export 는 `plugin:<packageName>` 을 지정하여 해당 플러그인의 설정을 내보낼 수 있으며, 분류를 지정하지 않으면 플러그인은 포함되지 않고, 키 또는 토큰을 포함하거나 사용할 수 없는 플러그인은 기록하지 않고 반환값의 skipped 에 남김 (참조: 프로젝트 문서 > [설정](https://supermonster003.github.io/AutoJs6-Documentation/#/settings))
 * `개선` 색상이 따로 지정되지 않은 대화상자의 버튼, 체크박스, 라디오 버튼, 입력란, 진행률 표시줄과 링크가 테마 색상을 따르며 (이전에는 항상 파란색), 대화상자 배경에 맞춰 잘 보이는 색상으로 자동 조정 (이미 테마 색상을 따르던 체크박스, 라디오 버튼, 스위치, 슬라이더, 입력란, 진행률 표시줄, 글자와 아이콘도 동일하게 조정); 다른 버튼과 함께 표시되는 "취소" 는 그대로 파란색이고, 스크립트가 dialogs 모듈로 만드는 대화상자는 변경 없음
 * `개선` 설정 페이지에 "개발자" 분류를 추가하여 이전에 숨겨져 있던 "개발자 옵션" 항목을 표시 ("정보" 페이지에서 앱 아이콘을 길게 눌러도 계속 열 수 있음); 개발자 옵션 페이지를 "스크립트 디버깅", "메모리 진단", "진단 보고서", "JAR 컴파일", "업데이트", "캐시와 초기화"로 다시 분류하고 "AI 서비스 설정" 및 "메일 설정" 항목을 제거 (3-Stone AI 및 3-Stamp Mail 플러그인 자체 화면에서 설정), "GitHub Token" 을 플러그인 센터 설정 > 온라인 플러그인 소스로 이동
 * `개선` 앱을 열면 Shizuku 또는 Root로 접근성 설정 제한을 자동 해제하고 성공을 확인한 뒤 알림; 접근성 서비스 관리자는 확인된 제한만 강조 표시하며, 상태를 누르면 권한을 다시 확인하고 해제를 시도하거나 짧은 설명과 수동 해결 방법을 표시; 제한이 없거나 확인할 수 없으면 상태를 숨기며, 제한 해제만으로 접근성 서비스를 자동으로 켜지 않음
-* `개선` auto(mode) (auto("fast") 등) 가 auto() 와 마찬가지로 접근성 서비스가 켜져 있는지 확인함: 서비스가 꺼져 있고 자동으로 켤 수 없으면 접근성 설정을 열고 해당 줄에서 스크립트를 중지하며, 켜져 있으면 모드를 설정한 뒤 계속 실행함 (이전에는 모드만 설정하고, 위젯 찾기 등 접근성 서비스가 필요한 첫 작업에서 중지됨) (참조: 프로젝트 문서 > [auto](https://docs.autojs6.com/#/automator?id=auto-mode))
+* `개선` auto(mode) (auto("fast") 등) 가 auto() 와 마찬가지로 접근성 서비스가 켜져 있는지 확인함: 서비스가 꺼져 있고 자동으로 켤 수 없으면 접근성 설정을 열고 해당 줄에서 스크립트를 중지하며, 켜져 있으면 모드를 설정한 뒤 계속 실행함 (이전에는 모드만 설정하고, 위젯 찾기 등 접근성 서비스가 필요한 첫 작업에서 중지됨) (참조: 프로젝트 문서 > [auto](https://supermonster003.github.io/AutoJs6-Documentation/#/automator?id=auto-mode))
 * `개선` 로그 페이지의 로그를 앱을 다시 시작하거나 백그라운드에서 시스템에 의해 종료된 후에도 볼 수 있으며, 시스템에 의해 종료된 후 돌아오면 목록 위에 "시스템이 백그라운드에서 AutoJs6를 종료하기 전의 로그를 복원했습니다"를 표시 (최근 로그만 유지하며 앱 전용 캐시에 저장되고, 로그를 지우면 함께 삭제됨)
 * `개선` 로그 페이지가 시스템에 의해 다시 생성된 후에도 (백그라운드에서 시스템에 의해 회수된 후 돌아온 경우 등) 스크롤 위치, 두 손가락 확대/축소로 조정한 글자 크기, 입력란의 명령을 유지
 * `개선` 로그 페이지에서 로그 항목을 길게 누르면 다중 선택이 시작되며, 탭하여 선택 항목을 추가하거나 제외하고, "전체 선택", "복사", "공유"를 사용할 수 있으며 (복사에도 클립보드 용량 제한이 동일하게 적용), 뒤로 키로 종료하고, 다중 선택 중 새 로그가 들어와도 선택한 항목은 그대로 유지; 한 로그 안의 텍스트는 이제 두 번 탭하여 선택 (이전에는 길게 누르기)
@@ -420,17 +420,17 @@ Auto.js 최종 오픈 소스 버전 `4.1.1 Alpha2` 와 비교하여 AutoJs6는 �
 * `개선` 패키징된 앱에서 app.startActivity, app.startDualActivity 및 알림의 intent 옵션은 settings / preferences / pref 와 console / log 두 묶음의 페이지 약칭만 지원하며 각각 패키징된 앱 자체의 설정 페이지와 로그 페이지를 엶; 나머지 약칭 (homepage, documentation, about, build 등) 은 해당 약칭이 포함된 오류를 던짐 (이전에는 AutoJs6 자체의 페이지를 열려고 했음)
 * `개선` 패키징된 앱에서 레이아웃 분석 메뉴에 "코드 생성" 이 더 이상 표시되지 않음 (이 기능은 AutoJs6 에서만 제공); 레이아웃 분석의 나머지 기능은 그대로임
 * `개선` 패키징된 앱이 더 이상 DEX 컴파일러 (R8) 를 포함하지 않아 크기가 약 6 MB 줄어듦: 프로젝트 안의 jar와 aar는 패키징할 때 DEX로 변환되어 런타임에 이전처럼 로드됨; 스크립트가 런타임에야 얻는 class jar (다운로드했거나 스크립트가 작성한 것) 는 "APK 빌드" 페이지에서 새로운 "런타임 DEX 컴파일" 옵션을 선택해야 하며, 선택하지 않으면 로드할 때 처리 방법을 설명하는 오류가 발생함; 패키징 전에 프로젝트 소스가 loadJar / loadAar / loadDex를 호출하는데 이 옵션을 선택하지 않았으면 힌트를 표시
-* `개선` 패키징된 앱이 AutoJs6만 사용하는 UI 코드, 리소스와 텍스트 (홈, 설정, 편집기, 플러그인 센터 등) 를 더 이상 포함하지 않아 크기가 약 5 MB 줄어듦; DEX 컴파일러를 포함하지 않게 된 것과 아래 항목들을 합쳐 패키징된 앱이 이전보다 합계 약 17 MB 작아지고 화면 언어별 텍스트도 이전의 3분의 1 정도가 됨; 스크립트가 이러한 AutoJs6 UI 클래스를 클래스 이름으로 참조하면 Java 패키지 객체를 얻음 (참조: 프로젝트 문서 > [패키징된 앱에 없는 AutoJs6 페이지와 클래스](https://docs.autojs6.com/#/qa?id=%e6%89%93%e5%8c%85%e5%ba%94%e7%94%a8%e4%b8%ad%e6%b2%a1%e6%9c%89%e7%9a%84-autojs6-%e9%a1%b5%e9%9d%a2%e4%b8%8e%e7%b1%bb))
-* `개선` 패키징된 앱이 AutoJs6만 사용하는 컴패니언 팩 코드와 AutoJs6 자체 페이지만 사용하는 라이브러리 (ZXing, ZXing Android Embedded, LicensesDialog, JDeferred, ColorPicker, AnimatedSvgView) 를 더 이상 포함하지 않아 크기가 약 0.6 MB 줄어듦; 패키징된 앱의 스크립트가 이 라이브러리들의 클래스를 사용하면 오류 메시지 뒤에 해당 라이브러리는 AutoJs6 에서만 사용할 수 있다는 설명이 붙고, ZXing 에는 대안 (코어 jar 를 프로젝트에 넣고 runtime.loadJar 로 불러오기) 도 함께 표시됨 (참조: 프로젝트 문서 > [패키징된 앱에 포함되지 않는 라이브러리](https://docs.autojs6.com/#/scriptingJava?id=%e6%89%93%e5%8c%85%e5%ba%94%e7%94%a8%e4%b8%8d%e5%8c%85%e5%90%ab%e7%9a%84%e5%ba%93))
-* `개선` 패키징된 앱이 AutoJs6만 사용하는 파일 관리자, 버전 기록과 휴지통 페이지, 설정 가져오기와 백업 (자동 백업 포함) 코드와 예약 작업 설정 페이지가 사용하는 날짜 및 시간 선택기 라이브러리 (Material Date Time Picker) 를 더 이상 포함하지 않아 크기가 약 0.5 MB 줄어듦; 패키징된 앱 스크립트의 파일 작업 (Shizuku / Root 를 통한 특권 파일 접근 포함) 은 영향을 받지 않음; 패키징된 앱의 스크립트가 Material Date Time Picker 의 클래스를 사용하면 마찬가지로 오류 메시지 뒤에 해당 라이브러리는 AutoJs6 에서만 사용할 수 있다는 설명이 붙음 (참조: 프로젝트 문서 > [패키징된 앱에 포함되지 않는 라이브러리](https://docs.autojs6.com/#/scriptingJava?id=%e6%89%93%e5%8c%85%e5%ba%94%e7%94%a8%e4%b8%8d%e5%8c%85%e5%90%ab%e7%9a%84%e5%ba%93))
-* `개선` 패키징된 앱이 AutoJs6만 사용하는 패키징 및 런타임 컴파일 코드 (ApkBuilder의 패키징 코드, TypeScript 컴파일러와 R8 컴파일러 플러그인에 연결하는 코드, apksig와 ApkSigner keystore reader 라이브러리) 를 더 이상 포함하지 않아 크기가 약 0.9 MB 줄어듦; 패키징된 앱의 스크립트가 ApkBuilder로 패키징하거나 runtime.loadJarWithR8 또는 runtime.retraceR8Stack을 호출하거나 런타임에 TypeScript를 컴파일하면, 해당 기능은 AutoJs6에서만 사용할 수 있다는 설명과 대안 (프로젝트 안의 TypeScript는 패키징할 때 JavaScript로 컴파일됨; 프로젝트 안의 jar는 패키징할 때 DEX로 변환되며 runtime.loadJar로 로드) 을 담은 예외가 발생함; "런타임 DEX 컴파일" 을 선택한 패키징된 앱은 이전처럼 jar를 로드함 (참조: 프로젝트 문서 > [패키징된 앱에 없는 AutoJs6 페이지와 클래스](https://docs.autojs6.com/#/qa?id=%e6%89%93%e5%8c%85%e5%ba%94%e7%94%a8%e4%b8%ad%e6%b2%a1%e6%9c%89%e7%9a%84-autojs6-%e9%a1%b5%e9%9d%a2%e4%b8%8e%e7%b1%bb))
+* `개선` 패키징된 앱이 AutoJs6만 사용하는 UI 코드, 리소스와 텍스트 (홈, 설정, 편집기, 플러그인 센터 등) 를 더 이상 포함하지 않아 크기가 약 5 MB 줄어듦; DEX 컴파일러를 포함하지 않게 된 것과 아래 항목들을 합쳐 패키징된 앱이 이전보다 합계 약 17 MB 작아지고 화면 언어별 텍스트도 이전의 3분의 1 정도가 됨; 스크립트가 이러한 AutoJs6 UI 클래스를 클래스 이름으로 참조하면 Java 패키지 객체를 얻음 (참조: 프로젝트 문서 > [패키징된 앱에 없는 AutoJs6 페이지와 클래스](https://supermonster003.github.io/AutoJs6-Documentation/#/qa?id=%e6%89%93%e5%8c%85%e5%ba%94%e7%94%a8%e4%b8%ad%e6%b2%a1%e6%9c%89%e7%9a%84-autojs6-%e9%a1%b5%e9%9d%a2%e4%b8%8e%e7%b1%bb))
+* `개선` 패키징된 앱이 AutoJs6만 사용하는 컴패니언 팩 코드와 AutoJs6 자체 페이지만 사용하는 라이브러리 (ZXing, ZXing Android Embedded, LicensesDialog, JDeferred, ColorPicker, AnimatedSvgView) 를 더 이상 포함하지 않아 크기가 약 0.6 MB 줄어듦; 패키징된 앱의 스크립트가 이 라이브러리들의 클래스를 사용하면 오류 메시지 뒤에 해당 라이브러리는 AutoJs6 에서만 사용할 수 있다는 설명이 붙고, ZXing 에는 대안 (코어 jar 를 프로젝트에 넣고 runtime.loadJar 로 불러오기) 도 함께 표시됨 (참조: 프로젝트 문서 > [패키징된 앱에 포함되지 않는 라이브러리](https://supermonster003.github.io/AutoJs6-Documentation/#/scriptingJava?id=%e6%89%93%e5%8c%85%e5%ba%94%e7%94%a8%e4%b8%8d%e5%8c%85%e5%90%ab%e7%9a%84%e5%ba%93))
+* `개선` 패키징된 앱이 AutoJs6만 사용하는 파일 관리자, 버전 기록과 휴지통 페이지, 설정 가져오기와 백업 (자동 백업 포함) 코드와 예약 작업 설정 페이지가 사용하는 날짜 및 시간 선택기 라이브러리 (Material Date Time Picker) 를 더 이상 포함하지 않아 크기가 약 0.5 MB 줄어듦; 패키징된 앱 스크립트의 파일 작업 (Shizuku / Root 를 통한 특권 파일 접근 포함) 은 영향을 받지 않음; 패키징된 앱의 스크립트가 Material Date Time Picker 의 클래스를 사용하면 마찬가지로 오류 메시지 뒤에 해당 라이브러리는 AutoJs6 에서만 사용할 수 있다는 설명이 붙음 (참조: 프로젝트 문서 > [패키징된 앱에 포함되지 않는 라이브러리](https://supermonster003.github.io/AutoJs6-Documentation/#/scriptingJava?id=%e6%89%93%e5%8c%85%e5%ba%94%e7%94%a8%e4%b8%8d%e5%8c%85%e5%90%ab%e7%9a%84%e5%ba%93))
+* `개선` 패키징된 앱이 AutoJs6만 사용하는 패키징 및 런타임 컴파일 코드 (ApkBuilder의 패키징 코드, TypeScript 컴파일러와 R8 컴파일러 플러그인에 연결하는 코드, apksig와 ApkSigner keystore reader 라이브러리) 를 더 이상 포함하지 않아 크기가 약 0.9 MB 줄어듦; 패키징된 앱의 스크립트가 ApkBuilder로 패키징하거나 runtime.loadJarWithR8 또는 runtime.retraceR8Stack을 호출하거나 런타임에 TypeScript를 컴파일하면, 해당 기능은 AutoJs6에서만 사용할 수 있다는 설명과 대안 (프로젝트 안의 TypeScript는 패키징할 때 JavaScript로 컴파일됨; 프로젝트 안의 jar는 패키징할 때 DEX로 변환되며 runtime.loadJar로 로드) 을 담은 예외가 발생함; "런타임 DEX 컴파일" 을 선택한 패키징된 앱은 이전처럼 jar를 로드함 (참조: 프로젝트 문서 > [패키징된 앱에 없는 AutoJs6 페이지와 클래스](https://supermonster003.github.io/AutoJs6-Documentation/#/qa?id=%e6%89%93%e5%8c%85%e5%ba%94%e7%94%a8%e4%b8%ad%e6%b2%a1%e6%9c%89%e7%9a%84-autojs6-%e9%a1%b5%e9%9d%a2%e4%b8%8e%e7%b1%bb))
 * `개선` 패키징된 앱이 Python Runtime, Lua Runtime, QuickJS Runtime, AutoJs4 Runtime 플러그인의 클라이언트 코드를 더 이상 포함하지 않아 크기가 약 0.3 MB 줄어듦; 패키징된 앱에서 .py 또는 .lua 파일, 또는 "quickjs" 지시문으로 시작하는 스크립트를 실행하면 해당 기능은 AutoJs6 에서만 사용할 수 있다는 오류가 표시되며, 패키징된 앱과 관계없는 안내 (플러그인 센터에서 Lua Runtime 플러그인 설치 등) 는 더 이상 표시되지 않음
 * `개선` 패키징된 앱이 Java Runtime, Kotlin Runtime 플러그인의 클라이언트 코드 (JVM 소스 엔진) 를 더 이상 포함하지 않아 크기가 약 0.2 MB 줄어듦; 패키징된 앱에서 .java 또는 .kt 파일을 실행하면 해당 기능은 AutoJs6 에서만 사용할 수 있다는 오류가 표시되며, 패키징된 앱과 관계없는 안내 (실행 전에 Java Runtime 플러그인 설치 등) 는 더 이상 표시되지 않음
-* `개선` 패키징된 앱이 AutoJs6만 사용하는 플러그인 센터 (플러그인 목록, 플러그인 설치 마법사, 플러그인 설정 페이지 등) 와 AutoJs6 업데이트 확인, MCP Server, 3-Color Picker, Offline Docs 플러그인 연결 코드, 그리고 이 기능들만 사용하는 라이브러리 (Markwon, Prism4j, Retrofit, CommonMark) 를 더 이상 포함하지 않아 크기가 약 1.5 MB 줄어듦; 실행 시 필요한 플러그인 (3-Paper PDF 등) 은 이전과 같이 사용할 수 있음; 패키징된 앱의 스크립트가 이 라이브러리들의 클래스를 사용하면 마찬가지로 오류 메시지 뒤에 해당 라이브러리는 AutoJs6 에서만 사용할 수 있다는 설명이 붙음 (참조: 프로젝트 문서 > [패키징된 앱에 포함되지 않는 라이브러리](https://docs.autojs6.com/#/scriptingJava?id=%e6%89%93%e5%8c%85%e5%ba%94%e7%94%a8%e4%b8%8d%e5%8c%85%e5%90%ab%e7%9a%84%e5%ba%93))
-* `개선` 패키징된 앱이 camera, gallery, terminal, yolo, installer 모듈과 플러그인 도구 (plugins.tools) 의 클라이언트 코드를 더 이상 포함하지 않아 크기가 약 0.6 MB 줄어듦; 이 모듈들은 패키징된 앱에도 남아 있지만, 기기에 해당 플러그인 (3-Prism Camera, 3-Maple Image, 3-Shell Terminal, YOLO 플러그인, 3-Setup Installer) 이 설치되어 있는지와 관계없이 상태 조회는 사용 불가를 반환하고 (isAvailable 등은 false, terminal.state 는 "unavailable", installer.status 의 available 은 false, installer.authorizer.available 과 plugins.tools.list / providers 는 빈 배열), 그 밖의 호출은 해당 기능은 AutoJs6 에서만 사용할 수 있다는 코드 PACKAGED_APP_UNAVAILABLE 오류를 던짐; Node.js 와 Bun 스크립트에서도 그 밖의 호출은 같은 오류로 실패함 (참조: 프로젝트 문서 > [패키징된 앱에 없는 AutoJs6 페이지와 클래스](https://docs.autojs6.com/#/qa?id=%e6%89%93%e5%8c%85%e5%ba%94%e7%94%a8%e4%b8%ad%e6%b2%a1%e6%9c%89%e7%9a%84-autojs6-%e9%a1%b5%e9%9d%a2%e4%b8%8e%e7%b1%bb))
-* `개선` 패키징된 앱이 alarms, video, audio 모듈, files.batchRename, Rhino 스크립트의 ai.agent 중 플러그인이 필요한 부분의 클라이언트 코드를 더 이상 포함하지 않아 크기가 약 0.4 MB 줄어듦; 이 모듈들은 패키징된 앱에도 남아 있고 플러그인이 필요 없는 부분은 이전처럼 사용할 수 있지만 (alarms.system, video.record, audio.record 는 AutoJs6 과 같고, Node.js 와 Bun 스크립트의 ai.agent 는 계속 설치된 AutoJs6 에 위임됨), 플러그인이 필요한 부분은 기기에 해당 플러그인 (3-Chime Alarm, 3-Slate Studio, Batch Rename, 3-Stove Agent) 이 설치되어 있는지와 관계없이 사용할 수 없음: 상태 조회는 사용 불가를 반환하고 (isAvailable 등은 false, alarms.currentEvent 는 null, ai.agent.status 의 state 는 "detached", errorCode 는 PACKAGED_APP_UNAVAILABLE), files.batchRename 의 기록은 빈 기록으로 응답하며 (history 는 빈 배열, undo 는 UNDO_UNAVAILABLE 을 던짐), 그 밖의 호출은 해당 기능은 AutoJs6 에서만 사용할 수 있다는 코드 PACKAGED_APP_UNAVAILABLE 오류를 던짐 (참조: 프로젝트 문서 > [패키징된 앱에 없는 AutoJs6 페이지와 클래스](https://docs.autojs6.com/#/qa?id=%e6%89%93%e5%8c%85%e5%ba%94%e7%94%a8%e4%b8%ad%e6%b2%a1%e6%9c%89%e7%9a%84-autojs6-%e9%a1%b5%e9%9d%a2%e4%b8%8e%e7%b1%bb))
-* `개선` 예제 코드의 레이아웃 프로젝트 3개의 project.json 을 정식 키 이름으로 변경 (예: "hideLogs": true 를 "logsVisible": false 로, splashText 를 slug 로) 하고, 효과가 없는 stableMode 와 scripts 를 제거 (by [X-SCI-TECH](https://github.com/X-SCI-TECH)) _[`issue #598`](http://issues.autojs6.com/598)_ _[`pr #599`](http://pr.autojs6.com/599)_
-* `개선` 프로젝트 설정 화면에서 효과가 없는 "안정적인 모드" 확인란을 제거 (by [X-SCI-TECH](https://github.com/X-SCI-TECH)) _[`issue #598`](http://issues.autojs6.com/598)_ _[`pr #599`](http://pr.autojs6.com/599)_
+* `개선` 패키징된 앱이 AutoJs6만 사용하는 플러그인 센터 (플러그인 목록, 플러그인 설치 마법사, 플러그인 설정 페이지 등) 와 AutoJs6 업데이트 확인, MCP Server, 3-Color Picker, Offline Docs 플러그인 연결 코드, 그리고 이 기능들만 사용하는 라이브러리 (Markwon, Prism4j, Retrofit, CommonMark) 를 더 이상 포함하지 않아 크기가 약 1.5 MB 줄어듦; 실행 시 필요한 플러그인 (3-Paper PDF 등) 은 이전과 같이 사용할 수 있음; 패키징된 앱의 스크립트가 이 라이브러리들의 클래스를 사용하면 마찬가지로 오류 메시지 뒤에 해당 라이브러리는 AutoJs6 에서만 사용할 수 있다는 설명이 붙음 (참조: 프로젝트 문서 > [패키징된 앱에 포함되지 않는 라이브러리](https://supermonster003.github.io/AutoJs6-Documentation/#/scriptingJava?id=%e6%89%93%e5%8c%85%e5%ba%94%e7%94%a8%e4%b8%8d%e5%8c%85%e5%90%ab%e7%9a%84%e5%ba%93))
+* `개선` 패키징된 앱이 camera, gallery, terminal, yolo, installer 모듈과 플러그인 도구 (plugins.tools) 의 클라이언트 코드를 더 이상 포함하지 않아 크기가 약 0.6 MB 줄어듦; 이 모듈들은 패키징된 앱에도 남아 있지만, 기기에 해당 플러그인 (3-Prism Camera, 3-Maple Image, 3-Shell Terminal, YOLO 플러그인, 3-Setup Installer) 이 설치되어 있는지와 관계없이 상태 조회는 사용 불가를 반환하고 (isAvailable 등은 false, terminal.state 는 "unavailable", installer.status 의 available 은 false, installer.authorizer.available 과 plugins.tools.list / providers 는 빈 배열), 그 밖의 호출은 해당 기능은 AutoJs6 에서만 사용할 수 있다는 코드 PACKAGED_APP_UNAVAILABLE 오류를 던짐; Node.js 와 Bun 스크립트에서도 그 밖의 호출은 같은 오류로 실패함 (참조: 프로젝트 문서 > [패키징된 앱에 없는 AutoJs6 페이지와 클래스](https://supermonster003.github.io/AutoJs6-Documentation/#/qa?id=%e6%89%93%e5%8c%85%e5%ba%94%e7%94%a8%e4%b8%ad%e6%b2%a1%e6%9c%89%e7%9a%84-autojs6-%e9%a1%b5%e9%9d%a2%e4%b8%8e%e7%b1%bb))
+* `개선` 패키징된 앱이 alarms, video, audio 모듈, files.batchRename, Rhino 스크립트의 ai.agent 중 플러그인이 필요한 부분의 클라이언트 코드를 더 이상 포함하지 않아 크기가 약 0.4 MB 줄어듦; 이 모듈들은 패키징된 앱에도 남아 있고 플러그인이 필요 없는 부분은 이전처럼 사용할 수 있지만 (alarms.system, video.record, audio.record 는 AutoJs6 과 같고, Node.js 와 Bun 스크립트의 ai.agent 는 계속 설치된 AutoJs6 에 위임됨), 플러그인이 필요한 부분은 기기에 해당 플러그인 (3-Chime Alarm, 3-Slate Studio, Batch Rename, 3-Stove Agent) 이 설치되어 있는지와 관계없이 사용할 수 없음: 상태 조회는 사용 불가를 반환하고 (isAvailable 등은 false, alarms.currentEvent 는 null, ai.agent.status 의 state 는 "detached", errorCode 는 PACKAGED_APP_UNAVAILABLE), files.batchRename 의 기록은 빈 기록으로 응답하며 (history 는 빈 배열, undo 는 UNDO_UNAVAILABLE 을 던짐), 그 밖의 호출은 해당 기능은 AutoJs6 에서만 사용할 수 있다는 코드 PACKAGED_APP_UNAVAILABLE 오류를 던짐 (참조: 프로젝트 문서 > [패키징된 앱에 없는 AutoJs6 페이지와 클래스](https://supermonster003.github.io/AutoJs6-Documentation/#/qa?id=%e6%89%93%e5%8c%85%e5%ba%94%e7%94%a8%e4%b8%ad%e6%b2%a1%e6%9c%89%e7%9a%84-autojs6-%e9%a1%b5%e9%9d%a2%e4%b8%8e%e7%b1%bb))
+* `개선` 예제 코드의 레이아웃 프로젝트 3개의 project.json 을 정식 키 이름으로 변경 (예: "hideLogs": true 를 "logsVisible": false 로, splashText 를 slug 로) 하고, 효과가 없는 stableMode 와 scripts 를 제거 (by [X-SCI-TECH](https://github.com/X-SCI-TECH)) _[`issue #598`](https://github.com/SuperMonster003/AutoJs6/issues/598)_ _[`pr #599`](https://github.com/SuperMonster003/AutoJs6/pull/599)_
+* `개선` 프로젝트 설정 화면에서 효과가 없는 "안정적인 모드" 확인란을 제거 (by [X-SCI-TECH](https://github.com/X-SCI-TECH)) _[`issue #598`](https://github.com/SuperMonster003/AutoJs6/issues/598)_ _[`pr #599`](https://github.com/SuperMonster003/AutoJs6/pull/599)_
 * `개선` 프로젝트 설정 화면에서 편집할 수 있는 항목 추가: 프로젝트 유형, 연속 (continuation), 실행 설정 (부팅 시 스크립트 실행, 실행 시 로그 및 시작 화면 표시, 런처에 앱 아이콘 표시, 시작 시 공유 저장소 접근 필요 등) 과 시작 화면 슬로건 텍스트, 그리고 기본적으로 접혀 있는 "APK 빌드 옵션" (ABI, 라이브러리, 필요한 권한, 서명 스킴, 유지할 언어, 제외 디렉터리, 시스템 서비스); project.json 에서 화면이 인식하지 못하는 값 (직접 작성한 권한 이름 등) 은 유지되며 선택된 항목으로 표시
 * `개선` 프로젝트 설정 화면의 메뉴에 "project.json 편집" 을 추가하여 화면을 저장한 뒤 편집기에서 파일을 열고, 편집기에서 파일이 변경되었으면 돌아올 때 화면이 파일을 다시 읽어 새 내용을 표시
 * `개선` 프로젝트 설정 화면과 패키징 화면에서 project.json 을 저장할 때 (패키징 후 패키징 정보를 다시 쓰는 경우와 "정식 키 이름 사용" 포함) 화면이 다루지 않는 키 (Python 프로젝트의 entryMode 나 다른 도구가 추가한 키 등) 와 키의 순서를 유지하며 더 이상 삭제하지 않음
@@ -465,8 +465,8 @@ Auto.js 최종 오픈 소스 버전 `4.1.1 Alpha2` 와 비교하여 AutoJs6는 �
 * `추가` 설정 마법사, 처음 사용할 때 권한 요청과 플러그인 설치를 순서대로 완료하며 첫 실행 후 홈 환영 안내에서 진입 가능 (위치: 설정 > 구성 > 설정 마법사)
 * `추가` 플러그인 설치 마법사, 공식 플러그인을 분류별로 선택하여 일괄 설치하며 Shizuku/Root/Dhizuku 권한이 있으면 3-Setup Installer 플러그인으로 자동 설치 (위치: 설정 마법사/홈 플러그인 탭의 부동 버튼 메뉴/플러그인 센터 "+" 메뉴)
 * `추가` 권한 요청 마법사, 필요한 권한을 선택하여 순서대로 요청하며 "표준"/"최소"/"전체" 기본 구성과 사용자 지정 구성 지원 (위치: 설정 마법사/홈 서랍의 "권한" 그룹 제목 버튼)
-* `추가` Rhino 엔진의 class 문법 지원, 필드, 정적 블록, 비공개 멤버, Error/Array/Map 등 내장 타입 상속 및 Java 클래스와 인터페이스 상속 포함 (참조: 프로젝트 문서 > [클래스 문법](https://docs.autojs6.com/#/classSyntax))
-* `추가` Rhino 엔진의 async/await 지원, async 함수, async 화살표 함수, async 메서드, async 제너레이터 및 for await 포함 (참조: 프로젝트 문서 > [async/await 및 continuation](https://docs.autojs6.com/#/asyncAwait))
+* `추가` Rhino 엔진의 class 문법 지원, 필드, 정적 블록, 비공개 멤버, Error/Array/Map 등 내장 타입 상속 및 Java 클래스와 인터페이스 상속 포함 (참조: 프로젝트 문서 > [클래스 문법](https://supermonster003.github.io/AutoJs6-Documentation/#/classSyntax))
+* `추가` Rhino 엔진의 async/await 지원, async 함수, async 화살표 함수, async 메서드, async 제너레이터 및 for await 포함 (참조: 프로젝트 문서 > [async/await 및 continuation](https://supermonster003.github.io/AutoJs6-Documentation/#/asyncAwait))
 * `추가` Node.js Runtime 및 Bun Runtime 플러그인, Node.js와 Bun 스크립트 및 프로젝트를 실행하며 자동화, 이미지, UI, 파일 등 AutoJs6의 대부분의 스크립트 기능 사용 가능
 * `추가` Python Runtime, Lua Runtime 및 QuickJS Runtime 플러그인, Python, Lua 및 QuickJS (JavaScript) 스크립트 실행
 * `추가` Java Runtime 및 Kotlin Runtime 플러그인, Java/Kotlin 소스 컴파일 및 실행 (Java는 Android 7+, Kotlin은 Android 8+ 필요)
@@ -477,39 +477,39 @@ Auto.js 최종 오픈 소스 버전 `4.1.1 Alpha2` 와 비교하여 AutoJs6는 �
 * `추가` compose 모듈, Jetpack Compose로 UI, 부동 창 및 대화상자를 구축하며 코드 편집기에서 3-Block Compose 시각적 디자이너로 UI를 열어 편집 가능 (3-Block Compose 플러그인 필요) (참조: 예제 코드 > 3-Block Compose)
 * `추가` speech 모듈, 오프라인 음성 인식, 호출어 감지, 음성 합성, 화자 인식 및 오디오 분석 (3-Macaw Speech 플러그인 필요) (참조: 예제 코드 > 3-Macaw Speech)
 * `추가` 3-Shell Terminal 플러그인, 앱에서 터미널을 사용하며 스크립트는 terminal 전역 객체로 터미널 세션 관리 가능 (위치: 홈 서랍/프로젝트 도구 모음/파일 관리자 폴더 메뉴) (참조: 예제 코드 > 터미널)
-* `추가` installer 모듈, 앱 설치, 업데이트 및 제거를 수행하며 Shizuku/Root/Dhizuku를 통한 자동 작업 지원 (3-Setup Installer 플러그인 필요) (참조: 프로젝트 문서 > [설치 도구](https://docs.autojs6.com/#/installer))
-* `추가` mail 모듈, 메일 송수신, 검색, 첨부 파일 다운로드 및 새 메일 감시 (3-Stamp Mail 플러그인 필요) (참조: 프로젝트 문서 > [메일](https://docs.autojs6.com/#/mail))
-* `추가` epub 모듈, 전자책 내용 읽기 및 리더 열기 (3-Folio EPUB 플러그인 필요) (참조: 프로젝트 문서 > [전자책](https://docs.autojs6.com/#/epub))
-* `추가` gallery 모듈, 이미지 선택, 보기, 편집 및 변환 (3-Maple Image 플러그인 필요) (참조: 프로젝트 문서 > [갤러리](https://docs.autojs6.com/#/gallery))
+* `추가` installer 모듈, 앱 설치, 업데이트 및 제거를 수행하며 Shizuku/Root/Dhizuku를 통한 자동 작업 지원 (3-Setup Installer 플러그인 필요) (참조: 프로젝트 문서 > [설치 도구](https://supermonster003.github.io/AutoJs6-Documentation/#/installer))
+* `추가` mail 모듈, 메일 송수신, 검색, 첨부 파일 다운로드 및 새 메일 감시 (3-Stamp Mail 플러그인 필요) (참조: 프로젝트 문서 > [메일](https://supermonster003.github.io/AutoJs6-Documentation/#/mail))
+* `추가` epub 모듈, 전자책 내용 읽기 및 리더 열기 (3-Folio EPUB 플러그인 필요) (참조: 프로젝트 문서 > [전자책](https://supermonster003.github.io/AutoJs6-Documentation/#/epub))
+* `추가` gallery 모듈, 이미지 선택, 보기, 편집 및 변환 (3-Maple Image 플러그인 필요) (참조: 프로젝트 문서 > [갤러리](https://supermonster003.github.io/AutoJs6-Documentation/#/gallery))
 * `추가` imgui 전역 객체, Dear ImGui로 부동 창과 전체 화면 UI 구축 (ImGui 플러그인 필요)
-* `추가` yolo 모듈, YOLO 플러그인을 통한 객체 감지 (참조: 프로젝트 문서 > [YOLO](https://docs.autojs6.com/#/yolo))
-* `추가` files.batchRename 메서드, 찾기 및 바꾸기, 정규 표현식, 카운터, 날짜 등의 규칙으로 파일 이름을 일괄 변경하며 미리보기와 실행 취소 지원 (Batch Rename 플러그인 필요) (참조: 프로젝트 문서 > [파일](https://docs.autojs6.com/#/files))
-* `추가` plugins.tools 모듈, 플러그인이 제공하는 도구의 목록 조회 및 호출 (도구를 제공하는 플러그인 필요) (참조: 프로젝트 문서 > [플러그인](https://docs.autojs6.com/#/plugins))
+* `추가` yolo 모듈, YOLO 플러그인을 통한 객체 감지 (참조: 프로젝트 문서 > [YOLO](https://supermonster003.github.io/AutoJs6-Documentation/#/yolo))
+* `추가` files.batchRename 메서드, 찾기 및 바꾸기, 정규 표현식, 카운터, 날짜 등의 규칙으로 파일 이름을 일괄 변경하며 미리보기와 실행 취소 지원 (Batch Rename 플러그인 필요) (참조: 프로젝트 문서 > [파일](https://supermonster003.github.io/AutoJs6-Documentation/#/files))
+* `추가` plugins.tools 모듈, 플러그인이 제공하는 도구의 목록 조회 및 호출 (도구를 제공하는 플러그인 필요) (참조: 프로젝트 문서 > [플러그인](https://supermonster003.github.io/AutoJs6-Documentation/#/plugins))
 * `추가` images.quantize/quantizeToFile 메서드 및 images.save 등 메서드의 양자화 옵션, PNG 이미지 압축 (Image Quantization 플러그인 필요)
-* `추가` flow 모듈 및 waitAsync 전역 메서드, 대기와 작업을 체인 방식으로 구성하며 분기, 반복, 시간 초과, 재시도 및 취소 지원 (참조: 프로젝트 문서 > [흐름](https://docs.autojs6.com/#/flow))
+* `추가` flow 모듈 및 waitAsync 전역 메서드, 대기와 작업을 체인 방식으로 구성하며 분기, 반복, 시간 초과, 재시도 및 취소 지원 (참조: 프로젝트 문서 > [흐름](https://supermonster003.github.io/AutoJs6-Documentation/#/flow))
 * `추가` smartClick/scrollUntil/typeInto/launchAndWait 등 자동화 메서드 및 waitForIdle/waitForToast 등 대기 메서드, 위젯 클릭, 스크롤 찾기, 텍스트 입력 및 앱 전환 (Flow 체인 호출 지원)
 * `추가` select 메서드의 문자열 선택자 문법 지원, 속성, 정규 표현식 및 불리언 조건 조합 가능
 * `추가` UiObject 및 위젯 컬렉션의 isStale/waitUntilGone/toJSON/first/last/clickEach 등 메서드, 노드 상태 대기, 직렬화 및 위젯별 작업
 * `추가` auto.findWindows/explain/dump 메서드, 조건으로 창 가져오기, 선택자 진단 및 노드 트리 덤프
 * `추가` shell.spawn/shizuku.spawn 메서드, 명령을 프로세스로 실행하고 출력을 실시간으로 읽으며 입력 쓰기, 의사 터미널 및 프로세스 종료 지원 (adb 옵션과 shizuku.spawn은 Shizuku, root 옵션은 Root 권한 필요)
 * `추가` Shell 생성자의 { cmd, root, adb, pty, env, cwd } 옵션 객체 지원 및 $shell.setDefaultOptions/checkAccess 등 메서드 추가 (Auto.js Pro 호환)
-* `추가` settings 모듈, 앱 설정 읽기, 수정 및 분류별 내보내기 (Ref to [Auto.js Pro](https://g.pro.autojs.org/)) (참조: 프로젝트 문서 > [설정](https://docs.autojs6.com/#/settings))
-* `추가` work_manager 모듈, 예약 작업과 브로드캐스트 작업 관리 (Ref to [Auto.js Pro](https://g.pro.autojs.org/)) (참조: 프로젝트 문서 > [Work Manager](https://docs.autojs6.com/#/workManager))
-* `추가` power_manager 모듈, 배터리 최적화 제외 확인과 요청 (Ref to [Auto.js Pro](https://g.pro.autojs.org/)) (참조: 프로젝트 문서 > [Power Manager](https://docs.autojs6.com/#/powerManager))
-* `추가` memory 모듈, 스크립트에서 AutoJs6의 메모리 진단 데이터 (메모리 스냅샷, 회수되지 않은 스크립트 런타임, hprof 힙 덤프 등) 읽기 (참조: 프로젝트 문서 > [메모리](https://docs.autojs6.com/#/memory)) _[`issue #452`](http://issues.autojs6.com/452)_
-* `추가` tts 모듈, 텍스트 음성 변환에 사용 (참조: 프로젝트 문서 > [텍스트 음성 변환](https://docs.autojs6.com/#/tts))
-* `추가` pangu 전역 객체, 중국어와 서양 문자가 섞인 텍스트의 간격 처리와 검사 (참조: 프로젝트 문서 > [텍스트 간격](https://docs.autojs6.com/#/pangu))
+* `추가` settings 모듈, 앱 설정 읽기, 수정 및 분류별 내보내기 (Ref to [Auto.js Pro](https://g.pro.autojs.org/)) (참조: 프로젝트 문서 > [설정](https://supermonster003.github.io/AutoJs6-Documentation/#/settings))
+* `추가` work_manager 모듈, 예약 작업과 브로드캐스트 작업 관리 (Ref to [Auto.js Pro](https://g.pro.autojs.org/)) (참조: 프로젝트 문서 > [Work Manager](https://supermonster003.github.io/AutoJs6-Documentation/#/workManager))
+* `추가` power_manager 모듈, 배터리 최적화 제외 확인과 요청 (Ref to [Auto.js Pro](https://g.pro.autojs.org/)) (참조: 프로젝트 문서 > [Power Manager](https://supermonster003.github.io/AutoJs6-Documentation/#/powerManager))
+* `추가` memory 모듈, 스크립트에서 AutoJs6의 메모리 진단 데이터 (메모리 스냅샷, 회수되지 않은 스크립트 런타임, hprof 힙 덤프 등) 읽기 (참조: 프로젝트 문서 > [메모리](https://supermonster003.github.io/AutoJs6-Documentation/#/memory)) _[`issue #452`](https://github.com/SuperMonster003/AutoJs6/issues/452)_
+* `추가` tts 모듈, 텍스트 음성 변환에 사용 (참조: 프로젝트 문서 > [텍스트 음성 변환](https://supermonster003.github.io/AutoJs6-Documentation/#/tts))
+* `추가` pangu 전역 객체, 중국어와 서양 문자가 섞인 텍스트의 간격 처리와 검사 (참조: 프로젝트 문서 > [텍스트 간격](https://supermonster003.github.io/AutoJs6-Documentation/#/pangu))
 * `추가` colors 모듈의 distance/blend/contrast/harmony 등 메서드 및 colors.theme 객체, 색상 계산, 배색 생성, OKLab/OKLCH 색 공간 변환 및 앱 테마 색상 변경 (참조: 예제 코드 > 이미지와 색상)
 * `추가` images.countPointsByColor/getMeanColor 메서드, 일치하는 색상의 픽셀 수와 평균 색상 조회
-* `추가` device.getMarketName 메서드 및 device.pageSize 속성 (getter), 기기 마케팅 이름과 시스템 메모리 페이지 크기 가져오기 _[`issue #513`](http://issues.autojs6.com/513)_
+* `추가` device.getMarketName 메서드 및 device.pageSize 속성 (getter), 기기 마케팅 이름과 시스템 메모리 페이지 크기 가져오기 _[`issue #513`](https://github.com/SuperMonster003/AutoJs6/issues/513)_
 * `추가` console.setTimeVisible/setTimeFormat/setColorful/setAvoidStatusBar/setInputVisible 메서드와 대응하는 console.build 옵션
 * `추가` runtime.loadAar/loadJarWithR8 메서드, AAR 파일 동적 로드 및 R8 Compiler 플러그인을 통한 JAR 파일 로드 (후자는 실험적)
-* `추가` UI 레이아웃에서 프로젝트 res 디렉터리의 문자열, 색상, 스타일, 이미지 등 리소스 지원, 야간 모드, 언어, 화면 방향 등에 따라 한정자 디렉터리 선택 (참조: 프로젝트 문서 > [사용자 인터페이스](https://docs.autojs6.com/#/ui))
-* `추가` 네이티브 Android XML 레이아웃에서 더 많은 위젯 속성, ConstraintLayout/CoordinatorLayout 레이아웃 및 Material 구성요소 지원 (참조: 프로젝트 문서 > [Android XML 속성](https://docs.autojs6.com/#/uiAndroidAttributes))
+* `추가` UI 레이아웃에서 프로젝트 res 디렉터리의 문자열, 색상, 스타일, 이미지 등 리소스 지원, 야간 모드, 언어, 화면 방향 등에 따라 한정자 디렉터리 선택 (참조: 프로젝트 문서 > [사용자 인터페이스](https://supermonster003.github.io/AutoJs6-Documentation/#/ui))
+* `추가` 네이티브 Android XML 레이아웃에서 더 많은 위젯 속성, ConstraintLayout/CoordinatorLayout 레이아웃 및 Material 구성요소 지원 (참조: 프로젝트 문서 > [Android XML 속성](https://supermonster003.github.io/AutoJs6-Documentation/#/uiAndroidAttributes))
 * `추가` ui.useAndroidLayout 메서드, Android 네이티브 레이아웃 요소 지원 활성화
 * `추가` UI 모드의 globalconsole 요소로 전역 로그 표시, console 계열 요소에서 제목, 스타일 및 입력란 설정 지원
-* `추가` UI 모드 이벤트 리스너의 코루틴 일시 중단 지원 (dialogs.confirm(...).await() 등), 스크립트 프로젝트에서 continuation 기능 활성화 필요 (참조: 프로젝트 문서 > [컨티뉴에이션](https://docs.autojs6.com/#/continuation))
-* `추가` sqlite 모듈 데이터베이스 콜백의 onDowngrade 메서드 지원, 데이터베이스 버전 다운그레이드 처리 (참조: 프로젝트 문서 > [SQLite](https://docs.autojs6.com/#/sqlite))
+* `추가` UI 모드 이벤트 리스너의 코루틴 일시 중단 지원 (dialogs.confirm(...).await() 등), 스크립트 프로젝트에서 continuation 기능 활성화 필요 (참조: 프로젝트 문서 > [컨티뉴에이션](https://supermonster003.github.io/AutoJs6-Documentation/#/continuation))
+* `추가` sqlite 모듈 데이터베이스 콜백의 onDowngrade 메서드 지원, 데이터베이스 버전 다운그레이드 처리 (참조: 프로젝트 문서 > [SQLite](https://supermonster003.github.io/AutoJs6-Documentation/#/sqlite))
 * `추가` "AutoJs6 설정 관리" 페이지, 앱 설정을 분류별로 내보내기/가져오기, 기본값 복원 및 마지막 작업 실행 취소, 자격 증명 암호화 저장과 자동 백업 지원 (위치: 설정 > 구성 > AutoJs6 설정 관리)
 * `추가` 바로가기 백업 기능, 홈 화면 바로가기를 자동 보관하며 내보내기/가져오기 및 일괄 복원 지원 (위치: 설정 > 구성 > 바로가기 백업)
 * `추가` 접근성 서비스 관리자, 서비스 시작/중지, 캐시 삭제, 자체 검사, 이벤트 감시 및 진단 정보 복사 지원 (위치: 홈 서랍의 접근성 서비스 항목)
@@ -522,13 +522,13 @@ Auto.js 최종 오픈 소스 버전 `4.1.1 Alpha2` 와 비교하여 AutoJs6는 �
 * `추가` 파일 관리자 스크립트 메뉴의 "AutoJs4로 실행" 및 "AutoJs4로 실행 후 비교" 옵션, AutoJs4 엔진으로 스크립트를 실행하고 결과 비교 (AutoJs4 Runtime 플러그인 필요)
 * `추가` 코드 편집기에서 Ace Editor 플러그인을 통한 Ace 편집기 지원, 코드 완성, 인수 힌트, 호버 문서, 진단 및 단축키 패널 제공, 설정에서 편집기 엔진 선택 가능
 * `추가` 코드 편집기 안에서 ui 모드 스크립트의 레이아웃 미리보기 지원, 미리보기의 위젯을 탭하면 해당 소스 코드로 이동 (위치: 도구 모음의 "미리보기" 스위치)
-* `추가` 코드 편집기의 하단 로그 패널, 스크립트 시작/중지 및 스택 프레임 소스로 이동 지원 (by [M17764017422](https://github.com/M17764017422)) _[`pr #502`](http://pr.autojs6.com/502)_
+* `추가` 코드 편집기의 하단 로그 패널, 스크립트 시작/중지 및 스택 프레임 소스로 이동 지원 (by [M17764017422](https://github.com/M17764017422)) _[`pr #502`](https://github.com/SuperMonster003/AutoJs6/pull/502)_
 * `추가` 코드 편집기의 전용 설정 페이지, 몰입형 전체 화면 모드 및 파일 인코딩 변환 지원, 정보 표시줄에 커서 위치와 인코딩 표시
 * `추가` 레이아웃 분석에 검색 표시줄과 "선택자로 복사" 추가, 노드 트리 저장 및 오프라인 분석 지원, "코드 생성"에서 더 많은 대기 방식, 동작 및 Flow 스타일 지원
 * `추가` 테마 색상의 사용자 색상 라이브러리 지원, 새로 만들기, 복제, 가져오기/내보내기 및 라이브러리 내 색상 관리 가능
 * `추가` 스마트 색상 라이브러리, 야간 모드, 시간대, 일출/일몰, 배터리 잔량 등 상태에 따라 테마 색상을 자동 전환하며 "배경화면 따르기" 등 기본 프리셋 제공
 * `추가` 버전 기록의 미리보기, 차이 비교, 수동 스냅샷 및 버전 고정 지원, 휴지통의 일괄 복원 및 내용 미리보기 지원, 두 기능 모두 보존 정책 설정 가능
-* `추가` 예약 작업에서 월간/연간/카운트다운 작업 및 반복 종료 조건 지원 _[`issue #294`](http://issues.autojs6.com/294)_ _[`issue #537`](http://issues.autojs6.com/537)_
+* `추가` 예약 작업에서 월간/연간/카운트다운 작업 및 반복 종료 조건 지원 _[`issue #294`](https://github.com/SuperMonster003/AutoJs6/issues/294)_ _[`issue #537`](https://github.com/SuperMonster003/AutoJs6/issues/537)_
 * `추가` 프로젝트 폴더에서 예약 작업과 브로드캐스트 작업 생성 지원, 브로드캐스트 작업에 "메일 도착 시" 유형 추가 (3-Stamp Mail 플러그인 필요)
 * `추가` 홈 서랍의 "화면 색상 추출" 도구 (3-Color Picker 플러그인 필요)
 * `추가` 개발자 옵션의 "메모리 진단" 페이지, 메모리 사용량과 종료되었지만 회수되지 않은 스크립트를 보여 주며 hprof 힙 덤프 내보내기 지원 (위치: 개발자 옵션 > 메모리 진단)
@@ -536,20 +536,20 @@ Auto.js 최종 오픈 소스 버전 `4.1.1 Alpha2` 와 비교하여 AutoJs6는 �
 * `추가` 코드 생성 모델 관리 페이지, 로컬 가져오기, 필요 시 다운로드, 여러 버전 관리 및 공식 모델 업데이트 지원 (위치: 설정 > 접근성 서비스 > 코드 생성 모델)
 * `추가` 패키징 앱의 Node.js 프로젝트 및 스크립트 지원, 실행 시 Node.js Runtime 플러그인 필요
 * `추가` 패키징 앱에서 빌드 시 TypeScript 프로젝트 컴파일 지원, 컴파일 결과 암호화 가능
-* `추가` 패키징 설정에서 로그 표시/숨김 및 런처 바로가기 설정 지원 _[`issue #550`](http://issues.autojs6.com/550)_
+* `추가` 패키징 설정에서 로그 표시/숨김 및 런처 바로가기 설정 지원 _[`issue #550`](https://github.com/SuperMonster003/AutoJs6/issues/550)_
 * `추가` VSCode 플러그인 연결에서 QR 스캔, 페어링 확인 및 LAN 검색 지원 (VSCode 플러그인 1.1.0+ 필요)
 * `추가` VSCode 플러그인에서 원격 파일 관리 및 기기의 스크립트 실행 지원 (VSCode 플러그인 1.1.0+ 필요)
 * `추가` 클라이언트 모드와 서버 모드에 연결 관리자 추가, 클라이언트 모드에서 예기치 않은 연결 끊김 후 자동 재연결 지원
-* `수정` 스크립트가 끝나거나 일부 페이지를 닫은 후 메모리가 해제되지 않아 반복 실행 시 메모리 사용량이 계속 증가하는 문제 (threads.start, 타이머, WebSocket, webview 위젯 또는 runtime.loadDex를 사용하는 스크립트 등) _[`issue #548`](http://issues.autojs6.com/548)_
+* `수정` 스크립트가 끝나거나 일부 페이지를 닫은 후 메모리가 해제되지 않아 반복 실행 시 메모리 사용량이 계속 증가하는 문제 (threads.start, 타이머, WebSocket, webview 위젯 또는 runtime.loadDex를 사용하는 스크립트 등) _[`issue #548`](https://github.com/SuperMonster003/AutoJs6/issues/548)_
 * `수정` 최신 버전이 기록한 데이터가 있을 때 (다운그레이드 설치 후 등) AutoJs6와 패키징 앱이 시작 시 충돌하거나 버전 기록 및 휴지통 등 데이터를 열 수 없는 문제
-* `수정` Android 14+에서 화면 캡처 권한 요청 시 포그라운드 서비스 시작 이상으로 앱이 충돌할 수 있는 문제 _[`issue #516`](http://issues.autojs6.com/516)_
+* `수정` Android 14+에서 화면 캡처 권한 요청 시 포그라운드 서비스 시작 이상으로 앱이 충돌할 수 있는 문제 _[`issue #516`](https://github.com/SuperMonster003/AutoJs6/issues/516)_
 * `수정` Android 14+에서 화면이 회전하거나 정지된 후 images.captureScreen에서 SecurityException이 발생하는 문제
-* `수정` 여러 스레드나 파일에서 OCR을 반복 호출하면 화면 캡처 권한을 여러 번 요청할 수 있는 문제 _[`issue #551`](http://issues.autojs6.com/551)_
-* `수정` Paddle OCR 플러그인 서비스가 연결이 끊긴 후 복구되지 않거나 실행 중이 아닐 때 자동으로 깨어나지 않는 문제 _[`issue #515`](http://issues.autojs6.com/515)_ _[`issue #525`](http://issues.autojs6.com/525)_ _[`issue #517`](http://issues.autojs6.com/517)_
+* `수정` 여러 스레드나 파일에서 OCR을 반복 호출하면 화면 캡처 권한을 여러 번 요청할 수 있는 문제 _[`issue #551`](https://github.com/SuperMonster003/AutoJs6/issues/551)_
+* `수정` Paddle OCR 플러그인 서비스가 연결이 끊긴 후 복구되지 않거나 실행 중이 아닐 때 자동으로 깨어나지 않는 문제 _[`issue #515`](https://github.com/SuperMonster003/AutoJs6/issues/515)_ _[`issue #525`](https://github.com/SuperMonster003/AutoJs6/issues/525)_ _[`issue #517`](https://github.com/SuperMonster003/AutoJs6/issues/517)_
 * `수정` 일부 시스템 (ColorOS 등)에서 실행 중이 아닌 플러그인에 연결할 수 없어 플러그인 센터에서 수동으로 활성화해야 했던 문제
 * `수정` 패키징 앱에서 Paddle OCR과 Rapid OCR을 차례로 사용하면 충돌할 수 있는 문제 및 여러 버전의 Paddle OCR 플러그인을 함께 선택하면 OCR을 사용할 수 없는 문제
-* `수정` app.isInstalled/kill 등에서 패키지명 인수를 정상 사용하지 못하는 문제 _[`issue #495`](http://issues.autojs6.com/495)_
-* `수정` dialogs.multiChoice의 다중 선택 결과가 잘못 문자열로 변환되는 문제 _[`issue #518`](http://issues.autojs6.com/518)_
+* `수정` app.isInstalled/kill 등에서 패키지명 인수를 정상 사용하지 못하는 문제 _[`issue #495`](https://github.com/SuperMonster003/AutoJs6/issues/495)_
+* `수정` dialogs.multiChoice의 다중 선택 결과가 잘못 문자열로 변환되는 문제 _[`issue #518`](https://github.com/SuperMonster003/AutoJs6/issues/518)_
 * `수정` 반복문 본문의 const 선언이 매 반복마다 다시 할당되지 않는 문제 (for/while 반복문 본문의 `const item = list[i]`가 항상 첫 번째 값을 유지하는 등)
 * `수정` Rhino 엔진의 스코프, 인수 변환 및 일부 내장 메서드 (Object.fromEntries, Object.defineProperty 등)의 동작 오류 _[`Rhino #2518`](https://github.com/mozilla/rhino/issues/2518)_
 * `수정` Android 7.x에서 Unicode 속성 이스케이프를 사용하는 정규 표현식이 예외를 발생시키는 문제
@@ -569,15 +569,15 @@ Auto.js 최종 오픈 소스 버전 `4.1.1 Alpha2` 와 비교하여 AutoJs6는 �
 * `수정` 선택자의 정규식 인수, contains 계열 선택자 및 결과 수 제한이 잘못 동작하는 문제 및 전역 선택자 메서드가 발생시킨 예외를 try/catch로 잡을 수 없는 문제
 * `수정` UiObject#child/parent 등 메서드가 무한 재귀할 수 있고, UiObject#clickBounds가 스크립트 이벤트 루프를 예기치 않게 종료할 수 있으며, findOnUiThread 활성화 시 위젯 검색이 영원히 대기할 수 있는 문제
 * `수정` 접근성 서비스 재시작 후 선택자 쿼리가 빈 결과를 반환하고 이벤트 콜백이 작동하지 않는 문제 및 서비스 상태와 시작/중지가 홈 서랍 스위치와 일치하지 않는 문제
-* `수정` back 등 작업을 연속으로 수행할 때 접근성 서비스가 예기치 않게 중단될 수 있는 문제 _[`issue #527`](http://issues.autojs6.com/527)_
+* `수정` back 등 작업을 연속으로 수행할 때 접근성 서비스가 예기치 않게 중단될 수 있는 문제 _[`issue #527`](https://github.com/SuperMonster003/AutoJs6/issues/527)_
 * `수정` automator 전역 작업을 처음 호출할 때 NullPointerException이 발생할 수 있는 문제 및 제스처의 세로 좌표가 잘못 배율 조정되는 문제
 * `수정` 알림 관찰자가 시스템 알림을 토스트로 잘못 보고하고 알림 이벤트를 놓치는 문제
-* `수정` currentPackage/currentActivity가 이미 닫힌 창 (시스템 UI나 런처 등)의 패키지 이름과 Activity를 반환할 수 있는 문제 (by [DeanTMaxim](https://github.com/DeanTMaxim)) _[`issue #570`](http://issues.autojs6.com/570)_ _[`pr #571`](http://pr.autojs6.com/571)_
+* `수정` currentPackage/currentActivity가 이미 닫힌 창 (시스템 UI나 런처 등)의 패키지 이름과 Activity를 반환할 수 있는 문제 (by [DeanTMaxim](https://github.com/DeanTMaxim)) _[`issue #570`](https://github.com/SuperMonster003/AutoJs6/issues/570)_ _[`pr #571`](https://github.com/SuperMonster003/AutoJs6/pull/571)_
 * `수정` images의 일부 메서드가 이미지를 너무 일찍 회수하거나 네이티브 메모리를 누수하거나 잘못된 인수로 앱을 충돌시킬 수 있는 문제
 * `수정` images.findImage/matchTemplate/matchFeatures의 일치 결과, 좌표 정밀도 및 정렬 오류와 images.invert/clip 등 메서드의 처리 결과 오류
 * `수정` colors.isSimilar/images.detectColor의 hs 알고리즘 결과가 잘못된 문제 및 colors.rgb/rgba가 소수나 백분율 성분을 올바르게 처리하지 못하는 문제
-* `수정` 외부 URI, 백그라운드 또는 Tasker에서 스크립트를 실행하면 원래 경로나 확장자가 사라지거나 실행되지 않는 문제 _[`issue #545`](http://issues.autojs6.com/545)_ _[`issue #501`](http://issues.autojs6.com/501)_
-* `수정` /sdcard 링크가 없는 기기 (Fire OS 등)에서 인텐트로 /sdcard 경로의 스크립트를 실행하면 파일을 찾지 못하는 문제 (by [djbclark](https://github.com/djbclark)) _[`pr #558`](http://pr.autojs6.com/558)_
+* `수정` 외부 URI, 백그라운드 또는 Tasker에서 스크립트를 실행하면 원래 경로나 확장자가 사라지거나 실행되지 않는 문제 _[`issue #545`](https://github.com/SuperMonster003/AutoJs6/issues/545)_ _[`issue #501`](https://github.com/SuperMonster003/AutoJs6/issues/501)_
+* `수정` /sdcard 링크가 없는 기기 (Fire OS 등)에서 인텐트로 /sdcard 경로의 스크립트를 실행하면 파일을 찾지 못하는 문제 (by [djbclark](https://github.com/djbclark)) _[`pr #558`](https://github.com/SuperMonster003/AutoJs6/pull/558)_
 * `수정` 파일 관리자, 예약 작업 또는 외부 인텐트에서 실행한 auto 파일이 JavaScript 스크립트로 실행되는 문제
 * `수정` 스크립트 프로젝트가 project.json에 지정된 진입점으로 실행되지 않는 문제 및 BOM이 있는 스크립트를 실제 인코딩으로 읽지 않는 문제
 * `수정` 외부 URI 가져오기에서 파일 이름 처리가 부적절하여 대상 폴더 밖에 쓰거나 같은 이름의 파일을 덮어쓸 수 있는 문제
@@ -585,21 +585,21 @@ Auto.js 최종 오픈 소스 버전 `4.1.1 Alpha2` 와 비교하여 AutoJs6는 �
 * `수정` 버전 기록이나 휴지통에서 복원할 때 기존 내용이 사라질 수 있고, 파일 이동 후 버전 기록이 따라가지 않으며, 다중 사용자 환경에서 접근할 수 없는 문제
 * `수정` 페이지가 다시 생성된 후 코드 편집기가 커서, 선택 영역 또는 저장하지 않은 내용을 잃을 수 있는 문제 및 소프트 키보드가 콘텐츠 영역을 가리는 문제
 * `수정` 좁은 화면에서 홈 서랍 컨트롤이 잘리는 문제 및 홈 페이지를 닫거나 멀티 터치할 때 앱이 충돌할 수 있는 문제
-* `수정` 홈 서랍의 "포그라운드에 있을 때 화면을 켜두세요"에 저장된 값이 유효하지 않으면 홈 페이지가 충돌할 수 있는 문제 (by [djbclark](https://github.com/djbclark)) _[`pr #557`](http://pr.autojs6.com/557)_
-* `수정` 부동 버튼 메뉴에 표시되는 최근 앱의 패키지 이름과 Activity 정보 오류 _[`issue #529`](http://issues.autojs6.com/529)_
-* `수정` 부동 버튼의 "스크립트 실행" 대화상자를 최소화한 후 복원하지 못할 수 있는 문제 (시험 수정) _[`issue #500`](http://issues.autojs6.com/500)_
+* `수정` 홈 서랍의 "포그라운드에 있을 때 화면을 켜두세요"에 저장된 값이 유효하지 않으면 홈 페이지가 충돌할 수 있는 문제 (by [djbclark](https://github.com/djbclark)) _[`pr #557`](https://github.com/SuperMonster003/AutoJs6/pull/557)_
+* `수정` 부동 버튼 메뉴에 표시되는 최근 앱의 패키지 이름과 Activity 정보 오류 _[`issue #529`](https://github.com/SuperMonster003/AutoJs6/issues/529)_
+* `수정` 부동 버튼의 "스크립트 실행" 대화상자를 최소화한 후 복원하지 못할 수 있는 문제 (시험 수정) _[`issue #500`](https://github.com/SuperMonster003/AutoJs6/issues/500)_
 * `수정` 플러그인 센터를 새로 고칠 때 설치된 플러그인이 사라지거나, 빈 목록이 표시되거나, 잘못된 변형을 설치할 수 있는 문제 (x86 기기에서 x86_64 패키지를 선택하는 등)
 * `수정` 권한 부여나 일시적인 연결 실패 후 플러그인을 활성화하지 못하는 문제 및 Offline Docs 플러그인을 끈 후 다시 활성화할 수 없는 문제
 * `수정` AutoJs6 업데이트 후 Shizuku 관련 기능을 처음 사용할 때 Shizuku 서비스를 사용할 수 없다고 보고되는 문제
-* `수정` AutoJs6를 강제 중지한 후에도 Shizuku로 시작한 명령 (볼륨 키 감시 등)이 백그라운드에서 계속 실행되며 누적되는 문제 _[`issue #474`](http://issues.autojs6.com/474)_
+* `수정` AutoJs6를 강제 중지한 후에도 Shizuku로 시작한 명령 (볼륨 키 감시 등)이 백그라운드에서 계속 실행되며 누적되는 문제 _[`issue #474`](https://github.com/SuperMonster003/AutoJs6/issues/474)_
 * `수정` Shizuku 권한만 있을 때 RootAutomator를 만들 수 없는 문제 및 스크립트 녹화 종료 후 입력 이벤트 감시 프로세스가 종료되지 않는 문제
 * `수정` 설정의 "'볼륨 올리기' 키로 스크립트 실행 제어" 스위치를 켠 후 앱을 다시 시작해야 적용되는 문제
 * `수정` APK 패키징을 취소하면 빌드 실패로 잘못 보고되는 문제 및 서명 인증서 검증과 Android 9-11의 서명 인식 오류
 * `수정` 런타임 구성요소가 없는 패키징 앱에서 shell 네이티브 라이브러리가 없어 충돌할 수 있는 문제 및 패키징된 UI 스크립트가 시작 시 가끔 빈 페이지를 표시한 후 종료되는 문제
 * `수정` 백그라운드에서 APK를 설치할 때 설치 확인을 계속할 수 없는 문제
-* `수정` VSCode 플러그인에서 프로젝트를 저장할 때 삭제된 파일이 기기에 남는 문제 _[`vscode-ext issue #29`](http://vscext-project.autojs6.com/issues/29)_
-* `수정` VSCode 플러그인이 프로젝트 압축을 수신할 때 로그 처리로 메모리가 부족해질 수 있는 문제 _[`issue #523`](http://issues.autojs6.com/523)_
-* `수정` 끊어진 VSCode 플러그인 연결이 로그 전송을 막아 새 연결이 로그를 받지 못하는 문제 _[`issue #385`](http://issues.autojs6.com/385)_
+* `수정` VSCode 플러그인에서 프로젝트를 저장할 때 삭제된 파일이 기기에 남는 문제 _[`vscode-ext issue #29`](https://github.com/SuperMonster003/AutoJs6-VSCode-Extension/issues/29)_
+* `수정` VSCode 플러그인이 프로젝트 압축을 수신할 때 로그 처리로 메모리가 부족해질 수 있는 문제 _[`issue #523`](https://github.com/SuperMonster003/AutoJs6/issues/523)_
+* `수정` 끊어진 VSCode 플러그인 연결이 로그 전송을 막아 새 연결이 로그를 받지 못하는 문제 _[`issue #385`](https://github.com/SuperMonster003/AutoJs6/issues/385)_
 * `수정` 업데이트 확인 시 기기 ABI 우선순위에 따라 설치 패키지를 선택하지 않는 문제
 * `수정` 화면 좌표 변환 (cXy/cYx/setScaleBases) 오류 및 기본 방향이 가로인 기기에서 device.width/height가 서로 바뀌는 문제
 * `수정` 시간 제한 없이 호출한 device.keepAwake/keepScreenOn/keepScreenDim의 웨이크 록이 스크립트 종료 후에도 해제되지 않는 문제
@@ -623,14 +623,14 @@ Auto.js 최종 오픈 소스 버전 `4.1.1 Alpha2` 와 비교하여 AutoJs6는 �
 * `개선` Rhino 엔진을 업스트림과 동기화하여 new.target, Uint8Array의 Base64/Hex 변환 등 새 기능을 지원하고 스크립트 시작 효율과 호환성 향상
 * `개선` Rhino 엔진의 구조 분해, 전개, 선택적 체이닝, Proxy/Reflect, BigInt 및 블록 수준 함수 선언 등의 동작이 ECMAScript 사양을 따름
 * `개선` 전역 Promise를 Rhino 내장 구현으로 통일하고 Promise.any/withResolvers/try 메서드를 추가하며, 처리되지 않은 거부는 콘솔에 오류로 출력
-* `개선` 내장된 com.stardust 호환 클래스 사본을 제거하고 com.stardust 접두사로 참조하는 클래스 이름을 AutoJs6의 같은 이름 구현으로 매핑 (참조: 프로젝트 문서 > [AutoJs4 런타임](https://docs.autojs6.com/#/autojs4Runtime))
+* `개선` 내장된 com.stardust 호환 클래스 사본을 제거하고 com.stardust 접두사로 참조하는 클래스 이름을 AutoJs6의 같은 이름 구현으로 매핑 (참조: 프로젝트 문서 > [AutoJs4 런타임](https://supermonster003.github.io/AutoJs6-Documentation/#/autojs4Runtime))
 * `개선` 파일 로그를 내장 구현으로 변경하며, 문서화된 설정과 일반적인 PatternLayout 형식을 유지하고 다른 Log4j API는 제공하지 않음
 * `개선` ocr은 기본적으로 설치된 엔진을 ML Kit/Paddle/Rapid 순서로 자동 선택하며, Paddle 엔진은 언어별 (profile) 플러그인 선택과 텍스트 방향 분류용 useCls 옵션 지원
 * `개선` pinyin/pinyin4j/opencc 모듈의 사용자 지정 발음 사전, 여러 로마자 표기 방식, 일괄 변환 및 체인 변환 지원
 * `개선` images.matchTemplate/matchFeatures 등 메서드가 더 많은 인수를 지원하고 다중 지점 색상 찾기, 템플릿 매칭 및 특징 매칭의 속도와 정확도 향상
 * `개선` images.captureScreen이 화면이 정지된 상태에서도 프레임을 제때 갱신하고, images.requestScreenCapture가 전체 화면 공유만 요청하여 Android 14+에서 단일 앱을 선택했을 때 스크린샷과 좌표가 어긋나지 않도록 개선
 * `개선` runtime.loadJar에서 DEX Compiler 플러그인을 통한 JAR 파일 로드 지원 (실험적, 기본적으로 꺼짐)
-* `개선` KeyCode 메서드의 인수 호환성을 높이고 Shizuku 권한으로 키 코드 전송 지원 _[`issue #492`](http://issues.autojs6.com/492)_
+* `개선` KeyCode 메서드의 인수 호환성을 높이고 Shizuku 권한으로 키 코드 전송 지원 _[`issue #492`](https://github.com/SuperMonster003/AutoJs6/issues/492)_
 * `개선` shell 함수의 adb 옵션 지원, Shizuku를 통해 명령 실행 (Auto.js Pro 호환)
 * `개선` 접근성 서비스의 Shizuku 자동 활성화 지원
 * `개선` device.getAndroidId의 useSystemId 인수 지원, Android 8.0+에서 Shizuku/Root를 통해 시스템 값 가져오기
@@ -645,11 +645,11 @@ Auto.js 최종 오픈 소스 버전 `4.1.1 Alpha2` 와 비교하여 AutoJs6는 �
 * `개선` 홈 서랍의 "컴퓨터에 연결" 그룹 이름을 "원격 연결"로 변경
 * `개선` 부동 버튼과 관련 창이 앱 언어와 야간 모드를 따름
 * `개선` 기본 색상 라이브러리의 밝은 창 배경과 어두운 창 배경을 "배경색" 한 항목으로 통합하고 자동 따르기 또는 자동 반전을 선택 가능, 업그레이드 전의 선택은 유지
-* `개선` VSCode 플러그인 연결에 하트비트 감지와 데이터 길이 검증 추가 _[`issue #333`](http://issues.autojs6.com/333)_ _[`issue #523`](http://issues.autojs6.com/523)_
-* `개선` VSCode 플러그인에서 저장하는 파일을 상대 디렉터리 구조대로 작업 디렉터리에 저장 가능 _[`vscode-ext issue #37`](http://vscext-project.autojs6.com/issues/37)_
+* `개선` VSCode 플러그인 연결에 하트비트 감지와 데이터 길이 검증 추가 _[`issue #333`](https://github.com/SuperMonster003/AutoJs6/issues/333)_ _[`issue #523`](https://github.com/SuperMonster003/AutoJs6/issues/523)_
+* `개선` VSCode 플러그인에서 저장하는 파일을 상대 디렉터리 구조대로 작업 디렉터리에 저장 가능 _[`vscode-ext issue #37`](https://github.com/SuperMonster003/AutoJs6-VSCode-Extension/issues/37)_
 * `개선` 예제 코드에 3-Block Compose, 음성, 자동화 흐름, 콘솔 상호작용 및 전자책 작업 예제 추가
 * `개선` Gradle 빌드에서 Kotlin/KSP/AGP/R8 호환 버전을 동적으로 맞추고, 플랫폼 호환 데이터를 AutoJs6-Gradle-Platform-Versions 프로젝트로 이전
-* `개선` 일부 의존성 또는 로컬 라이브러리 버전 조정 _[`CHANGELOG.md`](http://project.autojs6.com/blob/master/app/src/main/assets-app/doc/CHANGELOG.md#v680)_
+* `개선` 일부 의존성 또는 로컬 라이브러리 버전 조정 _[`CHANGELOG.md`](https://github.com/SuperMonster003/AutoJs6/blob/master/app/src/main/assets-app/doc/CHANGELOG.md#v680)_
 
 # v6.7.0
 
@@ -661,66 +661,66 @@ Auto.js 최종 오픈 소스 버전 `4.1.1 Alpha2` 와 비교하여 AutoJs6는 �
 * `추가` 코드 편집기의 "다기능 키보드" > "기호 설정" 메뉴, 기호 편집 및 구성 단위 생성/가져오기/내보내기 지원
 * `추가` 휴지통 기능, 삭제된 파일/폴더 보기/복원 지원 (진입: 홈 서랍 버튼)
 * `추가` Paddle OCR (PP-OCRv5) 플러그인, 광학 문자 인식용
-* `추가` cvt 모듈, 데이터 단위 변환용 (프로젝트 문서 > [단위 변환](https://docs.autojs6.com/#/cvt) 참조)
-* `추가` cvt.bytes 메서드, 바이트 데이터 단위 변환용 (프로젝트 문서 > [단위 변환](https://docs.autojs6.com/#/cvt) 참조)
-* `추가` fmt 모듈, 데이터 포맷팅용 (프로젝트 문서 > [포맷팅](https://docs.autojs6.com/#/fmt) 참조)
-* `추가` fmt.bytes 메서드, 바이트 데이터 포맷팅용 (프로젝트 문서 > [포맷팅](https://docs.autojs6.com/#/fmt) 참조)
-* `추가` zip 모듈, 파일 압축 및 해제 작업용 (Ref to [Auto.js Pro](https://g.pro.autojs.org/)) (프로젝트 문서 > [Zip](https://docs.autojs6.com/#/zip) 참조)
-* `추가` mediainfo 모듈, 미디어 파일의 상세 정보 보기용 (프로젝트 문서 > [미디어 정보](https://docs.autojs6.com/#/mediainfo) 참조)
-* `추가` s13n.bytes 메서드, 바이트 데이터 표준화용 (프로젝트 문서 > [표준화](https://docs.autojs6.com/#/s13n) 참조)
-* `추가` app.isDualInstalled 메서드, 듀얼 앱 설치 여부 확인용 (Shizuku 또는 Root 권한 필요) _[`issue #450`](http://issues.autojs6.com/450)_
-* `추가` device.getSharedDeviceId 메서드, 앱 간 통합 공유 디바이스 ID 획득용 _[`issue #455`](http://issues.autojs6.com/455)_
-* `추가` device.setPointerLocation 등 Toggleable 계열 메서드, 포인터 위치 시스템 설정 항목 설정 또는 조회용 _[`issue #381`](http://issues.autojs6.com/381)_
+* `추가` cvt 모듈, 데이터 단위 변환용 (프로젝트 문서 > [단위 변환](https://supermonster003.github.io/AutoJs6-Documentation/#/cvt) 참조)
+* `추가` cvt.bytes 메서드, 바이트 데이터 단위 변환용 (프로젝트 문서 > [단위 변환](https://supermonster003.github.io/AutoJs6-Documentation/#/cvt) 참조)
+* `추가` fmt 모듈, 데이터 포맷팅용 (프로젝트 문서 > [포맷팅](https://supermonster003.github.io/AutoJs6-Documentation/#/fmt) 참조)
+* `추가` fmt.bytes 메서드, 바이트 데이터 포맷팅용 (프로젝트 문서 > [포맷팅](https://supermonster003.github.io/AutoJs6-Documentation/#/fmt) 참조)
+* `추가` zip 모듈, 파일 압축 및 해제 작업용 (Ref to [Auto.js Pro](https://g.pro.autojs.org/)) (프로젝트 문서 > [Zip](https://supermonster003.github.io/AutoJs6-Documentation/#/zip) 참조)
+* `추가` mediainfo 모듈, 미디어 파일의 상세 정보 보기용 (프로젝트 문서 > [미디어 정보](https://supermonster003.github.io/AutoJs6-Documentation/#/mediainfo) 참조)
+* `추가` s13n.bytes 메서드, 바이트 데이터 표준화용 (프로젝트 문서 > [표준화](https://supermonster003.github.io/AutoJs6-Documentation/#/s13n) 참조)
+* `추가` app.isDualInstalled 메서드, 듀얼 앱 설치 여부 확인용 (Shizuku 또는 Root 권한 필요) _[`issue #450`](https://github.com/SuperMonster003/AutoJs6/issues/450)_
+* `추가` device.getSharedDeviceId 메서드, 앱 간 통합 공유 디바이스 ID 획득용 _[`issue #455`](https://github.com/SuperMonster003/AutoJs6/issues/455)_
+* `추가` device.setPointerLocation 등 Toggleable 계열 메서드, 포인터 위치 시스템 설정 항목 설정 또는 조회용 _[`issue #381`](https://github.com/SuperMonster003/AutoJs6/issues/381)_
 * `추가` dialogs.build 메서드가 textAllCaps/(positive/negative/neutral)TextAllCaps 옵션 인자를 지원하여 버튼 텍스트의 전체 대문자 여부를 제어 가능
-* `추가` images.loadAsync 메서드, 네트워크 이미지 리소스 비동기 획득용 _[`issue #327`](http://issues.autojs6.com/327)_
-* `추가` ui.getNavigationBarHeight 메서드/navigationBarHeight 속성 (getter), 내비게이션 바 높이 획득용 _[`issue #456`](http://issues.autojs6.com/456)_
-* `추가` ui.getVisible(Status/Navigation)BarHeight 메서드/visible(Status/Navigation)BarHeight 속성 (getter), 상태 표시줄/탐색 표시줄의 보이는 높이 조회 _[`issue #456`](http://issues.autojs6.com/456)_
+* `추가` images.loadAsync 메서드, 네트워크 이미지 리소스 비동기 획득용 _[`issue #327`](https://github.com/SuperMonster003/AutoJs6/issues/327)_
+* `추가` ui.getNavigationBarHeight 메서드/navigationBarHeight 속성 (getter), 내비게이션 바 높이 획득용 _[`issue #456`](https://github.com/SuperMonster003/AutoJs6/issues/456)_
+* `추가` ui.getVisible(Status/Navigation)BarHeight 메서드/visible(Status/Navigation)BarHeight 속성 (getter), 상태 표시줄/탐색 표시줄의 보이는 높이 조회 _[`issue #456`](https://github.com/SuperMonster003/AutoJs6/issues/456)_
 * `추가` http.put/del(ete)/head 메서드, 여러 유형의 HTTP 요청 전송
-* `추가` http.getAsync/postAsync/requestAsync 등의 메서드, 네트워크 요청 비동기 전송용 _[`issue #423`](http://issues.autojs6.com/423)_
-* `추가` http 모듈의 요청 관련 메서드에서 얻는 body 객체에 stream/saveToFile/close 등의 메서드 추가 _[`issue #452`](http://issues.autojs6.com/452)_
+* `추가` http.getAsync/postAsync/requestAsync 등의 메서드, 네트워크 요청 비동기 전송용 _[`issue #423`](https://github.com/SuperMonster003/AutoJs6/issues/423)_
+* `추가` http 모듈의 요청 관련 메서드에서 얻는 body 객체에 stream/saveToFile/close 등의 메서드 추가 _[`issue #452`](https://github.com/SuperMonster003/AutoJs6/issues/452)_
 * `추가` http 모듈의 요청 관련 메서드가 캐시 제어 옵션 인자 (cacheBody/bodyCacheThresholdBytes) 지원
-* `추가` http 모듈의 요청 관련 메서드가 비보안 옵션 인자 (isInsecure/insecure) 지원, 인증서 관련 예외 무시에 사용 가능 _[`issue #417`](http://issues.autojs6.com/417)_
-* `추가` http 모듈의 요청 관련 메서드가 options.client 옵션 지원, OkHttpClient.Builder (followRedirects 등) 설정 가능 _[`issue #454`](http://issues.autojs6.com/454)_
+* `추가` http 모듈의 요청 관련 메서드가 비보안 옵션 인자 (isInsecure/insecure) 지원, 인증서 관련 예외 무시에 사용 가능 _[`issue #417`](https://github.com/SuperMonster003/AutoJs6/issues/417)_
+* `추가` http 모듈의 요청 관련 메서드가 options.client 옵션 지원, OkHttpClient.Builder (followRedirects 등) 설정 가능 _[`issue #454`](https://github.com/SuperMonster003/AutoJs6/issues/454)_
 * `추가` auto.state 속성 (getter) 및 shizuku.state 속성 (getter), 접근성 서비스 상태 및 Shizuku 서비스 상태 획득용
-* `추가` UiObject#isShifted 메서드, 컨트롤 위치 변화 감지용 _[`issue #469`](http://issues.autojs6.com/469)_
-* `추가` UiObject#snapshot 메서드, 컨트롤의 현재 상태 캡처용 _[`issue #469`](http://issues.autojs6.com/469)_
+* `추가` UiObject#isShifted 메서드, 컨트롤 위치 변화 감지용 _[`issue #469`](https://github.com/SuperMonster003/AutoJs6/issues/469)_
+* `추가` UiObject#snapshot 메서드, 컨트롤의 현재 상태 캡처용 _[`issue #469`](https://github.com/SuperMonster003/AutoJs6/issues/469)_
 * `추가` 등가 계열 선택기 (UiSelector#id/text/...) 및 포함 계열 선택기 (UiSelector#xxxContains) 가 정규식 인자를 지원
 * `추가` 선택기의 정규식 인자가 플래그 (i, m, s, u) 를 지원
-* `추가` runtime.(set/is)JavaPrimitiveWrap 메서드, Java 원시 타입 래핑 전략 설정 또는 조회용 _[`issue #435`](http://issues.autojs6.com/435)_
-* `추가` autojs.restart/exit 메서드, AutoJs6 재시작/종료 및 재시작 후 지정 스크립트 실행 지원 _[`issue #460`](http://issues.autojs6.com/460)_
-* `추가` engines.myEngine().getStartTime() 메서드, 스크립트 엔진 시작 타임스탬프 획득용 _[`issue #449`](http://issues.autojs6.com/449)_
+* `추가` runtime.(set/is)JavaPrimitiveWrap 메서드, Java 원시 타입 래핑 전략 설정 또는 조회용 _[`issue #435`](https://github.com/SuperMonster003/AutoJs6/issues/435)_
+* `추가` autojs.restart/exit 메서드, AutoJs6 재시작/종료 및 재시작 후 지정 스크립트 실행 지원 _[`issue #460`](https://github.com/SuperMonster003/AutoJs6/issues/460)_
+* `추가` engines.myEngine().getStartTime() 메서드, 스크립트 엔진 시작 타임스탬프 획득용 _[`issue #449`](https://github.com/SuperMonster003/AutoJs6/issues/449)_
 * `추가` crash 전역 메서드, 크래시 보고 페이지 테스트용
 * `추가` structuredClone 전역 메서드, JavaScript 객체의 깊은 복사용 ( [MDN](https://developer.mozilla.org/zh-CN/docs/Web/API/Window/structuredClone) 참조)
-* `추가` 정규식이 lookbehind 문법을 지원 _[`issue #464`](http://issues.autojs6.com/464)_
+* `추가` 정규식이 lookbehind 문법을 지원 _[`issue #464`](https://github.com/SuperMonster003/AutoJs6/issues/464)_
 * `추가` 파일 관리자에 "이동 대상" 및 "복사 대상" 메뉴 항목 추가, 작업 중단 및 진행 상태 표시 지원
 * `추가` 홈 서랍에 "포인터 위치" 도구 추가
 * `추가` 홈 서랍에 "모든 파일 관리 권한" 스위치 추가
 * `추가` 홈 서랍의 "백그라운드에서 화면 표시" 스위치 (Xiaomi/Vivo 장치용)
-* `추가` 설정 페이지에 "Java 원시 타입 래핑" 설정 옵션 추가 _[`issue #435`](http://issues.autojs6.com/435)_
-* `추가` 설정 페이지에 "예약 작업 스케줄링 엔진" 설정 옵션 추가, AlarmManager/WorkManager/JobScheduler 지원 _[`issue #457`](http://issues.autojs6.com/457)_ _[`issue #434`](http://issues.autojs6.com/434)_ _[`issue #449`](http://issues.autojs6.com/449)_ _[`issue #388`](http://issues.autojs6.com/388)_ _[`issue #378`](http://issues.autojs6.com/378)_ _[`issue #163`](http://issues.autojs6.com/163)_ _[`issue #53`](http://issues.autojs6.com/53)_ _[`issue #21`](http://issues.autojs6.com/21)_
-* `추가` 설정 페이지에 "앱 런처 아이콘" 설정 옵션 추가, 적응형 아이콘/투명 배경 아이콘 지원 _[`issue #405`](http://issues.autojs6.com/405)_
+* `추가` 설정 페이지에 "Java 원시 타입 래핑" 설정 옵션 추가 _[`issue #435`](https://github.com/SuperMonster003/AutoJs6/issues/435)_
+* `추가` 설정 페이지에 "예약 작업 스케줄링 엔진" 설정 옵션 추가, AlarmManager/WorkManager/JobScheduler 지원 _[`issue #457`](https://github.com/SuperMonster003/AutoJs6/issues/457)_ _[`issue #434`](https://github.com/SuperMonster003/AutoJs6/issues/434)_ _[`issue #449`](https://github.com/SuperMonster003/AutoJs6/issues/449)_ _[`issue #388`](https://github.com/SuperMonster003/AutoJs6/issues/388)_ _[`issue #378`](https://github.com/SuperMonster003/AutoJs6/issues/378)_ _[`issue #163`](https://github.com/SuperMonster003/AutoJs6/issues/163)_ _[`issue #53`](https://github.com/SuperMonster003/AutoJs6/issues/53)_ _[`issue #21`](https://github.com/SuperMonster003/AutoJs6/issues/21)_
+* `추가` 설정 페이지에 "앱 런처 아이콘" 설정 옵션 추가, 적응형 아이콘/투명 배경 아이콘 지원 _[`issue #405`](https://github.com/SuperMonster003/AutoJs6/issues/405)_
 * `추가` 설정 페이지의 "재시작 정책", 홈 서랍 재시작 버튼의 빠른 재시작 사용 여부 설정
 * `추가` 설정 페이지에 "화면 캡처 권한 요청 지연" 설정 옵션 추가, 권한 요청 창이 화면을 가리는 문제 방지
 * `추가` 패키징 앱이 부팅 시 자동 실행을 지원하고, 설정 페이지에 스위치 추가
 * `추가` 패키징 앱이 앱 바로가기 (로그 페이지/설정 페이지) 지원
 * `추가` 앱 패키징 설정 페이지에 실행 취소/다시 실행/저장 버튼 추가
-* `추가` 패키징 설정 페이지에서 구성 생성/수정/삭제/가져오기/내보내기 지원 _[`issue #483`](http://issues.autojs6.com/483)_
+* `추가` 패키징 설정 페이지에서 구성 생성/수정/삭제/가져오기/내보내기 지원 _[`issue #483`](https://github.com/SuperMonster003/AutoJs6/issues/483)_
 * `추가` Scrapers 도구 (run-scrapers.mjs), Gradle 빌드 데이터 및 README 공통 데이터/템플릿 자동 갱신
 * `추가` Gradle Wrapper 전환 도구 (gradle-wrapper-switcher), 로컬 Gradle 메이저 버전 (예: Gradle 8.x 및 Gradle 9.x) 전환용
-* `수정` notice 메서드의 인자 개수 및 타입 제한 오류 _[`issue #462`](http://issues.autojs6.com/462)_
+* `수정` notice 메서드의 인자 개수 및 타입 제한 오류 _[`issue #462`](https://github.com/SuperMonster003/AutoJs6/issues/462)_
 * `수정` ui.R 속성 (getter) 을 정상적으로 사용할 수 없는 문제
 * `수정` ui.post 메서드의 콜백 인자에서 예외가 발생할 때 조용히 실패할 수 있는 문제
 * `수정` isJavaClass/isJavaPackage 등의 전역 메서드가 무효인 문제
 * `수정` timers.keepAlive 메서드의 timeout 인자 기능이 무효인 문제
-* `수정` floaty.window/rawWindow 메서드가 문자열 인자를 받을 수 없는 문제 _[`issue #467`](http://issues.autojs6.com/467)_
+* `수정` floaty.window/rawWindow 메서드가 문자열 인자를 받을 수 없는 문제 _[`issue #467`](https://github.com/SuperMonster003/AutoJs6/issues/467)_
 * `수정` 잘못된 컨텍스트가 전달되어 floaty.rawWindow 에서 일부 컨트롤 표시가 비정상적인 문제
 * `수정` util.isString 메서드가 무효인 문제
 * `수정` util.class[Name]/getClass[Name] 이 잘못된 결과를 반환할 수 있는 문제
 * `수정` util.java.array 가 Boolean 등의 타입 인자를 정상적으로 사용할 수 없는 문제
-* `수정` threads.disposable() 가 반환한 객체가 데이터 접근 시 예상치 않게 박싱될 수 있는 문제 _[`issue #435`](http://issues.autojs6.com/435)_
+* `수정` threads.disposable() 가 반환한 객체가 데이터 접근 시 예상치 않게 박싱될 수 있는 문제 _[`issue #435`](https://github.com/SuperMonster003/AutoJs6/issues/435)_
 * `수정` console.build 메서드를 여러 번 호출할 때 로그 플로팅 창의 스타일 옵션이 정상적으로 초기화되지 않는 문제
-* `수정` console.build 메서드의 (title/content)BackgroundColor 옵션이 투명도 또는 착색 옵션을 덮어쓰는 문제 _[`issue #458`](http://issues.autojs6.com/458)_
-* `수정` 서버 모드 연결 시 화면 회전이나 언어 전환 등 Activity 재생성으로 VSCode 콘솔에 로그를 출력하지 못하는 문제 _[`issue #385`](http://issues.autojs6.com/385)_
+* `수정` console.build 메서드의 (title/content)BackgroundColor 옵션이 투명도 또는 착색 옵션을 덮어쓰는 문제 _[`issue #458`](https://github.com/SuperMonster003/AutoJs6/issues/458)_
+* `수정` 서버 모드 연결 시 화면 회전이나 언어 전환 등 Activity 재생성으로 VSCode 콘솔에 로그를 출력하지 못하는 문제 _[`issue #385`](https://github.com/SuperMonster003/AutoJs6/issues/385)_
 * `수정` console/toast 등의 메서드가 Java Double 을 표시할 때 끝의 0 이 사라질 수 있는 문제
 * `수정` console/toast 등의 메서드로 BigInt 데이터 타입을 표시할 수 없는 문제
 * `수정` toast가 Toast 인스턴스의 강한 참조를 유지하여 메모리 누수를 일으킬 수 있는 문제
@@ -731,21 +731,21 @@ Auto.js 최종 오픈 소스 버전 `4.1.1 Alpha2` 와 비교하여 AutoJs6는 �
 * `수정` canvas 요소 컨트롤의 setMaxFps 메서드 내부 프레임레이트 계산 오류
 * `수정` images.concat 메서드에서 세로 방향 결합 시 너비 계산값이 잘못되는 문제
 * `수정` images.requestScreenCapture 메서드 호출 시 사용자가 권한 부여를 취소하면 앱이 크래시할 수 있는 문제
-* `수정` images.captureScreen 메서드로 얻은 스크린샷에 방향 오류 또는 검은 여백이 생길 수 있는 문제 _[`issue #337`](http://issues.autojs6.com/337)_
+* `수정` images.captureScreen 메서드로 얻은 스크린샷에 방향 오류 또는 검은 여백이 생길 수 있는 문제 _[`issue #337`](https://github.com/SuperMonster003/AutoJs6/issues/337)_
 * `수정` images 관련 일부 메서드에서 영역 인자 사용 시 1 이 잘못해서 백분율로 해석되는 문제
-* `수정` images 관련 일부 메서드에서 예외 발생 시 oneShot 플래그 기능이 무효가 되는 문제 _[`issue #372`](http://issues.autojs6.com/372)_
-* `수정` images 관련 일부 메서드에서 메모리 누수가 발생할 수 있는 문제 _[`issue #372`](http://issues.autojs6.com/372)_
+* `수정` images 관련 일부 메서드에서 예외 발생 시 oneShot 플래그 기능이 무효가 되는 문제 _[`issue #372`](https://github.com/SuperMonster003/AutoJs6/issues/372)_
+* `수정` images 관련 일부 메서드에서 메모리 누수가 발생할 수 있는 문제 _[`issue #372`](https://github.com/SuperMonster003/AutoJs6/issues/372)_
 * `수정` images.save 및 ImageWrapper#saveTo 메서드에서 전달된 경로가 존재하지 않을 때 파일을 정상적으로 쓸 수 없는 문제
 * `수정` ImageWrapper#recycle 메서드의 이미지 리소스 회수 기능이 무효인 문제
 * `수정` ocr 의 일부 오버로드 메서드가 정상적으로 동작하지 않을 수 있는 문제
-* `수정` ocr.detect 메서드로 얻은 결과가 ocr.mode 와 일치하지 않을 수 있는 문제 _[`issue #468`](http://issues.autojs6.com/468)_
-* `수정` 일부 장치에서 ML Kit OCR을 정상 초기화하지 못하는 문제 (시험 수정) _[`issue #8`](http://issues.autojs6.com/8#issuecomment-3117061768)_
-* `수정` auto.registerEvent 로 등록된 접근성 서비스 이벤트가 다른 스크립트에 의해 잘못 정리되는 문제 _[`issue #466`](http://issues.autojs6.com/466)_ _[`issue #343`](http://issues.autojs6.com/343#issuecomment-3263953918)_
-* `수정` Android 10 에서 UiObject#child 메서드가 ArrayIndexOutOfBoundsException 을 발생시킬 수 있는 문제 _[`issue #416`](http://issues.autojs6.com/416)_
+* `수정` ocr.detect 메서드로 얻은 결과가 ocr.mode 와 일치하지 않을 수 있는 문제 _[`issue #468`](https://github.com/SuperMonster003/AutoJs6/issues/468)_
+* `수정` 일부 장치에서 ML Kit OCR을 정상 초기화하지 못하는 문제 (시험 수정) _[`issue #8`](https://github.com/SuperMonster003/AutoJs6/issues/8#issuecomment-3117061768)_
+* `수정` auto.registerEvent 로 등록된 접근성 서비스 이벤트가 다른 스크립트에 의해 잘못 정리되는 문제 _[`issue #466`](https://github.com/SuperMonster003/AutoJs6/issues/466)_ _[`issue #343`](https://github.com/SuperMonster003/AutoJs6/issues/343#issuecomment-3263953918)_
+* `수정` Android 10 에서 UiObject#child 메서드가 ArrayIndexOutOfBoundsException 을 발생시킬 수 있는 문제 _[`issue #416`](https://github.com/SuperMonster003/AutoJs6/issues/416)_
 * `수정` 내장 모듈 메서드 호출 시 Rhino 컨텍스트가 일치하지 않을 수 있는 문제
 * `수정` 스크립트가 많은 플로팅 창을 만든 뒤 종료될 때 창이 남을 수 있는 문제
 * `수정` 프로젝트 실행 시 project.json 의 설정 인자가 정상적으로 파싱되지 않을 수 있는 문제
-* `수정` 프로젝트 패키징 시 project.json 의 excludedDirs 설정 인자가 설정 파일 파싱 실패를 유발하는 문제 _[`issue #428`](http://issues.autojs6.com/428)_
+* `수정` 프로젝트 패키징 시 project.json 의 excludedDirs 설정 인자가 설정 파일 파싱 실패를 유발하는 문제 _[`issue #428`](https://github.com/SuperMonster003/AutoJs6/issues/428)_
 * `수정` 패키징 앱이 Paddle OCR 및 Rapid OCR 기능을 정상적으로 사용할 수 없는 문제
 * `수정` 패키징 앱 설정 파일 project.json 의 key 값이 예상치 않게 변경될 수 있는 문제
 * `수정` 앱 패키징 설정 페이지에서 "필요한 권한" 목록을 스크롤할 때 체크박스 아이콘이 깜빡일 수 있는 문제
@@ -754,9 +754,9 @@ Auto.js 최종 오픈 소스 버전 `4.1.1 Alpha2` 와 비교하여 AutoJs6는 �
 * `수정` 스크립트 프로젝트 설정 파일 내 빌드 버전 번호 또는 빌드 시간이 큰 숫자일 경우 앱이 크래시할 수 있는 문제
 * `수정` ImageReader 를 자주 가져오거나 재구성할 때 버퍼에 사용 가능한 프레임이 일시적으로 없어 앱이 크래시할 수 있는 문제
 * `수정` 입력 이벤트 관찰자 InputEventObserver 가 앱 시작 시 눈에 띄는 버벅임을 유발할 수 있는 문제
-* `수정` Shizuku 사용자 서비스 프로세스가 정상적으로 종료되지 않아 프로세스가 누적되는 문제 _[`issue #474`](http://issues.autojs6.com/474)_
+* `수정` Shizuku 사용자 서비스 프로세스가 정상적으로 종료되지 않아 프로세스가 누적되는 문제 _[`issue #474`](https://github.com/SuperMonster003/AutoJs6/issues/474)_
 * `수정` 릴리스 기록 페이지에서 일부 시스템은 폰트 차이로 인해 통계 데이터가 불완전하게 표시되는 문제
-* `수정` 일부 기기에서 파일 관리자의 기능 버튼 클릭 이벤트가 정상적으로 발생하지 않는 문제 (시험 수정) _[`issue #465`](http://issues.autojs6.com/465)_
+* `수정` 일부 기기에서 파일 관리자의 기능 버튼 클릭 이벤트가 정상적으로 발생하지 않는 문제 (시험 수정) _[`issue #465`](https://github.com/SuperMonster003/AutoJs6/issues/465)_
 * `수정` 파일 관리자 검색 결과 표시 후 뒤로가기 버튼을 누르거나 탭을 전환하면 앱이 크래시할 수 있는 문제
 * `수정` 파일 관리자에서 프로젝트 폴더 삭제 후 UI 가 자동으로 새로고침되지 않는 문제
 * `수정` 일부 기기에서 코드 편집기의 빈 줄이 사각형 문자로 표시되는 문제 (시험 수정)
@@ -767,8 +767,8 @@ Auto.js 최종 오픈 소스 버전 `4.1.1 Alpha2` 와 비교하여 AutoJs6는 �
 * `수정` 코드 편집기가 새 파일을 자동으로 열 때 기능 버튼 상태 초기화가 비정상적인 문제
 * `수정` 코드 편집기에서 파일 편집 중 백그라운드로 전환하면 앱이 크래시할 수 있는 문제
 * `수정` Android 15+ 에서 코드 편집기의 fx 버튼을 눌러도 모듈 함수 빠른 패널이 표시되지 않는 문제 (시험 수정)
-* `수정` ErrorDialogActivity 가 정상적으로 시작되지 않거나 짧은 시간 내 자동으로 사라질 수 있는 문제 _[`issue #479`](http://issues.autojs6.com/479)_ _[`issue #471`](http://issues.autojs6.com/471)_ _[`issue #414`](http://issues.autojs6.com/414)_ _[`issue #340`](http://issues.autojs6.com/340#issuecomment-2973485826)_
-* `수정` Canvas 생성자가 받아들이는 인자 타입 오류 _[`issue #402`](http://issues.autojs6.com/402)_
+* `수정` ErrorDialogActivity 가 정상적으로 시작되지 않거나 짧은 시간 내 자동으로 사라질 수 있는 문제 _[`issue #479`](https://github.com/SuperMonster003/AutoJs6/issues/479)_ _[`issue #471`](https://github.com/SuperMonster003/AutoJs6/issues/471)_ _[`issue #414`](https://github.com/SuperMonster003/AutoJs6/issues/414)_ _[`issue #340`](https://github.com/SuperMonster003/AutoJs6/issues/340#issuecomment-2973485826)_
+* `수정` Canvas 생성자가 받아들이는 인자 타입 오류 _[`issue #402`](https://github.com/SuperMonster003/AutoJs6/issues/402)_
 * `수정` 크래시 보고 페이지에서 상세 정보 복사 기능이 무효인 문제
 * `수정` Android 16+ 에서 사용자 정의 뒤로가기 로직이 무효가 되어 뒤로가기 동작이 비정상적인 문제
 * `수정` 작업 패널의 목록 항목이 자주 바뀌면 앱이 크래시할 수 있는 문제
@@ -777,23 +777,23 @@ Auto.js 최종 오픈 소스 버전 `4.1.1 Alpha2` 와 비교하여 AutoJs6는 �
 * `수정` 클라이언트 모드 연결 시, 짧은 시간 안에 연결 해제 후 다시 연결하면 핸드셰이크 타임아웃이 발생하고 재연결이 어려워지는 문제
 * `수정` 클라이언트 모드 연결 시, 화면 회전이나 언어 전환처럼 Activity 재생성을 유발하는 작업 때문에 AutoJs6 가 항상 연결을 다시 구성하는 문제
 * `수정` VSCode 플러그인 연결 시 여러 방식으로 동시에 연결하면 로그 출력 수가 배로 증가하는 문제
-* `수정` 레이아웃 분석 페이지에서 컬렉션형 컨트롤에 대해 코드 생성이 실패할 수 있는 문제 (시험 수정) _[`issue #328`](http://issues.autojs6.com/328)_
-* `수정` 설정 페이지의 "'볼륨 작게' 키로 녹화 제어" 스위치 기능이 무효인 문제 _[`issue #480`](http://issues.autojs6.com/480)_
+* `수정` 레이아웃 분석 페이지에서 컬렉션형 컨트롤에 대해 코드 생성이 실패할 수 있는 문제 (시험 수정) _[`issue #328`](https://github.com/SuperMonster003/AutoJs6/issues/328)_
+* `수정` 설정 페이지의 "'볼륨 작게' 키로 녹화 제어" 스위치 기능이 무효인 문제 _[`issue #480`](https://github.com/SuperMonster003/AutoJs6/issues/480)_
 * `수정` Xiaomi 기기에서 "다른 앱 위에 표시" 스위치가 잘못된 설정 페이지로 이동하는 문제
-* `수정` 녹화 스크립트의 생성 코드에서 좌표값이 실제 화면 픽셀 값과 일치하지 않을 수 있는 문제 _[`issue #480`](http://issues.autojs6.com/480)_
+* `수정` 녹화 스크립트의 생성 코드에서 좌표값이 실제 화면 픽셀 값과 일치하지 않을 수 있는 문제 _[`issue #480`](https://github.com/SuperMonster003/AutoJs6/issues/480)_
 * `수정` 스크립트 녹화로 생성된 코드 파일의 첫 동작 (탭, 스와이프 등) 이 항상 무시되는 문제
 * `수정` 플로팅 버튼의 "스크립트 실행" 대화상자에서 백그라운드로 파일 작업을 하면 앱이 크래시할 수 있는 문제
 * `수정` 홈 Activity 수명 주기가 끝난 뒤 홈에 다시 들어오면 플로팅 버튼 상태가 초기화될 수 있는 문제
 * `수정` 업데이트 확인에서 다운로드를 중단한 뒤에도 네트워크 패킷 획득이 백그라운드에서 계속되는 문제 (시험 수정)
 * `수정` 빌드 도구에서 isCleanup[Paddle/Rapid]Ocr 옵션을 활성화했을 때 Rebuild Project 작업이 정상 완료되지 않는 문제
-* `개선` Paddle OCR (PP-OCRv3) 관련 기능의 플러그인화 _[`issue #334`](http://issues.autojs6.com/334)_ _[`issue #331`](http://issues.autojs6.com/331)_ _[`issue #325`](http://issues.autojs6.com/325)_
-* `개선` runtime.loadJar 메서드의 호환성 향상 (by [LYS86](https://github.com/LYS86)) _[`pr #475`](http://pr.autojs6.com/475)_
+* `개선` Paddle OCR (PP-OCRv3) 관련 기능의 플러그인화 _[`issue #334`](https://github.com/SuperMonster003/AutoJs6/issues/334)_ _[`issue #331`](https://github.com/SuperMonster003/AutoJs6/issues/331)_ _[`issue #325`](https://github.com/SuperMonster003/AutoJs6/issues/325)_
+* `개선` runtime.loadJar 메서드의 호환성 향상 (by [LYS86](https://github.com/LYS86)) _[`pr #475`](https://github.com/SuperMonster003/AutoJs6/pull/475)_
 * `개선` ui.getStatusBarHeight 메서드/statusBarHeight 속성 (getter) 의 호환성을 일정 수준 향상
 * `개선` console.log 등의 메서드가 전역 객체 (images, app, ocr 등) 출력 시 상세 정보 표시를 지원
 * `개선` 콘솔에서 거대한 데이터를 출력할 때 상한에 따라 일부를 생략하여 출력 시간 단축
 * `개선` 부동 콘솔 카운트다운 시작값을 6초에서 9초로 증가
 * `개선` 부동 콘솔 내부를 잠금 없는 구조와 큐 처리로 변경하여 설정 효율 및 성공률 향상
-* `개선` 부동 콘솔 배경색 API (투명도/착색/기본색)를 Android 디자인 규칙에 맞게 개선 _[`issue #458`](http://issues.autojs6.com/458)_
+* `개선` 부동 콘솔 배경색 API (투명도/착색/기본색)를 Android 디자인 규칙에 맞게 개선 _[`issue #458`](https://github.com/SuperMonster003/AutoJs6/issues/458)_
 * `개선` dialogs.build 메서드가 MaterialDialog.Builder 의 네이티브 옵션 인자를 지원
 * `개선` dialogs.build 메서드의 animation/linkify 옵션 인자가 느슨한 문자열 매칭을 지원
 * `개선` device.rotation/orientation/width/height 속성의 화면 방향과 너비/높이 조회 안정성 및 일관성 개선
@@ -812,12 +812,12 @@ Auto.js 최종 오픈 소스 버전 `4.1.1 Alpha2` 와 비교하여 AutoJs6는 �
 * `개선` 앱 패키징 처리 대화상자에 "중단" 버튼 추가
 * `개선` 앱 패키징 처리 대화상자의 표시 방식을 개선하고 소요 시간 통계를 추가
 * `개선` 새 설정으로 패키징 앱을 설치할 때 기존 앱의 관련 설정을 덮어쓰도록 개선
-* `개선` 앱 패키징 설정 페이지에서 필요한 권한 (WAKE_LOCK/INTERNET/WRITE_EXTERNAL_STORAGE/...) 을 기본 선택 _[`issue #397`](http://issues.autojs6.com/397)_
+* `개선` 앱 패키징 설정 페이지에서 필요한 권한 (WAKE_LOCK/INTERNET/WRITE_EXTERNAL_STORAGE/...) 을 기본 선택 _[`issue #397`](https://github.com/SuperMonster003/AutoJs6/issues/397)_
 * `개선` 앱 패키징 설정 페이지에서 더 많은 옵션의 읽기 및 설정을 지원 (시작 시 로그 표시/시작 시 스플래시 표시/스플래시 슬로건 텍스트/...)
-* `개선` 앱 패키징 설정 페이지에 포그라운드 서비스 스위치 추가 _[`issue #406`](http://issues.autojs6.com/406)_
+* `개선` 앱 패키징 설정 페이지에 포그라운드 서비스 스위치 추가 _[`issue #406`](https://github.com/SuperMonster003/AutoJs6/issues/406)_
 * `개선` 스크립트 프로젝트 설정 파일 저장 시 키 이름 충돌 감지 메커니즘을 추가하여 키 이름의 모호성을 방지
 * `개선` 크래시 보고 페이지가 두 손가락 확대/축소를 통한 글꼴 크기 조정 및 자주 쓰는 기능 버튼 추가를 지원
-* `개선` 앱 런처 아이콘이 적응형 아이콘 기능을 지원 _[`issue #405`](http://issues.autojs6.com/405)_
+* `개선` 앱 런처 아이콘이 적응형 아이콘 기능을 지원 _[`issue #405`](https://github.com/SuperMonster003/AutoJs6/issues/405)_
 * `개선` Rhino 엔진이 제네릭 시그니처 파싱에 실패할 때 원시 reflection 타입으로 폴백하여 낮은 Android 버전에서 reflection 메서드 사용성을 강화
 * `개선` 홈 서랍의 스위치형 항목에 구분선을 추가하고, 제목 텍스트 영역 클릭 시 상세 대화상자를 표시하며, 필요에 따라 시스템 설정으로 빠른 이동을 지원
 * `개선` AutoJs6 시작 또는 재시작 시 홈 서랍의 "클라이언트 모드" 제목 텍스트 영역을 눌러 연결 시도를 중단할 수 있음
@@ -830,7 +830,7 @@ Auto.js 최종 오픈 소스 버전 `4.1.1 Alpha2` 와 비교하여 AutoJs6는 �
 * `개선` 플로팅 버튼의 "더보기" 대화상자가 비동기 데이터 로딩 방식을 사용하여 표시의 부드러움을 향상
 * `개선` 플로팅 버튼의 "스크립트 실행" 대화상자에 "홈" 메뉴 항목 추가
 * `개선` 플로팅 버튼의 "스크립트 실행" 대화상자가 최소화 및 상태 복원을 지원하고, 가능한 한 창 상주 또는 자동 복원을 유지
-* `개선` Shizuku 권한을 사용한 스크립트 녹화 및 녹화 재생을 지원 (재생의 부드러움은 일부 영향을 받을 수 있음) _[`issue #320`](http://issues.autojs6.com/320)_
+* `개선` Shizuku 권한을 사용한 스크립트 녹화 및 녹화 재생을 지원 (재생의 부드러움은 일부 영향을 받을 수 있음) _[`issue #320`](https://github.com/SuperMonster003/AutoJs6/issues/320)_
 * `개선` 테마 색상 설정 페이지에서 테마 색상 위치 지정에 빠른 위치 찾기 방식을 사용하여 효율 향상
 * `개선` 폐기된 [LocalBroadcastManager](https://developer.android.com/jetpack/androidx/releases/localbroadcastmanager) 를 [LiveData](https://developer.android.com/topic/libraries/architecture/livedata) 및 [SharedFlow](https://developer.android.com/kotlin/flow/stateflow-and-sharedflow) 로 대체
 * `개선` Gradle 빌드 스크립트에서 7z 형식 파일의 해제 효율 향상
@@ -841,11 +841,11 @@ Auto.js 최종 오픈 소스 버전 `4.1.1 Alpha2` 와 비교하여 AutoJs6는 �
 * `개선` Gradle convention plugin 을 사용하여 로컬 AAR 라이브러리 로딩 로직을 단순화
 * `개선` Gradle 9 적응을 위해 "android.enableJetifier=true" Gradle 설정 옵션 제거
 * `개선` 빌드 환경 차이를 줄이기 위해 sourceCompatibility/targetCompatibility 대신 [Toolchain](https://docs.gradle.org/current/userguide/toolchains.html) 사용
-* `개선` 일부 의존성 또는 로컬 라이브러리 버전 조정 _[`CHANGELOG.md`](http://project.autojs6.com/blob/master/app/src/main/assets-app/doc/CHANGELOG.md#v670)_
+* `개선` 일부 의존성 또는 로컬 라이브러리 버전 조정 _[`CHANGELOG.md`](https://github.com/SuperMonster003/AutoJs6/blob/master/app/src/main/assets-app/doc/CHANGELOG.md#v670)_
 
 ##### 더 많은 릴리스 기록을 보려면 다음을 참조하세요
 
-* [CHANGELOG.md](http://project.autojs6.com/blob/master/app/src/main/assets-app/doc/CHANGELOG-ko.md)
+* [CHANGELOG.md](https://github.com/SuperMonster003/AutoJs6/blob/master/app/src/main/assets-app/doc/CHANGELOG-ko.md)
 
 ******
 
@@ -959,7 +959,7 @@ Android Studio 메인 화면에서 `Get from VCS (버전 관리 시스템에서 
 - 좌측의 `Build Project` (망치 아이콘) 버튼을 클릭하여 프로젝트 빌드를 시작합니다. 기본 단축키는 CTRL + F9입니다
 - 빌드가 완료될 때까지 기다립니다. `Builder Output` 탭에 "BUILD SUCCESSFUL in 1h 17m 34s"와 같은 메시지가 표시됩니다
 
-빌드에 실패하면, 에러 메시지를 AutoJs6 프로젝트의 [Issues](http://issues.autojs6.com) 페이지에 보고할 수 있습니다.
+빌드에 실패하면, 에러 메시지를 AutoJs6 프로젝트의 [Issues](https://github.com/SuperMonster003/AutoJs6/issues) 페이지에 보고할 수 있습니다.
 
 > 참고: 앱 빌드 및 실행에 대한 자세한 내용은 [Android Docs](https://developer.android.com/studio/run?hl=en)를 참조하십시오
 
@@ -1010,7 +1010,7 @@ AutoJs6 프로젝트에는 다양한 빌드 변형이 있습니다. 그 중 "inr
 
 - AutoJs6 [app:bundle]
 
-디버그 빌드 과정의 산출물을 패키징합니다. 이는 주로 [AutoJs6 타입 정의](http://dts-project.autojs6.com) 프로젝트를 위한 것입니다.
+디버그 빌드 과정의 산출물을 패키징합니다. 이는 주로 [AutoJs6 타입 정의](https://github.com/SuperMonster003/AutoJs6-TypeScript-Declarations) 프로젝트를 위한 것입니다.
 
 작업 실행 후, AutoJs6 프로젝트의 최신 JAR 파일이 생성됩니다. [Android d.ts Generator](https://github.com/NativeScript/android-dts-generator) (by [NativeScript](https://github.com/NativeScript)) 도구를 이용하여 AutoJs6 메인 앱의 타입 정의(d.ts 형식)를 생성할 수 있습니다.
 
@@ -1041,15 +1041,15 @@ AutoJs6에서 실행 가능한 스크립트를 개발하려면 적합한 개발 
 
 PC에서 스크립트를 작성하고 디버깅하려면 VSCode 플러그인을 사용하여 PC와 휴대폰을 연결할 수 있습니다:
 
-- [AutoJs6-VSCode-Extension](http://vscext-project.autojs6.com) - AutoJs6 디버거 (VSCode 플랫폼 플러그인)
+- [AutoJs6-VSCode-Extension](https://github.com/SuperMonster003/AutoJs6-VSCode-Extension) - AutoJs6 디버거 (VSCode 플랫폼 플러그인)
 
 개발 도구를 사용하여 코드를 작성할 때, 코드 자동 완성 기능은 개발자를 더 잘 도울 수 있습니다:
 
-- [AutoJs6-TypeScript-Declarations](http://dts-project.autojs6.com) - AutoJs6 선언 파일 (코드 자동 완성)
+- [AutoJs6-TypeScript-Declarations](https://github.com/SuperMonster003/AutoJs6-TypeScript-Declarations) - AutoJs6 선언 파일 (코드 자동 완성)
 
 코드를 작성할 때, AutoJs6 관련 API 및 사용 방법을 문서에서 조회할 수 있습니다:
 
-- [AutoJs6-Documentation](http://docs-project.autojs6.com) - AutoJs6 문서
+- [AutoJs6-Documentation](https://github.com/SuperMonster003/AutoJs6-Documentation) - AutoJs6 문서
 
 기존의 스크립트 개발 프로젝트는 개인 스크립트 프로젝트 창작에 영감을 줄 수 있습니다:
 
