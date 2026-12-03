@@ -50,11 +50,10 @@
     <string name="content_failed_to_determine_index_of_theme_color_item">Impossible de déterminer l\'index de l\'élément de couleur du thème</string>
     <string name="content_failed_to_locate_library_for_theme_color">Impossible de localiser la bibliothèque de couleurs pour la couleur du thème</string>
     <string name="content_failed_to_retrieve_changelog_of_current_language_with_zh_hans_release_notes_fallback">Impossible de récupérer le journal des modifications pour la langue actuellement affichée. Vous pouvez réessayer plus tard.\n\nLes notes de version en \"chinois simplifié (zh-Hans)\" seront affichées temporairement.</string>
-    <string name="content_github_feedback">Une page web sera lancée pour signaler un problème.\nUn compte pour GitHub peut être nécessaire.</string>
     <string name="content_plugin_package_cache_clear">Supprimer les paquets conservés par le centre des plugins (%1$s)? Ils seront téléchargés à nouveau au besoin.</string>
     <string name="content_way_of_output_for_recorded_script">Sélectionnez un mode de sortie pour le script enregistré</string>
     <string name="current_available_abi_options">Liste actuelle des options \"abi\" disponibles</string>
-    <string name="description_about_app_and_developer_preference">AutoJs6 est un outil JavaScript automatisé pour Android, qui est open-source et cloné de \"hyb1996/Auto.js\".\n\nPour demander de l\'aide ou des commentaires, allez sur GitHub issues ou rejoignez le groupe Tencent QQ 690946137.</string>
+    <string name="description_about_app_and_developer_preference">AutoJs6 est un outil JavaScript automatisé pour Android, qui est open-source et cloné de \"hyb1996/Auto.js\".\n\nCe projet n\'est plus maintenu. Son code source et les discussions passées restent consultables sur le dépôt GitHub.</string>
     <string name="description_about_app_tips_preference">1. Maintenez enfoncée l\'icône de l\'application sur la page \"À propos de l\'application et du développeur\" pour accéder à la page des options de développement d\'AutoJs6.</string>
     <string name="description_accessibility_service">Le service d\'accessibilité est la capacité centrale d\'AutoJs6 pour l\'automatisation. Il sert à lire les informations des contrôles à l\'écran et à simuler des interactions telles que [ appuyer / faire glisser / saisir ].\n\nLa plupart des fonctions liées à l\'automatisation, ainsi que des outils comme l\'analyse de mise en page, nécessitent l\'activation du service d\'accessibilité pour fonctionner correctement.</string>
     <string name="description_ace_action_favorites">Les actions favorites enregistrent les actions de l\'éditeur utilisées fréquemment, comme exécuter, enregistrer, mettre en forme, utiliser les actions de menu, effectuer un appui prolongé et modifier les paramètres de l\'éditeur. Appuyez sur l\'étoile pour ouvrir la liste, sur un élément pour répéter l\'action, maintenez l\'étoile pour répéter l\'action la plus récente, faites glisser les éléments pour les réorganiser, balayez vers la droite pour les épingler ou les désépingler et vers la gauche pour les supprimer.</string>
@@ -87,7 +86,7 @@
     <string name="description_designer_changed_file_reload_or_keep">3-Block Compose a enregistré ce fichier. Recharger remplace le texte de l\'éditeur par le fichier enregistré et supprime les modifications non enregistrées faites ici; annuler conserve le texte de l\'éditeur.</string>
     <string name="description_dex_compiler_experimental_preference">L\'expérimentation est désactivée par défaut. Une fois activée, runtime.loadJar préfère le provider de composant exact explicitement sélectionné et signé comme l\'hôte pour les fichiers JAR bruts. Un échec du provider déclenche un seul repli vers D8/dx intégré; l\'annulation ne déclenche aucun repli. Le chargement AAR utilise toujours le chemin intégré.</string>
     <string name="description_display_over_other_app">L\'autorisation \"afficher par-dessus les autres applications\" permet à AutoJs6 d\'afficher des fenêtres flottantes ou un bouton flottant au-dessus des autres applications, afin d\'exécuter rapidement des actions ou de consulter des informations sur n\'importe quel écran.\n\nNote : si cette autorisation n\'est pas accordée, les fenêtres flottantes et le bouton flottant peuvent ne pas s\'afficher ou ne pas fonctionner correctement.</string>
-    <string name="description_documentation_source_preference">Documentation hors ligne: Elle est fournie par le plugin officiel Offline Docs installé séparément. Aucune connexion réseau n\'est requise et elle peut être mise à jour indépendamment d\'AutoJs6.\nDocumentation en ligne: Elle utilise le site de documentation en ligne et nécessite une connexion réseau. Son contenu reste à jour.\n\nRemarque: Pour optimiser l\'expérience de lecture des documents en ligne, il est recommandé d\'utiliser un dispositif d\'affichage grand écran tel qu\'un moniteur de bureau.\nRemarque: A partir de la version 6.2.0, la documentation est encore dans les phases préliminaires de développement, et la plupart du contenu n\'a pas encore été écrit ou mis à jour.</string>
+    <string name="description_documentation_source_preference">Documentation hors ligne: Elle est fournie par le plugin officiel Offline Docs installé séparément. Aucune connexion réseau n\'est requise.\nDocumentation en ligne: Elle utilise le site de documentation en ligne et nécessite une connexion réseau.\n\nRemarque: AutoJs6 n\'est plus maintenu et la documentation n\'est plus mise à jour.\nRemarque: Pour optimiser l\'expérience de lecture des documents en ligne, il est recommandé d\'utiliser un dispositif d\'affichage grand écran tel qu\'un moniteur de bureau.</string>
     <string name="description_documentation_source_preference_more">Les conditions suivantes doivent être remplies pour la prise en charge du thème sombre sur les pages de la documentation :\n1. Le mode nuit d\'AutoJs6 est activé\n2. WebView du système Android (ou des navigateurs comme Google Chrome) :\n- Android API Level 29 (Android 10) [Q] et supérieur : version >= 76\n- Android API Niveau 28 (Android 9) [P] et inférieur : version >= 105</string>
     <string name="description_editor_breakpoint_markers_enabled_preference">Affichez ou masquez les repères de points d\'arrêt dans la gouttière de l\'éditeur. Les données des points d\'arrêt et les actions du menu de débogage restent disponibles.</string>
     <string name="description_editor_code_highlight_threshold">Détermine si la coloration syntaxique est activée selon la taille du fichier.\nPour les gros fichiers, la désactivation de la coloration syntaxique peut améliorer dans une certaine mesure l\'efficacité du chargement.</string>
@@ -174,7 +173,6 @@
     <string name="dialog_button_history">Historique</string>
     <string name="dialog_button_homepage">Accueil</string>
     <string name="dialog_button_ignore_current_update">Ignorer</string>
-    <string name="dialog_button_join_group">Rejoindre le groupe</string>
     <string name="dialog_button_manager">Gestionnaire</string>
     <string name="dialog_button_minimize">Réduire</string>
     <string name="dialog_button_next_step">Suivant</string>
@@ -847,7 +845,7 @@
     <string name="text_about">À propos</string>
     <string name="text_about_app_and_developer">A propos de l\'application et du développeur</string>
     <string name="text_about_app_tips">Conseils</string>
-    <string name="text_about_functions_feedback">Commentaires</string>
+    <string name="text_about_functions_github">GitHub</string>
     <string name="text_about_functions_licenses">Licences</string>
     <string name="text_about_functions_release_history">@string/text_release_history</string>
     <string name="text_about_functions_update">Mise à jour</string>
@@ -876,9 +874,9 @@
     <string name="text_ace_editor_font_download_all_running">Le téléchargement de toutes les polices est déjà en cours</string>
     <string name="text_ace_editor_font_download_confirmation" formatted="true">Télécharger %1$s (%2$s)?</string>
     <string name="text_ace_editor_font_download_failed" formatted="true">Échec du téléchargement de la police: %1$s</string>
-    <string name="text_ace_editor_font_download_required_for_preview">Téléchargez cette police pour l’aperçu</string>
+    <string name="text_ace_editor_font_download_required_for_preview">Téléchargez cette police pour l\'aperçu</string>
     <string name="text_ace_editor_font_feature_cn">CN / SC (chinois simplifié)</string>
-    <string name="text_ace_editor_font_feature_nerd">Nerd / NF (glyphes d’icônes)</string>
+    <string name="text_ace_editor_font_feature_nerd">Nerd / NF (glyphes d\'icônes)</string>
     <string name="text_ace_editor_font_feature_variable">Var (police variable)</string>
     <string name="text_ace_editor_font_integrity_failed">La police téléchargée n\'a pas passé la vérification d\'intégrité</string>
     <string name="text_ace_editor_font_license">Licence</string>
@@ -972,7 +970,7 @@
     <string name="text_apply_as_theme_color">Appliquer comme couleur du thème</string>
     <string name="text_archive_extraction_cancelled">Extraction de l\'archive annulée</string>
     <string name="text_archive_extraction_completed">Extrait vers %1$s</string>
-    <string name="text_archive_extraction_destination">Destination de l’extraction</string>
+    <string name="text_archive_extraction_destination">Destination de l\'extraction</string>
     <string name="text_archive_extraction_progress">Extraction de %1$d sur %2$d</string>
     <string name="text_archive_format_path_segment">%1$s [%2$s]</string>
     <string name="text_archiving_project_files">Archivage des fichiers du projet</string>
@@ -1375,7 +1373,6 @@
     <string name="text_designer_changed_file_title">Fichier modifié par le concepteur</string>
     <string name="text_destination">Destination</string>
     <string name="text_deuteranopia">Deutéranopie (vert)</string>
-    <string name="text_developer_details_under_development">Les détails du développeur sont en cours de développement</string>
     <string name="text_dex_compiler_hint_busy">Le plug-in était occupé. AutoJs6 a utilisé le compilateur intégré; réessayez dans un instant si nécessaire.</string>
     <string name="text_dex_compiler_hint_fallback">Le chemin du plug-in n\'a pas pu se terminer en toute sécurité. AutoJs6 a utilisé une fois le compilateur intégré pour la même requête.</string>
     <string name="text_dex_compiler_hint_timeout">Le plug-in a expiré. AutoJs6 a utilisé le compilateur intégré et contournera ce provider pendant le reste du processus.</string>
@@ -1938,7 +1935,7 @@
     <string name="text_memory_updated_at_value">%1$s (actualisé toutes les %2$s)</string>
     <string name="text_merge_similar_colors">Fusionner les couleurs similaires</string>
     <string name="text_monthly_task">Tâche mensuelle</string>
-    <string name="text_more_information">Plus d’informations</string>
+    <string name="text_more_information">Plus d\'informations</string>
     <string name="text_mount">Monter</string>
     <string name="text_mount_path">Chemin de montage</string>
     <string name="text_move_aborted_same_path">Le chemin source est identique au chemin de destination; déplacement annulé.</string>
@@ -2177,7 +2174,6 @@
     <string name="text_plugin_about_collaborator">Collaborateur</string>
     <string name="text_plugin_about_details">Détails</string>
     <string name="text_plugin_about_github_project_page">Projet GitHub</string>
-    <string name="text_plugin_about_report_issue">Signaler un problème</string>
     <string name="text_plugin_activated">Activé</string>
     <string name="text_plugin_activation_recommended">Activation recommandée</string>
     <string name="text_plugin_additional_variants">Autres variantes de plugins</string>
@@ -2208,15 +2204,15 @@
     <string name="text_plugin_choose_abi_to_install">Choisir l\'ABI à télécharger et installer</string>
     <string name="text_plugin_deferred_empty_hint">Aucun plugin différé pour le moment</string>
     <string name="text_plugin_deferred_installed_version">Installé: %1$s</string>
-    <string name="text_plugin_deferred_notice">Les dernières versions de ces plugins nécessitent une version plus élevée d\'AutoJs6, elles ne peuvent donc pas encore être installées depuis le Centre des plugins. Elles reviendront dans la liste des plugins dès qu\'une nouvelle version d\'AutoJs6 sera publiée.</string>
-    <string name="text_plugin_deferred_notice_with_published_host">Les dernières versions de ces plugins nécessitent une version d\'AutoJs6 plus élevée que la version publiée %1$s (versionCode: %2$d), elles ne peuvent donc pas encore être installées depuis le Centre des plugins. Elles reviendront dans la liste des plugins dès qu\'une nouvelle version d\'AutoJs6 sera publiée.</string>
+    <string name="text_plugin_deferred_notice">Les dernières versions de ces plugins nécessitent une version plus élevée d\'AutoJs6, elles ne peuvent donc pas être installées depuis le Centre des plugins. AutoJs6 n\'est plus maintenu et aucune nouvelle version ne sera publiée.</string>
+    <string name="text_plugin_deferred_notice_with_published_host">Les dernières versions de ces plugins nécessitent une version d\'AutoJs6 plus élevée que la version publiée %1$s (versionCode: %2$d), elles ne peuvent donc pas être installées depuis le Centre des plugins. AutoJs6 n\'est plus maintenu et aucune nouvelle version ne sera publiée.</string>
     <string name="text_plugin_deferred_plugins">Plugins différés</string>
     <string name="text_plugin_deferred_plugins_with_count">Plugins différés (%1$d)</string>
     <string name="text_plugin_deferred_requires_host_version">versionCode d\'AutoJs6 requis: %1$d</string>
     <string name="text_plugin_download_again">Retélécharger</string>
     <string name="text_plugin_download_and_install">Télécharger et installer</string>
     <string name="text_plugin_download_cd_cancel">Annuler le téléchargement de %1$s</string>
-    <string name="text_plugin_download_cd_deferred">%1$s ne peut pas encore être installé</string>
+    <string name="text_plugin_download_cd_deferred">%1$s ne peut pas être installé</string>
     <string name="text_plugin_download_cd_download">Installer %1$s</string>
     <string name="text_plugin_download_cd_failure">Échec du téléchargement de %1$s, afficher la raison</string>
     <string name="text_plugin_download_cd_install">Installer %1$s téléchargé</string>
@@ -2382,20 +2378,20 @@
     <string name="text_privileged_edit_unsupported">Ce fichier ou système de fichiers ne permet pas un remplacement sûr conservant ses attributs. Vos modifications ont été conservées. Utilisez Enregistrer sous pour conserver une copie distincte.</string>
     <string name="text_process_exit_history">Historique des arrêts de processus</string>
     <string name="text_process_exit_history_anr">Application sans réponse</string>
-    <string name="text_process_exit_history_crash">Plantage de l’application</string>
+    <string name="text_process_exit_history_crash">Plantage de l\'application</string>
     <string name="text_process_exit_history_current_app">Application actuelle: %1$s %2$s (%3$d)</string>
     <string name="text_process_exit_history_empty">Aucun arrêt système enregistré sur cette période.</string>
-    <string name="text_process_exit_history_failed">Impossible de lire l’historique des arrêts. Veuillez réessayer.</string>
+    <string name="text_process_exit_history_failed">Impossible de lire l\'historique des arrêts. Veuillez réessayer.</string>
     <string name="text_process_exit_history_low_memory">Arrêt par manque de mémoire système</string>
     <string name="text_process_exit_history_memory_limiter">Limite de mémoire système atteinte</string>
     <string name="text_process_exit_history_no_description">Aucune description système.</string>
     <string name="text_process_exit_history_record">%1$s\nProcessus: %2$s (PID %3$d)\n%4$s\nMotif système: %5$s (%6$d), état: %7$d\nPSS / RSS: %8$d / %9$d KiB\n%10$s</string>
-    <string name="text_process_exit_history_scope">Jusqu’à %1$d enregistrements système des %2$d derniers jours de cette installation, pour les processus associés à cette application. Les sorties normales et les arrêts système sont inclus; un enregistrement ne signifie pas toujours un plantage. L’historique peut être incomplet. PSS / RSS sont les derniers échantillons système, pas la mémoire utilisée à l’arrêt; 0 indique un échantillon absent. Les enregistrements peuvent provenir d’une version antérieure.</string>
+    <string name="text_process_exit_history_scope">Jusqu\'à %1$d enregistrements système des %2$d derniers jours de cette installation, pour les processus associés à cette application. Les sorties normales et les arrêts système sont inclus; un enregistrement ne signifie pas toujours un plantage. L\'historique peut être incomplet. PSS / RSS sont les derniers échantillons système, pas la mémoire utilisée à l\'arrêt; 0 indique un échantillon absent. Les enregistrements peuvent provenir d\'une version antérieure.</string>
     <string name="text_process_exit_history_self_exit">Sortie volontaire du processus</string>
     <string name="text_process_exit_history_system">Arrêt système; voir le motif et la description</string>
     <string name="text_process_exit_history_unknown">Arrêt non classé; voir le motif et la description</string>
-    <string name="text_process_exit_history_unsupported">L’historique des arrêts nécessite Android 11 ou ultérieur.</string>
-    <string name="text_process_exit_history_user_stop">Arrêt demandé par l’utilisateur ou le système</string>
+    <string name="text_process_exit_history_unsupported">L\'historique des arrêts nécessite Android 11 ou ultérieur.</string>
+    <string name="text_process_exit_history_user_stop">Arrêt demandé par l\'utilisateur ou le système</string>
     <string name="text_process_log">Journal de processus</string>
     <string name="text_project">Projet</string>
     <string name="text_project_json_reloaded">project.json a été modifié dans l\'éditeur, la page affiche le nouveau contenu</string>

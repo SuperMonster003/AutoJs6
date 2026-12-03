@@ -1014,9 +1014,6 @@
     <string name="text_type_folder">Dossier</string>
     <string name="text_typescript_console">Console TypeScript</string>
     <string name="text_typescript_console_hint">Saisissez une expression ou une instruction TypeScript</string>
-    <string name="text_under_development">En cours de développement</string>
-    <string name="text_under_development_content">La fonctionnalité sera prête à être utilisée dans les prochaines mises à jour.</string>
-    <string name="text_under_development_title">@string/text_under_development</string>
     <string name="text_unknown">Inconnu</string>
     <string name="text_unsupported">Non pris en charge</string>
     <string name="text_updates">Mises à jour</string>

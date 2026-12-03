@@ -5,16 +5,14 @@ import org.json.JSONObject
 /**
  * The GitHub repository of a plugin (plugin-center T56): the `repository {owner, name}` of an index entry, or, for an
  * entry without it (third-party indexes), inferred from the addresses of its releases. Used by the about page ("GitHub
- * project page", "Report an issue") and by the classic release history page (the online CHANGELOG files, T55).
+ * project page") and by the classic release history page (the online CHANGELOG files, T55).
  *
  * zh-CN: 插件的 GitHub 仓库 (plugin-center T56): 索引条目的 `repository {owner, name}`; 条目没有该字段时 (第三方索引) 由其发行条目的地址推断.
- * 供关于页 ("GitHub 项目页", "反馈问题") 与经典发行历史页 (在线 CHANGELOG 文件, T55) 使用.
+ * 供关于页 ("GitHub 项目页") 与经典发行历史页 (在线 CHANGELOG 文件, T55) 使用.
  */
 data class PluginGitHubRepository(val owner: String, val name: String) {
 
     val url: String get() = "https://github.com/$owner/$name"
-
-    val issuesUrl: String get() = "$url/issues"
 
     /**
      * The bundled changelog files on the default branch, in the order of [languageTag], en and the file without a suffix.

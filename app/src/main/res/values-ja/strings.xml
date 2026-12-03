@@ -1015,9 +1015,6 @@
     <string name="text_type_folder">フォルダー</string>
     <string name="text_typescript_console">TypeScript コンソール</string>
     <string name="text_typescript_console_hint">TypeScript の式または文を入力</string>
-    <string name="text_under_development">開発中</string>
-    <string name="text_under_development_content">この機能は, 次の数回のアップデートで使用できるようになる予定です</string>
-    <string name="text_under_development_title">@string/text_under_development</string>
     <string name="text_unknown">不明</string>
     <string name="text_unsupported">非対応</string>
     <string name="text_updates">アップデート</string>

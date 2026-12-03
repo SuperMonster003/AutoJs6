@@ -16,13 +16,10 @@ import com.bumptech.glide.Glide
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.autojs.autojs.core.pref.keys.DialogStateKeys
 import org.autojs.autojs.HostUi
 import org.autojs.autojs.ui.BaseActivity
-import org.autojs.autojs.ui.common.NotAskAgainDialog
 import org.autojs.autojs.ui.settings.PluginReleaseHistorySources
 import org.autojs.autojs.util.ClipboardUtils
-import org.autojs.autojs.util.DialogUtils.widgetThemeColor
 import org.autojs.autojs.util.IntentUtils.startSafely
 import org.autojs.autojs.util.ViewUtils
 import org.autojs.autojs.util.ViewUtils.excludePaddingClippableViewFromBottomNavigationBar
@@ -35,14 +32,16 @@ import org.autojs.autojs6.databinding.ItemPluginAboutFunctionButtonBinding
 /**
  * "About plugin and developer" (plugin-center P16.5, D34): a short about page after the about page of AutoJs6. The plugin's
  * icon, name, version and package name on top; the developer and the collaborators below; the function buttons "GitHub
- * project page" and "Report an issue" (only with a known GitHub repository, T56), "Release history" (greyed out without
- * release history data, T55) and "Details" (the details dialog of the Plugin Center, read only). No key-value list.
+ * project page" (only with a known GitHub repository, T56), "Release history" (greyed out without release history data,
+ * T55) and "Details" (the details dialog of the Plugin Center, read only). No key-value list. The button "Report an issue"
+ * was removed in 6.8.1, the last version of AutoJs6, which no longer asks for feedback.
  * Opened with only the package name, the title and the index source ([launch]); the rest is read from the installed
  * package and the index cache.
  *
  * zh-CN: "关于插件与开发者" (plugin-center P16.5, D34): 参照 AutoJs6 "关于应用与开发者" 页的简版关于页. 顶部为插件图标, 名称, 版本与包名; 其下为开发者与合作者;
- * 功能按钮 "GitHub 项目页" 与 "反馈问题" (仅在已知 GitHub 仓库时出现, T56), "发行历史" (没有发行历史数据时置灰, T55), "详细信息" (插件中心的详情对话框, 只读).
- * 不重复键值清单. 只凭包名, 标题与索引来源打开 ([launch]), 其余信息读取自已安装的包与索引缓存.
+ * 功能按钮 "GitHub 项目页" (仅在已知 GitHub 仓库时出现, T56), "发行历史" (没有发行历史数据时置灰, T55), "详细信息" (插件中心的详情对话框, 只读).
+ * 不重复键值清单. 只凭包名, 标题与索引来源打开 ([launch]), 其余信息读取自已安装的包与索引缓存. "反馈问题" 按钮已在 6.8.1 (AutoJs6 的最后一个版本,
+ * 不再征集反馈) 移除.
  */
 class PluginAboutActivity : BaseActivity() {
 
@@ -170,7 +169,6 @@ class PluginAboutActivity : BaseActivity() {
         val repository = info.repository
         if (repository != null) {
             addFunctionButton(R.drawable.ic_plugin_about_github, R.string.text_plugin_about_github_project_page) { openUrl(repository.url) }
-            addFunctionButton(R.drawable.ic_about_feedback, R.string.text_plugin_about_report_issue) { startFeedback(repository) }
         }
         addFunctionButton(R.drawable.ic_about_release_history, R.string.text_release_history, enabled = info.hasReleaseHistory) {
             if (info.hasReleaseHistory) {
@@ -210,20 +208,6 @@ class PluginAboutActivity : BaseActivity() {
             }
             PluginInfoDialogManager.showPluginInfoDialog(this@PluginAboutActivity, item, readOnly = true)
         }
-    }
-
-    private fun startFeedback(repository: PluginGitHubRepository) {
-        NotAskAgainDialog.Builder(this, DialogStateKeys.ABOUT_START_FEEDBACK_ACTIVITY)
-            .title(R.string.text_prompt)
-            .content(R.string.content_github_feedback)
-            .widgetThemeColor()
-            .negativeText(R.string.dialog_button_cancel)
-            .negativeColorRes(R.color.dialog_button_default)
-            .onNegative { d, _ -> d.dismiss() }
-            .positiveText(R.string.dialog_button_continue)
-            .positiveColorRes(R.color.dialog_button_attraction)
-            .onPositive { _, _ -> openUrl(repository.issuesUrl) }
-            .show() ?: openUrl(repository.issuesUrl)
     }
 
     private fun openUrl(url: String) {

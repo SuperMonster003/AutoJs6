@@ -14,7 +14,7 @@ import com.afollestad.materialdialogs.MaterialDialog
 import com.jaredrummler.android.widget.AnimatedSvgView
 import de.psdev.licensesdialog.LicenseResolver
 import de.psdev.licensesdialog.LicensesDialog
-import org.autojs.autojs.util.DialogUtils.widgetThemeColor
+import org.autojs.autojs.core.plugin.center.PluginGitHubRepository
 import org.autojs.autojs.network.UpdateChecker
 import org.autojs.autojs.network.UpdateChecker.PromptMode
 import org.autojs.autojs.network.update.AppUpdateState
@@ -22,8 +22,6 @@ import org.autojs.autojs.network.update.AppUpdateUi
 import org.autojs.autojs.network.update.AppUpdates
 import kotlinx.coroutines.launch
 import org.autojs.autojs.ui.BaseActivity
-import org.autojs.autojs.core.pref.keys.DialogStateKeys
-import org.autojs.autojs.ui.common.NotAskAgainDialog
 import org.autojs.autojs.util.ClipboardUtils
 import org.autojs.autojs.util.DeviceUtils
 import org.autojs.autojs.util.IntentUtils.startSafely
@@ -85,11 +83,11 @@ open class AboutActivity : BaseActivity() {
     }
 
     private fun setupBindingListeners() {
-        activityBinding.avatarOriginalDeveloper.setOnClickListener { toastForUnderDevelopment() }
-        activityBinding.avatarDeveloper.setOnClickListener { toastForUnderDevelopment() }
+        activityBinding.avatarOriginalDeveloper.setOnClickListener { toastForFirstDeveloperIdentifier() }
+        activityBinding.avatarDeveloper.setOnClickListener { toastForSecondDeveloperIdentifier() }
 
-        activityBinding.avatarOriginalDeveloperUserContents.setOnClickListener { toastForUnderDevelopment() }
-        activityBinding.avatarDeveloperUserContents.setOnClickListener { toastForUnderDevelopment() }
+        activityBinding.avatarOriginalDeveloperUserContents.setOnClickListener { toastForFirstDeveloperIdentifier() }
+        activityBinding.avatarDeveloperUserContents.setOnClickListener { toastForSecondDeveloperIdentifier() }
 
         activityBinding.icon1stDeveloperIdentifier.setOnClickListener { toastForFirstDeveloperIdentifier() }
         activityBinding.icon2ndDeveloperIdentifier.setOnClickListener { toastForSecondDeveloperIdentifier() }
@@ -108,7 +106,7 @@ open class AboutActivity : BaseActivity() {
             }
         }
         functionsButtonsBinding.aboutFunctionsButtonReleaseHistory.setOnClickListener { showReleaseHistory() }
-        functionsButtonsBinding.aboutFunctionsButtonFeedback.setOnClickListener { startFeedbackActivity() }
+        functionsButtonsBinding.aboutFunctionsButtonGithub.setOnClickListener { launchGithubProjectPage() }
     }
 
     override fun onResume() {
@@ -155,10 +153,6 @@ open class AboutActivity : BaseActivity() {
     //    void share() {
     //        IntentUtils.shareText(this, getString(R.string.share_app));
     //    }
-
-    private fun toastForUnderDevelopment() {
-        ViewUtils.showToast(this, R.string.text_developer_details_under_development)
-    }
 
     private fun showDeviceInfo() {
         MaterialDialog.Builder(this)
@@ -213,27 +207,17 @@ open class AboutActivity : BaseActivity() {
         DisplayReleaseHistoryActivity.launch(this)
     }
 
-    private fun startFeedbackActivity() {
-        NotAskAgainDialog.Builder(this, DialogStateKeys.ABOUT_START_FEEDBACK_ACTIVITY)
-            .title(R.string.text_prompt)
-            .content(R.string.content_github_feedback)
-            .widgetThemeColor()
-            .negativeText(R.string.dialog_button_cancel)
-            .negativeColorRes(R.color.dialog_button_default)
-            .onNegative { d, _ -> d.dismiss() }
-            .positiveText(R.string.dialog_button_continue)
-            .positiveColorRes(R.color.dialog_button_attraction)
-            .onPositive { _, _ -> launchGithubIssuesPage() }
-            .show() ?: launchGithubIssuesPage()
-    }
-
-    private fun launchGithubIssuesPage() {
+    private fun launchGithubProjectPage() {
         Intent(Intent.ACTION_VIEW)
-            .setData(getString(R.string.url_github_autojs6_issues).toUri())
+            .setData(HOST_REPOSITORY.url.toUri())
             .startSafely(this)
     }
 
     companion object {
+
+        // The GitHub project page of AutoJs6, the same address as the "GitHub project page" button of a plugin's about page.
+        // zh-CN: AutoJs6 的 GitHub 项目页, 与插件关于页 "GitHub 项目页" 按钮的地址形式相同.
+        private val HOST_REPOSITORY = PluginGitHubRepository(owner = "SuperMonster003", name = "AutoJs6")
 
         fun launch(context: Context) {
             Intent(context, AboutActivity::class.java)

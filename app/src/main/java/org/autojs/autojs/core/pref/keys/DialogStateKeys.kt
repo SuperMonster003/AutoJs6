@@ -92,7 +92,7 @@ object DialogStateKeys : SettingsDomain {
     @JvmField
     val EDITOR_DEBUG_LONG_CLICK_HINT = StateKey.bool(name = "editor.debug.long_click_hint", default = SettingDefault.of(true))
 
-    /** About page > feedback: the GitHub issue page is about to open (the simple class name of `AboutActivity` with a suffix). */
+    /** About page > feedback, before the GitHub issue page opened (the simple class name of `AboutActivity` with a suffix); no dialog asks it since 6.8.1, kept registered. */
     @JvmField
     val ABOUT_START_FEEDBACK_ACTIVITY = StateKey.bool(name = "AboutActivity.start_feedback_activity", default = SettingDefault.of(true))
 

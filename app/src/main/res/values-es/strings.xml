@@ -1014,9 +1014,6 @@
     <string name="text_type_folder">Carpeta</string>
     <string name="text_typescript_console">Consola TypeScript</string>
     <string name="text_typescript_console_hint">Introduzca una expresión o sentencia TypeScript</string>
-    <string name="text_under_development">En desarrollo</string>
-    <string name="text_under_development_content">La función estará lista para su uso en las próximas actualizaciones</string>
-    <string name="text_under_development_title">@string/text_under_development</string>
     <string name="text_unknown">Desconocido</string>
     <string name="text_unsupported">No compatible</string>
     <string name="text_updates">Actualizaciones</string>

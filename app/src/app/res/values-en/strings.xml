@@ -47,11 +47,10 @@
     <string name="content_failed_to_determine_index_of_theme_color_item">Failed to determine the index of the theme color item</string>
     <string name="content_failed_to_locate_library_for_theme_color">Failed to locate the color library for the theme color</string>
     <string name="content_failed_to_retrieve_changelog_of_current_language_with_zh_hans_release_notes_fallback">Failed to retrieve the changelog for the currently displayed language. You can try again later.\n\nFor now, the release notes for \"Simplified Chinese (zh-Hans)\" will be shown temporarily.</string>
-    <string name="content_github_feedback">A web page will be launched to report an issue.\nAn account for GitHub may be needed.</string>
     <string name="content_plugin_package_cache_clear">Delete the packages Plugin Center keeps (%1$s)? They are downloaded again when needed.</string>
     <string name="content_way_of_output_for_recorded_script">Select a way of output for recorded script</string>
     <string name="current_available_abi_options">Current available \"abi\" options</string>
-    <string name="description_about_app_and_developer_preference">AutoJs6 is a JavaScript automated tool for android, which is open-source and cloned from \"hyb1996/Auto.js\".\n\nTo ask for help or feedback, go to GitHub issues or join Tencent QQ group 690946137.</string>
+    <string name="description_about_app_and_developer_preference">AutoJs6 is a JavaScript automated tool for android, which is open-source and cloned from \"hyb1996/Auto.js\".\n\nThis project is no longer maintained. Its source code and past discussions remain available in the GitHub repository.</string>
     <string name="description_about_app_tips_preference">1. Press and hold the app icon on the \"About app and developer\" page to jump to AutoJs6 developer options page</string>
     <string name="description_accessibility_service">The accessibility service is AutoJs6\'s core capability for automation. It is used to read on-screen widget information and simulate interactions such as [ click / swipe / input ].\n\nMost automation-related functions, as well as tools like layout analysis, require the accessibility service to be enabled to work properly.</string>
     <string name="description_ace_action_favorites">Action favorites records editor actions you use often, such as run, save, formatting, menu actions, long-press actions, and editor setting actions. Tap the star button to open this list, tap an item to repeat the action, long-press the star button to repeat the most recent action, drag items to reorder them, swipe right to pin or unpin, and swipe left to delete.</string>
@@ -84,7 +83,7 @@
     <string name="description_designer_changed_file_reload_or_keep">3-Block Compose saved this file. Reloading replaces the editor text with the saved file and discards the unsaved changes made here; cancel keeps the editor text.</string>
     <string name="description_dex_compiler_experimental_preference">Disabled by default. When enabled, runtime.loadJar prefers the explicitly selected exact-component provider signed like the host for raw JAR files. Provider failures fall back once to built-in D8/dx; cancellation does not fall back. AAR loading always uses the built-in path.</string>
     <string name="description_display_over_other_app">The \"display over other apps\" permission allows AutoJs6 to show floating windows or a floating button above other apps, enabling quick actions or information viewing on any screen.\n\nNote: without this permission, floating windows and the floating button may not be shown or may not work properly.</string>
-    <string name="description_documentation_source_preference">Offline docs: Provided by the separately installed official Offline Docs plugin. No network connection is required, and the documentation can be updated independently of AutoJs6.\nOnline docs: Uses the online documentation site and requires a network connection. The content is kept up to date.\n\nNote: To maximize the reading experience of online documents, it is recommended to use a widescreen display device such as a desktop monitor.\nNote: As of version 6.2.0, the documentation is still in the preliminary stages of development, and most of the content has not yet been written or updated.</string>
+    <string name="description_documentation_source_preference">Offline docs: Provided by the separately installed official Offline Docs plugin. No network connection is required.\nOnline docs: Uses the online documentation site and requires a network connection.\n\nNote: AutoJs6 is no longer maintained, and the documentation is no longer updated.\nNote: To maximize the reading experience of online documents, it is recommended to use a widescreen display device such as a desktop monitor.</string>
     <string name="description_documentation_source_preference_more">The following conditions must be met for dark theme support on document pages:\n1. AutoJs6 has night mode enabled\n2. Android System WebView (or browsers like Google Chrome):\n- Android API Level 29 (Android 10) [Q] and above: version >= 76\n- Android API Level 28 (Android 9) [P] and below: version >= 105</string>
     <string name="description_editor_breakpoint_markers_enabled_preference">Show or hide breakpoint markers in the editor gutter. Breakpoint data and debug menu actions remain available.</string>
     <string name="description_editor_code_highlight_threshold">Determines whether syntax highlighting is enabled based on file size.\nFor large files, disabling syntax highlighting can improve file loading efficiency to some extent.</string>
@@ -171,7 +170,6 @@
     <string name="dialog_button_history">History</string>
     <string name="dialog_button_homepage">Homepage</string>
     <string name="dialog_button_ignore_current_update">Ignore</string>
-    <string name="dialog_button_join_group">Join group</string>
     <string name="dialog_button_manager">Manager</string>
     <string name="dialog_button_minimize">Minimize</string>
     <string name="dialog_button_next_step">Next</string>
@@ -844,7 +842,7 @@
     <string name="text_about">About</string>
     <string name="text_about_app_and_developer">About app and developer</string>
     <string name="text_about_app_tips">Tips</string>
-    <string name="text_about_functions_feedback">Feedback</string>
+    <string name="text_about_functions_github">GitHub</string>
     <string name="text_about_functions_licenses">Licenses</string>
     <string name="text_about_functions_release_history">@string/text_release_history</string>
     <string name="text_about_functions_update">Update</string>
@@ -1372,7 +1370,6 @@
     <string name="text_designer_changed_file_title">File changed by the designer</string>
     <string name="text_destination">Destination</string>
     <string name="text_deuteranopia">Deuteranopia (green-blind)</string>
-    <string name="text_developer_details_under_development">Developer details is under development</string>
     <string name="text_dex_compiler_hint_busy">The plugin was busy. AutoJs6 used its built-in compiler; retry after a moment if needed.</string>
     <string name="text_dex_compiler_hint_fallback">The plugin path could not finish safely. AutoJs6 used its built-in compiler once for the same request.</string>
     <string name="text_dex_compiler_hint_timeout">The plugin timed out. AutoJs6 used its built-in compiler and bypasses the provider for the rest of this process.</string>
@@ -2174,7 +2171,6 @@
     <string name="text_plugin_about_collaborator">Collaborator</string>
     <string name="text_plugin_about_details">Details</string>
     <string name="text_plugin_about_github_project_page">GitHub project</string>
-    <string name="text_plugin_about_report_issue">Report issue</string>
     <string name="text_plugin_activated">Activated</string>
     <string name="text_plugin_activation_recommended">Activation recommended</string>
     <string name="text_plugin_additional_variants">Other plugin variants</string>
@@ -2205,15 +2201,15 @@
     <string name="text_plugin_choose_abi_to_install">Choose ABI to download and install</string>
     <string name="text_plugin_deferred_empty_hint">No deferred plugins at the moment</string>
     <string name="text_plugin_deferred_installed_version">Installed: %1$s</string>
-    <string name="text_plugin_deferred_notice">The latest releases of these plugins need a higher version of AutoJs6, so they cannot be installed from Plugin Center yet. They return to the plugin list once a new version of AutoJs6 is published.</string>
-    <string name="text_plugin_deferred_notice_with_published_host">The latest releases of these plugins need a higher version of AutoJs6 than the published %1$s (versionCode: %2$d), so they cannot be installed from Plugin Center yet. They return to the plugin list once a new version of AutoJs6 is published.</string>
+    <string name="text_plugin_deferred_notice">The latest releases of these plugins need a higher version of AutoJs6, so they cannot be installed from Plugin Center. AutoJs6 is no longer maintained, and no new version will be published.</string>
+    <string name="text_plugin_deferred_notice_with_published_host">The latest releases of these plugins need a higher version of AutoJs6 than the published %1$s (versionCode: %2$d), so they cannot be installed from Plugin Center. AutoJs6 is no longer maintained, and no new version will be published.</string>
     <string name="text_plugin_deferred_plugins">Deferred plugins</string>
     <string name="text_plugin_deferred_plugins_with_count">Deferred plugins (%1$d)</string>
     <string name="text_plugin_deferred_requires_host_version">Requires AutoJs6 versionCode: %1$d</string>
     <string name="text_plugin_download_again">Download again</string>
     <string name="text_plugin_download_and_install">Download and install</string>
     <string name="text_plugin_download_cd_cancel">Cancel the download of %1$s</string>
-    <string name="text_plugin_download_cd_deferred">%1$s cannot be installed yet</string>
+    <string name="text_plugin_download_cd_deferred">%1$s cannot be installed</string>
     <string name="text_plugin_download_cd_download">Install %1$s</string>
     <string name="text_plugin_download_cd_failure">Download of %1$s failed, show the reason</string>
     <string name="text_plugin_download_cd_install">Install the downloaded %1$s</string>

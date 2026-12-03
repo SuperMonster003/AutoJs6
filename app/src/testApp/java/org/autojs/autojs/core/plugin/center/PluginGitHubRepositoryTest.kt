@@ -29,7 +29,6 @@ class PluginGitHubRepositoryTest {
     @Test
     fun addressesFollowTheRepository() {
         assertEquals("https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Maple-Image", maple.url)
-        assertEquals("https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Maple-Image/issues", maple.issuesUrl)
         val base = "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Maple-Image/HEAD/app/src/main/assets/doc"
         assertEquals(listOf("$base/CHANGELOG-zh-Hant-TW.md", "$base/CHANGELOG-en.md", "$base/CHANGELOG.md"), maple.changelogUrls("zh-Hant-TW"))
         assertEquals(listOf("$base/CHANGELOG-en.md", "$base/CHANGELOG.md"), maple.changelogUrls("en"))

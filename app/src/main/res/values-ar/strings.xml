@@ -1016,9 +1016,6 @@
     <string name="text_type_folder">مجلد</string>
     <string name="text_typescript_console">وحدة تحكم TypeScript</string>
     <string name="text_typescript_console_hint">أدخل تعبير TypeScript أو عبارة</string>
-    <string name="text_under_development">تحت التطوير</string>
-    <string name="text_under_development_content">ستكون الميزة جاهزة للاستخدام في التحديثات القليلة التالية</string>
-    <string name="text_under_development_title">@string/text_under_development</string>
     <string name="text_unknown">غير معروف</string>
     <string name="text_unsupported">غير مدعوم</string>
     <string name="text_updates">التحديثات</string>

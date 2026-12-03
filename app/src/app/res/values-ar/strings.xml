@@ -52,11 +52,10 @@
     <string name="content_failed_to_determine_index_of_theme_color_item">فشل في تحديد مؤشر عنصر لون الثيم</string>
     <string name="content_failed_to_locate_library_for_theme_color">فشل في تحديد موقع مكتبة الألوان للثيم</string>
     <string name="content_failed_to_retrieve_changelog_of_current_language_with_zh_hans_release_notes_fallback">تعذّر جلب سجل التغييرات للغة المعروضة حاليًا. يمكنك إعادة المحاولة لاحقًا.\n\nسيتم عرض ملاحظات الإصدار باللغة \"الصينية المبسطة (zh-Hans)\" مؤقتًا.</string>
-    <string name="content_github_feedback">سيتم إطلاق صفحة ويب للإبلاغ عن مشكلة.\nقد تكون هناك حاجة إلى حساب GitHub.</string>
     <string name="content_plugin_package_cache_clear">حذف الحزم التي يحتفظ بها مركز الإضافات (%1$s)? سيتم تنزيلها مرة أخرى عند الحاجة.</string>
     <string name="content_way_of_output_for_recorded_script">اختر طريقة إخراج للنصوص المعاد تصميمها</string>
     <string name="current_available_abi_options">القائمة الحالية لخيارات \"abi\" المتاحة</string>
-    <string name="description_about_app_and_developer_preference">AutoJs6 هي أداة آلية لجافا سكريبت لنظام أندرويد ، وهي مفتوحة المصدر ومستنسخة من \"hyb1996 / Auto.js\".\n\nلطلب المساعدة أو التعليقات ، انتقل إلى مشكلات GitHub أو انضم إلى مجموعة Tencent QQ 690946137.</string>
+    <string name="description_about_app_and_developer_preference">AutoJs6 هي أداة آلية لجافا سكريبت لنظام أندرويد, وهي مفتوحة المصدر ومستنسخة من \"hyb1996/Auto.js\".\n\nتوقفت صيانة هذا المشروع. تظل الشيفرة المصدرية والنقاشات السابقة متاحة في مستودع GitHub.</string>
     <string name="description_about_app_tips_preference">1. اضغط مع الاستمرار على رمز التطبيق في صفحة \"حول التطبيق والمطور\" للانتقال إلى صفحة خيارات مطور AutoJs6</string>
     <string name="description_accessibility_service">تُعد خدمة تسهيل الاستخدام القدرة الأساسية في AutoJs6 لتنفيذ الأتمتة. تُستخدم لقراءة معلومات عناصر الواجهة على الشاشة ومحاكاة تفاعلات مثل [ النقر / السحب / الإدخال ].\n\nتتطلب معظم دوال الأتمتة وكذلك أدوات مثل تحليل التخطيط تمكين خدمة تسهيل الاستخدام لكي تعمل بشكل صحيح.</string>
     <string name="description_ace_action_favorites">تسجل مفضلة الإجراءات إجراءات المحرر التي تستخدمها كثيرا, مثل التشغيل والحفظ والتنسيق وإجراءات القائمة وإجراءات الضغط المطول وإجراءات إعدادات المحرر. اضغط زر النجمة لفتح القائمة, واضغط عنصرا لتكرار الإجراء, واضغط زر النجمة مطولا لتكرار أحدث إجراء, واسحب العناصر لإعادة ترتيبها, واسحب يمينا للتثبيت أو إلغاء التثبيت, واسحب يسارا للحذف.</string>
@@ -89,7 +88,7 @@
     <string name="description_designer_changed_file_reload_or_keep">حفظ ⁨3-Block Compose⁩ هذا الملف. إعادة التحميل تستبدل نص المحرر بالملف المحفوظ وتتجاهل التغييرات غير المحفوظة هنا; الإلغاء يحتفظ بنص المحرر.</string>
     <string name="description_dex_compiler_experimental_preference">التجربة معطلة افتراضيا. عند تمكينها, يفضل runtime.loadJar الـ provider المحدد صراحة والموقع بالتوقيع نفسه للمضيف لملفات JAR الخام. عند فشل provider يجري الرجوع مرة واحدة إلى D8/dx المدمج; ولا يؤدي الإلغاء إلى الرجوع. يظل تحميل AAR على المسار المدمج دائما.</string>
     <string name="description_display_over_other_app">يسمح إذن \"العرض فوق التطبيقات الأخرى\" لـ AutoJs6 بعرض نوافذ عائمة أو زر عائم فوق واجهات التطبيقات الأخرى، وذلك لتنفيذ الإجراءات بسرعة أو عرض المعلومات على أي شاشة.\n\nملاحظة: عند عدم منح هذا الإذن، قد لا تظهر النوافذ العائمة والزر العائم أو قد لا يعملان بشكل صحيح.</string>
-    <string name="description_documentation_source_preference">المستندات بلا اتصال: يوفرها مكون Offline Docs الإضافي الرسمي الذي يتم تثبيته بشكل منفصل. لا يلزم اتصال بالشبكة, ويمكن تحديثها بشكل مستقل عن AutoJs6.\nالمستندات عبر الإنترنت: تستخدم موقع المستندات عبر الإنترنت وتتطلب اتصالا بالشبكة. يظل المحتوى محدثا.\n\nملاحظة: للحصول على أفضل تجربة لقراءة المستندات عبر الإنترنت, يوصى باستخدام جهاز عرض بشاشة عريضة مثل شاشة سطح المكتب.\nملاحظة: اعتبارا من الإصدار 6.2.0, لا تزال الوثائق في المراحل الأولية من التطوير, ومعظم المحتوى لم تتم كتابته أو تحديثه بعد.</string>
+    <string name="description_documentation_source_preference">المستندات بلا اتصال: يوفرها مكون Offline Docs الإضافي الرسمي الذي يتم تثبيته بشكل منفصل. لا يلزم اتصال بالشبكة.\nالمستندات عبر الإنترنت: تستخدم موقع المستندات عبر الإنترنت وتتطلب اتصالا بالشبكة.\n\nملاحظة: توقفت صيانة AutoJs6 ولن يتم تحديث المستندات بعد الآن.\nملاحظة: للحصول على أفضل تجربة لقراءة المستندات عبر الإنترنت, يوصى باستخدام جهاز عرض بشاشة عريضة مثل شاشة سطح المكتب.</string>
     <string name="description_documentation_source_preference_more">يجب استيفاء الشروط التالية لدعم النسق الداكن على صفحات المستند:\n1. تم تمكين الوضع الليلي AutoJs6\n2.عرض ويب نظام Android (أو متصفحات مثل Google Chrome):\n- Android API المستوى 29 (Android 10) [Q] وما فوق: الإصدار> = 76\n- مستوى واجهة برمجة تطبيقات Android 28 (Android 9) [P] وما دون: الإصدار> = 105</string>
     <string name="description_editor_breakpoint_markers_enabled_preference">أظهر علامات نقاط التوقف في هامش المحرر أو أخفها. تظل بيانات نقاط التوقف وإجراءات قائمة التصحيح متاحة.</string>
     <string name="description_editor_code_highlight_threshold">يحدد ما إذا كان سيتم تفعيل تمييز الصياغة بناء على حجم الملف.\nبالنسبة للملفات الكبيرة, فإن تعطيل تمييز الصياغة يمكن أن يحسن كفاءة تحميل الملف إلى حد ما.</string>
@@ -176,7 +175,6 @@
     <string name="dialog_button_history">السجل</string>
     <string name="dialog_button_homepage">الصفحة الرئيسية</string>
     <string name="dialog_button_ignore_current_update">تجاهل</string>
-    <string name="dialog_button_join_group">انضم للمجموعة</string>
     <string name="dialog_button_manager">المدير</string>
     <string name="dialog_button_minimize">تصغير</string>
     <string name="dialog_button_next_step">التالي</string>
@@ -849,7 +847,7 @@
     <string name="text_about">حول</string>
     <string name="text_about_app_and_developer">حول التطبيق والمطور</string>
     <string name="text_about_app_tips">نصائح</string>
-    <string name="text_about_functions_feedback">إرسال ملاحظات</string>
+    <string name="text_about_functions_github">GitHub</string>
     <string name="text_about_functions_licenses">التراخيص</string>
     <string name="text_about_functions_release_history">@string/text_release_history</string>
     <string name="text_about_functions_update">تحديث</string>
@@ -1377,7 +1375,6 @@
     <string name="text_designer_changed_file_title">تم تعديل الملف بواسطة المصمم</string>
     <string name="text_destination">الوجهة</string>
     <string name="text_deuteranopia">عمى الأخضر</string>
-    <string name="text_developer_details_under_development">تفاصيل المطور قيد التطوير</string>
     <string name="text_dex_compiler_hint_busy">كانت الإضافة مشغولة. استخدم AutoJs6 المترجم المدمج; أعد المحاولة بعد قليل عند الحاجة.</string>
     <string name="text_dex_compiler_hint_fallback">لم يتمكن مسار الإضافة من الاكتمال بأمان. استخدم AutoJs6 المترجم المدمج مرة واحدة للطلب نفسه.</string>
     <string name="text_dex_compiler_hint_timeout">انتهت مهلة الإضافة. استخدم AutoJs6 المترجم المدمج وسيتجاوز هذا provider حتى نهاية العملية الحالية.</string>
@@ -2179,7 +2176,6 @@
     <string name="text_plugin_about_collaborator">متعاون</string>
     <string name="text_plugin_about_details">التفاصيل</string>
     <string name="text_plugin_about_github_project_page">مشروع GitHub</string>
-    <string name="text_plugin_about_report_issue">الإبلاغ عن مشكلة</string>
     <string name="text_plugin_activated">مفعّل</string>
     <string name="text_plugin_activation_recommended">يوصى بالتفعيل</string>
     <string name="text_plugin_additional_variants">متغيرات الإضافات الأخرى</string>
@@ -2210,15 +2206,15 @@
     <string name="text_plugin_choose_abi_to_install">اختيار ABI للتنزيل والتثبيت</string>
     <string name="text_plugin_deferred_empty_hint">لا توجد إضافات مؤجلة حاليا</string>
     <string name="text_plugin_deferred_installed_version">مثبّت: %1$s</string>
-    <string name="text_plugin_deferred_notice">تتطلب أحدث إصدارات هذه الإضافات إصدارا أعلى من AutoJs6, لذا لا يمكن تثبيتها من مركز الإضافات بعد. ستعود إلى قائمة الإضافات عند نشر إصدار جديد من AutoJs6.</string>
-    <string name="text_plugin_deferred_notice_with_published_host">تتطلب أحدث إصدارات هذه الإضافات إصدارا من AutoJs6 أعلى من الإصدار المنشور %1$s (versionCode: %2$d), لذا لا يمكن تثبيتها من مركز الإضافات بعد. ستعود إلى قائمة الإضافات عند نشر إصدار جديد من AutoJs6.</string>
+    <string name="text_plugin_deferred_notice">تتطلب أحدث إصدارات هذه الإضافات إصدارا أعلى من AutoJs6, لذا لا يمكن تثبيتها من مركز الإضافات. توقفت صيانة AutoJs6 ولن يتم نشر إصدارات جديدة.</string>
+    <string name="text_plugin_deferred_notice_with_published_host">تتطلب أحدث إصدارات هذه الإضافات إصدارا من AutoJs6 أعلى من الإصدار المنشور %1$s (versionCode: %2$d), لذا لا يمكن تثبيتها من مركز الإضافات. توقفت صيانة AutoJs6 ولن يتم نشر إصدارات جديدة.</string>
     <string name="text_plugin_deferred_plugins">الإضافات المؤجلة</string>
     <string name="text_plugin_deferred_plugins_with_count">الإضافات المؤجلة (%1$d)</string>
     <string name="text_plugin_deferred_requires_host_version">versionCode المطلوب لـ AutoJs6: %1$d</string>
     <string name="text_plugin_download_again">إعادة التنزيل</string>
     <string name="text_plugin_download_and_install">تنزيل وتثبيت</string>
     <string name="text_plugin_download_cd_cancel">إلغاء تنزيل %1$s</string>
-    <string name="text_plugin_download_cd_deferred">لا يمكن تثبيت %1$s بعد</string>
+    <string name="text_plugin_download_cd_deferred">لا يمكن تثبيت %1$s</string>
     <string name="text_plugin_download_cd_download">تثبيت %1$s</string>
     <string name="text_plugin_download_cd_failure">فشل تنزيل %1$s, عرض السبب</string>
     <string name="text_plugin_download_cd_install">تثبيت %1$s الذي تم تنزيله</string>

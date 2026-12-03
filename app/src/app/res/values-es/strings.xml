@@ -50,11 +50,10 @@
     <string name="content_failed_to_determine_index_of_theme_color_item">No se pudo determinar el índice del elemento de color del tema</string>
     <string name="content_failed_to_locate_library_for_theme_color">No se pudo localizar la biblioteca de colores para el color del tema</string>
     <string name="content_failed_to_retrieve_changelog_of_current_language_with_zh_hans_release_notes_fallback">No se pudo obtener el registro de cambios correspondiente al idioma mostrado actualmente. Puedes intentarlo de nuevo más tarde.\n\nPor ahora se mostrarán temporalmente las notas de la versión en \"chino simplificado (zh-Hans)\".</string>
-    <string name="content_github_feedback">Se lanzará una página web para informar de un problema.\nPuede ser necesaria una cuenta de GitHub.</string>
     <string name="content_plugin_package_cache_clear">Eliminar los paquetes que conserva el centro de plugins (%1$s)? Se descargarán de nuevo cuando haga falta.</string>
     <string name="content_way_of_output_for_recorded_script">Seleccione una forma de salida para el script recortado</string>
     <string name="current_available_abi_options">Lista actual de opciones de \"abi\" disponibles</string>
-    <string name="description_about_app_and_developer_preference">AutoJs6 es una herramienta automatizada de JavaScript para android, que es de código abierto y clonada de \"hyb1996/Auto.js\".\n\nPara pedir ayuda o comentarios, vaya a las cuestiones de GitHub o únase al grupo Tencent QQ 690946137.</string>
+    <string name="description_about_app_and_developer_preference">AutoJs6 es una herramienta automatizada de JavaScript para android, que es de código abierto y clonada de \"hyb1996/Auto.js\".\n\nEste proyecto ya no se mantiene. Su código fuente y las discusiones anteriores siguen disponibles en el repositorio de GitHub.</string>
     <string name="description_about_app_tips_preference">1. Mantenga pulsado el icono de la aplicación en la página \"Acerca de la aplicación y el desarrollador\" para saltar a la página de opciones de desarrollo de AutoJs6</string>
     <string name="description_accessibility_service">El servicio de accesibilidad es la capacidad central de AutoJs6 para realizar automatización. Se utiliza para leer la información de los controles en pantalla y simular interacciones como [ tocar / deslizar / escribir ].\n\nLa mayoría de las funciones relacionadas con la automatización, así como herramientas como el análisis de diseño, requieren que el servicio de accesibilidad esté habilitado para funcionar correctamente.</string>
     <string name="description_ace_action_favorites">Los favoritos de acciones registran las acciones del editor que se usan con frecuencia, como ejecutar, guardar, aplicar formato, usar acciones de menú, mantener pulsado y cambiar ajustes del editor. Toca el botón de estrella para abrir la lista, toca un elemento para repetir la acción, mantén pulsada la estrella para repetir la acción más reciente, arrastra los elementos para reordenarlos, desliza a la derecha para fijarlos o soltarlos y desliza a la izquierda para eliminarlos.</string>
@@ -87,7 +86,7 @@
     <string name="description_designer_changed_file_reload_or_keep">3-Block Compose guardó este archivo. Recargar sustituye el texto del editor por el archivo guardado y descarta los cambios no guardados hechos aquí; cancelar conserva el texto del editor.</string>
     <string name="description_dex_compiler_experimental_preference">Desactivado de forma predeterminada. Al habilitarlo, runtime.loadJar prefiere el provider de componente exacto seleccionado explícitamente y con la misma firma que el host para archivos JAR sin procesar. Los fallos del provider recurren una vez al D8/dx integrado; la cancelación no recurre al compilador integrado. La carga de AAR siempre usa la ruta integrada.</string>
     <string name="description_display_over_other_app">El permiso \"mostrar sobre otras aplicaciones\" permite que AutoJs6 muestre ventanas flotantes o un botón flotante por encima de otras aplicaciones, para ejecutar acciones rápidamente o ver información en cualquier pantalla.\n\nNota: si este permiso no se concede, las ventanas flotantes y el botón flotante pueden no mostrarse o no funcionar correctamente.</string>
-    <string name="description_documentation_source_preference">Documentación sin conexión: La proporciona el plugin oficial Offline Docs, que se instala por separado. No requiere conexión de red y puede actualizarse independientemente de AutoJs6.\nDocumentación en línea: Utiliza el sitio de documentación en línea y requiere conexión de red. El contenido se mantiene actualizado.\n\nNota: Para maximizar la experiencia de lectura de los documentos en línea, se recomienda utilizar un dispositivo de pantalla ancha, como un monitor de escritorio.\nNota: A partir de la versión 6.2.0, la documentación se encuentra todavía en las fases preliminares de desarrollo, y la mayor parte del contenido aún no ha sido escrito o actualizado.</string>
+    <string name="description_documentation_source_preference">Documentación sin conexión: La proporciona el plugin oficial Offline Docs, que se instala por separado. No requiere conexión de red.\nDocumentación en línea: Utiliza el sitio de documentación en línea y requiere conexión de red.\n\nNota: AutoJs6 ya no se mantiene y la documentación ya no se actualiza.\nNota: Para maximizar la experiencia de lectura de los documentos en línea, se recomienda utilizar un dispositivo de pantalla ancha, como un monitor de escritorio.</string>
     <string name="description_documentation_source_preference_more">Para que el tema oscuro sea compatible con las páginas de los documentos, deben cumplirse las siguientes condiciones\n1. AutoJs6 tiene activado el modo nocturno\n2. Sistema Android WebView (o navegadores como Google Chrome):\n- Android API Level 29 (Android 10) [Q] y superior: versión >= 76\n- Android API Level 28 (Android 9) [P] e inferiores: versión >= 105</string>
     <string name="description_editor_breakpoint_markers_enabled_preference">Muestra u oculta los marcadores de puntos de interrupción en el margen lateral del editor. Los datos de los puntos de interrupción y las acciones del menú de depuración siguen disponibles.</string>
     <string name="description_editor_code_highlight_threshold">Determina si se activa el resaltado de sintaxis según el tamaño del archivo.\nEn archivos grandes, desactivar el resaltado de sintaxis puede mejorar en cierta medida la eficiencia de carga.</string>
@@ -174,7 +173,6 @@
     <string name="dialog_button_history">Historial</string>
     <string name="dialog_button_homepage">Inicio</string>
     <string name="dialog_button_ignore_current_update">Ignorar</string>
-    <string name="dialog_button_join_group">Unirse al grupo</string>
     <string name="dialog_button_manager">Administrador</string>
     <string name="dialog_button_minimize">Minimizar</string>
     <string name="dialog_button_next_step">Siguiente</string>
@@ -847,7 +845,7 @@
     <string name="text_about">Acerca de</string>
     <string name="text_about_app_and_developer">Sobre la aplicación y el desarrollador</string>
     <string name="text_about_app_tips">Consejos</string>
-    <string name="text_about_functions_feedback">Comentarios</string>
+    <string name="text_about_functions_github">GitHub</string>
     <string name="text_about_functions_licenses">Licencias</string>
     <string name="text_about_functions_release_history">@string/text_release_history</string>
     <string name="text_about_functions_update">Actualizar</string>
@@ -1375,7 +1373,6 @@
     <string name="text_designer_changed_file_title">El diseñador modificó el archivo</string>
     <string name="text_destination">Destino</string>
     <string name="text_deuteranopia">Deuteranopía (verde)</string>
-    <string name="text_developer_details_under_development">Los detalles del desarrollador están en desarrollo</string>
     <string name="text_dex_compiler_hint_busy">El complemento estaba ocupado. AutoJs6 usó el compilador integrado; vuelve a intentarlo en un momento si es necesario.</string>
     <string name="text_dex_compiler_hint_fallback">La ruta del complemento no pudo finalizar de forma segura. AutoJs6 usó una vez el compilador integrado para la misma solicitud.</string>
     <string name="text_dex_compiler_hint_timeout">El complemento agotó el tiempo. AutoJs6 usó el compilador integrado y omitirá ese provider durante el resto de este proceso.</string>
@@ -2177,7 +2174,6 @@
     <string name="text_plugin_about_collaborator">Colaborador</string>
     <string name="text_plugin_about_details">Detalles</string>
     <string name="text_plugin_about_github_project_page">Proyecto en GitHub</string>
-    <string name="text_plugin_about_report_issue">Reportar un problema</string>
     <string name="text_plugin_activated">Activado</string>
     <string name="text_plugin_activation_recommended">Activación recomendada</string>
     <string name="text_plugin_additional_variants">Otras variantes de plugins</string>
@@ -2208,15 +2204,15 @@
     <string name="text_plugin_choose_abi_to_install">Elegir la ABI para descargar e instalar</string>
     <string name="text_plugin_deferred_empty_hint">No hay plugins aplazados por ahora</string>
     <string name="text_plugin_deferred_installed_version">Instalado: %1$s</string>
-    <string name="text_plugin_deferred_notice">Las últimas versiones de estos plugins requieren una versión más alta de AutoJs6, por lo que aún no se pueden instalar desde el Centro de plugins. Volverán a la lista de plugins cuando se publique una nueva versión de AutoJs6.</string>
-    <string name="text_plugin_deferred_notice_with_published_host">Las últimas versiones de estos plugins requieren una versión de AutoJs6 más alta que la publicada %1$s (versionCode: %2$d), por lo que aún no se pueden instalar desde el Centro de plugins. Volverán a la lista de plugins cuando se publique una nueva versión de AutoJs6.</string>
+    <string name="text_plugin_deferred_notice">Las últimas versiones de estos plugins requieren una versión más alta de AutoJs6, por lo que no se pueden instalar desde el Centro de plugins. AutoJs6 ya no se mantiene y no se publicarán nuevas versiones.</string>
+    <string name="text_plugin_deferred_notice_with_published_host">Las últimas versiones de estos plugins requieren una versión de AutoJs6 más alta que la publicada %1$s (versionCode: %2$d), por lo que no se pueden instalar desde el Centro de plugins. AutoJs6 ya no se mantiene y no se publicarán nuevas versiones.</string>
     <string name="text_plugin_deferred_plugins">Plugins aplazados</string>
     <string name="text_plugin_deferred_plugins_with_count">Plugins aplazados (%1$d)</string>
     <string name="text_plugin_deferred_requires_host_version">versionCode de AutoJs6 requerido: %1$d</string>
     <string name="text_plugin_download_again">Volver a descargar</string>
     <string name="text_plugin_download_and_install">Descargar e instalar</string>
     <string name="text_plugin_download_cd_cancel">Cancelar la descarga de %1$s</string>
-    <string name="text_plugin_download_cd_deferred">%1$s aún no se puede instalar</string>
+    <string name="text_plugin_download_cd_deferred">%1$s no se puede instalar</string>
     <string name="text_plugin_download_cd_download">Instalar %1$s</string>
     <string name="text_plugin_download_cd_failure">Falló la descarga de %1$s, ver el motivo</string>
     <string name="text_plugin_download_cd_install">Instalar %1$s descargado</string>

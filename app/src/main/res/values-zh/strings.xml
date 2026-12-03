@@ -1011,9 +1011,6 @@
     <string name="text_type_folder">文件夹</string>
     <string name="text_typescript_console">TypeScript 控制台</string>
     <string name="text_typescript_console_hint">输入 TypeScript 表达式或语句</string>
-    <string name="text_under_development">开发中</string>
-    <string name="text_under_development_content">将在后续版本实现当前功能</string>
-    <string name="text_under_development_title">@string/text_under_development</string>
     <string name="text_unknown">未知</string>
     <string name="text_unsupported">不受支持</string>
     <string name="text_updates">更新</string>

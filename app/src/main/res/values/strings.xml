@@ -1010,9 +1010,6 @@
     <string name="text_type_folder">Folder</string>
     <string name="text_typescript_console">TypeScript console</string>
     <string name="text_typescript_console_hint">Enter a TypeScript expression or statement</string>
-    <string name="text_under_development">Under development</string>
-    <string name="text_under_development_content">The feature will be ready to use in the next few updates</string>
-    <string name="text_under_development_title">@string/text_under_development</string>
     <string name="text_unknown">Unknown</string>
     <string name="text_unsupported">Unsupported</string>
     <string name="text_updates">Updates</string>

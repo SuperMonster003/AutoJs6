@@ -50,11 +50,10 @@
     <string name="content_failed_to_determine_index_of_theme_color_item">Не удалось определить индекс элемента цвета темы</string>
     <string name="content_failed_to_locate_library_for_theme_color">Не удалось найти цветовую библиотеку для темы</string>
     <string name="content_failed_to_retrieve_changelog_of_current_language_with_zh_hans_release_notes_fallback">Не удалось получить список изменений для текущего отображаемого языка. Попробуйте снова позже.\n\nПока что временно будут показаны примечания к выпуску на \"упрощённом китайском (zh-Hans)\".</string>
-    <string name="content_github_feedback">Для сообщения о проблеме будет открыта веб-страница.\nМожет потребоваться учетная запись на GitHub.</string>
     <string name="content_plugin_package_cache_clear">Удалить пакеты, сохранённые центром плагинов (%1$s)? При необходимости они будут загружены заново.</string>
     <string name="content_way_of_output_for_recorded_script">Выберите способ вывода для переработанных сценариев</string>
     <string name="current_available_abi_options">Текущий доступный список параметров \"abi\"</string>
-    <string name="description_about_app_and_developer_preference">AutoJs6 - это автоматизированный инструмент JavaScript для android, который является открытым исходным кодом и клонирован из \"hyb1996/Auto.js\".\n\nЧтобы попросить о помощи или обратной связи, посетите GitHub issues или присоединитесь к группе Tencent QQ 690946137.</string>
+    <string name="description_about_app_and_developer_preference">AutoJs6 - это автоматизированный инструмент JavaScript для android, который является открытым исходным кодом и клонирован из \"hyb1996/Auto.js\".\n\nПроект больше не поддерживается. Исходный код и прошлые обсуждения доступны в репозитории на GitHub.</string>
     <string name="description_about_app_tips_preference">1. Нажмите и удерживайте значок приложения на странице \"О приложении и разработчике\", чтобы перейти на страницу параметров разработчика AutoJs6.</string>
     <string name="description_accessibility_service">Служба доступности - ключевая возможность AutoJs6 для автоматизации. Она используется для чтения информации об элементах интерфейса на экране и для имитации взаимодействий, таких как [ нажатие / свайп / ввод ].\n\nБольшинство функций, связанных с автоматизацией, а также инструменты вроде анализа макета, требуют включения службы доступности для корректной работы.</string>
     <string name="description_ace_action_favorites">Избранные действия сохраняют часто используемые действия редактора, такие как запуск, сохранение, форматирование, действия меню, действия по долгому нажатию и изменение настроек редактора. Нажмите кнопку со звездой, чтобы открыть список; нажмите элемент, чтобы повторить действие; удерживайте кнопку со звездой, чтобы повторить последнее действие; перетаскивайте элементы, чтобы изменить порядок; проведите вправо, чтобы закрепить или открепить; проведите влево, чтобы удалить.</string>
@@ -87,7 +86,7 @@
     <string name="description_designer_changed_file_reload_or_keep">3-Block Compose сохранил этот файл. Перезагрузка заменит текст редактора сохраненным файлом и отбросит несохраненные здесь изменения; отмена сохранит текст редактора.</string>
     <string name="description_dex_compiler_experimental_preference">По умолчанию отключено. После включения runtime.loadJar для необработанных файлов JAR предпочитает явно выбранный provider точного компонента с той же подписью, что и хост. При сбое provider выполняется один переход на встроенный D8/dx; отмена не запускает переход. Загрузка AAR всегда использует встроенный путь.</string>
     <string name="description_display_over_other_app">Разрешение \"показ поверх других приложений\" позволяет AutoJs6 отображать плавающие окна или плавающую кнопку поверх интерфейса других приложений, чтобы быстро выполнять действия или просматривать информацию на любом экране.\n\nПримечание: если разрешение не выдано, плавающие окна и плавающая кнопка могут не отображаться или работать некорректно.</string>
-    <string name="description_documentation_source_preference">Офлайн-документация: Предоставляется отдельно устанавливаемым официальным плагином Offline Docs. Подключение к сети не требуется, а документация может обновляться независимо от AutoJs6.\nОнлайн-документация: Использует сайт онлайн-документации и требует подключения к сети. Содержимое поддерживается в актуальном состоянии.\n\nПримечание: Чтобы максимально улучшить качество чтения онлайн-документов, рекомендуется использовать широкоформатное устройство отображения, например настольный монитор.\nПримечание: Начиная с версии 6.2.0, документация находится на предварительной стадии разработки, и большая часть содержимого еще не была написана или обновлена.</string>
+    <string name="description_documentation_source_preference">Офлайн-документация: Предоставляется отдельно устанавливаемым официальным плагином Offline Docs. Подключение к сети не требуется.\nОнлайн-документация: Использует сайт онлайн-документации и требует подключения к сети.\n\nПримечание: AutoJs6 больше не поддерживается, документация больше не обновляется.\nПримечание: Чтобы максимально улучшить качество чтения онлайн-документов, рекомендуется использовать широкоформатное устройство отображения, например настольный монитор.</string>
     <string name="description_documentation_source_preference_more">Для поддержки темной темы на страницах документов должны быть выполнены следующие условия:\n1. В AutoJs6 включен ночной режим\n2. Android System WebView (или браузеры типа Google Chrome):\n- Android API Level 29 (Android 10) [Q] и выше: версия >= 76\n- Android API Level 28 (Android 9) [P] и ниже: версия >= 105</string>
     <string name="description_editor_breakpoint_markers_enabled_preference">Показывает или скрывает маркеры точек останова в поле редактора. Данные точек останова и действия меню отладки остаются доступными.</string>
     <string name="description_editor_code_highlight_threshold">Определяет, включать ли подсветку синтаксиса в зависимости от размера файла.\nДля больших файлов отключение подсветки синтаксиса может в некоторой степени повысить эффективность загрузки файла.</string>
@@ -174,7 +173,6 @@
     <string name="dialog_button_history">История</string>
     <string name="dialog_button_homepage">Главная</string>
     <string name="dialog_button_ignore_current_update">Игнорировать</string>
-    <string name="dialog_button_join_group">Вступить в группу</string>
     <string name="dialog_button_manager">Менеджер</string>
     <string name="dialog_button_minimize">Свернуть</string>
     <string name="dialog_button_next_step">Далее</string>
@@ -847,7 +845,7 @@
     <string name="text_about">О приложении</string>
     <string name="text_about_app_and_developer">О приложении и разработчике</string>
     <string name="text_about_app_tips">Советы</string>
-    <string name="text_about_functions_feedback">Обратная связь</string>
+    <string name="text_about_functions_github">GitHub</string>
     <string name="text_about_functions_licenses">Лицензии</string>
     <string name="text_about_functions_release_history">@string/text_release_history</string>
     <string name="text_about_functions_update">Обновить</string>
@@ -1375,7 +1373,6 @@
     <string name="text_designer_changed_file_title">Файл изменен дизайнером</string>
     <string name="text_destination">Назначение</string>
     <string name="text_deuteranopia">Дейтеранопия (зелёный)</string>
-    <string name="text_developer_details_under_development">Детали разработчика находятся в стадии разработки</string>
     <string name="text_dex_compiler_hint_busy">Плагин был занят. AutoJs6 использовал встроенный компилятор; при необходимости повторите попытку немного позже.</string>
     <string name="text_dex_compiler_hint_fallback">Путь плагина не удалось безопасно завершить. AutoJs6 один раз использовал встроенный компилятор для того же запроса.</string>
     <string name="text_dex_compiler_hint_timeout">Время ожидания плагина истекло. AutoJs6 использовал встроенный компилятор и будет обходить этот provider до завершения процесса.</string>
@@ -2177,7 +2174,6 @@
     <string name="text_plugin_about_collaborator">Соавтор</string>
     <string name="text_plugin_about_details">Подробности</string>
     <string name="text_plugin_about_github_project_page">Проект на GitHub</string>
-    <string name="text_plugin_about_report_issue">Сообщить о проблеме</string>
     <string name="text_plugin_activated">Активирован</string>
     <string name="text_plugin_activation_recommended">Рекомендуется активация</string>
     <string name="text_plugin_additional_variants">Другие варианты плагинов</string>
@@ -2208,15 +2204,15 @@
     <string name="text_plugin_choose_abi_to_install">Выбрать ABI для загрузки и установки</string>
     <string name="text_plugin_deferred_empty_hint">Сейчас нет отложенных плагинов</string>
     <string name="text_plugin_deferred_installed_version">Установлено: %1$s</string>
-    <string name="text_plugin_deferred_notice">Последним выпускам этих плагинов нужна более новая версия AutoJs6, поэтому их пока нельзя установить из Центра плагинов. Они вернутся в список плагинов после выхода новой версии AutoJs6.</string>
-    <string name="text_plugin_deferred_notice_with_published_host">Последним выпускам этих плагинов нужна более новая версия AutoJs6, чем опубликованная %1$s (versionCode: %2$d), поэтому их пока нельзя установить из Центра плагинов. Они вернутся в список плагинов после выхода новой версии AutoJs6.</string>
+    <string name="text_plugin_deferred_notice">Последним выпускам этих плагинов нужна более новая версия AutoJs6, поэтому их нельзя установить из Центра плагинов. AutoJs6 больше не поддерживается, новых версий не будет.</string>
+    <string name="text_plugin_deferred_notice_with_published_host">Последним выпускам этих плагинов нужна более новая версия AutoJs6, чем опубликованная %1$s (versionCode: %2$d), поэтому их нельзя установить из Центра плагинов. AutoJs6 больше не поддерживается, новых версий не будет.</string>
     <string name="text_plugin_deferred_plugins">Отложенные плагины</string>
     <string name="text_plugin_deferred_plugins_with_count">Отложенные плагины (%1$d)</string>
     <string name="text_plugin_deferred_requires_host_version">Требуемый versionCode AutoJs6: %1$d</string>
     <string name="text_plugin_download_again">Скачать заново</string>
     <string name="text_plugin_download_and_install">Загрузить и установить</string>
     <string name="text_plugin_download_cd_cancel">Отменить загрузку %1$s</string>
-    <string name="text_plugin_download_cd_deferred">%1$s пока нельзя установить</string>
+    <string name="text_plugin_download_cd_deferred">%1$s нельзя установить</string>
     <string name="text_plugin_download_cd_download">Установить %1$s</string>
     <string name="text_plugin_download_cd_failure">Не удалось скачать %1$s, показать причину</string>
     <string name="text_plugin_download_cd_install">Установить скачанный %1$s</string>

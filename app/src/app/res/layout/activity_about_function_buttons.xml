@@ -181,7 +181,7 @@
     <View
         app:layout_constraintStart_toEndOf="@id/about_functions_button_release_history"
         app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintEnd_toStartOf="@id/about_functions_button_feedback"
+        app:layout_constraintEnd_toStartOf="@id/about_functions_button_github"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintWidth_max="40dp"
         app:layout_constraintHorizontal_weight="1"
@@ -195,7 +195,7 @@
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintEnd_toStartOf="@id/space_4_end"
         app:layout_constraintBottom_toBottomOf="parent"
-        android:id="@+id/about_functions_button_feedback"
+        android:id="@+id/about_functions_button_github"
         android:layout_width="72dp"
         android:layout_height="wrap_content"
         android:background="?selectableItemBackground"
@@ -203,22 +203,22 @@
         android:clickable="true">
 
         <androidx.constraintlayout.widget.Guideline
-            android:id="@+id/guideline_50_feedback"
+            android:id="@+id/guideline_50_github"
             android:orientation="horizontal"
             app:layout_constraintGuide_percent="0.5"
             android:layout_width="0dp"
             android:layout_height="0dp" />
 
         <ImageView
-            android:id="@+id/about_functions_button_feedback_icon"
+            android:id="@+id/about_functions_button_github_icon"
             android:layout_width="40dp"
             android:layout_height="40dp"
             android:layout_marginTop="4dp"
-            android:src="@drawable/ic_about_feedback"
-            android:contentDescription="@string/text_about_functions_feedback"
+            android:src="@drawable/ic_plugin_about_github"
+            android:contentDescription="@string/text_plugin_about_github_project_page"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintBottom_toTopOf="@id/guideline_50_feedback" />
+            app:layout_constraintBottom_toTopOf="@id/guideline_50_github" />
 
         <TextView
             android:layout_width="wrap_content"
@@ -226,17 +226,17 @@
             android:layout_marginTop="6dp"
             android:maxLines="2"
             android:gravity="center"
-            android:text="@string/text_about_functions_feedback"
+            android:text="@string/text_about_functions_github"
             android:textSize="13sp"
             android:textColor="@color/about_app_function_buttons"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/guideline_50_feedback"
+            app:layout_constraintTop_toBottomOf="@id/guideline_50_github"
             app:layout_constraintEnd_toEndOf="parent" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 
     <View
-        app:layout_constraintStart_toEndOf="@id/about_functions_button_feedback"
+        app:layout_constraintStart_toEndOf="@id/about_functions_button_github"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintBottom_toBottomOf="parent"

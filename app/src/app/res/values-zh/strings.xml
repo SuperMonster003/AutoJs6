@@ -46,11 +46,10 @@
     <string name="content_failed_to_determine_index_of_theme_color_item">无法确定主题色条目的索引值</string>
     <string name="content_failed_to_locate_library_for_theme_color">无法定位主题色所在颜色库</string>
     <string name="content_failed_to_retrieve_changelog_of_current_language_with_zh_hans_release_notes_fallback">获取当前显示语言对应的更新日志失败, 可稍后再次尝试.\n\n目前将临时显示 \"简体中文 (zh-Hans)\" 语言的发行说明.</string>
-    <string name="content_github_feedback">即将跳转到项目议题反馈 WEB 页面.\n可能需要 GitHub 账户以完成问题反馈.</string>
     <string name="content_plugin_package_cache_clear">删除插件中心保留的安装包 (%1$s)? 需要时会重新下载.</string>
     <string name="content_way_of_output_for_recorded_script">选择一个已录制脚本的输出方式</string>
     <string name="current_available_abi_options">当前可用的 \"abi\" 选项</string>
-    <string name="description_about_app_and_developer_preference">AutoJs6 是 Android 平台支持无障碍服务的 JavaScript 自动化工具, 克隆 (clone) 自 \"hyb1996/Auto.js\" 且保持开源.\n\n如需获取帮助或提交反馈, 可浏览项目的 GitHub 议题 (issues) 板块, 或加入腾讯 (Tencent) QQ 群组 690946137.</string>
+    <string name="description_about_app_and_developer_preference">AutoJs6 是 Android 平台支持无障碍服务的 JavaScript 自动化工具, 克隆 (clone) 自 \"hyb1996/Auto.js\" 且保持开源.\n\n本项目已停止维护, 源码与历史讨论可在项目的 GitHub 仓库查阅.</string>
     <string name="description_about_app_tips_preference">1. 在 \"关于应用与开发者\" 页面长按应用图标可跳转至 AutoJs6 开发者选项页面</string>
     <string name="description_accessibility_service">无障碍服务是 AutoJs6 实现自动化操作的核心能力, 用于读取屏幕控件信息并模拟 [ 点击 / 滑动 / 输入 ] 等交互.\n\n自动化相关的大部分功能函数以及布局分析工具等, 均需要启用无障碍服务才能正常工作.</string>
     <string name="description_ace_action_favorites">行为收藏夹会记录常用的编辑器行为, 例如运行/保存/格式化/菜单操作/长按菜单操作以及编辑器设置操作. 点击星星按钮可打开此列表, 点击条目可重新执行对应行为, 长按星星按钮可重复上一次行为, 拖动条目可调整顺序, 向右滑动可固定或取消固定, 向左滑动可删除.</string>
@@ -83,7 +82,7 @@
     <string name="description_designer_changed_file_reload_or_keep">3-Block Compose 已保存该文件. 重新加载会用保存后的文件替换编辑器内容并丢弃这里未保存的修改; 取消则保留编辑器内容.</string>
     <string name="description_dex_compiler_experimental_preference">默认关闭. 启用后, runtime.loadJar 对 raw JAR 文件优先使用显式选择且与宿主同签名的精确组件 provider. provider 失败时仅回退一次到内置 D8/dx; 取消时不回退. AAR 加载始终使用内置路径.</string>
     <string name="description_display_over_other_app">\"显示在其他应用上层\" 权限允许 AutoJs6 在其他应用界面之上展示悬浮窗或浮动按钮, 以便在任意界面快速执行操作或查看信息.\n\n注: 未授予该权限时, 悬浮窗及浮动按钮可能会无法显示或正常使用.</string>
-    <string name="description_documentation_source_preference">离线文档: 由独立安装的官方 Offline Docs 插件提供, 无需网络连接, 并可独立于 AutoJs6 更新.\n在线文档: 使用在线文档网站作为来源, 需要网络连接, 文档内容可保持最新.\n\n注: 为最大化在线文档的阅读体验, 建议使用桌面显示器等宽屏显示设备阅读.\n注: 截至 6.2.0 版本, 文档尚处于初步编写阶段, 大部分内容尚未完成编写或更新.</string>
+    <string name="description_documentation_source_preference">离线文档: 由独立安装的官方 Offline Docs 插件提供, 无需网络连接.\n在线文档: 使用在线文档网站作为来源, 需要网络连接.\n\n注: AutoJs6 已停止维护, 文档内容不再更新.\n注: 为最大化在线文档的阅读体验, 建议使用桌面显示器等宽屏显示设备阅读.</string>
     <string name="description_documentation_source_preference_more">文档页面的深色主题支持需要满足以下条件:\n1. AutoJs6 开启夜间模式\n2. WebView (或 Google Chrome 等浏览器) 版本要求:\n- API 级别 29 (安卓 10) [Q] 及以上: 版本不低于 76\n- API 级别 28 (安卓 9) [P] 及以下: 版本不低于 105</string>
     <string name="description_editor_breakpoint_markers_enabled_preference">显示或隐藏编辑器边栏中的断点标记. 断点数据和调试菜单操作仍然可用.</string>
     <string name="description_editor_code_highlight_threshold">根据文件大小决定是否启用语法高亮功能.\n对于大文件, 禁用语法高亮功能可一定程度提升文件加载效率.</string>
@@ -170,7 +169,6 @@
     <string name="dialog_button_history">历史记录</string>
     <string name="dialog_button_homepage">主页</string>
     <string name="dialog_button_ignore_current_update">忽略此版本</string>
-    <string name="dialog_button_join_group">加入群组</string>
     <string name="dialog_button_manager">管理器</string>
     <string name="dialog_button_minimize">最小化</string>
     <string name="dialog_button_next_step">下一步</string>
@@ -843,7 +841,7 @@
     <string name="text_about">关于</string>
     <string name="text_about_app_and_developer">关于应用与开发者</string>
     <string name="text_about_app_tips">使用技巧</string>
-    <string name="text_about_functions_feedback">问题反馈</string>
+    <string name="text_about_functions_github">GitHub 项目</string>
     <string name="text_about_functions_licenses">许可信息</string>
     <string name="text_about_functions_release_history">@string/text_release_history</string>
     <string name="text_about_functions_update">检查更新</string>
@@ -1371,7 +1369,6 @@
     <string name="text_designer_changed_file_title">文件已被设计器修改</string>
     <string name="text_destination">目标</string>
     <string name="text_deuteranopia">绿色盲</string>
-    <string name="text_developer_details_under_development">\"开发者详情\" 正在开发中</string>
     <string name="text_dex_compiler_hint_busy">插件正忙. AutoJs6 已改用内置编译器; 如有需要, 请稍后重试.</string>
     <string name="text_dex_compiler_hint_fallback">插件路径未能安全完成. AutoJs6 已对同一请求使用内置编译器一次.</string>
     <string name="text_dex_compiler_hint_timeout">插件已超时. AutoJs6 已改用内置编译器, 并会在本进程剩余期间绕过该 provider.</string>
@@ -2173,7 +2170,6 @@
     <string name="text_plugin_about_collaborator">合作者</string>
     <string name="text_plugin_about_details">详细信息</string>
     <string name="text_plugin_about_github_project_page">GitHub 项目页</string>
-    <string name="text_plugin_about_report_issue">反馈问题</string>
     <string name="text_plugin_activated">已激活</string>
     <string name="text_plugin_activation_recommended">建议激活</string>
     <string name="text_plugin_additional_variants">其他插件变体</string>
@@ -2204,15 +2200,15 @@
     <string name="text_plugin_choose_abi_to_install">选择 ABI 下载安装</string>
     <string name="text_plugin_deferred_empty_hint">目前没有暂缓的插件</string>
     <string name="text_plugin_deferred_installed_version">已安装: %1$s</string>
-    <string name="text_plugin_deferred_notice">以下插件的最新版本需要更高版本的 AutoJs6, 暂不能在插件中心安装. AutoJs6 新版本发布后, 它们将回到插件列表.</string>
-    <string name="text_plugin_deferred_notice_with_published_host">以下插件的最新版本需要比已发布的 AutoJs6 %1$s (versionCode: %2$d) 更高的版本, 暂不能在插件中心安装. AutoJs6 新版本发布后, 它们将回到插件列表.</string>
+    <string name="text_plugin_deferred_notice">以下插件的最新版本需要更高版本的 AutoJs6, 不能在插件中心安装. AutoJs6 已停止维护, 不会再发布新版本.</string>
+    <string name="text_plugin_deferred_notice_with_published_host">以下插件的最新版本需要比已发布的 AutoJs6 %1$s (versionCode: %2$d) 更高的版本, 不能在插件中心安装. AutoJs6 已停止维护, 不会再发布新版本.</string>
     <string name="text_plugin_deferred_plugins">暂缓的插件</string>
     <string name="text_plugin_deferred_plugins_with_count">暂缓的插件 (%1$d)</string>
     <string name="text_plugin_deferred_requires_host_version">要求 AutoJs6 versionCode: %1$d</string>
     <string name="text_plugin_download_again">重新下载</string>
     <string name="text_plugin_download_and_install">下载并安装</string>
     <string name="text_plugin_download_cd_cancel">取消下载 %1$s</string>
-    <string name="text_plugin_download_cd_deferred">%1$s 暂不能安装</string>
+    <string name="text_plugin_download_cd_deferred">%1$s 不能安装</string>
     <string name="text_plugin_download_cd_download">安装 %1$s</string>
     <string name="text_plugin_download_cd_failure">%1$s 下载失败, 查看原因</string>
     <string name="text_plugin_download_cd_install">安装已下载的 %1$s</string>

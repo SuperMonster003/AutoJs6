@@ -52,11 +52,10 @@
     <string name="content_failed_to_determine_index_of_theme_color_item">테마 색상 아이템의 인덱스를 확인할 수 없습니다</string>
     <string name="content_failed_to_locate_library_for_theme_color">테마 색상에 대한 색상 라이브러리를 찾을 수 없습니다</string>
     <string name="content_failed_to_retrieve_changelog_of_current_language_with_zh_hans_release_notes_fallback">현재 표시 언어에 해당하는 변경 로그를 가져오지 못했습니다. 잠시 후 다시 시도해 주세요.\n\n현재는 임시로 \"중국어 간체 (zh-Hans)\" 릴리스 노트를 표시합니다.</string>
-    <string name="content_github_feedback">문제를보고하기 위해 웹 페이지가 시작됩니다.\nGitHub 에 대한 계정이 필요할 수 있습니다.</string>
     <string name="content_plugin_package_cache_clear">플러그인 센터가 보관 중인 패키지 (%1$s)를 삭제할까요? 필요할 때 다시 다운로드합니다.</string>
     <string name="content_way_of_output_for_recorded_script">재설계된 스크립트의 출력 방법 선택</string>
     <string name="current_available_abi_options">현재 사용 가능한 \"abi\" 옵션 목록</string>
-    <string name="description_about_app_and_developer_preference">AutoJs6 은 오픈 소스이며 \"hyb1996/Auto.js\" 에서 복제된 Android 용 JavaScript 자동화 도구입니다.\n\n도움이나 피드백을 요청하려면 GitHub 문제로 이동하거나 Tencent QQ 그룹 690946137 에 가입하세요.</string>
+    <string name="description_about_app_and_developer_preference">AutoJs6 은 오픈 소스이며 \"hyb1996/Auto.js\" 에서 복제된 Android 용 JavaScript 자동화 도구입니다.\n\n이 프로젝트는 유지 관리가 종료되었습니다. 소스 코드와 지난 논의는 GitHub 저장소에서 볼 수 있습니다.</string>
     <string name="description_about_app_tips_preference">1. \"앱 및 개발자 정보\" 페이지에서 앱 아이콘을 길게 눌러 AutoJs6 개발자 옵션 페이지로 이동합니다.</string>
     <string name="description_accessibility_service">접근성 서비스는 AutoJs6 가 자동화를 구현하는 핵심 기능입니다. 화면의 UI 컨트롤 정보를 읽고 [ 탭 / 스와이프 / 입력 ] 등의 상호작용을 시뮬레이션하는 데 사용됩니다.\n\n자동화 관련 대부분의 기능과 레이아웃 분석 도구 등은 접근성 서비스를 활성화해야 정상적으로 동작합니다.</string>
     <string name="description_ace_action_favorites">작업 즐겨찾기는 실행, 저장, 서식 지정, 메뉴 작업, 길게 누르기 작업, 편집기 설정 작업처럼 자주 사용하는 편집기 작업을 기록합니다. 별표 버튼을 탭하면 목록이 열리고, 항목을 탭하면 작업을 반복합니다. 별표 버튼을 길게 누르면 가장 최근 작업을 반복하고, 항목을 끌면 순서를 바꾸며, 오른쪽으로 밀면 고정하거나 고정을 해제하고, 왼쪽으로 밀면 삭제합니다.</string>
@@ -89,7 +88,7 @@
     <string name="description_designer_changed_file_reload_or_keep">3-Block Compose 가 이 파일을 저장했습니다. 다시 불러오면 저장된 파일로 편집기 내용을 바꾸고 여기서 저장하지 않은 변경 내용은 사라집니다. 취소하면 편집기 내용을 유지합니다.</string>
     <string name="description_dex_compiler_experimental_preference">기본적으로 비활성화됩니다. 활성화하면 runtime.loadJar는 raw JAR 파일에 대해 명시적으로 선택한 호스트와 동일 서명의 정확한 컴포넌트 provider를 우선 사용합니다. provider 실패 시 내장 D8/dx로 한 번만 폴백합니다; 취소 시에는 폴백하지 않습니다. AAR 로딩은 항상 내장 경로를 사용합니다.</string>
     <string name="description_display_over_other_app">\"다른 앱 위에 표시\" 권한은 AutoJs6 가 다른 앱 화면 위에 플로팅 창 또는 플로팅 버튼을 표시할 수 있게 하여, 어떤 화면에서도 빠르게 작업을 실행하거나 정보를 확인할 수 있도록 합니다.\n\n참고: 이 권한이 부여되지 않으면 플로팅 창 및 플로팅 버튼이 표시되지 않거나 정상적으로 사용할 수 없을 수 있습니다.</string>
-    <string name="description_documentation_source_preference">오프라인 문서: 별도로 설치하는 공식 Offline Docs 플러그인에서 제공됩니다. 네트워크 연결이 필요하지 않으며 AutoJs6 와 독립적으로 업데이트할 수 있습니다.\n온라인 문서: 온라인 문서 사이트를 사용하므로 네트워크 연결이 필요합니다. 콘텐츠는 항상 최신 상태로 유지됩니다.\n\n참고: 온라인 문서의 읽기 환경을 최대화하려면 데스크탑 모니터와 같은 와이드 스크린 디스플레이 장치를 사용하는 것이 좋습니다.\n참고: 버전 6.2.0 현재 문서는 아직 개발 초기 단계이며 대부분의 콘텐츠가 아직 작성되거나 업데이트되지 않았습니다.</string>
+    <string name="description_documentation_source_preference">오프라인 문서: 별도로 설치하는 공식 Offline Docs 플러그인에서 제공됩니다. 네트워크 연결이 필요하지 않습니다.\n온라인 문서: 온라인 문서 사이트를 사용하므로 네트워크 연결이 필요합니다.\n\n참고: AutoJs6 는 유지 관리가 종료되어 문서가 더 이상 업데이트되지 않습니다.\n참고: 온라인 문서의 읽기 환경을 최대화하려면 데스크탑 모니터와 같은 와이드 스크린 디스플레이 장치를 사용하는 것이 좋습니다.</string>
     <string name="description_documentation_source_preference_more">문서 페이지에서 어두운 테마를 지원하려면 다음 조건이 충족되어야 합니다.\n1. AutoJs6 에는 야간 모드가 활성화되어 있습니다.\n2. Android 시스템 WebView (또는 Google Chrome 과 같은 브라우저):\n- Android API 레벨 29 (Android 10) [Q] 이상: 버전 >= 76\n- Android API 레벨 28 (Android 9) [P] 이하: 버전 >= 105</string>
     <string name="description_editor_breakpoint_markers_enabled_preference">편집기 거터에서 중단점 마커를 표시하거나 숨깁니다. 중단점 데이터와 디버그 메뉴 작업은 계속 사용할 수 있습니다.</string>
     <string name="description_editor_code_highlight_threshold">파일 크기에 따라 구문 하이라이트 기능을 활성화할지 결정합니다.\n대용량 파일에서는 구문 하이라이트를 비활성화하면 파일 로딩 효율을 어느 정도 높일 수 있습니다.</string>
@@ -176,7 +175,6 @@
     <string name="dialog_button_history">기록</string>
     <string name="dialog_button_homepage">홈페이지</string>
     <string name="dialog_button_ignore_current_update">무시하다</string>
-    <string name="dialog_button_join_group">그룹 가입</string>
     <string name="dialog_button_manager">관리자</string>
     <string name="dialog_button_minimize">최소화</string>
     <string name="dialog_button_next_step">다음</string>
@@ -849,7 +847,7 @@
     <string name="text_about">정보</string>
     <string name="text_about_app_and_developer">앱과 개발자에 대해</string>
     <string name="text_about_app_tips">팁</string>
-    <string name="text_about_functions_feedback">피드백</string>
+    <string name="text_about_functions_github">GitHub</string>
     <string name="text_about_functions_licenses">라이센스</string>
     <string name="text_about_functions_release_history">@string/text_release_history</string>
     <string name="text_about_functions_update">업데이트</string>
@@ -1377,7 +1375,6 @@
     <string name="text_designer_changed_file_title">파일이 디자이너에서 변경되었습니다</string>
     <string name="text_destination">대상</string>
     <string name="text_deuteranopia">녹색맹</string>
-    <string name="text_developer_details_under_development">개발자 세부 사항이 개발 중입니다</string>
     <string name="text_dex_compiler_hint_busy">플러그인이 사용 중이었습니다. AutoJs6는 내장 컴파일러를 사용했습니다. 필요한 경우 잠시 후 다시 시도하세요.</string>
     <string name="text_dex_compiler_hint_fallback">플러그인 경로를 안전하게 완료할 수 없었습니다. AutoJs6는 같은 요청에 내장 컴파일러를 한 번 사용했습니다.</string>
     <string name="text_dex_compiler_hint_timeout">플러그인 시간이 초과되었습니다. AutoJs6는 내장 컴파일러를 사용했으며 이 프로세스가 끝날 때까지 해당 provider를 우회합니다.</string>
@@ -2179,7 +2176,6 @@
     <string name="text_plugin_about_collaborator">협력자</string>
     <string name="text_plugin_about_details">세부 정보</string>
     <string name="text_plugin_about_github_project_page">GitHub 프로젝트</string>
-    <string name="text_plugin_about_report_issue">문제 신고</string>
     <string name="text_plugin_activated">활성화됨</string>
     <string name="text_plugin_activation_recommended">활성화 권장</string>
     <string name="text_plugin_additional_variants">기타 플러그인 변형</string>
@@ -2210,15 +2206,15 @@
     <string name="text_plugin_choose_abi_to_install">ABI 선택하여 다운로드 및 설치</string>
     <string name="text_plugin_deferred_empty_hint">현재 보류된 플러그인이 없습니다</string>
     <string name="text_plugin_deferred_installed_version">설치됨: %1$s</string>
-    <string name="text_plugin_deferred_notice">이 플러그인들의 최신 릴리스에는 더 높은 버전의 AutoJs6가 필요하여 아직 플러그인 센터에서 설치할 수 없습니다. AutoJs6 새 버전이 배포되면 플러그인 목록으로 돌아갑니다.</string>
-    <string name="text_plugin_deferred_notice_with_published_host">이 플러그인들의 최신 릴리스에는 배포된 AutoJs6 %1$s (versionCode: %2$d)보다 높은 버전이 필요하여 아직 플러그인 센터에서 설치할 수 없습니다. AutoJs6 새 버전이 배포되면 플러그인 목록으로 돌아갑니다.</string>
+    <string name="text_plugin_deferred_notice">이 플러그인들의 최신 릴리스에는 더 높은 버전의 AutoJs6가 필요하여 플러그인 센터에서 설치할 수 없습니다. AutoJs6는 유지 관리가 종료되어 새 버전이 더 이상 배포되지 않습니다.</string>
+    <string name="text_plugin_deferred_notice_with_published_host">이 플러그인들의 최신 릴리스에는 배포된 AutoJs6 %1$s (versionCode: %2$d)보다 높은 버전이 필요하여 플러그인 센터에서 설치할 수 없습니다. AutoJs6는 유지 관리가 종료되어 새 버전이 더 이상 배포되지 않습니다.</string>
     <string name="text_plugin_deferred_plugins">보류된 플러그인</string>
     <string name="text_plugin_deferred_plugins_with_count">보류된 플러그인 (%1$d)</string>
     <string name="text_plugin_deferred_requires_host_version">필요한 AutoJs6 versionCode: %1$d</string>
     <string name="text_plugin_download_again">다시 다운로드</string>
     <string name="text_plugin_download_and_install">다운로드 및 설치</string>
     <string name="text_plugin_download_cd_cancel">%1$s 다운로드 취소</string>
-    <string name="text_plugin_download_cd_deferred">%1$s은(는) 아직 설치할 수 없습니다</string>
+    <string name="text_plugin_download_cd_deferred">%1$s은(는) 설치할 수 없습니다</string>
     <string name="text_plugin_download_cd_download">%1$s 설치</string>
     <string name="text_plugin_download_cd_failure">%1$s 다운로드 실패, 원인 보기</string>
     <string name="text_plugin_download_cd_install">다운로드된 %1$s 설치</string>

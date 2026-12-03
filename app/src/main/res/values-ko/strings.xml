@@ -1016,9 +1016,6 @@
     <string name="text_type_folder">폴더</string>
     <string name="text_typescript_console">TypeScript 콘솔</string>
     <string name="text_typescript_console_hint">TypeScript 식 또는 문 입력</string>
-    <string name="text_under_development">개발중인</string>
-    <string name="text_under_development_content">기능은 다음 몇 가지 업데이트에서 사용할 준비가됩니다.</string>
-    <string name="text_under_development_title">@string/text_under_development</string>
     <string name="text_unknown">알 수 없음</string>
     <string name="text_unsupported">지원되지 않음</string>
     <string name="text_updates">업데이트</string>
