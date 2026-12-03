@@ -353,7 +353,7 @@
 
 changelog v6.8.1 (简体中文草稿, 子会话按实际行为定稿; 定稿见本节末 "实际"):
 
-- fix: 多个脚本或引擎 (子脚本, Node / Bun 执行, Web 页面, MCP 回退路径) 并发截屏时相互打断并反复弹出屏幕捕获授权框的问题 _[`issue #551`](http://issues.autojs6.com/551)_
+- fix: 多个脚本或引擎 (子脚本, Node / Bun 执行, Web 页面, MCP 回退路径) 并发截屏时相互打断并反复弹出屏幕捕获授权框的问题 _[`issue #551`](https://github.com/SuperMonster003/AutoJs6/issues/551)_
 - improvement: 屏幕捕获会话在同一进程内共享, 已有授权时后续申请直接复用, 最后一个使用者退出后释放; 参数不兼容的申请者另建会话并在控制台说明原因 (设置 > 运行 > 屏幕捕获会话共享, 默认开启)
 - improvement: images.getScreenCaptureOptions 返回值增加 shared 与 participants 字段
 

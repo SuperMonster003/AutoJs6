@@ -421,7 +421,7 @@ surface is implemented in `runtime/api/installer` and `runtime/api/augment/insta
 minimum remains `InstallerIds.REQUIRED_HOST_VERSION_CODE = 5299`; build 5300 adds the script
 surface and optional batch-shape metadata without changing V1 AIDL transactions or the contract
 version. Full signatures and examples are maintained in
-the [installer module reference](https://docs.autojs6.com/#/installer) and
+the [installer module reference](https://supermonster003.github.io/AutoJs6-Documentation/#/installer) and
 [installer TypeScript declarations](https://github.com/SuperMonster003/AutoJs6-TypeScript-Declarations/blob/main/declarations/autojs6/aj6-int-installer.d.ts).
 
 ### Public entry points

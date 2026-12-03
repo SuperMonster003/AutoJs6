@@ -478,7 +478,7 @@ P0.1 / P0.2 / P0.3 落地时填写: 设备, 宿主构建号, 日期, 三场景 `
       "选择器的各个条件按开销从低到高判断, 含正则或 filter 函数的选择器在其他条件不满足时不再执行正则匹配或脚本函数",
       "选择器的单个结果 (findOnce/findOne/untilFindOne 及 pickup 的单个控件结果) 返回前先刷新控件, 控件已从界面消失时重新查找, 不再返回已关闭的对话框中的控件 (find/exists/findOnce(index) 不刷新; auto.setFlags(['noRefreshOnHit']) 可关闭, auto.stats 的 queries.refinds 记录重新查找的次数)",
       "pickup/detect 的参数错误消息指明函数名与参数名, 结果类型写错时列出最多 5 个相近的写法; 全局方法 pickup/detect 在查找控件之前检查全部参数",
-      "pickup/detect 的结果类型只调用控件 (UiObject) 的方法与 AccessibilityNodeInfoCompat 的无参只读方法, AccessibilityNodeInfoCompat 的 setter, getChild, findAccessibilityNodeInfosByText 等不再作为结果类型 (改报未知结果类型并列出相近写法; 获取子控件使用 child) (参阅 项目文档 > [控件可调用方法](https://docs.autojs6.com/#/dataTypes?id=uiobjectinvokable))"
+      "pickup/detect 的结果类型只调用控件 (UiObject) 的方法与 AccessibilityNodeInfoCompat 的无参只读方法, AccessibilityNodeInfoCompat 的 setter, getChild, findAccessibilityNodeInfosByText 等不再作为结果类型 (改报未知结果类型并列出相近写法; 获取子控件使用 child) (参阅 项目文档 > [控件可调用方法](https://supermonster003.github.io/AutoJs6-Documentation/#/dataTypes?id=uiobjectinvokable))"
     ]
     ```
     - 改写 6.8.0 已有条目 (按原文查找, 同一版本的同一功能合并为最终行为, AGENTS.md 更新日志第 1 条):

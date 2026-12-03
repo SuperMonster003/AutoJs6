@@ -43,7 +43,7 @@ async function updateCommonJsonWithRhinoData(latestVersion, linenoOfLatestVersio
     const commonRaw = fs.readFileSync(commonJsonPath, 'utf8');
     const commonObj = JSON.parse(commonRaw);
 
-    const addressPrefix = 'http://rhino.autojs6.com/blob/master/gradle.properties';
+    const addressPrefix = 'https://github.com/SuperMonster003/Rhino-For-AutoJs6/blob/master/gradle.properties';
     const addressSuffix = linenoOfLatestVersion > 0 ? `#L${linenoOfLatestVersion}` : '';
     const addressJsonValue = `[v${latestVersion}](${addressPrefix}${addressSuffix})`;
     const latestCommitValue = await getLatestCommitDate('SuperMonster003', 'Rhino-For-AutoJs6');
