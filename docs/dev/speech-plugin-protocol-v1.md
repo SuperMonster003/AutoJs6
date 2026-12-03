@@ -234,6 +234,7 @@ Recognition and dictation options (`openSession`, `recognizeFile`, `thenListen`)
 | `hotwords` | String array | - | transducer models only; others answer a `warning` |
 | `punctuation` | Boolean | true | keep the punctuation the model emits |
 | `displayName` | String | - | file name of the input, for diagnostics |
+| `timestamps` | Boolean | false | word timestamps on every final segment; version 3 feature `speechTimestamps`, see "Word timestamps" |
 
 `timeoutMillis` and `maxDurationMillis` count the audio the plugin consumed, not the wall clock: a microphone session
 runs in real time, an external session times out by the PCM fed to it (a paused feeder never times out), and a busy
@@ -257,7 +258,8 @@ Models: `listModels` takes `kind`, `language`, `installed`; `installModel` takes
 
 A recognition result carries `text`, `segments` (ArrayList of Bundle: `startMillis`, `endMillis`, `text`, optional
 `language` and `tags` with `emotion` / `event`), `language`, `durationMillis`, `modelId` and `warnings` (ArrayList of
-Bundle with `errorCode` / `errorMessage`).
+Bundle with `errorCode` / `errorMessage`). With `timestamps` every segment Bundle, and every `onFinal` event, also
+carries `wordOffsets`, `wordStarts` and `wordEnds` (see "Word timestamps").
 
 The completion of `synthesizeToFile` carries `sampleRate`, `durationMillis`, `modelId`, `speakerId`, `sizeBytes` and
 `warnings` like a recognition result; 3-Macaw Speech warns with `INVALID_OPTIONS` when a model with a single speaker
@@ -273,7 +275,7 @@ Session events, in order:
 | --- | --- |
 | `onReady` | `sessionId`, `modelId`; `round` on the listen callback |
 | `onPartial` | `text` (the current utterance so far), `segmentIndex` |
-| `onFinal` | `text`, `segmentIndex`, `startMillis`, `endMillis`, optional `language`, `tags` |
+| `onFinal` | `text`, `segmentIndex`, `startMillis`, `endMillis`, optional `language`, `tags`; `wordOffsets`, `wordStarts`, `wordEnds` with `timestamps` |
 | `onEndpoint` | - (an utterance closed; after its `onFinal`, for streaming and offline models alike) |
 | `onVoiceActivity` | `active` |
 | `onWarning` | `errorCode`, `errorMessage`; the session goes on |
@@ -641,6 +643,8 @@ version 3 only when the request carries one of them, so every other request keep
 | version 3 (6.8.1) | 1.5.0 and earlier | agreed version 2: `speech.prepare`, `speech.release`, `speech.resident.*`, `keepLoaded` and `background` fail with `FEATURE_UNAVAILABLE` |
 | version 3 | 1.6.0 builds of P11.1 | agreed version 3 without any version 3 feature: the same `FEATURE_UNAVAILABLE` |
 | version 3 | 1.6.0 with the features | agreed version 3: each call works when the plugin lists its feature |
+| version 3 | 1.6.x and earlier (no `speechTimestamps`) | the option `timestamps` answers without word timestamps and with a `FEATURE_UNAVAILABLE` warning instead of failing (see "Word timestamps") |
+| version 3 | 1.7.0 | agreed version 3 with `speechTimestamps` |
 
 The three features are `speechPrepare` (`prepare`, `release` and the `keepLoaded` option), `speechResident` (the
 resident wake words and their observers) and `speechBackgroundWake` (the `background` option of wake sessions and their
@@ -649,6 +653,10 @@ three error codes: `FEATURE_UNAVAILABLE`, `RESIDENT_UNAVAILABLE` (the resident w
 permission, no wake model, or the system refused the plugin's foreground service) and `LEASE_NOT_FOUND` (a lease the
 caller does not hold). A version 2 host reports them as `INTERNAL`; the plugin sends them only in answers to calls of
 version 3.
+
+A fourth feature, `speechTimestamps` (the option `timestamps`, plugin roadmap P15.3, 3-Macaw Speech 1.7.0), came later
+without a new contract version (D263). It is the one version 3 feature the host never fails a call for: without it the
+call runs as before and only warns (see "Word timestamps").
 
 ### Prewarming leases
 
@@ -691,6 +699,45 @@ The resident wake words are the plugin's own foreground service that listens for
 A wake session opened with `background: true` (Boolean) yields the microphone to every other microphone session and
 resumes after it (D190), reporting `paused` and `resumed` events with a `reason`.
 
+### Word timestamps
+
+Plugin roadmap P15.3 (D256 - D265; what the engines give: `docs/development/asr-timestamps.md` of the plugin). The
+option `timestamps` (Boolean, default false) of `openSession`, `recognizeFile` and the `thenListen` rounds of
+`openWakeSession` asks for the time of every word of the final results. With it, every segment Bundle of
+`recognizeFile` and every `onFinal` event carries three arrays of the same length n >= 1:
+
+- `wordOffsets` (int[]): where each element starts in the Bundle's `text`, in UTF-16 units; the first is 0 and they
+  increase strictly. Element i is `text` from its offset to the next one (the last to the end), so the elements joined
+  give `text` exactly. An element keeps the space in front of it (D257): `"Hello, world."` gives `"Hello,"` and
+  `" world."`.
+- `wordStarts` and `wordEnds` (long[]): milliseconds on the time axis of the segment's `startMillis` / `endMillis`,
+  within them and never decreasing. A start is the engine's timestamp of the token that carries the element's first
+  letter or digit (D259). The engines give start times only, so an end is inferred: the next element's start, the
+  segment's `endMillis` for the last one. Times are good to about 0.3 s, enough for subtitles, not for cutting audio at
+  a word.
+
+Elements (D258): one per character for CJK ideographs and kana; split at the token boundaries for Thai, Lao, Khmer and
+Myanmar; otherwise one per run of letters and digits between spaces (Korean included). A punctuation mark belongs to
+the element before it; opening marks, and marks in front of the first letter or digit of a run (`¿`, `¡`), to the one
+after it. A run of marks alone between spaces joins the element before it (after it at the start of a segment). A
+text without letters or digits is one element with the times of the segment. The plugin aligns the elements with the
+engine's tokens by letters and digits (D260: NFKC, case ignored), because the final text may differ from the tokens
+(trimmed white space, `punctuation: false`, a punctuation model). `onPartial` carries no timestamps, and a request
+without the option answers as before.
+
+Warnings (D261), `FEATURE_UNAVAILABLE`, at most one per cause per result or session: the model gives no timestamps;
+a segment's text could not be aligned with its tokens (that segment has no arrays). `recognizeFile` lists them in
+`warnings`, sessions send `onWarning`. When a transcript is over `SpeechLimits.MAX_EVENT_BYTES` the plugin drops the
+arrays of every segment before it drops segment texts (`LIMIT_EXCEEDED`).
+
+The host (D262, D263) sends `timestamps` only as `true`, only when the agreed version is 3 and the plugin lists
+`speechTimestamps`, and without changing the call version of the request; the plugin reads it in requests of any
+version. `SpeechBundles` turns the three arrays into `words` (`[{ text, startMillis, endMillis }]`) and drops them;
+arrays that do not fit `text` give no `words` and a log line, never an error. With a plugin that lacks the feature
+(3-Macaw Speech 1.6.x and earlier) the call runs without `words`, and the host adds a `FEATURE_UNAVAILABLE` warning
+that names 3-Macaw Speech 1.7.0: in `warnings` of the transcript, or as a `warning` event when the session starts
+(D264). A 6.8.0 host refuses the option before any call (`INVALID_OPTIONS`, `unknown option 'options.timestamps'`).
+
 ### Script API
 
 - `speech.prepare(options?)` / `prepareAsync`: `options` `{ model, language, kind }`; answers `{ leaseId, modelId,
@@ -706,9 +753,13 @@ resumes after it (D190), reporting `paused` and `resumed` events with a `reason`
   answers whether the wake words are on and is false, never an error, when the plugin cannot tell; `on('hit', listener)`
   / `off('hit', listener?)` watch the hits `{ keyword, matchedText?, action, timeMillis }` and answer `undefined`, and
   the script stays alive while a listener exists (D198).
+- `speech.recognize` / `recognizeAsync`, `speech.listen` and the `thenListen` rounds of `speech.wake` take `timestamps`
+  (Boolean): every segment of the transcript, and every `final` event, then carries `words` (`[{ text, startMillis,
+  endMillis }]`, see "Word timestamps").
 
 When a script ends, the host returns every lease it holds and unregisters its observers (D185). Every call above fails
-with `FEATURE_UNAVAILABLE` and a message naming the missing feature or version when the plugin does not offer it.
+with `FEATURE_UNAVAILABLE` and a message naming the missing feature or version when the plugin does not offer it, except
+`timestamps`, which answers without `words` and with a `FEATURE_UNAVAILABLE` warning.
 
 ## Status
 
@@ -735,3 +786,6 @@ and `background`, the three error codes, `speech.prepare`, `speech.release` and 
 6.8.1; `SpeechContractTest`, `SpeechAidlOrderTest`, `SpeechContractV3HostTest` and `SpeechScriptArgumentsV3Test` cover
 them. 3-Macaw Speech 1.6.0 speaks version 3 from P11.1 on and declares the features as P11.2 and P11.3 implement them;
 until then it answers the new methods and options with `FEATURE_UNAVAILABLE`.
+Plugin roadmap P15.3 adds the feature `speechTimestamps`, the option `timestamps` and the keys `wordOffsets`,
+`wordStarts` and `wordEnds` (with the `words` of the script results) to the host for AutoJs6 6.8.1 and to 3-Macaw
+Speech 1.7.0.
