@@ -124,7 +124,7 @@ object UiObjectSummary {
         if (other !is UiObject) return false
 
         // @Reference to Hunter1023 (https://github.com/Hunter1023) by SuperMonster003 on Mar 28, 2025.
-        //  ! http://issues.autojs6.com/288#issuecomment-2692248348
+        //  ! https://github.com/SuperMonster003/AutoJs6/issues/288#issuecomment-2692248348
         val info = node.unwrap() ?: return false
 
         return info == other.unwrap() &&

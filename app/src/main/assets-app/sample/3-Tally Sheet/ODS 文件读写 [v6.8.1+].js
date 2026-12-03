@@ -102,7 +102,7 @@ if (!xlsx.isAvailable()) {
         try {
             let s = wb.sheet('数据');
             s.setRows(1, [HEAD].concat(ROWS));
-            s.setHyperlink('B2', 'https://docs.autojs6.com/#/xlsx', { label: '钢笔' });
+            s.setHyperlink('B2', 'https://supermonster003.github.io/AutoJs6-Documentation/#/xlsx', { label: '钢笔' });
             s.setComment('C3', '本月促销', { author: '样例' });
             s.addValidation('C2:C10', { type: 'decimal', operator: 'between', min: 0, max: 1000 });
             wb.save(rich);

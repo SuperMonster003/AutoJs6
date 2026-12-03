@@ -9,9 +9,19 @@ object DocsUtils {
 
     const val INDEX_URL_SUFFIX = "index.html"
     const val OFFLINE_DOCS_ORIGIN = "https://offline-docs.autojs6.local"
-    const val ONLINE_DOCS_ORIGIN = "https://docs.autojs6.com"
+    const val ONLINE_DOCS_ORIGIN = "https://supermonster003.github.io/AutoJs6-Documentation"
 
     private const val LEGACY_LOCAL_DOCS_URL_BODY = "file:///android_asset/docs/"
+
+    /**
+     * The online origin followed by the former custom domain. Addresses saved with the custom domain
+     * still map to pages, and the site redirects to it until it is removed from GitHub Pages.
+     */
+    private val ONLINE_DOCS_ORIGINS = listOf(
+        ONLINE_DOCS_ORIGIN,
+        "https://docs.autojs6.com",
+        "http://docs.autojs6.com",
+    )
 
     enum class Source {
         OFFLINE,
@@ -36,11 +46,11 @@ object DocsUtils {
 
     @JvmStatic
     fun getUrl(source: Source, suffix: String): String {
-        val origin = when (source) {
-            Source.OFFLINE -> OFFLINE_DOCS_ORIGIN
-            Source.ONLINE -> ONLINE_DOCS_ORIGIN
+        val normalizedSuffix = suffix.trimStart('/')
+        return when (source) {
+            Source.OFFLINE -> "$OFFLINE_DOCS_ORIGIN/${normalizedSuffix.ifBlank { INDEX_URL_SUFFIX }}"
+            Source.ONLINE -> "$ONLINE_DOCS_ORIGIN/${urlSuffixToHashRoute(normalizedSuffix)}"
         }
-        return "${origin.trimEnd('/')}/${suffix.trimStart('/').ifBlank { INDEX_URL_SUFFIX }}"
     }
 
     @JvmStatic
@@ -61,7 +71,7 @@ object DocsUtils {
         val normalizedUrl = url?.trim()?.takeIf(String::isNotEmpty) ?: return null
         return extractUrlSuffixByBase(normalizedUrl, OFFLINE_DOCS_ORIGIN)
             ?: extractUrlSuffixByBase(normalizedUrl, LEGACY_LOCAL_DOCS_URL_BODY)
-            ?: extractUrlSuffixByBase(normalizedUrl, ONLINE_DOCS_ORIGIN)
+            ?: ONLINE_DOCS_ORIGINS.firstNotNullOfOrNull { extractUrlSuffixByBase(normalizedUrl, it) }
     }
 
     @JvmStatic
@@ -105,5 +115,21 @@ object DocsUtils {
             else -> "$page.html"
         }
         return pageWithExtension + tail
+    }
+
+    /**
+     * The online site is a Docsify app that only serves `index.html`, so a page such as
+     * `app.html?x=1` opens as the hash route `#/app?x=1`. Anchors of the offline pages do not
+     * match the heading ids Docsify generates, so they are dropped and the page opens at its top.
+     */
+    private fun urlSuffixToHashRoute(suffix: String): String {
+        if (suffix.startsWith("#/")) {
+            return suffix
+        }
+        val pageEnd = suffix.indexOfAny(charArrayOf('?', '#')).takeIf { it >= 0 } ?: suffix.length
+        val page = suffix.take(pageEnd).removeSuffix(".html").removeSuffix(".HTML")
+        val query = suffix.substring(pageEnd).substringBefore('#')
+        val route = page.takeIf { it.isNotBlank() && !it.equals("index", ignoreCase = true) }.orEmpty()
+        return "#/$route$query"
     }
 }

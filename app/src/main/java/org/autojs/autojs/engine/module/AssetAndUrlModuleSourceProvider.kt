@@ -25,8 +25,8 @@ import java.nio.charset.StandardCharsets
  */
 // @Inspired by aiselp (https://github.com/aiselp) on Jul 14, 2023.
 //  ! Related PR:
-//  ! http://pr.autojs6.com/75
-//  ! http://pr.autojs6.com/78
+//  ! https://github.com/SuperMonster003/AutoJs6/pull/75
+//  ! https://github.com/SuperMonster003/AutoJs6/pull/78
 // @Hint by SuperMonster003 on Jul 17, 2023.
 //  ! Project-structured dirs with package.json was not yet adapted,
 //  ! as it doesn't seem to matter as much. :)

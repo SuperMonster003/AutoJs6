@@ -7661,7 +7661,7 @@ class EditorView : LinearLayout, OnHintClickListener, ClickCallback, ToolbarFrag
     override fun onHintClick(completions: CodeCompletions, pos: Int) {
         // @Overruled by SuperMonster003 on Jul 12, 2023.
         //  ! Author: 抠脚本人
-        //  ! Related PR: http://pr.autojs6.com/98
+        //  ! Related PR: https://github.com/SuperMonster003/AutoJs6/pull/98
         //  ! Reason:
         //  ! In any case, only the simplest input functions should be realized
         //  ! when clicking on the keys of the function keyboard.
@@ -7690,7 +7690,7 @@ class EditorView : LinearLayout, OnHintClickListener, ClickCallback, ToolbarFrag
         // @Overruled by SuperMonster003 on Jul 12, 2023.
         //  ! Author: 抠脚本人
         //  ! Related PR:
-        //  ! http://pr.autojs6.com/98
+        //  ! https://github.com/SuperMonster003/AutoJs6/pull/98
         //  ! Reason:
         //  ! Given the confusion caused by combinations of
         //  ! block comments and certain syntactic of RegEx,

@@ -87,7 +87,7 @@ if (!xlsx.isAvailable()) {
             s.setColumnWidth('A', 14);
             s.setRowHeight(7, 22);
             s.merge('C7:D7');
-            s.setHyperlink('A9', 'https://docs.autojs6.com/#/xlsx', { label: 'xlsx 文档' });
+            s.setHyperlink('A9', 'https://supermonster003.github.io/AutoJs6-Documentation/#/xlsx', { label: 'xlsx 文档' });
             s.setComment('B3', '本周到货', { author: '样例' });
 
             s.addConditionalFormat('B2:B5', { type: 'cellIs', operator: 'gt', value: 6, style: { font: { color: '#C00000', bold: true } } });

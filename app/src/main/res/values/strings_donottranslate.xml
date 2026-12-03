@@ -2,9 +2,9 @@
 
 <!DOCTYPE resources [
 
-    <!ENTITY url_github_autojs6 "http://project.autojs6.com">
+    <!ENTITY url_github_autojs6 "https://github.com/SuperMonster003/AutoJs6">
 
-    <!ENTITY url_github_autojs6_vscode_extension "http://vscext-project.autojs6.com">
+    <!ENTITY url_github_autojs6_vscode_extension "https://github.com/SuperMonster003/AutoJs6-VSCode-Extension">
 
     ]>
 

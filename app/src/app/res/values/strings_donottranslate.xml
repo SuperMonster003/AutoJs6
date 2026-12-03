@@ -2,9 +2,9 @@
 
 <!DOCTYPE resources [
 
-    <!ENTITY url_github_autojs6 "http://project.autojs6.com">
+    <!ENTITY url_github_autojs6 "https://github.com/SuperMonster003/AutoJs6">
 
-    <!ENTITY url_github_autojs6_vscode_extension "http://vscext-project.autojs6.com">
+    <!ENTITY url_github_autojs6_vscode_extension "https://github.com/SuperMonster003/AutoJs6-VSCode-Extension">
 
     ]>
 
@@ -66,7 +66,7 @@
     <string name="text_sample_string" translatable="false">Sample string</string>
     <string name="text_str_colon_space_str_formatter" translatable="false">%s: %s</string>
     <string name="text_three_stove_agent" translatable="false">3-Stove Agent</string>
-    <string name="uri_autojs6_download_link" translatable="false">http://download.autojs6.com</string>
+    <string name="uri_autojs6_download_link" translatable="false">https://github.com/SuperMonster003/AutoJs6/releases</string>
     <string name="url_github_autojs6_issues" translatable="false">&url_github_autojs6;/issues</string>
 
 </resources>

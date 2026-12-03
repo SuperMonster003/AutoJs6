@@ -298,14 +298,14 @@ open class ImageWrapper : Shootable<ImageWrapper> {
             //  # java.lang.IndexOutOfBoundsException: Index: 1, Size: 1
             //  ! Therefore, it is necessary to consider cases with different numbers of channels.
             //  !
-            //  ! Refer to: http://issues.autojs6.com/350
+            //  ! Refer to: https://github.com/SuperMonster003/AutoJs6/issues/350
             //  !
             //  ! zh-CN:
             //  ! 此处默认通道为 RGBA (通道更少时为 RGB / 灰度), 当 mMat 不是上述通道时, 将触发索引越界异常:
             //  # java.lang.IndexOutOfBoundsException: Index: 1, Size: 1
             //  ! 因此需要考虑不同通道数量的情况.
             //  !
-            //  ! 参阅: http://issues.autojs6.com/350
+            //  ! 参阅: https://github.com/SuperMonster003/AutoJs6/issues/350
 
             return when (channels.size) {
                 1 -> {
