@@ -52,6 +52,8 @@ Auto.js a été initialement publié par [hyb1996](https://github.com/hyb1996) l
 
 AutoJs6 est basé sur le projet final Auto.js et a été développé le `01/12/2021` en maintenant sa gratuité et son open-source.
 
+AutoJs6 a annoncé l'arrêt définitif de sa maintenance le `02/12/2026` ([#603](https://github.com/SuperMonster003/AutoJs6/issues/603)), la version finale étant `6.8.1`. Le code source, la documentation et les discussions passées restent sur GitHub, et les dépôts seront archivés en lecture seule vers le `20/01/2027`. Le domaine autojs6.com n'appartiendra plus au projet après son expiration le `23/03/2027`, et la documentation en ligne et les liens courts des anciennes versions cesseront alors de fonctionner; fiez-vous aux adresses sur GitHub (documentation: [supermonster003.github.io/AutoJs6-Documentation](https://supermonster003.github.io/AutoJs6-Documentation/)). Vous êtes libre de forker ce projet dans les limites de la licence MPL-2.0.
+
 Le tableau suivant énumère certains projets liés à Auto.js:
 
 | <span style="word-break:keep-all;white-space:nowrap">Projet</span> | <span style="word-break:keep-all;white-space:nowrap">Nom de l'application</span> | <span style="word-break:keep-all;white-space:nowrap">Développeurs Principaux</span> | <span style="word-break:keep-all;white-space:nowrap">Date de création</span> | <span style="word-break:keep-all;white-space:nowrap">Dernière activité</span> | <span style="word-break:keep-all;white-space:nowrap">Maintenance active (année)</span> |
@@ -147,7 +149,6 @@ En cas de doute, téléchargez l'APK dont le nom contient `universal`; tous les 
 ******
 
 * [Documentation de l'application](https://supermonster003.github.io/AutoJs6-Documentation)
-* [Manuel d'utilisation (à rédiger)](https://supermonster003.github.io/AutoJs6-Documentation/#/manual)
 * [Dépannage](https://supermonster003.github.io/AutoJs6-Documentation/#/qa)
 * [Compilation et construction du projet](#project-compilation-and-build)
 * [Assistance au développement de scripts](#script-development-assistance)
@@ -860,13 +861,13 @@ Cette section présente la méthode de compilation et de construction du projet 
 
 #### Préparation de Android Studio
 
-Téléchargez la version `Android Studio Rabbit 1 | 2026.2.1` (choisissez-en une selon vos besoins):
+Téléchargez la version `Android Studio Rabbit 2 | 2026.2.2 Patch 3` (choisissez-en une selon vos besoins):
 
-- [android-studio-rabbit1-windows.exe](https://edgedl.me.gvt1.com/android/studio/install/2026.2.1.8/android-studio-rabbit1-windows.exe) (1.41 GiB)
-- [android-studio-rabbit1-windows.zip](https://edgedl.me.gvt1.com/android/studio/ide-zips/2026.2.1.8/android-studio-rabbit1-windows.zip) (1.42 GiB)
-- [android-studio-rabbit1-linux.tar.gz](https://edgedl.me.gvt1.com/android/studio/ide-zips/2026.2.1.8/android-studio-rabbit1-linux.tar.gz) (1.46 GiB)
+- [android-studio-rabbit2-patch3-windows.exe](https://edgedl.me.gvt1.com/android/studio/install/2026.2.2.11/android-studio-rabbit2-patch3-windows.exe) (1.43 GiB)
+- [android-studio-rabbit2-patch3-windows.zip](https://edgedl.me.gvt1.com/android/studio/ide-zips/2026.2.2.11/android-studio-rabbit2-patch3-windows.zip) (1.44 GiB)
+- [android-studio-rabbit2-patch3-linux.tar.gz](https://edgedl.me.gvt1.com/android/studio/ide-zips/2026.2.2.11/android-studio-rabbit2-patch3-linux.tar.gz) (1.48 GiB)
 
-> Note : La version mentionnée ci-dessus a été publiée le 1 October 2026. Pour télécharger d'autres versions ou si le lien ci-dessus n'est plus valide, visitez la page [archive des versions de Android Studio](https://developer.android.com/studio/archive?hl=en).
+> Note : La version mentionnée ci-dessus a été publiée le 25 November 2026. Pour télécharger d'autres versions ou si le lien ci-dessus n'est plus valide, visitez la page [archive des versions de Android Studio](https://developer.android.com/studio/archive?hl=en).
 
 Installez ou extrayez le fichier ci-dessus, exécutez Android Studio (par exemple `"D:\android-studio\bin\studio64.exe"`).
 
@@ -960,7 +961,7 @@ Si la construction ne peut pas se faire automatiquement ou si vous devez reconst
 - Cliquez sur le bouton `Build Project` (icône de marteau) à gauche pour lancer la construction du projet. Le raccourci par défaut est CTRL + F9
 - Attendez que la construction se termine. L'onglet `Builder Output` affichera un message comme "BUILD SUCCESSFUL in 1h 17m 34s"
 
-Si la construction échoue, vous pouvez signaler le message d'erreur sur la page [Issues](https://github.com/SuperMonster003/AutoJs6/issues) du projet AutoJs6.
+Si la construction échoue, consultez le message d'erreur dans l'onglet `Build` et vérifiez la préparation du JDK et du SDK Android selon les étapes ci-dessus; vous pouvez aussi rechercher les discussions existantes sur la page [Issues](https://github.com/SuperMonster003/AutoJs6/issues) du projet AutoJs6.
 
 > Note : Pour plus de détails sur la manière de construire et d'exécuter l'application, veuillez consulter [Android Docs](https://developer.android.com/studio/run?hl=en)
 
@@ -997,17 +998,11 @@ Dans le menu `Run/Debug Configurations` de la barre d'outils, vous pouvez voir d
 
 - AutoJs6 [inrt:assemble]
 
-Assembler la variante de build "inrt", qui sert principalement à la fonction de packaging des scripts d'AutoJs6.
+Assembler la variante de build "inrt" (exécute la tâche `app:assembleInrtRelease`) pour produire l'APK modèle des applications packagées.
 
-Le projet AutoJs6 dispose de différentes variantes de construction. La variante "inrt" est utilisée pour le packaging des scripts, générant le fichier modèle "template.apk" nécessaire au packaging.
+La fonction de packaging des scripts d'AutoJs6 est assurée par le plugin APK Builder Template, dont le modèle provient de l'AutoJs6 Runtime Kit (généré à partir de la variante "inrt" par la tâche `app:generateRuntimeKit`); le package de l'application n'inclut pas de modèle intégré par défaut.
 
-Lors de l'utilisation de la fonction de packaging, vous pourriez rencontrer le message d'erreur suivant :
-
-> java.io.FileNotFoundException: template.apk
-
-Cela indique que le fichier modèle n'existe pas. Vous devez exécuter manuellement la tâche `inrt:assemble` pour générer le fichier modèle, puis reconstruire et redéployer l'application.
-
-> Note : Lorsque le code du projet principal est modifié et que vous souhaitez synchroniser ces changements avec l'application packagée, il est nécessaire de relancer la tâche `inrt:assemble` afin de générer les fichiers de modèle et de redéployer l'application
+> Note : `autojs.apkBuilder.includeBuiltInTemplate` dans `gradle.properties` vaut `false` par défaut. Ne le définissez sur `true` que pour déboguer localement des problèmes de compatibilité; la tâche copie alors le modèle dans `app/src/main/assets-app/template.apk`, qui est inclus dans l'application
 
 - AutoJs6 [app:bundle]
 
@@ -1029,6 +1024,16 @@ autojs6-v6.8.0-arm64-v8a-818d75bb.apk
 ```
 
 > Voir aussi: [Android Docs](https://developer.android.com/studio/run?hl=zh-cn)
+
+#### Notes pour les forks d'AutoJs6
+
+La construction ne nécessite aucune configuration de signature: sans fichier `sign.properties` à la racine du projet, la version de débogage utilise la signature de débogage par défaut et la version de publication produit un package non signé.
+
+Les dépendances publiées uniquement sur JitPack (CircularReveal, Toaster, EasyWindow, commonmark-java) sont fournies avec le dépôt selon l'organisation d'un dépôt Maven, dans le répertoire `libs/jitpack-mirror/`; la construction n'a donc pas besoin d'accéder à JitPack.
+
+AutoJs6 identifie les plugins officiels par leur certificat de signature, et l'empreinte SHA-256 du signataire officiel est fixée dans `PluginTrustManager.OFFICIAL_SHA_256`: une application construite à partir d'un fork considère toujours comme officiels les plugins signés avec le certificat officiel, tandis que les plugins signés avec d'autres certificats (y compris ceux construits par le fork) ne sont pas considérés comme officiels.
+
+Le code source des bibliothèques de contrat des plugins se trouve dans le répertoire `plugin-api/`; les bibliothèques dont dépendent les plugins tiers sont publiées sur Maven Central sous les coordonnées `io.github.supermonster003:autojs6-<nom-de-la-bibliothèque>` (common-plugin-api, plugin-tool-api, media-studio-api, pdf-api, xlsx-api), voir [plugin-api-maven-central.md](https://github.com/SuperMonster003/AutoJs6/blob/master/docs/dev/plugin-api-maven-central.md).
 
 ******
 
@@ -1089,8 +1094,6 @@ Merci à chaque contributeur participant au développement du projet AutoJs6.
 Données mises à jour le 15 November 2026.
 
 Les entrées de données sont triées par `soumissions récentes` en ordre décroissant.
-
-Les nouvelles Pull Requests en attente de traitement seront ajoutées aux statistiques après leur fusion.
 
 Certains contributeurs ne figurant pas correctement dans [GitHub Contributors](https://github.com/SuperMonster003/AutoJs6/graphs/contributors) peuvent avoir des enregistrements de soumission vides, mais leurs contributions peuvent toujours être consultées via [Pull Requests](https://github.com/SuperMonster003/AutoJs6/pulls).
 

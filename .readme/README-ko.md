@@ -52,6 +52,8 @@ Auto.js는 [hyb1996](https://github.com/hyb1996)에 의해 `2017/01/27` 처음 �
 
 AutoJs6는 Auto.js 최종 프로젝트를 기반으로 `2021/12/01` 에 다시 개발되어 계속해서 오픈 소스로 무료로 유지됩니다.
 
+AutoJs6는 `2026/12/02` 에 유지보수의 영구 종료를 발표했으며 ([#603](https://github.com/SuperMonster003/AutoJs6/issues/603)), 최종 버전 이름은 `6.8.1` 입니다. 소스 코드, 문서 및 지난 논의는 GitHub에 남아 있으며, 저장소는 `2027/01/20` 전후에 읽기 전용으로 아카이브됩니다. 도메인 autojs6.com은 `2027/03/23` 만료 후 더 이상 이 프로젝트에 속하지 않으며, 이전 버전의 온라인 문서와 단축 링크는 그때부터 작동하지 않으니 GitHub의 주소를 이용하세요 (문서: [supermonster003.github.io/AutoJs6-Documentation](https://supermonster003.github.io/AutoJs6-Documentation/)). MPL-2.0 라이선스가 허용하는 범위에서 이 프로젝트를 자유롭게 포크(fork)하셔도 됩니다.
+
 다음 표는 일부 Auto.js 관련 프로젝트를 나열한 것입니다:
 
 | <span style="word-break:keep-all;white-space:nowrap">프로젝트</span> | <span style="word-break:keep-all;white-space:nowrap">앱 이름</span> | <span style="word-break:keep-all;white-space:nowrap">주요 개발자</span> | <span style="word-break:keep-all;white-space:nowrap">생성 날짜</span> | <span style="word-break:keep-all;white-space:nowrap">최근 활동</span> | <span style="word-break:keep-all;white-space:nowrap">활성 유지보수 기간 (년)</span> |
@@ -147,7 +149,6 @@ AutoJs4 는 동시에 AutoJs6 의 동작 기준입니다. 일부 특정한 경�
 ******
 
 * [문서](https://supermonster003.github.io/AutoJs6-Documentation)
-* [사용 설명서 (작성 중)](https://supermonster003.github.io/AutoJs6-Documentation/#/manual)
 * [문제 해결](https://supermonster003.github.io/AutoJs6-Documentation/#/qa)
 * [프로젝트 컴파일 및 빌드](#project-compilation-and-build)
 * [스크립트 개발 지원](#script-development-assistance)
@@ -860,13 +861,13 @@ AutoJs6 오픈 소스 프로젝트를 디버깅하거나 개발하려면 [Androi
 
 #### Android Studio 준비
 
-`Android Studio Rabbit 1 | 2026.2.1` 버전을 다운로드하십시오 (필요에 따라 선택):
+`Android Studio Rabbit 2 | 2026.2.2 Patch 3` 버전을 다운로드하십시오 (필요에 따라 선택):
 
-- [android-studio-rabbit1-windows.exe](https://edgedl.me.gvt1.com/android/studio/install/2026.2.1.8/android-studio-rabbit1-windows.exe) (1.41 GiB)
-- [android-studio-rabbit1-windows.zip](https://edgedl.me.gvt1.com/android/studio/ide-zips/2026.2.1.8/android-studio-rabbit1-windows.zip) (1.42 GiB)
-- [android-studio-rabbit1-linux.tar.gz](https://edgedl.me.gvt1.com/android/studio/ide-zips/2026.2.1.8/android-studio-rabbit1-linux.tar.gz) (1.46 GiB)
+- [android-studio-rabbit2-patch3-windows.exe](https://edgedl.me.gvt1.com/android/studio/install/2026.2.2.11/android-studio-rabbit2-patch3-windows.exe) (1.43 GiB)
+- [android-studio-rabbit2-patch3-windows.zip](https://edgedl.me.gvt1.com/android/studio/ide-zips/2026.2.2.11/android-studio-rabbit2-patch3-windows.zip) (1.44 GiB)
+- [android-studio-rabbit2-patch3-linux.tar.gz](https://edgedl.me.gvt1.com/android/studio/ide-zips/2026.2.2.11/android-studio-rabbit2-patch3-linux.tar.gz) (1.48 GiB)
 
-> 메모: 상기 버전 출시 날짜는 2026 년 10 월 1 일입니다. 다른 버전을 다운로드하거나 상기 링크가 만료되었을 경우, [Android Studio 릴리스 아카이브](https://developer.android.com/studio/archive?hl=en) 페이지를 방문하십시오.
+> 메모: 상기 버전 출시 날짜는 2026 년 11 월 25 일입니다. 다른 버전을 다운로드하거나 상기 링크가 만료되었을 경우, [Android Studio 릴리스 아카이브](https://developer.android.com/studio/archive?hl=en) 페이지를 방문하십시오.
 
 위의 파일을 설치하거나 압축을 풀고 Android Studio 소프트웨어를 실행합니다 (예: `"D:\android-studio\bin\studio64.exe"`).
 
@@ -960,7 +961,7 @@ Android Studio 메인 화면에서 `Get from VCS (버전 관리 시스템에서 
 - 좌측의 `Build Project` (망치 아이콘) 버튼을 클릭하여 프로젝트 빌드를 시작합니다. 기본 단축키는 CTRL + F9입니다
 - 빌드가 완료될 때까지 기다립니다. `Builder Output` 탭에 "BUILD SUCCESSFUL in 1h 17m 34s"와 같은 메시지가 표시됩니다
 
-빌드에 실패하면, 에러 메시지를 AutoJs6 프로젝트의 [Issues](https://github.com/SuperMonster003/AutoJs6/issues) 페이지에 보고할 수 있습니다.
+빌드에 실패하면 `Build` 탭에서 에러 메시지를 확인하고, JDK와 Android SDK 준비 상태를 위의 단계와 대조해 보세요. AutoJs6 프로젝트의 [Issues](https://github.com/SuperMonster003/AutoJs6/issues) 페이지에서 기존 논의를 검색할 수도 있습니다.
 
 > 참고: 앱 빌드 및 실행에 대한 자세한 내용은 [Android Docs](https://developer.android.com/studio/run?hl=en)를 참조하십시오
 
@@ -997,17 +998,11 @@ Android Studio 메인 화면에서 `Get from VCS (버전 관리 시스템에서 
 
 - AutoJs6 [inrt:assemble]
 
-"inrt" 빌드 변형을 어셈블합니다. 이는 주로 AutoJs6 스크립트 패키징 기능을 위한 것입니다.
+"inrt" 빌드 변형을 어셈블하여 (`app:assembleInrtRelease` 작업 실행) 패키징된 앱의 템플릿 APK를 생성합니다.
 
-AutoJs6 프로젝트에는 다양한 빌드 변형이 있습니다. 그 중 "inrt" 변형은 스크립트 패키징 기능을 위해 사용되며, 패키징에 필요한 템플릿 파일 "template.apk"를 생성합니다.
+AutoJs6의 스크립트 패키징 기능은 APK Builder Template 플러그인이 담당하며, 플러그인에 포함된 템플릿은 AutoJs6 Runtime Kit ("inrt" 변형을 바탕으로 `app:generateRuntimeKit` 작업이 생성) 에서 옵니다. 앱 패키지에는 기본적으로 내장 템플릿이 포함되지 않습니다.
 
-패키징 기능 사용 시 다음과 같은 오류 메시지가 나타날 수 있습니다:
-
-> java.io.FileNotFoundException: template.apk
-
-이는 템플릿 파일이 존재하지 않음을 나타냅니다. 템플릿 파일을 생성하기 위해 `inrt:assemble` 작업을 수동으로 실행한 후, 앱을 다시 빌드하고 배포하십시오.
-
-> 참고: 메인 프로젝트 코드에 변경이 발생하고, 패키징된 앱에 해당 변경 사항을 동기화하려면 `inrt:assemble` 작업을 다시 실행하여 템플릿 파일을 생성한 후 앱을 재배포해야 합니다
+> 참고: `gradle.properties` 의 `autojs.apkBuilder.includeBuiltInTemplate` 은 기본값이 `false` 입니다. 로컬에서 호환성 문제를 디버깅할 때만 `true` 로 설정하세요. 이 경우 작업이 끝나면 템플릿이 `app/src/main/assets-app/template.apk` 로 복사되어 앱에 함께 패키징됩니다
 
 - AutoJs6 [app:bundle]
 
@@ -1029,6 +1024,16 @@ autojs6-v6.8.0-arm64-v8a-818d75bb.apk
 ```
 
 > 참조: [Android Docs](https://developer.android.com/studio/run?hl=zh-cn)
+
+#### AutoJs6 포크 시 참고 사항
+
+빌드에는 서명 설정이 필요하지 않습니다. 프로젝트 루트에 `sign.properties` 파일이 없으면 디버그 버전은 기본 디버그 서명을 사용하고, 릴리즈 버전은 서명되지 않은 설치 패키지를 생성합니다.
+
+JitPack에만 게시된 의존성 (CircularReveal, Toaster, EasyWindow, commonmark-java) 은 Maven 저장소 레이아웃으로 저장소에 함께 제공되며 (`libs/jitpack-mirror/` 디렉터리), 빌드할 때 JitPack에 접속할 필요가 없습니다.
+
+AutoJs6는 서명 인증서로 공식 플러그인을 식별하며, 공식 서명자의 SHA-256 지문은 `PluginTrustManager.OFFICIAL_SHA_256` 에 고정되어 있습니다. 포크에서 빌드한 앱도 공식 인증서로 서명된 플러그인은 공식 플러그인으로 취급하지만, 다른 인증서로 서명된 플러그인 (포크한 쪽에서 직접 빌드한 플러그인 포함) 은 공식 플러그인으로 취급되지 않습니다.
+
+플러그인 계약 라이브러리의 소스 코드는 `plugin-api/` 디렉터리에 있으며, 서드파티 플러그인이 의존하는 라이브러리는 `io.github.supermonster003:autojs6-<라이브러리 이름>` 좌표로 Maven Central에 게시되어 있습니다 (common-plugin-api, plugin-tool-api, media-studio-api, pdf-api, xlsx-api). 자세한 내용은 [plugin-api-maven-central.md](https://github.com/SuperMonster003/AutoJs6/blob/master/docs/dev/plugin-api-maven-central.md) 를 참조하세요.
 
 ******
 
@@ -1089,8 +1094,6 @@ AutoJs6 프로젝트 개발에 참여한 모든 기여자분들께 감사합니�
 데이터 갱신일: 2026 년 11 월 15 일.
 
 데이터 항목은 `최근 제출` 순으로 내림차순 정렬됩니다.
-
-처리되지 않은 새로 발행된 Pull Request는 병합 처리 후 데이터 통계에 추가될 것입니다.
 
 일부 기여자는 [GitHub Contributors](https://github.com/SuperMonster003/AutoJs6/graphs/contributors)에서 정상적으로 표시되지 않으며, 그들의 제출 기록이 비어 있습니다. 그러나 [Pull Request](https://github.com/SuperMonster003/AutoJs6/pulls)를 통해 기여 기록을 확인할 수 있습니다.
 

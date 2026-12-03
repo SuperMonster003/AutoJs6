@@ -52,6 +52,8 @@ Auto.js は [hyb1996](https://github.com/hyb1996) によって `2017/01/27` に�
 
 AutoJs6 は `2021/12/01` に Auto.js 最終プロジェクトを基に二次開発され, 引き続きオープンソースとして無料で提供されています.
 
+AutoJs6 は `2026/12/02` にメンテナンスの永久終了を発表しました ([#603](https://github.com/SuperMonster003/AutoJs6/issues/603)). 最終バージョンの名前は `6.8.1` です. ソースコード, ドキュメント, 過去の議論は GitHub に残り, リポジトリは `2027/01/20` 前後に読み取り専用としてアーカイブされます. ドメイン autojs6.com は `2027/03/23` の期限切れ後は本プロジェクトのものではなくなり, 旧バージョン内のオンラインドキュメントと短縮リンクはその時点で無効になるため, GitHub 上のアドレスを使用してください (ドキュメント: [supermonster003.github.io/AutoJs6-Documentation](https://supermonster003.github.io/AutoJs6-Documentation/)). MPL-2.0 ライセンスが認める範囲で, 本プロジェクトを自由にフォークしてください.
+
 以下の表には, Auto.js に関連するプロジェクトの一部が記載されています:
 
 | <span style="word-break:keep-all;white-space:nowrap">プロジェクト</span> | <span style="word-break:keep-all;white-space:nowrap">アプリ名</span> | <span style="word-break:keep-all;white-space:nowrap">主要開発者</span> | <span style="word-break:keep-all;white-space:nowrap">作成日</span> | <span style="word-break:keep-all;white-space:nowrap">最終アクティブ</span> | <span style="word-break:keep-all;white-space:nowrap">アクティブメンテナンス期間 (年)</span> |
@@ -147,7 +149,6 @@ AutoJs4 は AutoJs6 の動作基準でもあります. 一部の特定の場合�
 ******
 
 * [アプリケーションドキュメント](https://supermonster003.github.io/AutoJs6-Documentation)
-* [ユーザーマニュアル (作成中)](https://supermonster003.github.io/AutoJs6-Documentation/#/manual)
 * [トラブルシューティング](https://supermonster003.github.io/AutoJs6-Documentation/#/qa)
 * [プロジェクトのコンパイルとビルド](#project-compilation-and-build)
 * [スクリプト開発アシスト](#script-development-assistance)
@@ -860,13 +861,13 @@ AutoJs6 オープンソース プロジェクトのデバッグや開発が必�
 
 #### Android Studioの準備
 
-`Android Studio Rabbit 1 | 2026.2.1` バージョンをダウンロードしてください (いずれかを選択):
+`Android Studio Rabbit 2 | 2026.2.2 Patch 3` バージョンをダウンロードしてください (いずれかを選択):
 
-- [android-studio-rabbit1-windows.exe](https://edgedl.me.gvt1.com/android/studio/install/2026.2.1.8/android-studio-rabbit1-windows.exe) (1.41 GiB)
-- [android-studio-rabbit1-windows.zip](https://edgedl.me.gvt1.com/android/studio/ide-zips/2026.2.1.8/android-studio-rabbit1-windows.zip) (1.42 GiB)
-- [android-studio-rabbit1-linux.tar.gz](https://edgedl.me.gvt1.com/android/studio/ide-zips/2026.2.1.8/android-studio-rabbit1-linux.tar.gz) (1.46 GiB)
+- [android-studio-rabbit2-patch3-windows.exe](https://edgedl.me.gvt1.com/android/studio/install/2026.2.2.11/android-studio-rabbit2-patch3-windows.exe) (1.43 GiB)
+- [android-studio-rabbit2-patch3-windows.zip](https://edgedl.me.gvt1.com/android/studio/ide-zips/2026.2.2.11/android-studio-rabbit2-patch3-windows.zip) (1.44 GiB)
+- [android-studio-rabbit2-patch3-linux.tar.gz](https://edgedl.me.gvt1.com/android/studio/ide-zips/2026.2.2.11/android-studio-rabbit2-patch3-linux.tar.gz) (1.48 GiB)
 
-> 注: 上述バージョンのリリース日は 2026 年 10 月 1 日 です. その他のバージョンをダウンロードするか, 上記のリンクが失効している場合は, [Android Studioリリースアーカイブ](https://developer.android.com/studio/archive?hl=en)のページをご覧ください.
+> 注: 上述バージョンのリリース日は 2026 年 11 月 25 日 です. その他のバージョンをダウンロードするか, 上記のリンクが失効している場合は, [Android Studioリリースアーカイブ](https://developer.android.com/studio/archive?hl=en)のページをご覧ください.
 
 上記のファイルをインストールまたは解凍し, Android Studio ソフトウェアを実行します (例: `"D:\android-studio\bin\studio64.exe"`).
 
@@ -960,7 +961,7 @@ Android Studio のメインページで `Get from VCS (バージョン管理シ�
 - `Build Project` (ハンマーアイコン) のボタンを左側でクリックして, プロジェクトのビルドを開始します. デフォルトのショートカットは CTRL + F9 です
 - ビルドが完了するのを待ちます. `Builder Output` タブに "BUILD SUCCESSFUL in 1h 17m 34s" のようなメッセージが表示されます
 
-ビルドに失敗した場合は, エラーメッセージを AutoJs6 プロジェクトの [Issues](https://github.com/SuperMonster003/AutoJs6/issues) ページに報告できます.
+ビルドに失敗した場合は, `Build` タブでエラーメッセージを確認し, JDK と Android SDK の準備が上記の手順どおりか確認してください. AutoJs6 プロジェクトの [Issues](https://github.com/SuperMonster003/AutoJs6/issues) ページで既存の議論を検索することもできます.
 
 > 注: アプリのビルドおよび実行方法の詳細については, [Android Docs](https://developer.android.com/studio/run?hl=en) を参照してください
 
@@ -997,17 +998,11 @@ Android Studio のメインページで `Get from VCS (バージョン管理シ�
 
 - AutoJs6 [inrt:assemble]
 
-"inrt" ビルドバリアントをアセンブルします. これは主に AutoJs6 のスクリプトパッケージ機能のためのものです.
+"inrt" ビルドバリアントをアセンブルし (`app:assembleInrtRelease` タスクを実行), パッケージ化されたアプリのテンプレート APK を生成します.
 
-AutoJs6 プロジェクトにはさまざまなビルドバリアントがあります. その中で "inrt" バリアントは, スクリプトパッケージ機能のために使用され, パッケージ用のテンプレートファイル "template.apk" を生成します.
+AutoJs6 のスクリプトパッケージ機能は APK Builder Template プラグインが担い, プラグインに含まれるテンプレートは AutoJs6 Runtime Kit ("inrt" バリアントをもとに `app:generateRuntimeKit` タスクで生成) に由来します. アプリのパッケージにはデフォルトで内蔵テンプレートは含まれません.
 
-パッケージ機能を使用する際に, 次のエラーメッセージが表示される場合があります:
-
-> java.io.FileNotFoundException: template.apk
-
-これはテンプレートファイルが存在しないことを示しています. テンプレートファイルを生成するために, 手動で `inrt:assemble` タスクを実行し, その後に再度ビルドしてデプロイしてください.
-
-> 注: メインプロジェクトのコードに変更があり, パッケージ化されたアプリに変更を反映させたい場合は, `inrt:assemble` タスクを再実行してテンプレートファイルを生成し, アプリを再デプロイする必要があります
+> 注: `gradle.properties` の `autojs.apkBuilder.includeBuiltInTemplate` はデフォルトで `false` です. ローカルで互換性の問題をデバッグする場合のみ `true` に設定してください. その場合, タスクの完了後にテンプレートが `app/src/main/assets-app/template.apk` にコピーされ, アプリに同梱されます
 
 - AutoJs6 [app:bundle]
 
@@ -1029,6 +1024,16 @@ autojs6-v6.8.0-arm64-v8a-818d75bb.apk
 ```
 
 > 参照: [Android Docs](https://developer.android.com/studio/run?hl=zh-cn)
+
+#### AutoJs6 をフォークする場合の注意
+
+ビルドに署名の設定は不要です. プロジェクトのルートに `sign.properties` ファイルがない場合, デバッグ版はデフォルトのデバッグ署名を使用し, リリース版は署名なしのインストールパッケージを生成します.
+
+JitPack でのみ公開されている依存関係 (CircularReveal, Toaster, EasyWindow, commonmark-java) は Maven リポジトリのレイアウトでリポジトリに同梱されており (`libs/jitpack-mirror/` ディレクトリ), ビルドに JitPack へのアクセスは不要です.
+
+AutoJs6 は署名証明書で公式プラグインを識別し, 公式署名者の SHA-256 フィンガープリントは `PluginTrustManager.OFFICIAL_SHA_256` に固定されています. フォークからビルドしたアプリでも公式証明書で署名されたプラグインは公式プラグインとして扱われますが, 他の証明書で署名されたプラグイン (フォーク側でビルドしたプラグインを含む) は公式プラグインとして扱われません.
+
+プラグイン契約ライブラリのソースコードは `plugin-api/` ディレクトリにあり, サードパーティ製プラグインが依存するライブラリは `io.github.supermonster003:autojs6-<ライブラリ名>` の座標で Maven Central に公開されています (common-plugin-api, plugin-tool-api, media-studio-api, pdf-api, xlsx-api). 詳しくは [plugin-api-maven-central.md](https://github.com/SuperMonster003/AutoJs6/blob/master/docs/dev/plugin-api-maven-central.md) を参照してください.
 
 ******
 
@@ -1089,8 +1094,6 @@ AutoJs6 プロジェクト開発に参加したすべての貢献者に感謝し
 データは 2026 年 11 月 15 日 に更新されました.
 
 データ項目は `最近の提出` の降順で並べ替えられます.
-
-新たに発行された未処理のプルリクエストは, マージされた後にデータ統計に含まれます.
 
 一部の貢献者は [GitHub Contributors](https://github.com/SuperMonster003/AutoJs6/graphs/contributors) に正常に表示されず, コミット記録が空のままです. 貢献履歴は [プルリクエスト](https://github.com/SuperMonster003/AutoJs6/pulls) から確認できます.
 

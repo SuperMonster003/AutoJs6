@@ -43,6 +43,8 @@
 
 {{ p_introduction_autojs6_is_based_on_autojs }}.
 
+{{ p_introduction_autojs6_end_of_maintenance }}.
+
 {{ p_introduction_related_autojs_table_announce }}:
 
 | <span style="word-break:keep-all;white-space:nowrap">{{ table_header_introduction_related_autojs_project }}</span> | <span style="word-break:keep-all;white-space:nowrap">{{ table_header_introduction_related_autojs_app_name }}</span> | <span style="word-break:keep-all;white-space:nowrap">{{ table_header_introduction_related_autojs_main_developers }}</span> | <span style="word-break:keep-all;white-space:nowrap">{{ table_header_introduction_related_autojs_development_start_date }}</span> | <span style="word-break:keep-all;white-space:nowrap">{{ table_header_introduction_related_autojs_development_end_date }}</span> | <span style="word-break:keep-all;white-space:nowrap">{{ table_header_introduction_related_autojs_active_maintenance_phase_with_unit }}</span> |
@@ -125,7 +127,6 @@
 ******
 
 * [{{ li_manual_documentation }}](https://supermonster003.github.io/AutoJs6-Documentation)
-* [{{ li_manual_user_manual }}](https://supermonster003.github.io/AutoJs6-Documentation/#/manual)
 * [{{ li_manual_troubleshooting }}](https://supermonster003.github.io/AutoJs6-Documentation/#/qa)
 * [{{ h3_project_compilation_and_build }}](#project-compilation-and-build)
 * [{{ h3_script_development_assistance }}](#script-development-assistance)
@@ -334,13 +335,7 @@
 
 {{ p_gradle_task_inrt_description }}.
 
-{{ p_gradle_task_inrt_exception }}:
-
-> java.io.FileNotFoundException: template.apk
-
-{{ p_gradle_task_inrt_exception_explanation }}.
-
-> {{ bq_annotation_gradle_task_inrt_rebuild_if_needed }}
+> {{ bq_annotation_gradle_task_inrt_built_in_template }}
 
 - AutoJs6 [app:bundle]
 
@@ -362,6 +357,16 @@ autojs6-v6.8.0-arm64-v8a-818d75bb.apk
 ```
 
 > {{ text_reference }}: [Android Docs](https://developer.android.com/studio/run?hl=zh-cn)
+
+#### {{ h4_autojs6_fork_notes }}
+
+{{ p_autojs6_fork_notes_build_without_signing_file }}.
+
+{{ p_autojs6_fork_notes_vendored_jitpack_libraries }}.
+
+{{ p_autojs6_fork_notes_official_plugin_signer }}.
+
+{{ p_autojs6_fork_notes_plugin_contract_libraries }}.
 
 ******
 
@@ -422,8 +427,6 @@ autojs6-v6.8.0-arm64-v8a-818d75bb.apk
 {{ p_contribution_table_data_updated_on }}.
 
 {{ p_contribution_table_data_entries_sorted_by_recent_submissions }}.
-
-{{ p_contribution_table_new_pull_requests_pending_processing }}.
 
 {{ p_contribution_table_some_contributors_not_appearing }}.
 

@@ -52,6 +52,8 @@ Auto.js 由 [hyb1996](https://github.com/hyb1996) 於 `2017/01/27` 初次釋出,
 
 AutoJs6 在 Auto.js 最終專案的基礎上, 於 `2021/12/01` 進行二次開發, 繼續保持開源免費.
 
+AutoJs6 於 `2026/12/02` 宣布永久停止維護 ([#603](https://github.com/SuperMonster003/AutoJs6/issues/603)), 最終版本名稱為 `6.8.1`. 原始碼, 文件與歷史討論保留在 GitHub, 倉庫於 `2027/01/20` 前後封存為唯讀. 網域 autojs6.com 在 `2027/03/23` 到期後不再屬於本專案, 舊版本中的線上文件與短網址屆時失效, 請以 GitHub 上的網址為準 (文件: [supermonster003.github.io/AutoJs6-Documentation](https://supermonster003.github.io/AutoJs6-Documentation/)). 歡迎在 MPL-2.0 授權條款允許的範圍內分叉本專案.
+
 下表列舉了部分 Auto.js 相關專案:
 
 | <span style="word-break:keep-all;white-space:nowrap">專案</span> | <span style="word-break:keep-all;white-space:nowrap">應用名稱</span> | <span style="word-break:keep-all;white-space:nowrap">主要開發者</span> | <span style="word-break:keep-all;white-space:nowrap">創建日期</span> | <span style="word-break:keep-all;white-space:nowrap">最近活躍</span> | <span style="word-break:keep-all;white-space:nowrap">活躍維護期 (年)</span> |
@@ -147,7 +149,6 @@ AutoJs4 同時是 AutoJs6 的行為基準: 除少數特定情況外, 能在 Auto
 ******
 
 * [應用文件](https://supermonster003.github.io/AutoJs6-Documentation)
-* [使用手冊 (待編寫)](https://supermonster003.github.io/AutoJs6-Documentation/#/manual)
 * [疑難解答](https://supermonster003.github.io/AutoJs6-Documentation/#/qa)
 * [專案編譯構建](#project-compilation-and-build)
 * [指令碼開發輔助](#script-development-assistance)
@@ -860,13 +861,13 @@ AutoJs4 同時是 AutoJs6 的行為基準: 除少數特定情況外, 能在 Auto
 
 #### Android Studio 準備
 
-下載 `Android Studio Rabbit 1 | 2026.2.1` 版本 (按需選擇其一):
+下載 `Android Studio Rabbit 2 | 2026.2.2 Patch 3` 版本 (按需選擇其一):
 
-- [android-studio-rabbit1-windows.exe](https://edgedl.me.gvt1.com/android/studio/install/2026.2.1.8/android-studio-rabbit1-windows.exe) (1.41 GiB)
-- [android-studio-rabbit1-windows.zip](https://edgedl.me.gvt1.com/android/studio/ide-zips/2026.2.1.8/android-studio-rabbit1-windows.zip) (1.42 GiB)
-- [android-studio-rabbit1-linux.tar.gz](https://edgedl.me.gvt1.com/android/studio/ide-zips/2026.2.1.8/android-studio-rabbit1-linux.tar.gz) (1.46 GiB)
+- [android-studio-rabbit2-patch3-windows.exe](https://edgedl.me.gvt1.com/android/studio/install/2026.2.2.11/android-studio-rabbit2-patch3-windows.exe) (1.43 GiB)
+- [android-studio-rabbit2-patch3-windows.zip](https://edgedl.me.gvt1.com/android/studio/ide-zips/2026.2.2.11/android-studio-rabbit2-patch3-windows.zip) (1.44 GiB)
+- [android-studio-rabbit2-patch3-linux.tar.gz](https://edgedl.me.gvt1.com/android/studio/ide-zips/2026.2.2.11/android-studio-rabbit2-patch3-linux.tar.gz) (1.48 GiB)
 
-> 注: 上述版本釋出時間為 2026 年 10 月 1 日. 如需下載其他版本, 或上述連結已失效, 可訪問 [Android Studio 發行版本歸檔](https://developer.android.com/studio/archive?hl=en) 頁面.
+> 注: 上述版本釋出時間為 2026 年 11 月 25 日. 如需下載其他版本, 或上述連結已失效, 可訪問 [Android Studio 發行版本歸檔](https://developer.android.com/studio/archive?hl=en) 頁面.
 
 安裝或解壓上述檔案, 執行 Android Studio 軟體 (如 `"D:\android-studio\bin\studio64.exe"`).
 
@@ -960,7 +961,7 @@ File (文件) | Settings (設置) | Build, Execution, Deployment (構建, 執行
 - 點選左側的 `Build Project (構建專案)` 按鈕 (形如鐵錘) 開始構建專案, 預設快捷鍵為 CTRL + F9
 - 等待構建完成, `Builder Output (構建輸出)` 標籤頁將出現類似 "BUILD SUCCESSFUL in 1h 17m 34s" 的訊息
 
-如果構建失敗, 可將異常訊息反饋到 AutoJs6 專案的 [議題 (Issues)](https://github.com/SuperMonster003/AutoJs6/issues) 頁面.
+如果構建失敗, 可在 `Build` 標籤頁檢視異常訊息, 並對照上文核對 JDK 與 Android SDK 的準備情況; 也可在 AutoJs6 專案的 [議題 (Issues)](https://github.com/SuperMonster003/AutoJs6/issues) 頁面搜尋已有的討論.
 
 > 注: 關於如何構建並執行應用的更多內容, 可參閱 [Android Docs](https://developer.android.com/studio/run?hl=zh-cn)
 
@@ -997,17 +998,11 @@ File (文件) | Settings (設置) | Build, Execution, Deployment (構建, 執行
 
 - AutoJs6 [inrt:assemble]
 
-組裝 "inrt" 構建變體, 主要服務於 AutoJs6 指令碼打包功能.
+組裝 "inrt" 構建變體 (執行 `app:assembleInrtRelease` 任務), 生成打包應用的模板安裝包.
 
-AutoJs6 專案擁有不同的構建變體, 其中 "inrt" 變體用於實現 AutoJs6 的指令碼打包功能, 生成打包功能依賴的模板檔案 "template.apk".
+AutoJs6 的指令碼打包功能由 APK Builder Template 外掛完成, 外掛內含的模板來自 AutoJs6 Runtime Kit (執行時套件, 由 `app:generateRuntimeKit` 任務在 "inrt" 變體的基礎上生成); App 安裝包預設不帶內建模板.
 
-使用打包功能時可能會出現以下異常訊息:
-
-> java.io.FileNotFoundException: template.apk
-
-這表明模板檔案不存在, 需要手動執行一次 `inrt:assemble` 任務, 生成模板檔案, 然後再次構建並部署 App.
-
-> 注: 當主專案程式碼發生變更, 且希望將變更同步到打包應用時, 需要重新執行 `inrt:assemble` 任務生成模板檔案並再次部署 App
+> 注: `gradle.properties` 中的 `autojs.apkBuilder.includeBuiltInTemplate` 預設為 `false`. 僅在本機除錯相容性問題時才需設為 `true`, 此時任務完成後會將模板複製為 `app/src/main/assets-app/template.apk`, 並隨 App 一起打包
 
 - AutoJs6 [app:bundle]
 
@@ -1029,6 +1024,16 @@ autojs6-v6.8.0-arm64-v8a-818d75bb.apk
 ```
 
 > 參閱: [Android Docs](https://developer.android.com/studio/run?hl=zh-cn)
+
+#### AutoJs6 分叉須知
+
+構建不依賴簽名設定: 專案根目錄沒有 `sign.properties` 檔案時, 除錯版使用預設的除錯簽名, 釋出版生成未簽名的安裝包.
+
+只在 JitPack 上發佈的依賴 (CircularReveal, Toaster, EasyWindow, commonmark-java) 已依 Maven 倉庫結構隨倉庫提供, 位於 `libs/jitpack-mirror/` 目錄, 構建不需要存取 JitPack.
+
+AutoJs6 依簽名憑證識別官方外掛, 官方簽名者的 SHA-256 指紋固定在 `PluginTrustManager.OFFICIAL_SHA_256`: 分叉構建的應用程式仍將官方簽名的外掛視為官方外掛, 而以其他憑證簽名的外掛 (包括分叉者自行構建的外掛) 不會被視為官方外掛.
+
+外掛契約函式庫的原始碼位於 `plugin-api/` 目錄, 其中供第三方外掛相依的函式庫以 `io.github.supermonster003:autojs6-<函式庫名稱>` 的座標發佈到 Maven Central (common-plugin-api, plugin-tool-api, media-studio-api, pdf-api, xlsx-api), 參閱 [plugin-api-maven-central.md](https://github.com/SuperMonster003/AutoJs6/blob/master/docs/dev/plugin-api-maven-central.md).
 
 ******
 
@@ -1089,8 +1094,6 @@ autojs6-v6.8.0-arm64-v8a-818d75bb.apk
 資料更新於 2026 年 11 月 15 日.
 
 資料條目按 `最近提交` 降序排序.
-
-新發起的暫未處理的 Pull Request, 將在合併處理後加入資料統計.
 
 部分貢獻人員在 [GitHub Contributors](https://github.com/SuperMonster003/AutoJs6/graphs/contributors) 未能正常出現, 其提交記錄為空, 仍可透過 [Pull Request](https://github.com/SuperMonster003/AutoJs6/pulls) 檢視貢獻記錄.
 
