@@ -7,25 +7,9 @@ run-name: Augment timing gate (${{ github.event_name }})
 # (the same entry as a local run on an AVD of that recipe). The limits come from tools/augment/baseline/timing-gate.json,
 # measured on emulators; red line R2 on XQ-AT72 stays a manual check (tools/augment/device_r2.py --verify), phone and
 # emulator numbers are not comparable.
+# Manual runs only since 6.8.1 (the final version of AutoJs6): a run takes hours on the hosted emulator, and pushes or
+# pull requests no longer start it.
 on:
-  push:
-    branches: [ "master" ]
-    paths:
-      - 'app/src/main/java/org/autojs/autojs/runtime/api/modules/**'
-      # The selector implementation behind pickup / detect and the automator modules (ROADMAP appendix C Q154).
-      - 'app/src/main/java/org/autojs/autojs/core/automator/**'
-      - 'build-logic/ksp-script-modules-*/**'
-      - 'tools/augment/**'
-      - '.github/workflows/augment-timing-gate.yml'
-  pull_request:
-    branches: [ "master" ]
-    paths:
-      - 'app/src/main/java/org/autojs/autojs/runtime/api/modules/**'
-      # The selector implementation behind pickup / detect and the automator modules (ROADMAP appendix C Q154).
-      - 'app/src/main/java/org/autojs/autojs/core/automator/**'
-      - 'build-logic/ksp-script-modules-*/**'
-      - 'tools/augment/**'
-      - '.github/workflows/augment-timing-gate.yml'
   # Only repository writers can dispatch.
   workflow_dispatch:
     inputs:

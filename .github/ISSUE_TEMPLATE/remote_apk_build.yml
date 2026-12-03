@@ -1,11 +1,11 @@
 name: Remote APK build report
-description: Report an experimental host-to-plugin APK build failure with redacted diagnostics.
+description: Report a host-to-plugin APK build failure with redacted diagnostics.
 title: "[Remote APK Build] "
 body:
   - type: markdown
     attributes:
       value: |
-        Remote APK build is experimental and the official plugin capability is currently disabled by default. Attach only the smallest reproduction and a short diagnostic window. Never upload projects, scripts, keystores, passwords, private keys, tokens, or TypeScript staging keys.
+        APK building runs in the official APK Builder Template plugin: AutoJs6 hands the project to the plugin and receives the built APK. AutoJs6 is no longer maintained, and 6.8.1 is the final version. Attach only the smallest reproduction and a short diagnostic window. Never upload projects, scripts, keystores, passwords, private keys, tokens, or TypeScript staging keys.
   - type: input
     id: host_version
     attributes:
