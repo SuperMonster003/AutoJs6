@@ -181,4 +181,13 @@ object SpeechOptionKeys {
 
     /** String: the argument string passed to that script (at most [SpeechLimits.MAX_RESIDENT_ARGUMENTS_CHARS]). */
     const val ARGUMENTS = "arguments"
+
+    /**
+     * Boolean: `openSession`, `recognizeFile` and the `thenListen` rounds of `openWakeSession` add word timestamps to
+     * every final result ([SpeechResultKeys.WORD_OFFSETS], [SpeechResultKeys.WORD_STARTS], [SpeechResultKeys.WORD_ENDS];
+     * feature [SpeechContract.FEATURE_TIMESTAMPS], 3-Macaw Speech roadmap D256, D263). The host sends it only as `true`
+     * and only to a plugin that lists the feature, without changing the call version of the request; a plugin reads it in
+     * requests of any version.
+     */
+    const val TIMESTAMPS = "timestamps"
 }

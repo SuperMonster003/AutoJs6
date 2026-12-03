@@ -35,6 +35,13 @@ data class SpeechListenRequest(
      * 归还或退出, null 表示不保留. 只有顶层会话携带, `thenListen` 轮次从不携带.
      */
     val keepLoaded: Int? = null,
+    /**
+     * `timestamps` (3-Macaw Speech roadmap D256, D263): word timestamps on every final result; sent to the plugin only
+     * when it offers [SpeechContract.FEATURE_TIMESTAMPS] ([SpeechPeer.sendsTimestamps]).
+     * zh-CN: `timestamps` (3-Macaw Speech 路线图 D256, D263): 每个最终结果带字词时间戳; 只在插件提供 [SpeechContract.FEATURE_TIMESTAMPS] 时才发给插件
+     * ([SpeechPeer.sendsTimestamps]).
+     */
+    val timestamps: Boolean = false,
 ) {
     val isExternal: Boolean
         get() = source == SpeechContract.SOURCE_EXTERNAL
@@ -85,6 +92,8 @@ data class SpeechRecognizeRequest(
     val hotwords: List<String> = emptyList(),
     val punctuation: Boolean = true,
     val vad: Boolean = true,
+    /** `timestamps` as in [SpeechListenRequest.timestamps]. zh-CN: 同 [SpeechListenRequest.timestamps]. */
+    val timestamps: Boolean = false,
 )
 
 /** Options of `speech.detectVoice`. zh-CN: `speech.detectVoice` 的选项. */
@@ -206,6 +215,34 @@ data class SpeechPeer(val contractVersion: Int, val features: Set<String>) {
     )
 
     /**
+     * Whether the host sends `timestamps` to the plugin (3-Macaw Speech roadmap D263): only when the script asked for
+     * them and the plugin offers [SpeechContract.FEATURE_TIMESTAMPS]; the call version of the request stays as it is.
+     * zh-CN: 宿主是否向插件发送 `timestamps` (3-Macaw Speech 路线图 D263): 只在脚本要求且插件提供 [SpeechContract.FEATURE_TIMESTAMPS] 时发送;
+     * 请求的调用版本不变.
+     */
+    fun sendsTimestamps(requested: Boolean): Boolean = requested && supports(SpeechContract.FEATURE_TIMESTAMPS)
+
+    /**
+     * The `{ code, message }` warning the host adds when the script asked for `timestamps` and the plugin does not offer
+     * them (3-Macaw Speech roadmap D264): the call runs without word timestamps instead of failing. Null otherwise.
+     * zh-CN: 脚本要求 `timestamps` 而插件不提供时宿主添加的 `{ code, message }` 警告 (3-Macaw Speech 路线图 D264): 调用照常进行, 只是没有字词
+     * 时间戳, 而不是失败. 其他情况为 null.
+     */
+    fun timestampsWarning(requested: Boolean): Map<String, Any?>? {
+        val feature = SpeechContract.FEATURE_TIMESTAMPS
+        if (!requested || supports(feature)) return null
+        val reason = if (contractVersion < SpeechContract.featureVersion(feature)) {
+            "it speaks speech contract version $contractVersion"
+        } else {
+            "it does not declare \"$feature\""
+        }
+        return linkedMapOf(
+            SpeechBundles.FIELD_CODE to SpeechErrorCodes.FEATURE_UNAVAILABLE,
+            SpeechBundles.FIELD_MESSAGE to "timestamps: the installed speech plugin gives no word timestamps ($reason); they need $TIMESTAMPS_PLUGIN or later",
+        )
+    }
+
+    /**
      * The `FEATURE_UNAVAILABLE` failure of [api] when the plugin does not offer [feature] (roadmap D193): the agreed
      * contract version is older than the feature, or the plugin does not declare it.
      * zh-CN: 插件不提供 [feature] 时 [api] 的 `FEATURE_UNAVAILABLE` 失败 (路线图 D193): 商定的契约版本早于该功能, 或插件未声明它.
@@ -222,5 +259,8 @@ data class SpeechPeer(val contractVersion: Int, val features: Set<String>) {
 
     companion object {
         val LEGACY = SpeechPeer(SpeechContract.MIN_CONTRACT_VERSION, emptySet())
+
+        /** The first plugin with [SpeechContract.FEATURE_TIMESTAMPS], named by [timestampsWarning]. zh-CN: 首个提供该功能的插件版本. */
+        const val TIMESTAMPS_PLUGIN = "3-Macaw Speech 1.7.0"
     }
 }

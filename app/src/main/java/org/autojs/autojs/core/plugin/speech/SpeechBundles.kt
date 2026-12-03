@@ -1,6 +1,7 @@
 package org.autojs.autojs.core.plugin.speech
 
 import android.os.Bundle
+import android.util.Log
 import org.autojs.plugin.speech.api.SpeechContract
 import org.autojs.plugin.speech.api.SpeechErrorCodes
 import org.autojs.plugin.speech.api.SpeechLimits
@@ -61,6 +62,7 @@ object SpeechBundles {
         if (request.hotwords.isNotEmpty()) putStringArray(SpeechOptionKeys.HOTWORDS, request.hotwords.toTypedArray())
         putBoolean(SpeechOptionKeys.PUNCTUATION, request.punctuation)
         putBoolean(SpeechOptionKeys.VAD, request.vad)
+        if (request.timestamps) putBoolean(SpeechOptionKeys.TIMESTAMPS, true)
         displayName?.let { putString(SpeechOptionKeys.DISPLAY_NAME, it) }
     }
 
@@ -259,6 +261,7 @@ object SpeechBundles {
         putLong(SpeechOptionKeys.TIMEOUT_MILLIS, request.timeoutMillis)
         if (request.hotwords.isNotEmpty()) putStringArray(SpeechOptionKeys.HOTWORDS, request.hotwords.toTypedArray())
         putBoolean(SpeechOptionKeys.PUNCTUATION, request.punctuation)
+        if (request.timestamps) putBoolean(SpeechOptionKeys.TIMESTAMPS, true)
     }
 
     // Offline analyses (contract version 2, roadmap D147 - D151).
@@ -436,7 +439,67 @@ object SpeechBundles {
                 plainValue(value)
             }
         }
+        return withWords(result) { Log.w(TAG, it) }
+    }
+
+    /**
+     * [plain] with the word timestamps of a segment or final result (3-Macaw Speech roadmap D256, D262): the three arrays
+     * [SpeechResultKeys.WORD_OFFSETS], [SpeechResultKeys.WORD_STARTS] and [SpeechResultKeys.WORD_ENDS] become
+     * [FIELD_WORDS] (`[{ text, startMillis, endMillis }]`) and are dropped. Arrays that do not fit the result's `text`
+     * (lengths differ, the first offset is not 0, the offsets do not increase strictly, leave the text or split a
+     * surrogate pair, a start after its end or before the start before it) give no [FIELD_WORDS] and a line to
+     * [onInvalid], never an error. A map without the arrays comes back unchanged.
+     * zh-CN: 为段或最终结果的 [plain] 值加上字词时间戳 (3-Macaw Speech 路线图 D256, D262): 三个数组 [SpeechResultKeys.WORD_OFFSETS],
+     * [SpeechResultKeys.WORD_STARTS] 与 [SpeechResultKeys.WORD_ENDS] 转为 [FIELD_WORDS] (`[{ text, startMillis, endMillis }]`) 并删除.
+     * 与结果的 `text` 不符的数组 (长度不同, 首个偏移不为 0, 偏移不严格递增, 超出文本或拆开代理对, 开始晚于结束或早于前一个开始) 不产生 [FIELD_WORDS],
+     * 只向 [onInvalid] 报一行, 从不报错. 不带这些数组的 map 原样返回.
+     */
+    fun withWords(plain: Map<String, Any?>, onInvalid: (String) -> Unit = {}): Map<String, Any?> {
+        if (WORD_KEYS.none(plain::containsKey)) return plain
+        val result = LinkedHashMap(plain)
+        val offsets = result.remove(SpeechResultKeys.WORD_OFFSETS)
+        val starts = result.remove(SpeechResultKeys.WORD_STARTS)
+        val ends = result.remove(SpeechResultKeys.WORD_ENDS)
+        val text = result[SpeechResultKeys.TEXT] as? String
+        val words = words(text, longs(offsets), longs(starts), longs(ends))
+        if (words == null) {
+            onInvalid("word timestamps that do not fit the text dropped (${text?.length} chars, offsets ${brief(offsets)}, starts ${brief(starts)}, ends ${brief(ends)})")
+        } else {
+            result[FIELD_WORDS] = words
+        }
         return result
+    }
+
+    private fun words(text: String?, offsets: List<Long>?, starts: List<Long>?, ends: List<Long>?): List<Map<String, Any?>>? {
+        if (text == null || offsets == null || starts == null || ends == null) return null
+        val n = offsets.size
+        if (n == 0 || starts.size != n || ends.size != n || offsets[0] != 0L) return null
+        for (i in 0 until n) {
+            val offset = offsets[i]
+            if (offset >= text.length || (i > 0 && offset <= offsets[i - 1])) return null
+            if (Character.isLowSurrogate(text[offset.toInt()])) return null
+            if (starts[i] > ends[i] || (i > 0 && starts[i] < starts[i - 1])) return null
+        }
+        return (0 until n).map { i ->
+            val to = if (i + 1 < n) offsets[i + 1].toInt() else text.length
+            linkedMapOf(
+                SpeechResultKeys.TEXT to text.substring(offsets[i].toInt(), to),
+                SpeechResultKeys.START_MILLIS to SpeechValues.number(starts[i]),
+                SpeechResultKeys.END_MILLIS to SpeechValues.number(ends[i]),
+            )
+        }
+    }
+
+    private fun longs(value: Any?): List<Long>? = (value as? List<*>)?.map { (it as? Number)?.toLong() ?: return null }
+
+    private fun brief(value: Any?): String = (value as? List<*>)?.let { "${it.size} values" } ?: "missing"
+
+    /**
+     * [plain] with one more `{ code, message }` [warning] at the end of its `warnings` (3-Macaw Speech roadmap D264).
+     * zh-CN: 在 [plain] 的 `warnings` 末尾再加一个 `{ code, message }` [warning] (3-Macaw Speech 路线图 D264).
+     */
+    fun withWarning(plain: Map<String, Any?>, warning: Map<String, Any?>): Map<String, Any?> = LinkedHashMap(plain).apply {
+        put(SpeechResultKeys.WARNINGS, (plain[SpeechResultKeys.WARNINGS] as? List<*>).orEmpty() + warning)
     }
 
     /**
@@ -492,7 +555,14 @@ object SpeechBundles {
     const val FIELD_SPEAKERS = "speakers"
     const val FIELD_TIMELINE = "timeline"
 
+    /** `words` of the segments and final results, rebuilt by the host ([withWords], 3-Macaw Speech roadmap D256). zh-CN: 段与最终结果中由宿主还原的 `words`. */
+    const val FIELD_WORDS = "words"
+
+    private const val TAG = "SpeechBundles"
+
     private val TRANSPORT_KEYS = setOf(SpeechContract.KEY_CONTRACT_VERSION, SpeechContract.KEY_ERROR_CODE, SpeechContract.KEY_ERROR_MESSAGE)
+
+    private val WORD_KEYS = listOf(SpeechResultKeys.WORD_OFFSETS, SpeechResultKeys.WORD_STARTS, SpeechResultKeys.WORD_ENDS)
 }
 
 /**

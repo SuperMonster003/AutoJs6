@@ -225,10 +225,14 @@ object SpeechPluginHost {
         val peer = peerOf(target)
         requireFeature(peer, SpeechContract.FEATURE_ASR)
         SpeechAudio.requireReadable(input.wav, peer.features, input.file.name)
+        val sent = request.copy(timestamps = peer.sendsTimestamps(request.timestamps))
         val answer = call(context, target, SpeechContract.FILE_CALL_TIMEOUT_MS, "recognizeFile") { proxy ->
-            proxy.recognizeFile(input.descriptor, SpeechBundles.recognize(request, input.file.name))
+            proxy.recognizeFile(input.descriptor, SpeechBundles.recognize(sent, input.file.name))
         }
-        return SpeechBundles.plain(SpeechBundles.answer(answer, "recognizeFile"))
+        val result = SpeechBundles.plain(SpeechBundles.answer(answer, "recognizeFile"))
+        // A plugin without word timestamps answers without them, with a warning instead of a failure (3-Macaw Speech D264).
+        // zh-CN: 不提供字词时间戳的插件照常应答, 只是没有时间戳, 并带一个警告而不是失败 (3-Macaw Speech D264).
+        return peer.timestampsWarning(request.timestamps)?.let { SpeechBundles.withWarning(result, it) } ?: result
     }
 
     private suspend fun detectVoice(context: Context, input: SpeechAudioInput, request: SpeechVadRequest): Map<String, Any?> {
@@ -369,10 +373,14 @@ object SpeechPluginHost {
                 requireFeature(peer, if (request.isExternal) SpeechContract.FEATURE_ASR else SpeechContract.FEATURE_ASR_STREAMING)
                 peer.missingFeatures(request.keepLoaded).firstOrNull()?.let { throw featureUnavailable(peer, it, "keepLoaded") }
                 val callback = SpeechSessionCallbackBinder(gate)
+                val sent = request.copy(timestamps = peer.sendsTimestamps(request.timestamps))
                 val leased = lease(context, target, ISpeechSession::cancel) { proxy ->
-                    SpeechSessionOpening.requireOpened(proxy.openSession(SpeechBundles.listen(request), callback), "session")
+                    SpeechSessionOpening.requireOpened(proxy.openSession(SpeechBundles.listen(sent), callback), "session")
                 }
-                SpeechSessionProxy(leased, gate, request.isExternal).also(opened)
+                SpeechSessionProxy(leased, gate, request.isExternal).also { session ->
+                    opened(session)
+                    warnTimestamps(gate, peer, request.timestamps)
+                }
             }
         }
     }
@@ -405,12 +413,26 @@ object SpeechPluginHost {
                 }
                 val wakeCallback = SpeechWakeCallbackBinder(gate)
                 val listenCallback = listenGate?.let { SpeechSessionCallbackBinder(it, roundChannel = true) }
+                val wantsTimestamps = request.thenListen?.timestamps == true
+                val sent = request.copy(thenListen = request.thenListen?.let { it.copy(timestamps = peer.sendsTimestamps(it.timestamps)) })
                 val leased = lease(context, target, ISpeechSession::cancel) { proxy ->
-                    SpeechSessionOpening.requireOpened(proxy.openWakeSession(SpeechBundles.wake(request), wakeCallback, listenCallback), "wake session")
+                    SpeechSessionOpening.requireOpened(proxy.openWakeSession(SpeechBundles.wake(sent), wakeCallback, listenCallback), "wake session")
                 }
-                SpeechWakeSessionProxy(leased, gate, listenGate).also(opened)
+                SpeechWakeSessionProxy(leased, gate, listenGate).also { session ->
+                    opened(session)
+                    warnTimestamps(gate, peer, wantsTimestamps)
+                }
             }
         }
+    }
+
+    /**
+     * The `warning` event a session gets when it starts, if the script asked for `timestamps` and the plugin does not
+     * offer them (3-Macaw Speech roadmap D264); on a wake session it goes to the wake channel, which has no rounds.
+     * zh-CN: 脚本要求 `timestamps` 而插件不提供时, 会话开始时收到的 `warning` 事件 (3-Macaw Speech 路线图 D264); 唤醒会话发到没有轮次的唤醒通道.
+     */
+    private fun warnTimestamps(gate: SpeechEventGate, peer: SpeechPeer, requested: Boolean) {
+        peer.timestampsWarning(requested)?.let { gate.accept(SpeechEvent(SpeechContract.EVENT_WARNING, it)) }
     }
 
     // ------------------------------------------------------------------ leases and resident wake words (contract version 3)

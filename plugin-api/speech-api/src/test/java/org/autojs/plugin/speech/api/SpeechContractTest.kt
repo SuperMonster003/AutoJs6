@@ -102,8 +102,8 @@ class SpeechContractTest {
                 "hotwords", "identify", "installed", "keepLoaded", "keyword", "keywords", "kind", "language", "languages", "leaseId",
                 "maxDurationMillis", "minIntervalMillis", "minSilenceMillis", "minSpeechMillis", "model", "modelType", "name",
                 "punctuation", "replace", "rules", "sampleRate", "script", "silenceEndMillis", "source", "speaker", "speakerModel",
-                "speakers", "speed", "text", "thenListen", "threshold", "timeline", "timeoutMillis", "topK", "vad", "vadThreshold",
-                "windows",
+                "speakers", "speed", "text", "thenListen", "threshold", "timeline", "timeoutMillis", "timestamps", "topK", "vad",
+                "vadThreshold", "windows",
             ),
             options.values.sorted(),
         )
@@ -118,7 +118,7 @@ class SpeechContractTest {
                 "rules", "sampleRate", "samples", "score", "script", "segmentEnds", "segmentIndex", "segmentSpeakers", "segmentStarts",
                 "segments", "sessionId", "sizeBytes", "speaker", "speakerCount", "speakerId", "speakers", "startMillis", "started",
                 "state", "tags", "text", "threshold", "timeMillis", "timelineEnds", "timelineLabels", "timelineScores", "timelineStarts",
-                "timelineTopK", "timestampMillis", "updated", "updatedAt", "warnings",
+                "timelineTopK", "timestampMillis", "updated", "updatedAt", "warnings", "wordEnds", "wordOffsets", "wordStarts",
             ),
             results.values.sorted(),
         )
@@ -148,7 +148,7 @@ class SpeechContractTest {
         assertEquals(setOf("asr", "asrStreaming", "vad", "kws", "tts", "ttsSystemEngine", "models", "audioDecode"), SpeechContract.FEATURES_V1)
         assertEquals(
             SpeechContract.FEATURES_V1 + setOf("speaker", "diarization", "languageId", "audioTagging") +
-                setOf("speechPrepare", "speechResident", "speechBackgroundWake"),
+                setOf("speechPrepare", "speechResident", "speechBackgroundWake", "speechTimestamps"),
             SpeechContract.FEATURES,
         )
         assertEquals(setOf("wav"), SpeechContract.FORMATS)
@@ -167,7 +167,7 @@ class SpeechContractTest {
     @Test
     fun featuresOfEachVersionCountFromThatVersionOn() {
         assertEquals(setOf("speaker", "diarization", "languageId", "audioTagging"), SpeechContract.FEATURES_V2)
-        assertEquals(setOf("speechPrepare", "speechResident", "speechBackgroundWake"), SpeechContract.FEATURES_V3)
+        assertEquals(setOf("speechPrepare", "speechResident", "speechBackgroundWake", "speechTimestamps"), SpeechContract.FEATURES_V3)
         SpeechContract.FEATURES_V1.forEach { assertEquals(it, 1, SpeechContract.featureVersion(it)) }
         SpeechContract.FEATURES_V2.forEach { assertEquals(it, 2, SpeechContract.featureVersion(it)) }
         SpeechContract.FEATURES_V3.forEach { assertEquals(it, 3, SpeechContract.featureVersion(it)) }

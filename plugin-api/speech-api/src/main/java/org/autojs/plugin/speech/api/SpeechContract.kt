@@ -205,6 +205,15 @@ object SpeechContract {
     /** Version 3: the [SpeechOptionKeys.BACKGROUND] option of wake sessions and their paused / resumed events (roadmap D190). */
     const val FEATURE_BACKGROUND_WAKE = "speechBackgroundWake"
 
+    /**
+     * Version 3: the [SpeechOptionKeys.TIMESTAMPS] option of `openSession`, `recognizeFile` and `thenListen` and the word
+     * timestamps of their final results ([SpeechResultKeys.WORD_OFFSETS], [SpeechResultKeys.WORD_STARTS],
+     * [SpeechResultKeys.WORD_ENDS]; 3-Macaw Speech roadmap D256 - D265, 3-Macaw Speech 1.7.0). Unlike the other version 3
+     * features, a host never fails a call for it: without it the call runs without timestamps and the host adds a
+     * [SpeechErrorCodes.FEATURE_UNAVAILABLE] warning (D264).
+     */
+    const val FEATURE_TIMESTAMPS = "speechTimestamps"
+
     /** Features of version 1; a plugin that agreed on version 1 offers only these. */
     val FEATURES_V1: Set<String> = setOf(FEATURE_ASR, FEATURE_ASR_STREAMING, FEATURE_VAD, FEATURE_KWS, FEATURE_TTS, FEATURE_TTS_SYSTEM_ENGINE, FEATURE_MODELS, FEATURE_AUDIO_DECODE)
 
@@ -212,7 +221,7 @@ object SpeechContract {
     val FEATURES_V2: Set<String> = setOf(FEATURE_SPEAKER, FEATURE_DIARIZATION, FEATURE_LANGUAGE_ID, FEATURE_AUDIO_TAGGING)
 
     /** Features version 3 appends; they count only when the agreed version is at least 3. */
-    val FEATURES_V3: Set<String> = setOf(FEATURE_PREPARE, FEATURE_RESIDENT, FEATURE_BACKGROUND_WAKE)
+    val FEATURES_V3: Set<String> = setOf(FEATURE_PREPARE, FEATURE_RESIDENT, FEATURE_BACKGROUND_WAKE, FEATURE_TIMESTAMPS)
     val FEATURES: Set<String> = FEATURES_V1 + FEATURES_V2 + FEATURES_V3
 
     /** The contract version that defines [feature] (1 - 3), or 0 for an unknown feature. */

@@ -221,4 +221,22 @@ object SpeechResultKeys {
 
     /** Long: epoch milliseconds of a resident hit (roadmap D194). */
     const val TIME_MILLIS = "timeMillis"
+
+    // Word timestamps (feature [SpeechContract.FEATURE_TIMESTAMPS], 3-Macaw Speech roadmap D256 - D262): with
+    // [SpeechOptionKeys.TIMESTAMPS] every [SEGMENTS] Bundle of `recognizeFile` and every final event carries the three
+    // arrays below, of the same length n >= 1. Element i is [TEXT] from [WORD_OFFSETS] i to [WORD_OFFSETS] i + 1 (the
+    // last to the end), so the elements joined give [TEXT]; an element keeps the space in front of it. The host turns
+    // them into the `words` of the script results.
+
+    /** int[]: where each element starts in [TEXT], in UTF-16 units; the first is 0 and they increase strictly. */
+    const val WORD_OFFSETS = "wordOffsets"
+
+    /**
+     * long[]: start of each element in milliseconds, on the time axis of [START_MILLIS] / [END_MILLIS], within them and
+     * never decreasing (the engine's timestamp of the token with the element's first letter or digit, D259).
+     */
+    const val WORD_STARTS = "wordStarts"
+
+    /** long[]: end of each element in milliseconds, inferred: the next element's start, [END_MILLIS] for the last (D259). */
+    const val WORD_ENDS = "wordEnds"
 }

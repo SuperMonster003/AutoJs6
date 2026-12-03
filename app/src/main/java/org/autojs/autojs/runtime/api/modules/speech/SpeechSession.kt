@@ -18,7 +18,7 @@ import java.util.concurrent.atomic.AtomicReference
 /**
  * The script-visible `SpeechSession` (3-Macaw Speech roadmap D16, appendix B.3): an `EventEmitter` with the events
  * `ready({ sessionId, modelId })`, `partial({ text, segmentIndex })`, `final({ text, segmentIndex, startMillis, endMillis,
- * language?, tags? })`, `endpoint()`, `vad({ active })`, `warning({ code, message })`, `error(SpeechError)` and
+ * language?, tags?, words? })` (`words: [{ text, startMillis, endMillis }]` with the option `timestamps`), `endpoint()`, `vad({ active })`, `warning({ code, message })`, `error(SpeechError)` and
  * `end({ reason, text })`, the properties `id`, `modelId`, `source`, `round`, `startedAt`, `state`, `reason` and
  * `isEnded`, and the methods `stop()`, `cancel()`, `feed(pcm)`, `isActive()` and `result()`. Every event reaches the
  * listeners on the script thread that opened the session through a [SpeechAsyncDispatcher], which also keeps the script

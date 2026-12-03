@@ -82,6 +82,7 @@ internal object SpeechScriptArguments {
     const val TIMEOUT_MILLIS = "timeoutMillis"
     const val HOTWORDS = "hotwords"
     const val PUNCTUATION = "punctuation"
+    const val TIMESTAMPS = "timestamps"
     const val KEYWORD = "keyword"
     const val BOOST = "boost"
     const val THRESHOLD = "threshold"
@@ -127,7 +128,7 @@ internal object SpeechScriptArguments {
     /** `minIntervalMillis` upper bound. zh-CN: `minIntervalMillis` 上限. */
     const val MAX_MIN_INTERVAL_MILLIS = 600_000L
 
-    private val LISTEN_KEYS = setOf(MODEL, LANGUAGE, SOURCE, SAMPLE_RATE, VAD, SILENCE_END_MILLIS, MAX_DURATION_MILLIS, TIMEOUT_MILLIS, HOTWORDS, PUNCTUATION)
+    private val LISTEN_KEYS = setOf(MODEL, LANGUAGE, SOURCE, SAMPLE_RATE, VAD, SILENCE_END_MILLIS, MAX_DURATION_MILLIS, TIMEOUT_MILLIS, HOTWORDS, PUNCTUATION, TIMESTAMPS)
     private val TOP_LISTEN_KEYS = LISTEN_KEYS + KEEP_LOADED
     private val WAKE_KEYS = setOf(MODEL, THEN_LISTEN, MIN_INTERVAL_MILLIS, KEEP_LOADED, BACKGROUND)
     private val PREPARE_KEYS = setOf(MODEL, LANGUAGE, KIND)
@@ -135,7 +136,7 @@ internal object SpeechScriptArguments {
     private val RESIDENT_KEYS = setOf(RULES)
     private val RULE_KEYS = setOf(KEYWORD, ACTION, SCRIPT, ARGUMENTS)
     private val KEYWORD_KEYS = setOf(KEYWORD, BOOST, THRESHOLD)
-    private val RECOGNIZE_KEYS = setOf(MODEL, LANGUAGE, HOTWORDS, PUNCTUATION, VAD, SAMPLE_RATE)
+    private val RECOGNIZE_KEYS = setOf(MODEL, LANGUAGE, HOTWORDS, PUNCTUATION, VAD, SAMPLE_RATE, TIMESTAMPS)
     private val DETECT_KEYS = setOf(MODEL, THRESHOLD, MIN_SPEECH_MILLIS, MIN_SILENCE_MILLIS, SAMPLE_RATE)
     private val SYNTHESIZE_KEYS = setOf(MODEL, SPEAKER, SPEED, FORMAT)
     private val QUERY_KEYS = setOf(KIND, LANGUAGE, INSTALLED)
@@ -195,6 +196,7 @@ internal object SpeechScriptArguments {
             hotwords = hotwords(given.get(HOTWORDS), "$label.hotwords"),
             punctuation = given.booleanOrNull(label, PUNCTUATION) ?: true,
             keepLoaded = if (top) keepLoaded(given.get(KEEP_LOADED), "$label.keepLoaded") else null,
+            timestamps = given.booleanOrNull(label, TIMESTAMPS) ?: false,
         )
     }
 
@@ -388,6 +390,7 @@ internal object SpeechScriptArguments {
             hotwords = hotwords(given.get(HOTWORDS), "options.hotwords"),
             punctuation = given.booleanOrNull("options", PUNCTUATION) ?: true,
             vad = given.booleanOrNull("options", VAD) ?: true,
+            timestamps = given.booleanOrNull("options", TIMESTAMPS) ?: false,
         )
         return Recognize(request, pcmSampleRate(given))
     }
