@@ -52,7 +52,7 @@ Auto.js fue lanzado por [hyb1996](https://github.com/hyb1996) el `27/01/2017` y 
 
 AutoJs6 se desarrolló sobre el proyecto final de Auto.js el `01/12/2021` y continúa siendo gratuito y de código abierto.
 
-AutoJs6 anunció el fin definitivo de su mantenimiento el `02/12/2026` ([#603](https://github.com/SuperMonster003/AutoJs6/issues/603)), con su versión final denominada `6.8.1`. El código fuente, la documentación y las discusiones anteriores siguen en GitHub, y los repositorios se archivarán como de solo lectura alrededor del `20/01/2027`. El dominio autojs6.com dejará de pertenecer al proyecto cuando caduque el `23/03/2027`, y la documentación en línea y los enlaces cortos de las versiones anteriores dejarán de funcionar entonces; usa las direcciones de GitHub (documentación: [supermonster003.github.io/AutoJs6-Documentation](https://supermonster003.github.io/AutoJs6-Documentation/)). Puedes hacer un fork de este proyecto dentro de lo que permite la licencia MPL-2.0.
+AutoJs6 anunció el fin definitivo de su mantenimiento el `02/12/2026` ([#603](https://github.com/SuperMonster003/AutoJs6/issues/603)), con su versión final denominada `6.8.1`. El código fuente, la documentación y las discusiones anteriores siguen en GitHub, y los repositorios se archivarán como de solo lectura en `12/2026`. El dominio autojs6.com dejará de pertenecer al proyecto cuando caduque el `23/03/2027`, y la documentación en línea y los enlaces cortos de las versiones anteriores dejarán de funcionar entonces; usa las direcciones de GitHub (documentación: [supermonster003.github.io/AutoJs6-Documentation](https://supermonster003.github.io/AutoJs6-Documentation/)). Puedes hacer un fork de este proyecto dentro de lo que permite la licencia MPL-2.0.
 
 La siguiente tabla enumera algunos proyectos relacionados con Auto.js:
 
@@ -202,7 +202,7 @@ En comparación con la versión final de Auto.js `4.1.1 Alpha2`, AutoJs6 ha real
 
 ###### 2026/12/23 - Versión final; el proyecto ya no se mantiene
 
-* `Sugerencia` AutoJs6 anunció el fin definitivo de su mantenimiento el 2/12/2026, y 6.8.1 es la última versión; el código fuente, la documentación y las discusiones anteriores siguen en GitHub, y los repositorios se archivarán como de solo lectura alrededor del 20/1/2027
+* `Sugerencia` AutoJs6 anunció el fin definitivo de su mantenimiento el 2/12/2026, y 6.8.1 es la última versión; el código fuente, la documentación y las discusiones anteriores siguen en GitHub, y los repositorios se archivarán como de solo lectura en 12/2026
 * `Sugerencia` El dominio autojs6.com dejará de pertenecer al proyecto cuando caduque el 23/3/2027, y la documentación en línea y los enlaces cortos de las versiones anteriores dejarán de funcionar entonces; usa las direcciones de GitHub, la nueva dirección de la documentación es https://supermonster003.github.io/AutoJs6-Documentation/
 * `Sugerencia` Los plugins Pinyin4j 1.4.0 y Java Libraries 1.0.0 requieren AutoJs6 6.8.1; tras actualizar, los scripts pueden volver a usar directamente sus clases Java (como net.sourceforge.pinyin4j.PinyinHelper, org.apache.commons.lang3.StringUtils) con la misma escritura que antes de 6.8.0, y las aplicaciones empaquetadas también pueden incluir estas clases
 * `Sugerencia` Las aplicaciones empaquetadas ya no incluyen las funciones que solo usa AutoJs6; los módulos que requieren plugins, como camera, gallery y terminal, no están disponibles en las aplicaciones empaquetadas, y al llamarlos se produce el error PACKAGED_APP_UNAVAILABLE

@@ -8,7 +8,7 @@
 
 ###### 2026/12/23 - Version finale, le projet n'est plus maintenu
 
-* `Astuce` AutoJs6 a annoncé l'arrêt définitif de sa maintenance le 2/12/2026, et 6.8.1 est la dernière version; le code source, la documentation et les discussions passées restent sur GitHub, et les dépôts seront archivés en lecture seule vers le 20/1/2027
+* `Astuce` AutoJs6 a annoncé l'arrêt définitif de sa maintenance le 2/12/2026, et 6.8.1 est la dernière version; le code source, la documentation et les discussions passées restent sur GitHub, et les dépôts seront archivés en lecture seule en 12/2026
 * `Astuce` Le domaine autojs6.com n'appartiendra plus au projet après son expiration le 23/3/2027, et la documentation en ligne et les liens courts des anciennes versions cesseront alors de fonctionner; fiez-vous aux adresses sur GitHub, la nouvelle adresse de la documentation est https://supermonster003.github.io/AutoJs6-Documentation/
 * `Astuce` Le plugin Pinyin4j 1.4.0 et le plugin Java Libraries 1.0.0 nécessitent AutoJs6 6.8.1; après la mise à niveau, les scripts peuvent de nouveau utiliser directement leurs classes Java (comme net.sourceforge.pinyin4j.PinyinHelper, org.apache.commons.lang3.StringUtils), avec la même écriture qu'avant 6.8.0, et les applications empaquetées peuvent aussi inclure ces classes
 * `Astuce` Les applications empaquetées ne contiennent plus les fonctions réservées à AutoJs6; les modules qui nécessitent un plugin, comme camera, gallery et terminal, ne sont pas disponibles dans les applications empaquetées et leurs appels échouent avec PACKAGED_APP_UNAVAILABLE

@@ -126,7 +126,7 @@
   "p_gradle_task_app_digest_summary": "附加摘要信息到 release 版本编译产生的 APK 文件, 主要服务于 AutoJs6 发布最新版本到 GitHub 前确定最终的文件名",
   "p_gradle_task_inrt_description": "AutoJs6 的脚本打包功能由 APK Builder Template 插件完成, 插件内含的模板来自 AutoJs6 Runtime Kit (运行时套件, 由 `app:generateRuntimeKit` 任务在 \"inrt\" 变体的基础上生成); App 安装包默认不带内置模板",
   "p_gradle_task_inrt_summary": "组装 \"inrt\" 构建变体 (运行 `app:assembleInrtRelease` 任务), 生成打包应用的模板安装包",
-  "p_introduction_autojs6_end_of_maintenance": "AutoJs6 于 `2026/12/02` 宣布永久停止维护 ([#603](https://github.com/SuperMonster003/AutoJs6/issues/603)), 最终版本名称为 `6.8.1`. 源码, 文档与历史讨论保留在 GitHub, 仓库于 `2027/01/20` 前后归档为只读. 域名 autojs6.com 在 `2027/03/23` 到期后不再属于本项目, 旧版本里的在线文档与短链届时失效, 请以 GitHub 上的地址为准 (文档: [supermonster003.github.io/AutoJs6-Documentation](https://supermonster003.github.io/AutoJs6-Documentation/)). 欢迎在 MPL-2.0 许可协议允许的范围内分叉本项目",
+  "p_introduction_autojs6_end_of_maintenance": "AutoJs6 于 `2026/12/02` 宣布永久停止维护 ([#603](https://github.com/SuperMonster003/AutoJs6/issues/603)), 最终版本名称为 `6.8.1`. 源码, 文档与历史讨论保留在 GitHub, 仓库于 `2026/12` 归档为只读. 域名 autojs6.com 在 `2027/03/23` 到期后不再属于本项目, 旧版本里的在线文档与短链届时失效, 请以 GitHub 上的地址为准 (文档: [supermonster003.github.io/AutoJs6-Documentation](https://supermonster003.github.io/AutoJs6-Documentation/)). 欢迎在 MPL-2.0 许可协议允许的范围内分叉本项目",
   "p_introduction_autojs6_is_based_on_autojs": "AutoJs6 在 Auto.js 最终项目的基础上, 于 `2021/12/01` 进行二次开发, 继续保持开源免费",
   "p_introduction_autojs_definition": "[Auto.js](https://github.com/hyb1996/Auto.js) 是一款 Android 平台支持 [无障碍服务](https://developer.android.com/guide/topics/ui/accessibility/service?hl=zh-cn) 的 JavaScript 自动化工具软件",
   "p_introduction_autojs_released_information": "Auto.js 由 [hyb1996](https://github.com/hyb1996) 于 `2017/01/27` 初次发布, 于 `2020/03/13` 停止维护, 最终版本名称为 `4.1.1 Alpha2`, 构建版本号为 `461`",

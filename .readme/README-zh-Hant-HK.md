@@ -52,7 +52,7 @@ Auto.js 由 [hyb1996](https://github.com/hyb1996) 於 `2017/01/27` 初次發佈,
 
 AutoJs6 在 Auto.js 最終項目的基礎上, 於 `2021/12/01` 進行二次開發, 繼續保持開源免費.
 
-AutoJs6 於 `2026/12/02` 宣佈永久停止維護 ([#603](https://github.com/SuperMonster003/AutoJs6/issues/603)), 最終版本名稱為 `6.8.1`. 源代碼, 文檔與歷史討論保留在 GitHub, 倉庫於 `2027/01/20` 前後歸檔為唯讀. 域名 autojs6.com 在 `2027/03/23` 到期後不再屬於本項目, 舊版本中的在線文檔與短鏈接屆時失效, 請以 GitHub 上的地址為準 (文檔: [supermonster003.github.io/AutoJs6-Documentation](https://supermonster003.github.io/AutoJs6-Documentation/)). 歡迎在 MPL-2.0 許可協議允許的範圍內分叉本項目.
+AutoJs6 於 `2026/12/02` 宣佈永久停止維護 ([#603](https://github.com/SuperMonster003/AutoJs6/issues/603)), 最終版本名稱為 `6.8.1`. 源代碼, 文檔與歷史討論保留在 GitHub, 倉庫於 `2026/12` 歸檔為唯讀. 域名 autojs6.com 在 `2027/03/23` 到期後不再屬於本項目, 舊版本中的在線文檔與短鏈接屆時失效, 請以 GitHub 上的地址為準 (文檔: [supermonster003.github.io/AutoJs6-Documentation](https://supermonster003.github.io/AutoJs6-Documentation/)). 歡迎在 MPL-2.0 許可協議允許的範圍內分叉本項目.
 
 下表列舉了部分 Auto.js 相關項目:
 
@@ -202,7 +202,7 @@ AutoJs4 同時是 AutoJs6 的行為基準: 除少數特定情況外, 能在 Auto
 
 ###### 2026/12/23 - 最終版本, 項目已停止維護
 
-* `提示` AutoJs6 已於 2026 年 12 月 2 日宣佈永久停止維護, 6.8.1 是最後一個版本; 源代碼, 文檔與歷史討論保留在 GitHub, 各倉庫於 2027 年 1 月 20 日前後歸檔為唯讀
+* `提示` AutoJs6 已於 2026 年 12 月 2 日宣佈永久停止維護, 6.8.1 是最後一個版本; 源代碼, 文檔與歷史討論保留在 GitHub, 各倉庫於 2026 年 12 月歸檔為唯讀
 * `提示` 域名 autojs6.com 在 2027 年 3 月 23 日到期後不再屬於本項目, 舊版本中的在線文檔與短鏈接屆時失效, 請以 GitHub 上的地址為準, 文檔的新地址是 https://supermonster003.github.io/AutoJs6-Documentation/
 * `提示` Pinyin4j 插件 1.4.0 與 Java Libraries 插件 1.0.0 需要 AutoJs6 6.8.1, 升級後腳本可再次直接使用其中的 Java 類 (如 net.sourceforge.pinyin4j.PinyinHelper, org.apache.commons.lang3.StringUtils), 寫法與 6.8.0 之前相同, 打包應用也可帶入這些類
 * `提示` 打包應用不再包含只供 AutoJs6 使用的功能, camera, gallery, terminal 等需要插件的模塊在打包應用中不可用, 調用時報 PACKAGED_APP_UNAVAILABLE

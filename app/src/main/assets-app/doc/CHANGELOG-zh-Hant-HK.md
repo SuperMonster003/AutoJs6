@@ -8,7 +8,7 @@
 
 ###### 2026/12/23 - 最終版本, 項目已停止維護
 
-* `提示` AutoJs6 已於 2026 年 12 月 2 日宣佈永久停止維護, 6.8.1 是最後一個版本; 源代碼, 文檔與歷史討論保留在 GitHub, 各倉庫於 2027 年 1 月 20 日前後歸檔為唯讀
+* `提示` AutoJs6 已於 2026 年 12 月 2 日宣佈永久停止維護, 6.8.1 是最後一個版本; 源代碼, 文檔與歷史討論保留在 GitHub, 各倉庫於 2026 年 12 月歸檔為唯讀
 * `提示` 域名 autojs6.com 在 2027 年 3 月 23 日到期後不再屬於本項目, 舊版本中的在線文檔與短鏈接屆時失效, 請以 GitHub 上的地址為準, 文檔的新地址是 https://supermonster003.github.io/AutoJs6-Documentation/
 * `提示` Pinyin4j 插件 1.4.0 與 Java Libraries 插件 1.0.0 需要 AutoJs6 6.8.1, 升級後腳本可再次直接使用其中的 Java 類 (如 net.sourceforge.pinyin4j.PinyinHelper, org.apache.commons.lang3.StringUtils), 寫法與 6.8.0 之前相同, 打包應用也可帶入這些類
 * `提示` 打包應用不再包含只供 AutoJs6 使用的功能, camera, gallery, terminal 等需要插件的模塊在打包應用中不可用, 調用時報 PACKAGED_APP_UNAVAILABLE
