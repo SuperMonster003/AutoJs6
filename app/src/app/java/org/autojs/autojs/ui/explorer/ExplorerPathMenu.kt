@@ -574,6 +574,10 @@ internal class ExplorerPathMenu(
             buttonRole(this)
             addView(label(R.string.text_explorer_more, 14f), weighted())
             addView(ImageView(context).apply {
+                // The chevron is auto-mirrored; in RTL the mirrored arrow points left, and the same rotation would turn
+                // it up when collapsed. Up and down do not depend on the direction, so the arrow is drawn left to right.
+                // zh-CN: 箭头图标会自动镜像; RTL 下镜像后指向左, 同样的旋转在收起时会指向上. 上下与方向无关, 所以按从左到右绘制.
+                layoutDirection = View.LAYOUT_DIRECTION_LTR
                 setImageResource(R.drawable.ic_explorer_chevron)
                 imageTintList = ColorStateList.valueOf(categoryColor)
                 rotation = if (expanded) -90f else 90f
