@@ -815,7 +815,7 @@ def extract_latest_versions(lang_code, lang_content, num_versions=3):
         improvement_label = changelog_content['changelog_label_improvement']
         dependency_text = lang_content['text_changelog_item_dependency']
         # noinspection HttpUrlsUsage
-        base_url = 'http://project.autojs6.com/blob/master/app/src/main/assets-app/doc/CHANGELOG.md'
+        base_url = 'https://github.com/SuperMonster003/AutoJs6/blob/master/app/src/main/assets-app/doc/CHANGELOG.md'
 
         original_lines = version.strip().split("\n")
         filtered_content = "\n".join(
@@ -862,12 +862,12 @@ def handle_readme_placeholder(aim_lang_code, aim_content):
             new_array.append(f" - {content['$name']} [{lang_code}] # {content['text_current_lowercase']}")
         else:
             # noinspection HttpUrlsUsage
-            new_array.append(f" - [{content['$name']} [{lang_code}]](http://project.autojs6.com/blob/master/.readme/README-{lang_code}.md)")
+            new_array.append(f" - [{content['$name']} [{lang_code}]](https://github.com/SuperMonster003/AutoJs6/blob/master/.readme/README-{lang_code}.md)")
     aim_content['placeholder_ul_languages_all_supported'] = "\n".join(new_array)
 
     aim_content['placeholder_latest_three_release_history'] = "\n".join(extract_latest_versions(aim_lang_code, aim_content)).rstrip("\n")
 
-    aim_content['placeholder_read_more_in_changelog_md'] = f"[CHANGELOG.md](http://project.autojs6.com/blob/master/app/src/main/assets-app/doc/CHANGELOG-{aim_lang_code}.md)"
+    aim_content['placeholder_read_more_in_changelog_md'] = f"[CHANGELOG.md](https://github.com/SuperMonster003/AutoJs6/blob/master/app/src/main/assets-app/doc/CHANGELOG-{aim_lang_code}.md)"
 
 
 def render_dynamic_strings(data, placeholder_map):

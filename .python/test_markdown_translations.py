@@ -19,7 +19,7 @@ class ChangelogTranslationsTest(unittest.TestCase):
             "released_date": "2026/10/13",
             "released_hint": "Read before upgrading",
             "feature": [
-                "API using `a.b()` _[`issue #1`](http://issues.autojs6.com/1)_",
+                "API using `a.b()` _[`issue #1`](https://github.com/SuperMonster003/AutoJs6/issues/1)_",
                 "Another API (by [Author](https://github.com/Author))",
             ],
             "dependency": ["Upgraded Example version 1.0 -> 2.0"],
@@ -70,7 +70,7 @@ class ChangelogTranslationsTest(unittest.TestCase):
 
     def test_changed_reference_or_code_is_rejected(self):
         self.mutate(lambda block: block["feature"].__setitem__(0,
-                    "API using `a.c()` _[`issue #1`](http://issues.autojs6.com/2)_"))
+                    "API using `a.c()` _[`issue #1`](https://github.com/SuperMonster003/AutoJs6/issues/2)_"))
         self.assert_rejected_without_writes("URLs differ")
         self.assert_rejected_without_writes("inline code and citation labels differ")
 
