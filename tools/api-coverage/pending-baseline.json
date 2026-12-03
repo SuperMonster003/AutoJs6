@@ -17,16 +17,29 @@
   "3-Tally Sheet Q24: the 42 xlsx exports (host module of 3-Tally Sheet P1.3, XlsxError included) in each runtime column (126 cells), written by P1.3 / P1.4 (tally-p1-script); the host bridge RuntimeXlsxBridge (P1.4) answers the xlsx module of Node / Bun, the facades land in a later 3-Tally Sheet card and cover these cells; covered by the Node 2.2.0 xlsx module (Node 8dc48820) and Bun 0.23.0 host.xlsx (Bun de0099f), written by tally-host-facade, the 126 cells leave the baseline",
   "3-Paper PDF D46 / P6.10: the 16 pdf exports and the 16 PdfDocument members of contract version 2 (forms, fillForm, watermark, stamp, addTextLayer, compress, setInfo, setOutline and their Async forms, host module of 3-Paper PDF P6.9) in each runtime column (96 cells), written by P6.9 (paper-p6-host-api); the host bridge RuntimePdfBridge and the Node / Bun facades land in 3-Paper PDF P6.10 and cover these cells",
   "3-Paper PDF D46 / P6.10: pdf.makeSearchable / makeSearchableAsync and PdfDocument#makeSearchable / makeSearchableAsync (D63, host module of 3-Paper PDF P6.9 row 2) in each runtime column (12 cells), written by P6.9 row 2 (paper-p6-searchable); the host bridge RuntimePdfBridge and the Node / Bun facades land in 3-Paper PDF P6.10 and cover these cells",
-  "3-Tally Sheet D312 / P11.2: xlsx.fill / renderImage, the Sheet members renderImage / addChart / charts / removeChart / updateChart and Writer#addChart, each with its Async form (contract version 2, 3-Tally Sheet P11.1), 16 rows in each runtime column (48 cells), written by P11.3 (tally-p11-host); RuntimeXlsxBridge.PENDING_METHODS keeps them Rhino only until the Node / Bun facades of 3-Tally Sheet P11.2 cover them; covered by the Node 2.2.0 xlsx facade (Node 3af81da7) and Bun 0.23.0 host.xlsx (Bun 48cc6df), written by P11.2 (tally-p11-runtimes), the 48 cells leave the baseline"
+  "3-Tally Sheet D312 / P11.2: xlsx.fill / renderImage, the Sheet members renderImage / addChart / charts / removeChart / updateChart and Writer#addChart, each with its Async form (contract version 2, 3-Tally Sheet P11.1), 16 rows in each runtime column (48 cells), written by P11.3 (tally-p11-host); RuntimeXlsxBridge.PENDING_METHODS keeps them Rhino only until the Node / Bun facades of 3-Tally Sheet P11.2 cover them; covered by the Node 2.2.0 xlsx facade (Node 3af81da7) and Bun 0.23.0 host.xlsx (Bun 48cc6df), written by P11.2 (tally-p11-runtimes), the 48 cells leave the baseline",
+  "3-Macaw Speech Q202 (a): speech.resident.pause / resume / paused (3-Macaw Speech P15.4.3, wake session pause() / resume() are returned-object members and not in the matrix) are Rhino only, 3 rows in each runtime column (9 cells), written by P15.4 (macaw-p15-4-mic); autoYield and resident.set({ autoYield }) reach Node / Bun through the shared argument parsing, the Node Runtime and Bun Runtime facades are not changed (3-Macaw Speech 1.7.0 is the last version)"
  ],
  "counts": {
-  "node_main": 0,
-  "node_worker": 0,
-  "bun": 0
+  "node_main": 3,
+  "node_worker": 3,
+  "bun": 3
  },
  "pending": {
-  "node_main": [],
-  "node_worker": [],
-  "bun": []
+  "node_main": [
+   "speech.resident.pause",
+   "speech.resident.paused",
+   "speech.resident.resume"
+  ],
+  "node_worker": [
+   "speech.resident.pause",
+   "speech.resident.paused",
+   "speech.resident.resume"
+  ],
+  "bun": [
+   "speech.resident.pause",
+   "speech.resident.paused",
+   "speech.resident.resume"
+  ]
  }
 }

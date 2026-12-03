@@ -239,4 +239,16 @@ object SpeechResultKeys {
 
     /** long[]: end of each element in milliseconds, inferred: the next element's start, [END_MILLIS] for the last (D259). */
     const val WORD_ENDS = "wordEnds"
+
+    // 3-Macaw Speech roadmap P15.4 (D273 - D279, 3-Macaw Speech 1.7.0).
+
+    /**
+     * Boolean: `getResident`, `setResident` and `setResidentPaused`, whether any holder keeps the resident wake words
+     * paused (feature [SpeechContract.FEATURE_PAUSE], D277); `ISpeechSession.pause` / `resume`, whether the session is
+     * paused by its script afterwards (D275).
+     */
+    const val PAUSED = "paused"
+
+    /** Boolean: `getResident` / `setResident`, the switch of yielding to other apps (feature [SpeechContract.FEATURE_AUTO_YIELD], D279). */
+    const val AUTO_YIELD = "autoYield"
 }

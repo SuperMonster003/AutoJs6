@@ -9576,6 +9576,9 @@ speech.resident.enabled	EW-	boolean 'false'
 speech.resident.get	EW-	function name='get' length=0
 speech.resident.off	EW-	function name='off' length=0
 speech.resident.on	EW-	function name='on' length=0
+speech.resident.pause	EW-	function name='pause' length=0
+speech.resident.paused	EW-	boolean 'false'
+speech.resident.resume	EW-	function name='resume' length=0
 speech.resident.set	EW-	function name='set' length=0
 speech.speak	EW-	function name='speak' length=0
 speech.speak.arity	--C	number '0'

@@ -215,4 +215,14 @@ interface ISpeechPlugin {
 
     /** Stops delivering hits to the observer; an unknown observer is ignored. */
     void unregisterResidentObserver(ISpeechResidentObserver observer);
+
+    // 3-Macaw Speech roadmap P15.4 (D273, D277; feature SpeechContract.FEATURE_PAUSE), stamped CALL_VERSION_3.
+
+    /**
+     * Sets or clears the pause of the resident wake words held by SpeechOptionKeys.HOLDER (SpeechOptionKeys.PAUSED).
+     * They stay paused while any holder holds a pause, also while they are switched off, and a holder's pause ends
+     * when its process dies; nothing is stored, so a restarted plugin process starts unpaused. The settings switch is
+     * not changed. Answers SpeechResultKeys.PAUSED.
+     */
+    Bundle setResidentPaused(in Bundle request);
 }

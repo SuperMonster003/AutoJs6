@@ -35,4 +35,21 @@ interface ISpeechSession {
      * true, then the round's end event) and resumes keyword spotting. A no-op outside a round.
      */
     void finishRound(boolean discard);
+
+    // Contract version 3, 3-Macaw Speech roadmap P15.4 (D273, D275; feature SpeechContract.FEATURE_PAUSE). The request
+    // is stamped SpeechContract.CALL_VERSION_3; the answer carries SpeechResultKeys.PAUSED or an error.
+
+    /**
+     * Wake sessions only: stops recording and keyword spotting and releases the microphone until resume (a running
+     * dictation round ends first, as by finishRound(false)); a paused event with SpeechContract.PAUSE_REASON_SCRIPT
+     * follows when the session was listening. Idempotent, a no-op after the end; a dictation session answers
+     * SpeechErrorCodes.INVALID_OPTIONS.
+     */
+    Bundle pause(in Bundle request);
+
+    /**
+     * Ends the pause of pause(): the session listens again (resumed event, keyword stream reset) unless another pause
+     * still holds it. Idempotent, a no-op after the end.
+     */
+    Bundle resume(in Bundle request);
 }

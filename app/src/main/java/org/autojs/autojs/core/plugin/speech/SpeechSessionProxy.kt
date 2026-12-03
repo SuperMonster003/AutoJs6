@@ -312,11 +312,35 @@ class SpeechWakeSessionProxy internal constructor(
     gate: SpeechEventGate,
     /** The gate of the listen channel, null without `thenListen`. zh-CN: 听写通道的闸门, 没有 `thenListen` 时为 null. */
     val listenGate: SpeechEventGate?,
+    /** The plugin's contract version and features, for [pause] / [resume]. zh-CN: 插件的契约版本与功能, 供 [pause] / [resume] 使用. */
+    private val peer: SpeechPeer = SpeechPeer.LEGACY,
 ) : SpeechSessionProxy(leased, gate, external = false) {
 
     fun finishRound(discard: Boolean) {
         if (isEnded || isReleased) return
         call("finishRound") { session.finishRound(discard) }
+    }
+
+    /**
+     * Holds the session paused for the script (3-Macaw Speech roadmap D275): the plugin stops recording and releases the
+     * microphone until [resume]; a running `thenListen` round ends first. Refused with `FEATURE_UNAVAILABLE` when the
+     * plugin does not offer [SpeechContract.FEATURE_PAUSE]; does nothing once the session ended.
+     * zh-CN: 为脚本保持会话暂停 (3-Macaw Speech 路线图 D275): 插件停止录音并释放麦克风, 直到 [resume]; 正在进行的 `thenListen` 轮次先结束. 插件不提供
+     * [SpeechContract.FEATURE_PAUSE] 时以 `FEATURE_UNAVAILABLE` 拒绝; 会话结束后不做任何事.
+     */
+    fun pause() = hold(true)
+
+    /** Lifts the script's pause of [pause]. zh-CN: 解除 [pause] 的脚本暂停. */
+    fun resume() = hold(false)
+
+    private fun hold(paused: Boolean) {
+        val api = if (paused) "pause" else "resume"
+        if (!peer.supports(SpeechContract.FEATURE_PAUSE)) throw peer.unavailable(SpeechContract.FEATURE_PAUSE, "SpeechWakeSession.$api()")
+        if (isEnded || isReleased) return
+        call(api) {
+            val request = SpeechBundles.sessionPause()
+            SpeechBundles.answer(if (paused) session.pause(request) else session.resume(request), api)
+        }
     }
 
     override fun close() {

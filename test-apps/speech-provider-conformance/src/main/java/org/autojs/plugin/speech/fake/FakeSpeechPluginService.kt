@@ -57,6 +57,9 @@ class FakeSpeechPluginService : Service() {
 
     private val operations = AtomicInteger(0)
 
+    /** Sessions of this provider cannot pause (no speechPause, D273). zh-CN: 本提供方的会话不能暂停 (不提供 speechPause, D273). */
+    private fun notPausable(method: String): Bundle = failure(SpeechErrorCodes.FEATURE_UNAVAILABLE, "$method is not offered by this provider")
+
     private val binder = object : ISpeechPlugin.Stub() {
 
         override fun getInfo(): PluginInfo = PluginInfo().apply {
@@ -266,6 +269,9 @@ class FakeSpeechPluginService : Service() {
 
         override fun unregisterResidentObserver(observer: ISpeechResidentObserver?) = Unit
 
+        // 3-Macaw Speech P15.4.3 (D273): this provider does not offer speechPause. zh-CN: 本提供方不提供 speechPause.
+        override fun setResidentPaused(request: Bundle?): Bundle = unavailable("setResidentPaused")
+
         private fun unavailable(method: String): Bundle = failure(SpeechErrorCodes.FEATURE_UNAVAILABLE, "$method is not offered by this provider")
     }
 
@@ -323,6 +329,10 @@ class FakeSpeechPluginService : Service() {
         }
 
         override fun finishRound(discard: Boolean) = Unit
+
+        override fun pause(request: Bundle?): Bundle = notPausable("pause")
+
+        override fun resume(request: Bundle?): Bundle = notPausable("resume")
     }
 
     /** The background microphone probe of roadmap D22. */
@@ -413,6 +423,10 @@ class FakeSpeechPluginService : Service() {
         override fun snapshot(): Bundle = answer { putString(SpeechResultKeys.STATE, if (ended.get()) SpeechContract.STATE_ENDED else SpeechContract.STATE_ACTIVE) }
 
         override fun finishRound(discard: Boolean) = Unit
+
+        override fun pause(request: Bundle?): Bundle = notPausable("pause")
+
+        override fun resume(request: Bundle?): Bundle = notPausable("resume")
     }
 
     /** One hit after 200 ms; with a listen callback one dictation round follows the hit. */
@@ -476,6 +490,10 @@ class FakeSpeechPluginService : Service() {
         override fun snapshot(): Bundle = answer { putString(SpeechResultKeys.STATE, if (ended.get()) SpeechContract.STATE_ENDED else SpeechContract.STATE_ACTIVE) }
 
         override fun finishRound(discard: Boolean) = Unit
+
+        override fun pause(request: Bundle?): Bundle = notPausable("pause")
+
+        override fun resume(request: Bundle?): Bundle = notPausable("resume")
     }
 
     private class Wav(val sampleRate: Int, val dataBytes: Long) {

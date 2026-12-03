@@ -57,6 +57,14 @@ data class SpeechWakeRequest(
     val keepLoaded: Int? = null,
     /** `background: true` (contract version 3, roadmap D190): the wake session yields the microphone and resumes. zh-CN: 唤醒会话让出麦克风并在之后恢复. */
     val background: Boolean = false,
+    /**
+     * `autoYield` (contract version 3, 3-Macaw Speech roadmap D278, D279): whether the session yields the microphone
+     * while another app records; null leaves it to the plugin (a background session follows the plugin's switch, a
+     * foreground one does not yield). Sent only when the plugin offers [SpeechContract.FEATURE_AUTO_YIELD].
+     * zh-CN: `autoYield` (契约版本 3, 3-Macaw Speech 路线图 D278, D279): 别的应用录音时会话是否让出麦克风; 为 null 时由插件决定 (后台会话跟随插件
+     * 的开关, 前台会话不让出). 只在插件提供 [SpeechContract.FEATURE_AUTO_YIELD] 时发送.
+     */
+    val autoYield: Boolean? = null,
 )
 
 /**
@@ -83,6 +91,18 @@ data class SpeechResidentRule(
     val action: String = SpeechContract.RESIDENT_ACTION_OPEN,
     val script: String? = null,
     val arguments: String? = null,
+)
+
+/**
+ * `speech.resident.set(config)`: the [rules] that replace every rule (null keeps them), and [autoYield], the switch
+ * "yield the microphone while another app records" (contract version 3, 3-Macaw Speech roadmap D279; null keeps it).
+ * At least one of the two is given.
+ * zh-CN: `speech.resident.set(config)`: 替换全部规则的 [rules] (为 null 时保留原规则), 与 [autoYield], 即 "别的应用录音时让出麦克风" 开关
+ * (契约版本 3, 3-Macaw Speech 路线图 D279; 为 null 时保留). 两者至少给出一个.
+ */
+data class SpeechResidentSet(
+    val rules: List<SpeechResidentRule>? = null,
+    val autoYield: Boolean? = null,
 )
 
 /** Options of a file or PCM recognition (`speech.recognize`). zh-CN: 文件或 PCM 识别 (`speech.recognize`) 的选项. */
@@ -205,14 +225,26 @@ data class SpeechPeer(val contractVersion: Int, val features: Set<String>) {
 
     /**
      * The features of [request] the plugin must offer beyond streaming dictation: [SpeechContract.FEATURE_PREPARE] for
-     * `keepLoaded`, [SpeechContract.FEATURE_BACKGROUND_WAKE] for `background` (roadmap D193).
+     * `keepLoaded`, [SpeechContract.FEATURE_BACKGROUND_WAKE] for `background` (roadmap D193),
+     * [SpeechContract.FEATURE_AUTO_YIELD] for `autoYield: true` (3-Macaw Speech roadmap D279).
      * zh-CN: [request] 在流式听写之外要求插件提供的功能: `keepLoaded` 需 [SpeechContract.FEATURE_PREPARE], `background` 需
-     * [SpeechContract.FEATURE_BACKGROUND_WAKE] (路线图 D193).
+     * [SpeechContract.FEATURE_BACKGROUND_WAKE] (路线图 D193), `autoYield: true` 需 [SpeechContract.FEATURE_AUTO_YIELD] (3-Macaw Speech 路线图 D279).
      */
-    fun missingFeatures(keepLoaded: Int?, background: Boolean = false): List<String> = listOfNotNull(
+    fun missingFeatures(keepLoaded: Int?, background: Boolean = false, autoYield: Boolean? = null): List<String> = listOfNotNull(
         SpeechContract.FEATURE_PREPARE.takeIf { keepLoaded != null && !supports(it) },
         SpeechContract.FEATURE_BACKGROUND_WAKE.takeIf { background && !supports(it) },
+        // `autoYield: false` asks for what a plugin without the feature does anyway (3-Macaw Speech roadmap D279).
+        // zh-CN: `autoYield: false` 要求的正是不提供该功能的插件本来的表现 (3-Macaw Speech 路线图 D279).
+        SpeechContract.FEATURE_AUTO_YIELD.takeIf { autoYield == true && !supports(it) },
     )
+
+    /**
+     * The `autoYield` the host sends (3-Macaw Speech roadmap D279): the script's value when the plugin offers
+     * [SpeechContract.FEATURE_AUTO_YIELD], null otherwise (`true` was refused before by [missingFeatures]).
+     * zh-CN: 宿主发送的 `autoYield` (3-Macaw Speech 路线图 D279): 插件提供 [SpeechContract.FEATURE_AUTO_YIELD] 时为脚本的值, 否则为 null (`true` 已
+     * 先由 [missingFeatures] 拒绝).
+     */
+    fun sentAutoYield(requested: Boolean?): Boolean? = requested?.takeIf { supports(SpeechContract.FEATURE_AUTO_YIELD) }
 
     /**
      * Whether the host sends `timestamps` to the plugin (3-Macaw Speech roadmap D263): only when the script asked for
@@ -254,7 +286,8 @@ data class SpeechPeer(val contractVersion: Int, val features: Set<String>) {
         } else {
             "it does not declare \"$feature\""
         }
-        return SpeechErrorMapper.failure(SpeechErrorCodes.FEATURE_UNAVAILABLE, "$api is not available with the installed speech plugin: $reason")
+        val plugin = FIRST_PLUGINS[feature]?.let { "; it needs $it or later" }.orEmpty()
+        return SpeechErrorMapper.failure(SpeechErrorCodes.FEATURE_UNAVAILABLE, "$api is not available with the installed speech plugin: $reason$plugin")
     }
 
     companion object {
@@ -262,5 +295,17 @@ data class SpeechPeer(val contractVersion: Int, val features: Set<String>) {
 
         /** The first plugin with [SpeechContract.FEATURE_TIMESTAMPS], named by [timestampsWarning]. zh-CN: 首个提供该功能的插件版本. */
         const val TIMESTAMPS_PLUGIN = "3-Macaw Speech 1.7.0"
+
+        /**
+         * The first plugin with [SpeechContract.FEATURE_PAUSE] and [SpeechContract.FEATURE_AUTO_YIELD] (3-Macaw Speech
+         * roadmap D281), named by [unavailable].
+         * zh-CN: 首个提供 [SpeechContract.FEATURE_PAUSE] 与 [SpeechContract.FEATURE_AUTO_YIELD] 的插件版本 (3-Macaw Speech 路线图 D281), 由 [unavailable] 写明.
+         */
+        const val MICROPHONE_PLUGIN = "3-Macaw Speech 1.7.0"
+
+        private val FIRST_PLUGINS = mapOf(
+            SpeechContract.FEATURE_PAUSE to MICROPHONE_PLUGIN,
+            SpeechContract.FEATURE_AUTO_YIELD to MICROPHONE_PLUGIN,
+        )
     }
 }

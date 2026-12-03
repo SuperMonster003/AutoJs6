@@ -98,10 +98,10 @@ class SpeechContractTest {
         assertEquals(options.size, options.values.toSet().size)
         assertEquals(
             listOf(
-                "acceptLicense", "action", "arguments", "background", "boost", "displayName", "displayNames", "enabled", "format",
-                "hotwords", "identify", "installed", "keepLoaded", "keyword", "keywords", "kind", "language", "languages", "leaseId",
+                "acceptLicense", "action", "arguments", "autoYield", "background", "boost", "displayName", "displayNames", "enabled", "format",
+                "holder", "hotwords", "identify", "installed", "keepLoaded", "keyword", "keywords", "kind", "language", "languages", "leaseId",
                 "maxDurationMillis", "minIntervalMillis", "minSilenceMillis", "minSpeechMillis", "model", "modelType", "name",
-                "punctuation", "replace", "rules", "sampleRate", "script", "silenceEndMillis", "source", "speaker", "speakerModel",
+                "paused", "punctuation", "replace", "rules", "sampleRate", "script", "silenceEndMillis", "source", "speaker", "speakerModel",
                 "speakers", "speed", "text", "thenListen", "threshold", "timeline", "timeoutMillis", "timestamps", "topK", "vad",
                 "vadThreshold", "windows",
             ),
@@ -112,9 +112,9 @@ class SpeechContractTest {
         assertEquals(results.size, results.values.toSet().size)
         assertEquals(
             listOf(
-                "action", "active", "arguments", "candidates", "catalogVersion", "durationMillis", "emotion", "enabled", "endMillis",
+                "action", "active", "arguments", "autoYield", "candidates", "catalogVersion", "durationMillis", "emotion", "enabled", "endMillis",
                 "event", "keyword", "label", "labelMids", "labelNames", "labels", "language", "leaseId", "loadMillis", "matched",
-                "matchedText", "mid", "model", "modelId", "models", "name", "names", "reason", "removed", "restartNeeded", "round",
+                "matchedText", "mid", "model", "modelId", "models", "name", "names", "paused", "reason", "removed", "restartNeeded", "round",
                 "rules", "sampleRate", "samples", "score", "script", "segmentEnds", "segmentIndex", "segmentSpeakers", "segmentStarts",
                 "segments", "sessionId", "sizeBytes", "speaker", "speakerCount", "speakerId", "speakers", "startMillis", "started",
                 "state", "tags", "text", "threshold", "timeMillis", "timelineEnds", "timelineLabels", "timelineScores", "timelineStarts",
@@ -148,7 +148,7 @@ class SpeechContractTest {
         assertEquals(setOf("asr", "asrStreaming", "vad", "kws", "tts", "ttsSystemEngine", "models", "audioDecode"), SpeechContract.FEATURES_V1)
         assertEquals(
             SpeechContract.FEATURES_V1 + setOf("speaker", "diarization", "languageId", "audioTagging") +
-                setOf("speechPrepare", "speechResident", "speechBackgroundWake", "speechTimestamps"),
+                setOf("speechPrepare", "speechResident", "speechBackgroundWake", "speechTimestamps", "speechPause", "speechAutoYield"),
             SpeechContract.FEATURES,
         )
         assertEquals(setOf("wav"), SpeechContract.FORMATS)
@@ -162,12 +162,17 @@ class SpeechContractTest {
         assertEquals(constants("FEATURE_").values.toSet(), SpeechContract.FEATURES)
         assertEquals(constants("FORMAT_").values.toSet(), SpeechContract.FORMATS)
         assertEquals(constants("RESIDENT_ACTION_").values.toSet(), SpeechContract.RESIDENT_ACTIONS)
+        assertEquals(constants("PAUSE_REASON_").values.toSet(), SpeechContract.PAUSE_REASONS)
+        assertEquals(setOf("listen", "wake", "plugin", "script", "app"), SpeechContract.PAUSE_REASONS)
     }
 
     @Test
     fun featuresOfEachVersionCountFromThatVersionOn() {
         assertEquals(setOf("speaker", "diarization", "languageId", "audioTagging"), SpeechContract.FEATURES_V2)
-        assertEquals(setOf("speechPrepare", "speechResident", "speechBackgroundWake", "speechTimestamps"), SpeechContract.FEATURES_V3)
+        assertEquals(
+            setOf("speechPrepare", "speechResident", "speechBackgroundWake", "speechTimestamps", "speechPause", "speechAutoYield"),
+            SpeechContract.FEATURES_V3,
+        )
         SpeechContract.FEATURES_V1.forEach { assertEquals(it, 1, SpeechContract.featureVersion(it)) }
         SpeechContract.FEATURES_V2.forEach { assertEquals(it, 2, SpeechContract.featureVersion(it)) }
         SpeechContract.FEATURES_V3.forEach { assertEquals(it, 3, SpeechContract.featureVersion(it)) }
@@ -261,7 +266,7 @@ class SpeechContractTest {
                 "MODEL_DOWNLOAD_FAILED", "MODEL_CHECKSUM_MISMATCH", "MODEL_LICENSE_NOT_ACCEPTED", "INVALID_OPTIONS",
                 "UNSUPPORTED_FORMAT", "LIMIT_EXCEEDED", "SESSION_BUSY", "SESSION_CLOSED", "SESSION_CANCELLED", "ENGINE_FAILED",
                 "IO_FAILED", "TIMEOUT", "INTERNAL", "SPEAKER_NOT_FOUND", "AUDIO_TOO_SHORT", "FEATURE_UNAVAILABLE",
-                "RESIDENT_UNAVAILABLE", "LEASE_NOT_FOUND",
+                "RESIDENT_UNAVAILABLE", "LEASE_NOT_FOUND", "MICROPHONE_BUSY",
             ),
             SpeechErrorCodes.ALL,
         )

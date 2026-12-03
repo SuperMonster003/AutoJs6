@@ -19,11 +19,15 @@ import java.util.concurrent.atomic.AtomicReference
  * and `isEnded`, and the methods `stop()` and `isActive()`. With `thenListen` every `wake` event carries `listen`, the
  * [SpeechSession] of the dictation round that follows the hit; the rounds share this session's dispatcher, so this
  * session's `end` is the single terminal event. A session opened with `background` also has `paused({ reason })` and
- * `resumed({ reason })` (contract version 3, roadmap D190).
+ * `resumed({ reason })` (contract version 3, roadmap D190). With 3-Macaw Speech 1.7.0 or later every wake session also
+ * has `pause()` and `resume()`, which really release and reopen the microphone (reason `script`), and a session opened
+ * with `autoYield` pauses by itself while another app records (reason `app`) (roadmap D275, D278).
  * zh-CN: 脚本可见的 `SpeechWakeSession` (3-Macaw Speech 路线图 D18, 附录 B.3): 带事件 `ready`, `wake({ keyword, score, timestampMillis, listen? })`,
  * `warning`, `error(SpeechError)` 与 `end({ reason })` 的 `EventEmitter`, 属性 `keywords`, `id`, `modelId`, `startedAt`, `state`, `reason` 与
  * `isEnded`, 方法 `stop()` 与 `isActive()`. 有 `thenListen` 时每个 `wake` 事件带 `listen`, 即命中后听写轮次的 [SpeechSession]; 各轮次共用本会话的
  * 分发器, 因此本会话的 `end` 是唯一的终结事件. 以 `background` 打开的会话另有 `paused({ reason })` 与 `resumed({ reason })` (契约版本 3, 路线图 D190).
+ * 3-Macaw Speech 1.7.0 及以上时每个唤醒会话另有 `pause()` 与 `resume()`, 真正释放并重新打开麦克风 (原因 `script`); 以 `autoYield` 打开的会话在别的
+ * 应用录音时自行暂停 (原因 `app`) (路线图 D275, D278).
  */
 class SpeechWakeSession internal constructor(
     internal val dispatcher: SpeechAsyncDispatcher,
@@ -34,9 +38,11 @@ class SpeechWakeSession internal constructor(
     private val onTerminal: (() -> Unit)?,
 ) : EventEmitter(bridges) {
 
-    /** The plugin call behind `stop()`; bound by the runner once the plugin session exists. zh-CN: `stop()` 背后的插件调用; 插件会话存在后由运行器绑定. */
+    /** The plugin calls behind `stop()`, `pause()` and `resume()`; bound by the runner once the plugin session exists. zh-CN: `stop()`, `pause()` 与 `resume()` 背后的插件调用; 插件会话存在后由运行器绑定. */
     internal interface Port {
         fun stop()
+        fun pause()
+        fun resume()
     }
 
     private val words: List<String> = keywords.toList()
@@ -98,21 +104,40 @@ class SpeechWakeSession internal constructor(
     fun isActive(): Boolean = !isEnded
 
     /** Ends the wake session and any running round (`end` with reason `stopped`); idempotent. zh-CN: 结束唤醒会话及正在进行的轮次 (`end` 原因为 `stopped`); 幂等. */
-    fun stop(): SpeechWakeSession = guarded {
-        val bound = port.get()
-        if (bound != null && !isEnded) {
-            val runtime = scriptRuntime
-            if (runtime == null) bound.stop() else SpeechCalls.sync(runtime) {
-                withContext(Dispatchers.IO) { withTimeout(SpeechContract.CALL_TIMEOUT_MS) { bound.stop() } }
-            }
-        }
-        this
-    }
+    fun stop(): SpeechWakeSession = portCall { it.stop() }
+
+    /**
+     * Releases the microphone while the session stays active (`paused` with reason `script` when it was listening); the
+     * keywords no longer hit until [resume]. Idempotent, a no-op once the session ended; needs 3-Macaw Speech 1.7.0 or
+     * later (`FEATURE_UNAVAILABLE` otherwise) (roadmap D275).
+     * zh-CN: 释放麦克风而会话保持 active (原本在监听时发 `paused`, 原因 `script`); 在 [resume] 之前关键词不再命中. 幂等, 会话结束后无操作; 需要
+     * 3-Macaw Speech 1.7.0 及以上 (否则为 `FEATURE_UNAVAILABLE`) (路线图 D275).
+     */
+    fun pause(): SpeechWakeSession = portCall { it.pause() }
+
+    /**
+     * Undoes [pause]; the microphone reopens unless another pause reason still holds it (`resumed` with reason `script`
+     * once it listens again). Idempotent (roadmap D275).
+     * zh-CN: 撤销 [pause]; 没有其他暂停原因占着时重新打开麦克风 (重新监听后发 `resumed`, 原因 `script`). 幂等 (路线图 D275).
+     */
+    fun resume(): SpeechWakeSession = portCall { it.resume() }
 
     override fun toString(): String = buildString {
         append("SpeechWakeSession { keywords: ").append(words).append(", state: ").append(state)
         endReason?.let { append(", reason: ").append(it) }
         append(" }")
+    }
+
+    /** Runs [block] on the bound port off the script thread; no port means the session already ended. zh-CN: 在脚本线程之外对已绑定的端口执行 [block]; 没有端口表示会话已结束. */
+    private fun portCall(block: (Port) -> Unit): SpeechWakeSession = guarded {
+        val bound = port.get()
+        if (bound != null && !isEnded) {
+            val runtime = scriptRuntime
+            if (runtime == null) block(bound) else SpeechCalls.sync(runtime) {
+                withContext(Dispatchers.IO) { withTimeout(SpeechContract.CALL_TIMEOUT_MS) { block(bound) } }
+            }
+        }
+        this
     }
 
     private inline fun <T> guarded(block: () -> T): T = try {

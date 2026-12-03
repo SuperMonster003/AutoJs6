@@ -19,15 +19,17 @@ assert(docs, 'Speech runtime documentation');
 const exported = hostExports();
 let count = 0;
 // Contract version 3 (3-Macaw Speech P11.1.3) is covered by the shared facade since Q153 (c): prepare / release and speech.resident.
+// speech.resident.pause / resume / paused (3-Macaw Speech P15.4.3) are Rhino only: their Node / Bun / Worker cells stay pending (3-Macaw Speech Q202 (a)).
+const rhinoOnly = new Set(['speech.resident.pause', 'speech.resident.resume', 'speech.resident.paused']);
 for (const [name, api] of [['speech', speech], ['speech.models', speech.models], ['speech.speaker', speech.speaker], ['speech.resident', speech.resident]]) {
   const functions = exported.functions(name), prefix = name === 'speech.resident' ? 'resident.' : '';
-  for (const method of functions) {
+  for (const method of functions.filter(member => !rhinoOnly.has(name + '.' + member))) {
     assert.equal(typeof api[method], 'function', `Missing ${name}.${method}`);
     assert(types.includes(method + '('), `Missing speech declaration ${method}`);
     assert(docs.includes(prefix + method), `Missing speech documentation ${prefix + method}`); count++;
   }
   // Classes and nested modules (SpeechError, models, ...) are values; the other names are getters (speech.resident.enabled).
-  for (const getter of exported.names(name).filter(member => !functions.includes(member) && !('value' in (Object.getOwnPropertyDescriptor(api, member) ?? {})))) {
+  for (const getter of exported.names(name).filter(member => !functions.includes(member) && !rhinoOnly.has(name + '.' + member) && !('value' in (Object.getOwnPropertyDescriptor(api, member) ?? {})))) {
     assert.equal(typeof Object.getOwnPropertyDescriptor(api, getter)?.get, 'function', `Missing getter ${name}.${getter}`);
     assert(types.includes('readonly ' + getter + ': Promise<'), `Missing speech declaration ${getter}`);
     assert(docs.includes(prefix + getter), `Missing speech documentation ${prefix + getter}`); count++;

@@ -68,6 +68,14 @@ object SpeechErrorCodes {
     const val LEASE_NOT_FOUND = "LEASE_NOT_FOUND"
 
     /**
+     * Version 3: the microphone did not open, or the system silenced it, while another app records (3-Macaw Speech
+     * roadmap D272, P15.4.2, 3-Macaw Speech 1.7.0): an error event when it did not open (the session ends), one warning
+     * event per silenced period otherwise. Without another app's recording the plugin keeps [ENGINE_FAILED] and
+     * [PERMISSION_DENIED]; to calls before version 3 it sends those two codes with a message that names the other app.
+     */
+    const val MICROPHONE_BUSY = "MICROPHONE_BUSY"
+
+    /**
      * Every code, in the order of roadmap D27 followed by the host additions and the codes of contract versions 2 and
      * 3. A host reports the codes of a later version as [INTERNAL]; a plugin sends them only in answers to calls of that
      * version or later.
@@ -96,6 +104,7 @@ object SpeechErrorCodes {
         FEATURE_UNAVAILABLE,
         RESIDENT_UNAVAILABLE,
         LEASE_NOT_FOUND,
+        MICROPHONE_BUSY,
     )
 
     /** Codes the host produces itself before any Binder call reaches the plugin. */

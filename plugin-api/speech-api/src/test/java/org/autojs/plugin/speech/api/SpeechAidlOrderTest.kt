@@ -12,12 +12,14 @@ import java.nio.file.Paths
  * Freezes the transaction order of the contract (versions 1 - 3): Binder transaction codes follow the declaration
  * order, so a method may only ever be appended, never inserted, removed or renamed. Version 2 appends eight methods to
  * `ISpeechPlugin` after `refreshCatalog` (transactions 15 - 22, roadmap D132); version 3 appends seven more
- * (transactions 23 - 29), two to `ISpeechWakeCallback` and the new `ISpeechResidentObserver` (roadmap D193). The
- * plugin's device contract test calls `getInfo()` by its code.
+ * (transactions 23 - 29), two to `ISpeechWakeCallback` and the new `ISpeechResidentObserver` (roadmap D193), and before
+ * its first release `setResidentPaused` (transaction 30) and `ISpeechSession.pause` / `resume` (D273). The plugin's
+ * device contract test calls `getInfo()` by its code.
  *
  * zh-CN: 冻结契约 (版本 1 - 3) 的事务顺序: Binder 事务号按声明顺序分配, 因此方法只能追加, 不能插入, 删除或改名. 版本 2 在 `ISpeechPlugin`
  * 的 `refreshCatalog` 之后追加 8 个方法 (事务 15 - 22, 路线图 D132); 版本 3 再追加 7 个 (事务 23 - 29), 在 `ISpeechWakeCallback` 追加 2 个,
- * 并新增 `ISpeechResidentObserver` (路线图 D193). 插件的设备契约测试按事务号调用 `getInfo()`.
+ * 并新增 `ISpeechResidentObserver` (路线图 D193); 首次发布前又追加 `setResidentPaused` (事务 30) 与 `ISpeechSession.pause` / `resume`
+ * (D273). 插件的设备契约测试按事务号调用 `getInfo()`.
  */
 class SpeechAidlOrderTest {
 
@@ -102,6 +104,8 @@ class SpeechAidlOrderTest {
                     "Bundle setResidentEnabled(in Bundle request)",
                     "Bundle registerResidentObserver(in Bundle request, ISpeechResidentObserver observer)",
                     "void unregisterResidentObserver(ISpeechResidentObserver observer)",
+                    // Contract version 3, 3-Macaw Speech roadmap P15.4 (D273).
+                    "Bundle setResidentPaused(in Bundle request)",
                 ),
             ),
             "ISpeechSession.aidl" to Declaration(
@@ -113,6 +117,9 @@ class SpeechAidlOrderTest {
                     "boolean isActive()",
                     "Bundle snapshot()",
                     "void finishRound(boolean discard)",
+                    // Contract version 3, 3-Macaw Speech roadmap P15.4 (D273).
+                    "Bundle pause(in Bundle request)",
+                    "Bundle resume(in Bundle request)",
                 ),
             ),
             "ISpeechSessionCallback.aidl" to Declaration(

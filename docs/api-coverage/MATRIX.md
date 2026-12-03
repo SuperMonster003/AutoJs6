@@ -1,31 +1,31 @@
-<!-- runtime-matrix: schema=autojs6-runtime-matrix-v1 dataSource=ksp rows=4349 -->
+<!-- runtime-matrix: schema=autojs6-runtime-matrix-v1 dataSource=ksp rows=4352 -->
 # AutoJs6 脚本 API 运行时覆盖矩阵
 
 由 `tools/api-coverage/runtime_matrix.py` 生成 (`python tools/api-coverage/check.py --matrix`), 不要手改. 定义见 `docs/api-coverage/ROADMAP.md` 第 4 节, 机读版本是 CI 产物 `build/reports/api-coverage/runtime-matrix.json`, 人工标注 (别名映射, 排除理由, 等价写法) 只在 `tools/api-coverage/runtime-policy.json`; 排除规则已拍板 (D12 / Q1, ROADMAP 附录 D), 新增排除先登记待决; pending 只能减少 (`tools/api-coverage/pending-baseline.json`).
 
-数据源: ksp, 4349 行 (显式导出 2275, 原型成员 208, 返回对象成员 1866).
+数据源: ksp, 4352 行 (显式导出 2278, 原型成员 208, 返回对象成员 1866).
 
 ## 状态汇总
 
 | 列 | bridged | local-shim | capability-gated | not-portable | denied | pending |
 |---|---:|---:|---:|---:|---:|---:|
-| Node main | 2067 | 369 | 0 | 1910 | 0 | 3 |
-| Node Worker | 2067 | 366 | 0 | 1913 | 0 | 3 |
-| Bun | 0 | 377 | 2056 | 1913 | 0 | 3 |
+| Node main | 2067 | 369 | 0 | 1910 | 0 | 6 |
+| Node Worker | 2067 | 366 | 0 | 1913 | 0 | 6 |
+| Bun | 0 | 377 | 2056 | 1913 | 0 | 6 |
 
 | 列 | 取值 |
 |---|---|
-| doc | none 11 / mention 564 / heading 3774 / signature 0 / example 0 |
-| dts | none 12 / name 2872 / arity 525 / typed 940 |
-| ace | none 423 / semantic 1456 / static 2470 |
+| doc | none 11 / mention 564 / heading 3777 / signature 0 / example 0 |
+| dts | none 15 / name 2872 / arity 525 / typed 940 |
+| ace | none 426 / semantic 1456 / static 2470 |
 
-类型比对 (P2.4, ksp: script-modules.json 的参数 / 返回类型与 d.ts, 见 tools/api-coverage/type-map.json; 一致的行 dts 记 typed): typed 1023 / differs 0 / unmapped 488 / no-dts 0 行; 其余行没有 Kotlin 类型 (@ScriptInstall 名称, 原型成员, 返回对象成员).
+类型比对 (P2.4, ksp: script-modules.json 的参数 / 返回类型与 d.ts, 见 tools/api-coverage/type-map.json; 一致的行 dts 记 typed): typed 1023 / differs 0 / unmapped 488 / no-dts 3 行; 其余行没有 Kotlin 类型 (@ScriptInstall 名称, 原型成员, 返回对象成员).
 
 排除理由缺失: 0. Bun 缺能力名: 0. 策略冲突: 无.
 
 拒绝入口 (运行时声明只返回 never / Promise<never>, 记 pending, 排除须由规则给理由; Q26): Node main 2 / Node Worker 2 / Bun 2. 句柄类型 (runtime-policy.json returnedObjects, Q27) 的成员按运行时类型逐个比对.
 
-名称门禁暂缓 (policy.json deferredNameGate; doc / d.ts / Ace 列照实记录, 缺口不计入 check.py 失败): camera 8 行 (3-Prism Camera P1.4 / P1.5: 文档 / d.ts / Ace 由 3-Prism Camera P5.1 补).
+名称门禁暂缓 (policy.json deferredNameGate; doc / d.ts / Ace 列照实记录, 缺口不计入 check.py 失败): camera 8 行 (3-Prism Camera P1.4 / P1.5: 文档 / d.ts / Ace 由 3-Prism Camera P5.1 补); speech 46 行 (3-Macaw Speech P15.4.3: speech.resident.pause / resume / paused 的 d.ts / Ace 由 3-Macaw Speech P15.5.2 补 (文档在 P15.4.5)).
 
 ## 排除规则
 
@@ -207,7 +207,7 @@
 | species | 37 | 37 | 37 | 37 / 37 | 37 | 37 / 0 / 0 | 37 / 0 / 0 | 37 / 0 / 0 |
 | speech | 20 | 20 | 20 | - | 20 | 20 / 0 / 0 | 20 / 0 / 0 | 20 / 0 / 0 |
 | speech.models | 8 | 8 | 8 | - | 8 | 8 / 0 / 0 | 8 / 0 / 0 | 8 / 0 / 0 |
-| speech.resident | 7 | 7 | 7 | 1 / 1 | 7 | 7 / 0 / 0 | 7 / 0 / 0 | 7 / 0 / 0 |
+| speech.resident | 10 | 10 | 7 | 1 / 1 | 7 | 7 / 0 / 3 | 7 / 0 / 3 | 7 / 0 / 3 |
 | speech.speaker | 8 | 8 | 8 | - | 8 | 8 / 0 / 0 | 8 / 0 / 0 | 8 / 0 / 0 |
 | sqlite | 1 | 1 | 1 | 1 / 1 | 1 | 1 / 0 / 0 | 1 / 0 / 0 | 1 / 0 / 0 |
 | storages | 5 | 5 | 5 | 5 / 5 | 5 | 5 / 0 / 0 | 5 / 0 / 0 | 5 / 0 / 0 |
@@ -2425,6 +2425,14 @@
 | 行 id | Node main | Node Worker | Bun |
 |---|---|---|---|
 | `plugins.load` | local-shim | not-portable: rhino-only (rhino-engine) | not-portable: rhino-only (rhino-engine) |
+
+### speech.resident
+
+| 行 id | Node main | Node Worker | Bun |
+|---|---|---|---|
+| `speech.resident.pause` | pending | pending | pending |
+| `speech.resident.paused` | pending | pending | pending |
+| `speech.resident.resume` | pending | pending | pending |
 
 ### timers
 

@@ -80,10 +80,14 @@ object SpeechContract {
     const val EVENT_ERROR = "error"
     const val EVENT_END = "end"
 
-    /** Version 3: a background wake session yielded the microphone to another session (roadmap D190). */
+    /**
+     * Version 3: a wake session stopped listening: a background session yielded the microphone to another session
+     * (roadmap D190), its script paused it (D275) or it yielded to another app (D278). [SpeechResultKeys.REASON] is one
+     * of [PAUSE_REASONS].
+     */
     const val EVENT_PAUSED = "paused"
 
-    /** Version 3: a background wake session resumed keyword spotting after the session it yielded to ended. */
+    /** Version 3: a wake session listens again; [SpeechResultKeys.REASON] names the pause that ended. */
     const val EVENT_RESUMED = "resumed"
     val EVENTS: Set<String> = setOf(EVENT_READY, EVENT_PARTIAL, EVENT_FINAL, EVENT_ENDPOINT, EVENT_VAD, EVENT_WAKE, EVENT_WARNING, EVENT_ERROR, EVENT_END, EVENT_PAUSED, EVENT_RESUMED)
 
@@ -104,6 +108,25 @@ object SpeechContract {
     /** The session ended after its error event. */
     const val REASON_ERROR = "error"
     val REASONS: Set<String> = setOf(REASON_STOPPED, REASON_TIMEOUT, REASON_MAX_DURATION, REASON_CANCELLED, REASON_ERROR)
+
+    // Reasons of the paused / resumed events of version 3 ([SpeechResultKeys.REASON]; 3-Macaw Speech roadmap D190, D275,
+    // D278). A paused event only follows a change from listening to not listening, and a resumed event the change back.
+
+    /** A background wake session yielded the microphone to a dictation (`openSession`, or a round of another wake session). */
+    const val PAUSE_REASON_LISTEN = "listen"
+
+    /** A background wake session yielded the microphone to a foreground wake session. */
+    const val PAUSE_REASON_WAKE = "wake"
+
+    /** A background wake session yielded the microphone to an entry of the plugin itself (its overlay, its pages). */
+    const val PAUSE_REASON_PLUGIN = "plugin"
+
+    /** `ISpeechSession.pause` (feature [FEATURE_PAUSE], D275). */
+    const val PAUSE_REASON_SCRIPT = "script"
+
+    /** Another app records (option [SpeechOptionKeys.AUTO_YIELD], feature [FEATURE_AUTO_YIELD], D278). */
+    const val PAUSE_REASON_APP = "app"
+    val PAUSE_REASONS: Set<String> = setOf(PAUSE_REASON_LISTEN, PAUSE_REASON_WAKE, PAUSE_REASON_PLUGIN, PAUSE_REASON_SCRIPT, PAUSE_REASON_APP)
 
     // Session states ([SpeechResultKeys.STATE] of `snapshot`).
 
@@ -214,6 +237,20 @@ object SpeechContract {
      */
     const val FEATURE_TIMESTAMPS = "speechTimestamps"
 
+    /**
+     * Version 3: `ISpeechSession.pause` / `resume` of wake sessions and `setResidentPaused`, with the
+     * [SpeechResultKeys.PAUSED] of `getResident` (3-Macaw Speech roadmap D273, D275, D277, P15.4.3, 3-Macaw Speech
+     * 1.7.0). Added to version 3 before its first release, like [FEATURE_TIMESTAMPS].
+     */
+    const val FEATURE_PAUSE = "speechPause"
+
+    /**
+     * Version 3: the option [SpeechOptionKeys.AUTO_YIELD] of `openWakeSession` and `setResident` and the
+     * [SpeechResultKeys.AUTO_YIELD] of `getResident`: wake sessions yield the microphone while another app records
+     * (3-Macaw Speech roadmap D278, D279, P15.4.4, 3-Macaw Speech 1.7.0).
+     */
+    const val FEATURE_AUTO_YIELD = "speechAutoYield"
+
     /** Features of version 1; a plugin that agreed on version 1 offers only these. */
     val FEATURES_V1: Set<String> = setOf(FEATURE_ASR, FEATURE_ASR_STREAMING, FEATURE_VAD, FEATURE_KWS, FEATURE_TTS, FEATURE_TTS_SYSTEM_ENGINE, FEATURE_MODELS, FEATURE_AUDIO_DECODE)
 
@@ -221,7 +258,7 @@ object SpeechContract {
     val FEATURES_V2: Set<String> = setOf(FEATURE_SPEAKER, FEATURE_DIARIZATION, FEATURE_LANGUAGE_ID, FEATURE_AUDIO_TAGGING)
 
     /** Features version 3 appends; they count only when the agreed version is at least 3. */
-    val FEATURES_V3: Set<String> = setOf(FEATURE_PREPARE, FEATURE_RESIDENT, FEATURE_BACKGROUND_WAKE, FEATURE_TIMESTAMPS)
+    val FEATURES_V3: Set<String> = setOf(FEATURE_PREPARE, FEATURE_RESIDENT, FEATURE_BACKGROUND_WAKE, FEATURE_TIMESTAMPS, FEATURE_PAUSE, FEATURE_AUTO_YIELD)
     val FEATURES: Set<String> = FEATURES_V1 + FEATURES_V2 + FEATURES_V3
 
     /** The contract version that defines [feature] (1 - 3), or 0 for an unknown feature. */

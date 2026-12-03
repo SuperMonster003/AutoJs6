@@ -190,4 +190,24 @@ object SpeechOptionKeys {
      * requests of any version.
      */
     const val TIMESTAMPS = "timestamps"
+
+    // 3-Macaw Speech roadmap P15.4 (D273 - D279, 3-Macaw Speech 1.7.0): added to version 3 before its first release. The
+    // host sends them only to a plugin that lists their feature, in requests stamped [SpeechContract.CALL_VERSION_3].
+
+    /**
+     * Boolean: `openWakeSession` yields the microphone while another app records and listens again 2 seconds after the
+     * last recording of another app ended, with paused / resumed events of the reason [SpeechContract.PAUSE_REASON_APP]
+     * (feature [SpeechContract.FEATURE_AUTO_YIELD], D278); in `setResident` the switch of the resident wake words
+     * (D279), and with it [RULES] may be absent (the rules are kept).
+     */
+    const val AUTO_YIELD = "autoYield"
+
+    /** Boolean: `setResidentPaused`, whether [HOLDER] keeps the resident wake words paused (feature [SpeechContract.FEATURE_PAUSE], D277). */
+    const val PAUSED = "paused"
+
+    /**
+     * IBinder ([android.os.Bundle.putBinder]): `setResidentPaused`, a token of the caller. The resident wake words stay
+     * paused while any token holds a pause; the pause of a token ends when it is cleared or its process dies (D277).
+     */
+    const val HOLDER = "holder"
 }

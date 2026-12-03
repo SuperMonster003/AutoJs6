@@ -1,6 +1,7 @@
 package org.autojs.autojs.core.plugin.speech
 
 import android.os.Bundle
+import android.os.IBinder
 import android.util.Log
 import org.autojs.plugin.speech.api.SpeechContract
 import org.autojs.plugin.speech.api.SpeechErrorCodes
@@ -31,19 +32,29 @@ object SpeechBundles {
     }
 
     /**
-     * `openSession`: stamped [SpeechContract.CALL_VERSION_3] only when it carries `keepLoaded`, so a plugin of version 1
-     * or 2 reads every other dictation as before.
-     * zh-CN: `openSession`: 只有携带 `keepLoaded` 时才标为 [SpeechContract.CALL_VERSION_3], 因此版本 1 或 2 的插件照旧读取其他听写请求.
+     * `openSession`: stamped [SpeechContract.CALL_VERSION_3] when the [agreed] contract version is 3 or later (3-Macaw
+     * Speech roadmap D274: the plugin sends `MICROPHONE_BUSY` only to calls of version 3) or the request carries
+     * `keepLoaded`, [SpeechContract.CALL_VERSION_1] otherwise, so a plugin of version 1 or 2 reads every dictation as
+     * before. A plugin of version 3 reads a request of version 3 without the keys of version 3 as one of version 1.
+     * zh-CN: `openSession`: 商定的契约版本 [agreed] 为 3 或更高 (3-Macaw Speech 路线图 D274: 插件只向版本 3 的调用发送 `MICROPHONE_BUSY`) 或请求携带
+     * `keepLoaded` 时标为 [SpeechContract.CALL_VERSION_3], 否则为 [SpeechContract.CALL_VERSION_1], 因此版本 1 或 2 的插件照旧读取每个听写请求.
+     * 版本 3 的插件把不含版本 3 键的版本 3 请求当作版本 1 的请求读取.
      */
-    fun listen(request: SpeechListenRequest): Bundle = request(callVersion(request.keepLoaded, false)) {
+    fun listen(request: SpeechListenRequest, agreed: Int = SpeechContract.CALL_VERSION_1): Bundle = request(callVersion(request.keepLoaded, false, agreed)) {
         putListen(request)
         putKeepLoaded(request.keepLoaded)
     }
 
-    /** `openWakeSession`: stamped like [listen], with `background` as well. zh-CN: `openWakeSession`: 标记方式同 [listen], 另含 `background`. */
-    fun wake(request: SpeechWakeRequest): Bundle = request(callVersion(request.keepLoaded, request.background)) {
+    /**
+     * `openWakeSession`: stamped like [listen], with `background` and `autoYield` (sent as given; the caller drops it for
+     * a plugin without [SpeechContract.FEATURE_AUTO_YIELD], 3-Macaw Speech roadmap D279) as well.
+     * zh-CN: `openWakeSession`: 标记方式同 [listen], 另含 `background` 与 `autoYield` (原样发送; 插件不提供 [SpeechContract.FEATURE_AUTO_YIELD] 时由
+     * 调用方去掉, 3-Macaw Speech 路线图 D279).
+     */
+    fun wake(request: SpeechWakeRequest, agreed: Int = SpeechContract.CALL_VERSION_1): Bundle = request(callVersion(request.keepLoaded, request.background, agreed)) {
         putKeepLoaded(request.keepLoaded)
         if (request.background) putBoolean(SpeechOptionKeys.BACKGROUND, true)
+        request.autoYield?.let { putBoolean(SpeechOptionKeys.AUTO_YIELD, it) }
         request.model?.let { putString(SpeechOptionKeys.MODEL, it) }
         putLong(SpeechOptionKeys.MIN_INTERVAL_MILLIS, request.minIntervalMillis)
         putParcelableArrayList(SpeechOptionKeys.KEYWORDS, ArrayList(request.keywords.map { keyword ->
@@ -120,24 +131,51 @@ object SpeechBundles {
 
     fun residentQuery(): Bundle = request(SpeechContract.CALL_VERSION_3)
 
-    fun resident(rules: List<SpeechResidentRule>): Bundle = request(SpeechContract.CALL_VERSION_3) {
-        putParcelableArrayList(SpeechOptionKeys.RULES, ArrayList(rules.map { rule ->
-            Bundle().apply {
-                putString(SpeechOptionKeys.KEYWORD, rule.keyword)
-                putString(SpeechOptionKeys.ACTION, rule.action)
-                rule.script?.let { putString(SpeechOptionKeys.SCRIPT, it) }
-                rule.arguments?.let { putString(SpeechOptionKeys.ARGUMENTS, it) }
-            }
-        }))
+    fun resident(rules: List<SpeechResidentRule>): Bundle = resident(SpeechResidentSet(rules))
+
+    /**
+     * `setResident` with the rules and, for a plugin with [SpeechContract.FEATURE_AUTO_YIELD], the `autoYield` switch
+     * (3-Macaw Speech roadmap D279); either may be absent, never both.
+     * zh-CN: 带规则的 `setResident`, 插件提供 [SpeechContract.FEATURE_AUTO_YIELD] 时另带 `autoYield` 开关 (3-Macaw Speech 路线图 D279); 两者都可以
+     * 缺省, 但不会同时缺省.
+     */
+    fun resident(set: SpeechResidentSet): Bundle = request(SpeechContract.CALL_VERSION_3) {
+        set.rules?.let { rules ->
+            putParcelableArrayList(SpeechOptionKeys.RULES, ArrayList(rules.map { rule ->
+                Bundle().apply {
+                    putString(SpeechOptionKeys.KEYWORD, rule.keyword)
+                    putString(SpeechOptionKeys.ACTION, rule.action)
+                    rule.script?.let { putString(SpeechOptionKeys.SCRIPT, it) }
+                    rule.arguments?.let { putString(SpeechOptionKeys.ARGUMENTS, it) }
+                }
+            }))
+        }
+        set.autoYield?.let { putBoolean(SpeechOptionKeys.AUTO_YIELD, it) }
     }
 
     fun residentEnabled(enabled: Boolean): Bundle = request(SpeechContract.CALL_VERSION_3) { putBoolean(SpeechOptionKeys.ENABLED, enabled) }
 
     /**
-     * The script's `{ enabled, rules: [{ keyword, action, script?, arguments? }] }` from the [plain] answer of
-     * `getResident` / `setResident` (roadmap D186); a rule without an action reads as [SpeechContract.RESIDENT_ACTION_OPEN].
-     * zh-CN: 由 `getResident` / `setResident` 的 [plain] 应答构造脚本的 `{ enabled, rules }` (路线图 D186); 未带动作的规则视为
-     * [SpeechContract.RESIDENT_ACTION_OPEN].
+     * `setResidentPaused` (3-Macaw Speech roadmap D277): [paused] for the script whose [holder] Binder the plugin keeps
+     * while it pauses the resident wake words (it links to the holder's death).
+     * zh-CN: `setResidentPaused` (3-Macaw Speech 路线图 D277): 由持有者 Binder [holder] 所属脚本给出的 [paused]; 暂停期间插件保留该持有者 (并监听其死亡).
+     */
+    fun residentPaused(paused: Boolean, holder: IBinder): Bundle = request(SpeechContract.CALL_VERSION_3) {
+        putBoolean(SpeechOptionKeys.PAUSED, paused)
+        putBinder(SpeechOptionKeys.HOLDER, holder)
+    }
+
+    /** `pause` / `resume` of a wake session (3-Macaw Speech roadmap D275). zh-CN: 唤醒会话的 `pause` / `resume` (3-Macaw Speech 路线图 D275). */
+    fun sessionPause(): Bundle = request(SpeechContract.CALL_VERSION_3)
+
+    /**
+     * The script's `{ enabled, rules: [{ keyword, action, script?, arguments? }], paused?, autoYield? }` from the [plain]
+     * answer of `getResident` / `setResident` (roadmap D186); a rule without an action reads as
+     * [SpeechContract.RESIDENT_ACTION_OPEN]. `paused` and `autoYield` (3-Macaw Speech roadmap D277, D279) appear when the
+     * plugin answers them (3-Macaw Speech 1.7.0 and later), so the answer of an older plugin keeps its shape.
+     * zh-CN: 由 `getResident` / `setResident` 的 [plain] 应答构造脚本的 `{ enabled, rules, paused?, autoYield? }` (路线图 D186); 未带动作的规则视为
+     * [SpeechContract.RESIDENT_ACTION_OPEN]. `paused` 与 `autoYield` (3-Macaw Speech 路线图 D277, D279) 在插件应答它们时出现 (3-Macaw Speech 1.7.0
+     * 及更新), 因此较旧插件的应答保持原有形态.
      */
     fun residentConfig(plain: Map<String, Any?>): Map<String, Any?> = linkedMapOf(
         SpeechResultKeys.ENABLED to (plain[SpeechResultKeys.ENABLED] == true),
@@ -150,7 +188,13 @@ object SpeechBundles {
                 entry[SpeechResultKeys.ARGUMENTS]?.let { put(SpeechResultKeys.ARGUMENTS, it) }
             }
         },
-    )
+    ).apply {
+        if (plain.containsKey(SpeechResultKeys.PAUSED)) put(SpeechResultKeys.PAUSED, plain[SpeechResultKeys.PAUSED] == true)
+        if (plain.containsKey(SpeechResultKeys.AUTO_YIELD)) put(SpeechResultKeys.AUTO_YIELD, plain[SpeechResultKeys.AUTO_YIELD] == true)
+    }
+
+    /** The script's `{ paused }` of `setResidentPaused` (3-Macaw Speech roadmap D277). zh-CN: `setResidentPaused` 的脚本结果 (3-Macaw Speech 路线图 D277). */
+    fun residentPause(plain: Map<String, Any?>): Map<String, Any?> = linkedMapOf(SpeechResultKeys.PAUSED to (plain[SpeechResultKeys.PAUSED] == true))
 
     /** The script's `{ started, restartNeeded }` of `setResidentEnabled` (roadmap D189). zh-CN: `setResidentEnabled` 的脚本结果 (路线图 D189). */
     fun residentSwitch(plain: Map<String, Any?>): Map<String, Any?> = linkedMapOf(
@@ -165,8 +209,9 @@ object SpeechBundles {
         put(SpeechResultKeys.TIME_MILLIS, plain[SpeechResultKeys.TIME_MILLIS])
     }
 
-    private fun callVersion(keepLoaded: Int?, background: Boolean): Int =
-        if (keepLoaded != null || background) SpeechContract.CALL_VERSION_3 else SpeechContract.CALL_VERSION_1
+    /** The call version of `openSession` / `openWakeSession`, shown to the tests. zh-CN: `openSession` / `openWakeSession` 的调用版本, 对测试可见. */
+    internal fun callVersion(keepLoaded: Int?, background: Boolean, agreed: Int): Int =
+        if (agreed >= SpeechContract.CALL_VERSION_3 || keepLoaded != null || background) SpeechContract.CALL_VERSION_3 else SpeechContract.CALL_VERSION_1
 
     private fun Bundle.putKeepLoaded(keepLoaded: Int?) {
         keepLoaded?.let { putInt(SpeechOptionKeys.KEEP_LOADED, it) }

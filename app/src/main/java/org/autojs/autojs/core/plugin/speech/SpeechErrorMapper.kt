@@ -113,6 +113,7 @@ object SpeechErrorMapper {
         SpeechErrorCodes.UNSUPPORTED_FORMAT -> "unsupported audio format"
         SpeechErrorCodes.LIMIT_EXCEEDED -> "limit exceeded"
         SpeechErrorCodes.SESSION_BUSY -> "the microphone is busy"
+        SpeechErrorCodes.MICROPHONE_BUSY -> "another app is recording; the microphone is not available"
         SpeechErrorCodes.SESSION_CLOSED -> "session is closed"
         SpeechErrorCodes.SESSION_CANCELLED -> "operation cancelled"
         SpeechErrorCodes.ENGINE_FAILED -> "speech engine failure"

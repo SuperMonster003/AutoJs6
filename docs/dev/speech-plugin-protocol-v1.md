@@ -387,8 +387,9 @@ microphone permission; as a `warning`, the microphone is silenced or its foregro
 `UNSUPPORTED_FORMAT`, `LIMIT_EXCEEDED`, `SESSION_BUSY` (the plugin's microphone is held by another session of any
 host, or the caller already runs 4 external sessions), `SESSION_CLOSED`, `SESSION_CANCELLED`, `ENGINE_FAILED`,
 `IO_FAILED`, `TIMEOUT`, `INTERNAL`; version 2 adds `SPEAKER_NOT_FOUND` (the name has no voiceprint) and
-`AUDIO_TOO_SHORT` (less than 1 second of speech after voice activity detection). The script sees the same codes on
-`speech.SpeechError` (roadmap D27).
+`AUDIO_TOO_SHORT` (less than 1 second of speech after voice activity detection); version 3 adds the codes of "Contract
+version 3", `MICROPHONE_BUSY` (another app records) among them. The script sees the same codes on `speech.SpeechError`
+(roadmap D27).
 
 The user grants the microphone permission in the plugin. Until its home screen does (plugin roadmap P5.1), 3-Macaw
 Speech opens the system dialog from `MicrophonePermissionActivity`
@@ -634,8 +635,11 @@ A plugin that implements version 3 still advertises `speechContractVersion` 1 an
 agreed version or the plugin's `speechFeatures` lacks makes the host fail the call with `FEATURE_UNAVAILABLE` at once,
 before any transaction (D193): a script never waits for a plugin that cannot answer. The plugin answers the version 3
 methods and options it does not implement with the same code, and reads `keepLoaded` and `background` only from
-requests stamped with `SpeechContract.CALL_VERSION_3` or later. The host stamps `openSession` / `openWakeSession` with
-version 3 only when the request carries one of them, so every other request keeps its earlier version.
+requests stamped with `SpeechContract.CALL_VERSION_3` or later. Host builds before plugin roadmap P15.4 stamped
+`openSession` / `openWakeSession` with version 3 only when the request carried one of them; since P15.4 (D274) the host
+stamps them with version 3 whenever the agreed version is 3, so the plugin may answer `MICROPHONE_BUSY` to every
+dictation and wake session, and with version 1 otherwise. A version 3 request without the version 3 keys reads like
+one of version 1. `recognizeFile` keeps its version.
 
 | Host | Plugin | Result |
 | --- | --- | --- |
@@ -645,6 +649,9 @@ version 3 only when the request carries one of them, so every other request keep
 | version 3 | 1.6.0 with the features | agreed version 3: each call works when the plugin lists its feature |
 | version 3 | 1.6.x and earlier (no `speechTimestamps`) | the option `timestamps` answers without word timestamps and with a `FEATURE_UNAVAILABLE` warning instead of failing (see "Word timestamps") |
 | version 3 | 1.7.0 | agreed version 3 with `speechTimestamps` |
+| version 2 (6.8.0) | 1.7.0 | no `pause()` / `resume()` and no `speech.resident.pause()`; `autoYield` fails with `INVALID_OPTIONS`; a busy microphone stays `ENGINE_FAILED` / `PERMISSION_DENIED`, with a message that another app records; the resident wake words still yield to other apps (plugin only) (see "Microphone contention") |
+| version 3 | 1.6.x and earlier (no `speechPause` / `speechAutoYield`) | `pause()` / `resume()`, `speech.resident.pause()` / `resume()` and `autoYield: true` fail with `FEATURE_UNAVAILABLE` naming 3-Macaw Speech 1.7.0; `autoYield: false` is not sent; `speech.resident.paused` is false; `get()` has no `paused` / `autoYield`; a busy microphone gives the codes of 1.6.x |
+| version 3 | 1.7.0 | agreed version 3 with `speechPause`, `speechAutoYield` and `MICROPHONE_BUSY` |
 
 The three features are `speechPrepare` (`prepare`, `release` and the `keepLoaded` option), `speechResident` (the
 resident wake words and their observers) and `speechBackgroundWake` (the `background` option of wake sessions and their
@@ -656,7 +663,10 @@ version 3.
 
 A fourth feature, `speechTimestamps` (the option `timestamps`, plugin roadmap P15.3, 3-Macaw Speech 1.7.0), came later
 without a new contract version (D263). It is the one version 3 feature the host never fails a call for: without it the
-call runs as before and only warns (see "Word timestamps").
+call runs as before and only warns (see "Word timestamps"). Plugin roadmap P15.4 (3-Macaw Speech 1.7.0) appends
+`speechPause` and `speechAutoYield`, three methods and the code `MICROPHONE_BUSY` to version 3 as well (D273, see
+"Microphone contention"), since version 3 had not been released yet. Only host builds of the 6.8.1 development line
+between P11.1 and P15.4 report `MICROPHONE_BUSY` as `INTERNAL`.
 
 ### Prewarming leases
 
@@ -738,6 +748,53 @@ arrays that do not fit `text` give no `words` and a log line, never an error. Wi
 that names 3-Macaw Speech 1.7.0: in `warnings` of the transcript, or as a `warning` event when the session starts
 (D264). A 6.8.0 host refuses the option before any call (`INVALID_OPTIONS`, `unknown option 'options.timestamps'`).
 
+### Microphone contention
+
+Plugin roadmap P15.4 (D270 - D281; measurements in `docs/development/mic-contention.md` of the plugin). Android lets
+several apps record at once: from Android 10 the system silences one of them (the plugin, when it is not the app in
+front), and up to Android 9 the second `AudioRecord` fails to start. The plugin tells another app from its own
+microphone sessions by the `clientAudioSessionId` of `AudioManager.getActiveRecordingConfigurations()` (it registers
+every `AudioRecord` it opens).
+
+- `MICROPHONE_BUSY` (D272): the microphone fails to open, or the plugin is silenced, while a recording session of
+  another app is active. Failing to open fails the session (`onError`, then the end); silencing sends one `onWarning`
+  per silencing (the session keeps running, and reports again after the next silencing). Without another app the
+  plugin keeps `ENGINE_FAILED` / `PERMISSION_DENIED`. The plugin sends the code only to requests stamped with version
+  3; to an earlier request it sends the former codes with a message that another app records, because a 6.8.0 host
+  shows an unknown code as `INTERNAL`. `SESSION_BUSY` still means a session of the plugin itself.
+- `ISpeechSession.pause(request)` / `resume(request)` (feature `speechPause`, D275; appended after the earlier methods,
+  locked by `SpeechAidlOrderTest`): only wake sessions answer them, with an empty Bundle or an error Bundle (dictation
+  sessions answer `INVALID_OPTIONS`). A paused wake session stops its `AudioRecord` and releases the microphone while
+  the plugin's microphone foreground service stays; a running `thenListen` round ends first as by `finishRound(false)`.
+  Both are idempotent and do nothing once the session ended. The plugin keeps these holds apart from the arbitration of
+  D57 / D190: each wake session has a set of reasons {`script`, `app`}, and it records only while no arbitration pauses
+  it and the set is empty. `onPaused` / `onResumed` follow each change between recording and not recording, with the
+  reason that caused it: `script` and `app` are new, and a foreground wake session sends them for these two only. A
+  session held by `script` yields the microphone to any new session (the script may `speech.listen` after pausing),
+  and only its own `resume()` lifts that hold. Keyword spotting restarts after a resume, so audio from before the pause
+  never joins a keyword.
+- `ISpeechPlugin.setResidentPaused(request)` (feature `speechPause`, D277; appended after `unregisterResidentObserver`):
+  `paused` (Boolean) and `holder` (a Binder of the host, one per script); answers `paused`, true while any holder
+  pauses. The plugin keeps a set of holders and links to their death, so a dead host lifts its pauses, and the host
+  lifts the pause of a script when the script ends. The pause is neither stored nor written to the plugin's switch: it
+  ends with the plugin process, and the resident wake words may be paused while they are off (they then start paused).
+  `getResident` / `setResident` answer `paused` and `autoYield` as well.
+- `autoYield` (Boolean, feature `speechAutoYield`, D278, D279): on `openWakeSession`, whether the session yields the
+  microphone while another app records; absent, a background session follows the plugin's switch "Yield the
+  microphone while another app records" (on by default) and a foreground one does not yield. On `setResident` it sets
+  that switch, which the resident wake words follow. While any wake session yields, the plugin registers an
+  `AudioRecordingCallback` (no polling while idle). A session of another app adds the hold `app`, which is lifted 2000
+  ms after the last such session ended if none came back. A session that starts or resumes while another app records
+  yields at once instead of failing. Dictation (`openSession`), `thenListen` rounds and the plugin's own entries never
+  yield. Up to Android 9 the other app cannot even start while the plugin records, so there a session yields only when
+  it starts or resumes (D271).
+
+The host (D274, D279, D281) calls the three methods and sends `autoYield: true` only when the plugin lists the feature,
+and otherwise fails the call with `FEATURE_UNAVAILABLE`, naming 3-Macaw Speech 1.7.0, before any transaction.
+`autoYield: false` asks for what a plugin without the feature does anyway, so the host then leaves the key out instead
+of failing; `setResident` with `autoYield` is refused for either value, because the switch would not be stored. The
+message of `MICROPHONE_BUSY` is English like every speech message of the host (D280).
+
 ### Script API
 
 - `speech.prepare(options?)` / `prepareAsync`: `options` `{ model, language, kind }`; answers `{ leaseId, modelId,
@@ -756,8 +813,15 @@ that names 3-Macaw Speech 1.7.0: in `warnings` of the transcript, or as a `warni
 - `speech.recognize` / `recognizeAsync`, `speech.listen` and the `thenListen` rounds of `speech.wake` take `timestamps`
   (Boolean): every segment of the transcript, and every `final` event, then carries `words` (`[{ text, startMillis,
   endMillis }]`, see "Word timestamps").
+- `speech.wake` takes `autoYield` (Boolean), and its session has `pause()` / `resume()` (reason `script`), which answer
+  the session and do nothing once it ended. `speech.resident` has `pause()` / `resume()`, which answer `{ paused }`, and
+  the property `paused`, false, never an error, when the plugin cannot tell; `set(config)` also takes `{ autoYield }`
+  (alone or with `rules`), and `get()` answers `paused` and `autoYield` with 3-Macaw Speech 1.7.0. The pauses are Rhino
+  only: Node.js, Bun and Worker scripts reach `autoYield` but not the pauses (3-Macaw Speech Q202). Another app
+  recording reaches scripts as `MICROPHONE_BUSY` (see "Microphone contention").
 
-When a script ends, the host returns every lease it holds and unregisters its observers (D185). Every call above fails
+When a script ends, the host returns every lease it holds, unregisters its observers (D185) and lifts its pause of the
+resident wake words (D277). Every call above fails
 with `FEATURE_UNAVAILABLE` and a message naming the missing feature or version when the plugin does not offer it, except
 `timestamps`, which answers without `words` and with a `FEATURE_UNAVAILABLE` warning.
 
@@ -789,3 +853,9 @@ until then it answers the new methods and options with `FEATURE_UNAVAILABLE`.
 Plugin roadmap P15.3 adds the feature `speechTimestamps`, the option `timestamps` and the keys `wordOffsets`,
 `wordStarts` and `wordEnds` (with the `words` of the script results) to the host for AutoJs6 6.8.1 and to 3-Macaw
 Speech 1.7.0.
+Plugin roadmap P15.4 adds the code `MICROPHONE_BUSY`, the features `speechPause` and `speechAutoYield`, the methods
+`ISpeechSession.pause` / `resume` and `ISpeechPlugin.setResidentPaused`, the keys `autoYield`, `paused` and `holder`, the
+pause reasons `script` and `app`, `SpeechWakeSession.pause()` / `resume()` and `speech.resident.pause()` / `resume()` /
+`paused` to the host for AutoJs6 6.8.1 and to 3-Macaw Speech 1.7.0; `SpeechContractTest`, `SpeechAidlOrderTest`,
+`SpeechMicrophoneHostTest` and `SpeechScriptArgumentsMicrophoneTest` cover the host side. The minimum host stays as it
+is (D281).

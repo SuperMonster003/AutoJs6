@@ -77,6 +77,7 @@ accessor org.autojs.autojs.runtime.api.modules.fmt.FmtModule.bytes.IEC_DIV	kind=
 accessor org.autojs.autojs.runtime.api.modules.fmt.FmtModule.bytes.SI_DIV	kind="property" writable=false attributes=4 global="NONE" builtIn=[]
 accessor org.autojs.autojs.runtime.api.modules.fmt.FmtModule.bytes.UNITS	kind="property" writable=false attributes=4 global="NONE" builtIn=[]
 accessor org.autojs.autojs.runtime.api.modules.speech.SpeechModule.resident.enabled	kind="getter" writable=false attributes=4 global="NONE" builtIn=[]
+accessor org.autojs.autojs.runtime.api.modules.speech.SpeechModule.resident.paused	kind="getter" writable=false attributes=4 global="NONE" builtIn=[]
 accessor org.autojs.autojs.runtime.api.modules.util.UtilModule.inspect.colors	kind="getter" writable=false attributes=4 global="NONE" builtIn=[]
 accessor org.autojs.autojs.runtime.api.modules.util.UtilModule.inspect.styles	kind="getter" writable=false attributes=4 global="NONE" builtIn=[]
 accessor org.autojs.autojs.runtime.api.modules.util.UtilModule.version.sdkInt	kind="property" writable=false attributes=4 global="NONE" builtIn=[]
@@ -918,6 +919,8 @@ fn org.autojs.autojs.runtime.api.modules.speech.SpeechModule.resident.enable	att
 fn org.autojs.autojs.runtime.api.modules.speech.SpeechModule.resident.get	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=0-0(v)
 fn org.autojs.autojs.runtime.api.modules.speech.SpeechModule.resident.off	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-2(v)
 fn org.autojs.autojs.runtime.api.modules.speech.SpeechModule.resident.on	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=2-2(v)
+fn org.autojs.autojs.runtime.api.modules.speech.SpeechModule.resident.pause	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=0-0(v)
+fn org.autojs.autojs.runtime.api.modules.speech.SpeechModule.resident.resume	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=0-0(v)
 fn org.autojs.autojs.runtime.api.modules.speech.SpeechModule.resident.set	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-1(v)
 fn org.autojs.autojs.runtime.api.modules.speech.SpeechModule.speaker.enroll	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=2-3(v)
 fn org.autojs.autojs.runtime.api.modules.speech.SpeechModule.speaker.enrollAsync	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=2-3(v)

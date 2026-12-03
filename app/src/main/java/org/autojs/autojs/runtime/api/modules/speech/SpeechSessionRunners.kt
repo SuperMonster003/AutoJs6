@@ -185,8 +185,20 @@ internal class SpeechWakeRunner(
     }
 
     override fun stop() {
-        (proxy ?: throw SpeechPluginException(SpeechErrorMapper.normalize(SpeechErrorCodes.SESSION_CLOSED, "the wake session is not open yet"))).finish()
+        opened().finish()
     }
+
+    /** `pause()` / `resume()` of the script session (roadmap D275). zh-CN: 脚本会话的 `pause()` / `resume()` (路线图 D275). */
+    override fun pause() {
+        opened().pause()
+    }
+
+    override fun resume() {
+        opened().resume()
+    }
+
+    private fun opened(): SpeechWakeSessionProxy =
+        proxy ?: throw SpeechPluginException(SpeechErrorMapper.normalize(SpeechErrorCodes.SESSION_CLOSED, "the wake session is not open yet"))
 
     private fun onWakeEvent(event: SpeechEvent) {
         if (finished.get()) return

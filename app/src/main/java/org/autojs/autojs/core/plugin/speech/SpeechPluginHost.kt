@@ -71,6 +71,16 @@ object SpeechPluginHost {
     internal const val INCLUDE_CAPABILITIES = true
     internal const val IMPORTANT = true
 
+    /**
+     * The wake option a missing feature names in its `FEATURE_UNAVAILABLE` (roadmap D193, 3-Macaw Speech roadmap D279).
+     * zh-CN: 缺少的功能在其 `FEATURE_UNAVAILABLE` 中写明的唤醒选项 (路线图 D193, 3-Macaw Speech 路线图 D279).
+     */
+    private val WAKE_OPTION_OF_FEATURE = mapOf(
+        SpeechContract.FEATURE_PREPARE to "keepLoaded",
+        SpeechContract.FEATURE_BACKGROUND_WAKE to "background",
+        SpeechContract.FEATURE_AUTO_YIELD to "autoYield",
+    )
+
     private val defaultEnabled = PluginDefaultEnabledPolicy.isEnabledByDefault(SpeechPluginIds.ENGINE)
 
     private val signedHost = createHost(ACTION_SPEECH, SpeechPluginActions.PLUGIN_PERMISSION)
@@ -375,7 +385,7 @@ object SpeechPluginHost {
                 val callback = SpeechSessionCallbackBinder(gate)
                 val sent = request.copy(timestamps = peer.sendsTimestamps(request.timestamps))
                 val leased = lease(context, target, ISpeechSession::cancel) { proxy ->
-                    SpeechSessionOpening.requireOpened(proxy.openSession(SpeechBundles.listen(sent), callback), "session")
+                    SpeechSessionOpening.requireOpened(proxy.openSession(SpeechBundles.listen(sent, peer.contractVersion), callback), "session")
                 }
                 SpeechSessionProxy(leased, gate, request.isExternal).also { session ->
                     opened(session)
@@ -404,8 +414,8 @@ object SpeechPluginHost {
                 val target = selectForCall(context)
                 val peer = peerOf(target)
                 requireFeature(peer, SpeechContract.FEATURE_KWS)
-                peer.missingFeatures(request.keepLoaded, request.background).firstOrNull()?.let { feature ->
-                    throw featureUnavailable(peer, feature, if (feature == SpeechContract.FEATURE_PREPARE) "keepLoaded" else "background")
+                peer.missingFeatures(request.keepLoaded, request.background, request.autoYield).firstOrNull()?.let { feature ->
+                    throw featureUnavailable(peer, feature, WAKE_OPTION_OF_FEATURE[feature] ?: feature)
                 }
                 if (request.thenListen != null) {
                     requireFeature(peer, SpeechContract.FEATURE_ASR_STREAMING)
@@ -414,11 +424,14 @@ object SpeechPluginHost {
                 val wakeCallback = SpeechWakeCallbackBinder(gate)
                 val listenCallback = listenGate?.let { SpeechSessionCallbackBinder(it, roundChannel = true) }
                 val wantsTimestamps = request.thenListen?.timestamps == true
-                val sent = request.copy(thenListen = request.thenListen?.let { it.copy(timestamps = peer.sendsTimestamps(it.timestamps)) })
+                val sent = request.copy(
+                    thenListen = request.thenListen?.let { it.copy(timestamps = peer.sendsTimestamps(it.timestamps)) },
+                    autoYield = peer.sentAutoYield(request.autoYield),
+                )
                 val leased = lease(context, target, ISpeechSession::cancel) { proxy ->
-                    SpeechSessionOpening.requireOpened(proxy.openWakeSession(SpeechBundles.wake(sent), wakeCallback, listenCallback), "wake session")
+                    SpeechSessionOpening.requireOpened(proxy.openWakeSession(SpeechBundles.wake(sent, peer.contractVersion), wakeCallback, listenCallback), "wake session")
                 }
-                SpeechWakeSessionProxy(leased, gate, listenGate).also { session ->
+                SpeechWakeSessionProxy(leased, gate, listenGate, peer).also { session ->
                     opened(session)
                     warnTimestamps(gate, peer, wantsTimestamps)
                 }
@@ -480,14 +493,41 @@ object SpeechPluginHost {
         }
     }
 
-    /** `{ enabled, rules }` of the resident wake words (roadmap D186). zh-CN: 常驻唤醒词的 `{ enabled, rules }` (路线图 D186). */
+    /**
+     * `{ enabled, rules, paused?, autoYield? }` of the resident wake words (roadmap D186, 3-Macaw Speech roadmap D277).
+     * zh-CN: 常驻唤醒词的 `{ enabled, rules, paused?, autoYield? }` (路线图 D186, 3-Macaw Speech 路线图 D277).
+     */
     suspend fun getResident(context: Context): Map<String, Any?> = residentCall(context, "getResident") { proxy -> proxy.getResident(SpeechBundles.residentQuery()) }
         .let { SpeechBundles.residentConfig(SpeechBundles.plain(it)) }
 
     /** Replaces every resident rule; answers the stored `{ enabled, rules }`. zh-CN: 替换全部常驻规则; 应答存储后的 `{ enabled, rules }`. */
-    suspend fun setResident(context: Context, rules: List<SpeechResidentRule>): Map<String, Any?> =
-        residentCall(context, "setResident") { proxy -> proxy.setResident(SpeechBundles.resident(rules)) }
+    suspend fun setResident(context: Context, rules: List<SpeechResidentRule>): Map<String, Any?> = setResident(context, SpeechResidentSet(rules))
+
+    /**
+     * Replaces every resident rule and / or sets the `autoYield` switch (3-Macaw Speech roadmap D279); answers the stored
+     * configuration. `autoYield` needs [SpeechContract.FEATURE_AUTO_YIELD]: a plugin without it is refused before the
+     * call, whichever value the script gave, because the switch would not be stored.
+     * zh-CN: 替换全部常驻规则并 / 或设置 `autoYield` 开关 (3-Macaw Speech 路线图 D279); 应答存储后的配置. `autoYield` 需要
+     * [SpeechContract.FEATURE_AUTO_YIELD]: 不提供它的插件在调用之前被拒绝 (无论脚本给的是哪个值), 因为开关不会被存储.
+     */
+    suspend fun setResident(context: Context, set: SpeechResidentSet): Map<String, Any?> {
+        val also = if (set.autoYield != null) SpeechContract.FEATURE_AUTO_YIELD to "speech.resident.set({ autoYield })" else null
+        return residentCall(context, "setResident", also) { proxy -> proxy.setResident(SpeechBundles.resident(set)) }
             .let { SpeechBundles.residentConfig(SpeechBundles.plain(it)) }
+    }
+
+    /**
+     * Pauses ([paused] true) or resumes the resident wake words for the script that owns [holder] (3-Macaw Speech roadmap
+     * D277); answers `{ paused }`, true while any script holds a pause. Needs [SpeechContract.FEATURE_PAUSE].
+     * zh-CN: 为持有 [holder] 的脚本暂停 ([paused] 为 true) 或恢复常驻唤醒词 (3-Macaw Speech 路线图 D277); 应答 `{ paused }`, 任一脚本保持暂停时为
+     * true. 需要 [SpeechContract.FEATURE_PAUSE].
+     */
+    suspend fun setResidentPaused(context: Context, paused: Boolean, holder: IBinder): Map<String, Any?> {
+        val api = if (paused) "speech.resident.pause()" else "speech.resident.resume()"
+        return residentCall(context, "setResidentPaused", SpeechContract.FEATURE_PAUSE to api) { proxy ->
+            proxy.setResidentPaused(SpeechBundles.residentPaused(paused, holder))
+        }.let { SpeechBundles.residentPause(SpeechBundles.plain(it)) }
+    }
 
     /** Switches the resident wake words; answers `{ started, restartNeeded }` (roadmap D189). zh-CN: 开关常驻唤醒词; 应答 `{ started, restartNeeded }` (路线图 D189). */
     suspend fun setResidentEnabled(context: Context, enabled: Boolean): Map<String, Any?> =
@@ -517,9 +557,20 @@ object SpeechPluginHost {
         SpeechResidentWatch(leased.value.first, observer, leased.bindingLease)
     }
 
-    private suspend fun residentCall(context: Context, label: String, block: (ISpeechPlugin) -> Bundle?): Bundle = withContext(Dispatchers.IO) {
+    /**
+     * A call of `speech.resident`; [also] is a further feature the call needs and the API its refusal names.
+     * zh-CN: `speech.resident` 的调用; [also] 为调用另需的功能及其拒绝时写明的 API.
+     */
+    private suspend fun residentCall(
+        context: Context,
+        label: String,
+        also: Pair<String, String>? = null,
+        block: (ISpeechPlugin) -> Bundle?,
+    ): Bundle = withContext(Dispatchers.IO) {
         val target = selectForCall(context)
-        requireAvailable(peerOf(target), SpeechContract.FEATURE_RESIDENT, "speech.resident")
+        val peer = peerOf(target)
+        requireAvailable(peer, SpeechContract.FEATURE_RESIDENT, "speech.resident")
+        also?.let { (feature, api) -> requireAvailable(peer, feature, api) }
         SpeechBundles.answer(call(context, target, SpeechContract.CALL_TIMEOUT_MS, label, block), label)
     }
 

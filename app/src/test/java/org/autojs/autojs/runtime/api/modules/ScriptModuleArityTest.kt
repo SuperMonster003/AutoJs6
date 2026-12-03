@@ -84,7 +84,7 @@ class ScriptModuleArityTest {
         // samples are the same in both apps, so these are the counts of the sampled test below.
         // zh-CN: 打包应用没有 camera, gallery, terminal, yolo, installer 与 plugins.tools 模块 (inrt-slim P6.25): 少 50 个; 也没有 alarms.ringtones,
         // alarms.timers, alarms.stopwatch, alarms.holidays 与 video.subtitles (P6.26): 少 27 个. 两个应用的抽样相同, 因此与下面抽样测试的差数一致.
-        assertEquals("arities checked in the source", 417 - if (BuildConfig.isInrt) 50 + 27 else 0, declared.size)
+        assertEquals("arities checked in the source", 419 - if (BuildConfig.isInrt) 50 + 27 else 0, declared.size)
     }
 
     /**
@@ -114,7 +114,7 @@ class ScriptModuleArityTest {
         // nor the five sub-modules of alarms and video that need their plugins (P6.26): 27 fewer.
         // zh-CN: 打包应用没有 camera, gallery, terminal, yolo, installer 与 plugins.tools 模块 (inrt-slim P6.25): 少 50 个; 也没有 alarms 与 video
         // 需要插件的五个子模块 (P6.26): 少 27 个.
-        assertEquals("declared arities (overloads and install functions)", 435 + 77 - if (BuildConfig.isInrt) 50 + 27 else 0, declared.size)
+        assertEquals("declared arities (overloads and install functions)", 437 + 77 - if (BuildConfig.isInrt) 50 + 27 else 0, declared.size)
     }
 
     private fun sampled(rhino: DifferentialRhino, d: Declared, sample: Sample): List<String> {

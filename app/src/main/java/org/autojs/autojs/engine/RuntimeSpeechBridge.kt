@@ -210,9 +210,10 @@ internal class RuntimeSpeechBridge(private val context: Context, private val cwd
                     if (given == null || given.isJsonNull) releaseAllLeases() else releaseLease(SpeechScriptArguments.leaseId(given))
                 }
                 "resident.get" -> SpeechPluginHost.getResident(context)
-                "resident.set" -> SpeechPluginHost.setResident(context, SpeechScriptArguments.residentRules(args.json(0)).map { rule ->
-                    rule.script?.let { rule.copy(script = resolve(it).path) } ?: rule
-                })
+                "resident.set" -> SpeechScriptArguments.residentSet(args.json(0)).let { set ->
+                    // `autoYield` (3-Macaw Speech 1.7.0, D279) shares the Rhino parsing. zh-CN: `autoYield` (3-Macaw Speech 1.7.0, D279) 与 Rhino 共用解析.
+                    SpeechPluginHost.setResident(context, set.copy(rules = set.rules?.map { rule -> rule.script?.let { rule.copy(script = resolve(it).path) } ?: rule }))
+                }
                 "resident.enable" -> SpeechPluginHost.setResidentEnabled(context, true)
                 "resident.disable" -> SpeechPluginHost.setResidentEnabled(context, false)
                 "resident.enabled" -> try {

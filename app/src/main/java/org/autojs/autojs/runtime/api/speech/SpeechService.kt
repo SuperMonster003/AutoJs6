@@ -1,8 +1,10 @@
 package org.autojs.autojs.runtime.api.speech
 
 import android.content.Context
+import android.os.Binder
 import org.autojs.autojs.core.plugin.speech.SpeechErrorMapper
 import org.autojs.autojs.core.plugin.speech.SpeechLease
+import org.autojs.autojs.core.plugin.speech.SpeechPluginException
 import org.autojs.autojs.core.plugin.speech.SpeechPluginHost
 import org.autojs.autojs.core.plugin.speech.SpeechResidentWatch
 import org.autojs.autojs.runtime.ScriptRuntime
@@ -21,11 +23,14 @@ import kotlinx.coroutines.runBlocking
  * and cancels every session that is still open (the plugin releases the microphone and the binding ends), so nothing of
  * the plugin outlives its script. Recognized text is never written to the host log (roadmap appendix D Q8 (a)).
  * Contract version 3 adds the leases the script holds (`speech.prepare`, `keepLoaded`, roadmap D185) and the resident
- * hit watch (`speech.resident.on`, D194): [close] returns every lease and ends the watch on a background thread.
+ * hit watch (`speech.resident.on`, D194): [close] returns every lease and ends the watch on a background thread. With
+ * 3-Macaw Speech 1.7.0 the script may also hold the resident wake words paused (`speech.resident.pause()`, D277) through
+ * its own holder Binder; [close] lifts that pause the same way.
  * zh-CN: `speech` 脚本 API 的每脚本属主 (3-Macaw Speech 路线图 P1.4): 脚本经语音插件打开的听写与唤醒会话, 以及脚本工作目录的路径规则. [close]
  * 在脚本退出时运行, 取消仍打开的每个会话 (插件释放麦克风, 绑定结束), 因此插件里的任何东西都不会比脚本活得更久. 识别文本从不写入宿主日志
  * (路线图附录 D Q8 (a)). 契约版本 3 加入脚本持有的租约 (`speech.prepare`, `keepLoaded`, 路线图 D185) 与常驻命中观察 (`speech.resident.on`, D194):
- * [close] 在后台线程上归还全部租约并结束观察.
+ * [close] 在后台线程上归还全部租约并结束观察. 配合 3-Macaw Speech 1.7.0, 脚本还可以经自己的持有者 Binder 让常驻唤醒词保持暂停
+ * (`speech.resident.pause()`, D277); [close] 以同样的方式解除该暂停.
  */
 class SpeechService(context: Context, private val scriptRuntime: ScriptRuntime) : Closeable {
 
@@ -47,6 +52,17 @@ class SpeechService(context: Context, private val scriptRuntime: ScriptRuntime) 
     private val sessionLeases = ConcurrentHashMap.newKeySet<String>()
 
     private val residentWatch = AtomicReference<SpeechResidentWatch?>()
+
+    /**
+     * The holder this script hands to the plugin with `speech.resident.pause()` (D277): the plugin keeps the resident wake
+     * words paused while any holder does and links to its death, so a host process that dies lifts the pause as well.
+     * zh-CN: 本脚本以 `speech.resident.pause()` 交给插件的持有者 (D277): 有任何持有者时插件让常驻唤醒词保持暂停, 并监听其死亡, 因此宿主进程死亡同样
+     * 解除暂停.
+     */
+    private val residentHolder = Binder()
+
+    /** Whether this script asked for the resident pause and has not lifted it. zh-CN: 本脚本是否要求了常驻暂停且尚未解除. */
+    private val holdsResidentPause = AtomicBoolean(false)
 
     val isClosed: Boolean
         get() = closed.get()
@@ -147,6 +163,35 @@ class SpeechService(context: Context, private val scriptRuntime: ScriptRuntime) 
         residentWatch.getAndSet(null)?.let { releaseInBackground(emptyList(), emptyList(), it) }
     }
 
+    /**
+     * `speech.resident.pause()` / `resume()` of this script (D277): hands the plugin this script's holder, so one script's
+     * `resume()` never lifts another script's pause; answers `{ paused }`, whether any holder still keeps the resident
+     * wake words paused. A script that exited while the pause was registering lifts it again at once.
+     * zh-CN: 本脚本的 `speech.resident.pause()` / `resume()` (D277): 把本脚本的持有者交给插件, 因此一个脚本的 `resume()` 从不解除另一个脚本的暂停;
+     * 应答 `{ paused }`, 即是否仍有持有者让常驻唤醒词保持暂停. 暂停注册期间脚本已退出时立即再次解除.
+     */
+    internal suspend fun holdResidentPause(paused: Boolean): Map<String, Any?> {
+        // Set before the call and kept when it fails after reaching the plugin (a pause that timed out may still hold);
+        // only the refusals raised before any transaction, and a plugin process that died with its holders, clear it.
+        // zh-CN: 在调用之前置位, 调用到达插件后失败时保留 (超时的暂停可能仍持有); 只有任何事务之前的拒绝, 以及带着持有者一起死亡的插件进程, 才清除它.
+        if (paused) holdsResidentPause.set(true)
+        val answer = try {
+            host { context -> SpeechPluginHost.setResidentPaused(context, paused, residentHolder) }
+        } catch (e: SpeechPluginException) {
+            if (paused && e.code in HOLDS_NOTHING) holdsResidentPause.set(false)
+            throw e
+        }
+        if (!paused) holdsResidentPause.set(false)
+        if (paused && closed.get()) {
+            // close() may have lifted it before the pause reached the plugin; lifting twice is harmless.
+            // zh-CN: close() 可能在暂停到达插件之前已解除; 解除两次无害.
+            holdsResidentPause.set(false)
+            releaseInBackground(emptyList(), emptyList(), liftPause = true)
+            ensureOpen()
+        }
+        return answer
+    }
+
     override fun close() {
         if (!closed.compareAndSet(false, true)) return
         val active = tasks.toList()
@@ -155,16 +200,20 @@ class SpeechService(context: Context, private val scriptRuntime: ScriptRuntime) 
         val prepared = preparedLeases.values.toList().also { list -> list.forEach { preparedLeases.remove(it.leaseId) } }
         val ids = sessionLeases.toList().also { list -> list.forEach { sessionLeases.remove(it) } }
         val watch = residentWatch.getAndSet(null)
-        if (prepared.isNotEmpty() || ids.isNotEmpty() || watch != null) releaseInBackground(prepared, ids, watch)
+        val liftPause = holdsResidentPause.getAndSet(false)
+        if (prepared.isNotEmpty() || ids.isNotEmpty() || watch != null || liftPause) releaseInBackground(prepared, ids, watch, liftPause)
     }
 
     /**
-     * Binder calls leave the exiting script's thread (roadmap D185): leases go back and the watch ends on a short-lived
-     * thread; a plugin that does not answer only delays that thread, never the script exit.
-     * zh-CN: Binder 调用离开正在退出的脚本线程 (路线图 D185): 租约在短命线程上归还, 观察在其上结束; 插件不应答只拖延该线程, 不拖延脚本退出.
+     * Binder calls leave the exiting script's thread (roadmap D185): leases go back, the watch ends and the resident pause
+     * of this script is lifted (D277) on a short-lived thread; a plugin that does not answer only delays that thread, never
+     * the script exit.
+     * zh-CN: Binder 调用离开正在退出的脚本线程 (路线图 D185): 租约在短命线程上归还, 观察在其上结束, 本脚本的常驻暂停在其上解除 (D277); 插件不应答
+     * 只拖延该线程, 不拖延脚本退出.
      */
-    private fun releaseInBackground(prepared: List<SpeechLease>, ids: List<String>, watch: SpeechResidentWatch? = null) {
+    private fun releaseInBackground(prepared: List<SpeechLease>, ids: List<String>, watch: SpeechResidentWatch? = null, liftPause: Boolean = false) {
         thread(name = "speech-lease-release", isDaemon = true) {
+            if (liftPause) runCatching { runBlocking { SpeechPluginHost.setResidentPaused(appContext, false, residentHolder) } }
             watch?.let { runCatching { it.close() } }
             prepared.forEach { lease -> runCatching { lease.release() } }
             ids.forEach { id -> runCatching { runBlocking { SpeechPluginHost.release(appContext, id) } } }
@@ -175,5 +224,14 @@ class SpeechService(context: Context, private val scriptRuntime: ScriptRuntime) 
         if (closed.get()) {
             throw SpeechErrorMapper.failure(SpeechErrorCodes.SESSION_CLOSED, "the script is exiting")
         }
+    }
+
+    private companion object {
+
+        /** Failures after which the plugin holds no pause of this script. zh-CN: 发生后插件不再持有本脚本暂停的失败. */
+        val HOLDS_NOTHING = setOf(
+            SpeechErrorCodes.FEATURE_UNAVAILABLE, SpeechErrorCodes.PLUGIN_UNAVAILABLE, SpeechErrorCodes.PLUGIN_DISABLED,
+            SpeechErrorCodes.PLUGIN_INCOMPATIBLE, SpeechErrorCodes.SESSION_CLOSED,
+        )
     }
 }

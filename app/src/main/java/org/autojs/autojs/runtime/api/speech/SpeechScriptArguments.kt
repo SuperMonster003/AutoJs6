@@ -1,5 +1,6 @@
 package org.autojs.autojs.runtime.api.speech
 
+import com.google.gson.JsonArray
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import org.autojs.autojs.core.plugin.speech.SpeechDiarizeRequest
@@ -16,6 +17,7 @@ import org.autojs.autojs.core.plugin.speech.SpeechPluginException
 import org.autojs.autojs.core.plugin.speech.SpeechPrepareRequest
 import org.autojs.autojs.core.plugin.speech.SpeechRecognizeRequest
 import org.autojs.autojs.core.plugin.speech.SpeechResidentRule
+import org.autojs.autojs.core.plugin.speech.SpeechResidentSet
 import org.autojs.autojs.core.plugin.speech.SpeechSynthesisRequest
 import org.autojs.autojs.core.plugin.speech.SpeechTagRequest
 import org.autojs.autojs.core.plugin.speech.SpeechVadRequest
@@ -113,6 +115,7 @@ internal object SpeechScriptArguments {
     const val TIMELINE = "timeline"
     const val KEEP_LOADED = "keepLoaded"
     const val BACKGROUND = "background"
+    const val AUTO_YIELD = "autoYield"
     const val RULES = "rules"
     const val ACTION = "action"
     const val SCRIPT = "script"
@@ -130,10 +133,10 @@ internal object SpeechScriptArguments {
 
     private val LISTEN_KEYS = setOf(MODEL, LANGUAGE, SOURCE, SAMPLE_RATE, VAD, SILENCE_END_MILLIS, MAX_DURATION_MILLIS, TIMEOUT_MILLIS, HOTWORDS, PUNCTUATION, TIMESTAMPS)
     private val TOP_LISTEN_KEYS = LISTEN_KEYS + KEEP_LOADED
-    private val WAKE_KEYS = setOf(MODEL, THEN_LISTEN, MIN_INTERVAL_MILLIS, KEEP_LOADED, BACKGROUND)
+    private val WAKE_KEYS = setOf(MODEL, THEN_LISTEN, MIN_INTERVAL_MILLIS, KEEP_LOADED, BACKGROUND, AUTO_YIELD)
     private val PREPARE_KEYS = setOf(MODEL, LANGUAGE, KIND)
     private val PREPARE_KINDS = setOf(SpeechContract.KIND_ASR, SpeechContract.KIND_KWS)
-    private val RESIDENT_KEYS = setOf(RULES)
+    private val RESIDENT_KEYS = setOf(RULES, AUTO_YIELD)
     private val RULE_KEYS = setOf(KEYWORD, ACTION, SCRIPT, ARGUMENTS)
     private val KEYWORD_KEYS = setOf(KEYWORD, BOOST, THRESHOLD)
     private val RECOGNIZE_KEYS = setOf(MODEL, LANGUAGE, HOTWORDS, PUNCTUATION, VAD, SAMPLE_RATE, TIMESTAMPS)
@@ -238,8 +241,8 @@ internal object SpeechScriptArguments {
         if (list.size > SpeechLimits.MAX_KEYWORDS) throw limit("a wake session takes at most ${SpeechLimits.MAX_KEYWORDS} keywords, not ${list.size}")
         if (list.map { it.keyword }.toSet().size != list.size) throw invalid("'keywords' must not repeat a keyword")
         val given = optionalObject(options, "options") ?: return SpeechWakeRequest(list)
-        // WAKE_KEYS admits keepLoaded and background (contract version 3, roadmap D184, D190).
-        // zh-CN: WAKE_KEYS 允许 keepLoaded 与 background (契约版本 3, 路线图 D184, D190).
+        // WAKE_KEYS admits keepLoaded and background (contract version 3, roadmap D184, D190), and autoYield (D278, D279).
+        // zh-CN: WAKE_KEYS 允许 keepLoaded 与 background (契约版本 3, 路线图 D184, D190), 以及 autoYield (D278, D279).
         given.rejectUnknown("options", WAKE_KEYS)
         val interval = given.longOrNull("options", MIN_INTERVAL_MILLIS) ?: SpeechLimits.DEFAULT_MIN_INTERVAL_MILLIS
         if (interval !in 0..MAX_MIN_INTERVAL_MILLIS) throw invalid("'options.minIntervalMillis' must be between 0 and $MAX_MIN_INTERVAL_MILLIS, got $interval")
@@ -258,6 +261,7 @@ internal object SpeechScriptArguments {
             thenListen = thenListen,
             keepLoaded = keepLoaded(given.get(KEEP_LOADED), "options.keepLoaded"),
             background = given.booleanOrNull("options", BACKGROUND) ?: false,
+            autoYield = given.booleanOrNull("options", AUTO_YIELD),
         )
     }
 
@@ -293,20 +297,31 @@ internal object SpeechScriptArguments {
      * `{ keyword, action?, script?, arguments? }`. 至多 [SpeechLimits.MAX_RESIDENT_RULES] 条, 关键词 1 到 [SpeechLimits.MAX_RESIDENT_KEYWORD_CHARS]
      * 个字符且不重复, `script` 恰在 `script` 动作时给出 (这里不解析), `arguments` 只随它给出且至多 [SpeechLimits.MAX_RESIDENT_ARGUMENTS_CHARS] 个字符.
      */
-    fun residentRules(config: JsonElement?): List<SpeechResidentRule> {
-        val rules = when {
-            config == null || config.isJsonNull -> throw invalid("'config' is required: { rules } or an array of rules")
-            config.isJsonArray -> config.asJsonArray
-            config.isJsonObject -> {
-                val given = config.asJsonObject
-                given.rejectUnknown("config", RESIDENT_KEYS)
-                val value = given.get(RULES)
-                if (value == null || value.isJsonNull) throw invalid("'config.rules' is required")
-                if (!value.isJsonArray) throw invalid("'config.rules' must be an array, got ${brief(value)}")
-                value.asJsonArray
-            }
-            else -> throw invalid("'config' must be { rules } or an array of rules, got ${brief(config)}")
+    fun residentRules(config: JsonElement?): List<SpeechResidentRule> =
+        residentSet(config).rules ?: throw invalid("'config.rules' is required")
+
+    /**
+     * [residentRules] with `autoYield` (3-Macaw Speech 1.7.0, D279): an object may give `rules`, `autoYield` or both; an
+     * array is still the rules. A missing part stays as the plugin stored it.
+     * zh-CN: 带 `autoYield` 的 [residentRules] (3-Macaw Speech 1.7.0, D279): 对象可以给 `rules`, `autoYield` 或两者; 数组仍是规则本身. 没给的
+     * 部分保持插件存储的值.
+     */
+    fun residentSet(config: JsonElement?): SpeechResidentSet {
+        val given = when {
+            config == null || config.isJsonNull -> throw invalid("'config' is required: { rules, autoYield } or an array of rules")
+            config.isJsonArray -> return SpeechResidentSet(rules = residentRuleList(config.asJsonArray))
+            config.isJsonObject -> config.asJsonObject
+            else -> throw invalid("'config' must be { rules, autoYield } or an array of rules, got ${brief(config)}")
         }
+        given.rejectUnknown("config", RESIDENT_KEYS)
+        val value = given.get(RULES)?.takeUnless { it.isJsonNull }
+        if (value != null && !value.isJsonArray) throw invalid("'config.rules' must be an array, got ${brief(value)}")
+        val autoYield = given.booleanOrNull("config", AUTO_YIELD)
+        if (value == null && autoYield == null) throw invalid("'config' must give 'rules' or 'autoYield'")
+        return SpeechResidentSet(rules = value?.let { residentRuleList(it.asJsonArray) }, autoYield = autoYield)
+    }
+
+    private fun residentRuleList(rules: JsonArray): List<SpeechResidentRule> {
         if (rules.size() > SpeechLimits.MAX_RESIDENT_RULES) {
             throw limit("the resident wake words take at most ${SpeechLimits.MAX_RESIDENT_RULES} rules, not ${rules.size()}")
         }
