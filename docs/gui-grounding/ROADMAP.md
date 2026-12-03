@@ -1,8 +1,10 @@
 # GUI 视觉定位路线图 (gui-grounding)
 
+> 本项目已于 2026-12 停止维护, 以下内容没有实施. 已完成的只有 P0.1 (立项调研与本文件), 其余条目没有完成, 宿主 6.8.1 不含 ai.locate; 附录 A 的待决不再拍板, 附录 C 的 changelog 草稿没有写入. 下文保留原定的设计与计划, 只作记录.
+
 - 立项: 2026-11-16, 立项会话 local_07d3c798-cb1e-49e1-a867-3b1585a9431a
 - 看板: `D:/idea-projects/.claude/boards/gui-grounding.md`; 调研笔记: `D:/idea-projects/.claude/boards/notes/gui-grounding/` (brief.md, research-01 至 08)
-- 目标版本: 宿主 6.8.1 (基线 `master@69a4d0b65`, `VERSION_BUILD=6640`); 3-Stone AI 下一个次版本 (基线 `0e6a1f5`, 1.7.0 已发布; 版本号见 D16); 3-Stove Agent 下一个次版本 (基线 `ab3153be`, 1.4.1 开发中; 版本号见附录 A Q20)
+- 目标版本 (原定, 均未实施): 宿主 6.8.1 (基线 `master@69a4d0b65`, `VERSION_BUILD=6640`); 3-Stone AI 当时的下一个次版本 (基线 `0e6a1f5`, 1.7.0 已发布; 版本号见 D16); 3-Stove Agent 当时的下一个次版本 (基线 `ab3153be`, 1.4.1 开发中; 版本号见附录 A Q20)
 - 涉及仓库: `AutoJs6` (宿主, 本文件所在), `AutoJs6-Plugin-Three-Stone-AI`, `AutoJs6-Plugin-Three-Stove-Agent`, `AutoJs6-Documentation`, `AutoJs6-Plugin-Offline-Docs`, `AutoJs6-TypeScript-Declarations`, `AutoJs6-Plugin-Ace-Editor`
 - 路径缩写: `J/` = `app/src/main/java/org/autojs/autojs/`, `A/` = `J/core/plugin/ai/`, `R/` = `J/runtime/api/ai/`, `M/` = `J/runtime/api/modules/ai/`, `PA/` = `plugin-api/`, `S/` = 3-Stone AI 的 `app/src/main/java/io/github/supermonster003/autojs6/plugin/threestoneai/`
 
@@ -210,12 +212,12 @@
 
 ## 附录 A 待决事项与拍板结果
 
-编号从 Q17 起 (Q1 - Q16 即 D1 - D16). 格式: `- Q编号 [状态] (来源) 问题 | 选项: A (推荐, 是否已先行) / B | 影响条目 | 改选返工`.
+编号从 Q17 起 (Q1 - Q16 即 D1 - D16). 项目停止维护后, Q17 - Q20 不再拍板. 格式: `- Q编号 [状态] (来源) 问题 | 选项: A (推荐, 是否已先行) / B | 影响条目 | 改选返工`.
 
-- Q17 [待决] (立项) Doubao Seed 预设用什么实测 | 选项: A (推荐) 维护者在测试机的 3-Stone AI 里配置一个火山方舟服务, 评测时发约 22 次请求 / B 不实测, 按官方文档实现, 预设说明里标 "未经实测" / C 首版不放 Doubao Seed 预设 | 影响 P5.4, P6.2 | 不阻塞批次 1 - 2; 批次 3 开工前要定. 改选返工: A -> B 无, B -> C 删一个预设与文案
-- Q18 [待决] (立项) 预设复测的模型环境 | 选项: A (推荐) 本机 CPU + llama.cpp, 重新下载 GGUF (MAI-UI-2B 2.28 GB, Qwen3.5-4B 3.41 GB, UI-TARS-1.5-7B 5.54 GB, 另加 GUI-Owl-1.5 与 UI-Venus-1.5 的小规格, 合计约 15 - 20 GB), 放 `E:/.cache/gui-grounding-eval/`, 主题结束时删除; 下载前逐项列出文件并经同意 / B 维护者提供带显卡的机器或可用的推理端点 / C 只实测云端能调到的模型, 其余标 "未经实测" | 影响 P5.4, P6 | 不阻塞批次 1 - 2. 改选返工: 只影响评测耗时与覆盖面
-- Q19 [待决, 本文件按 A 写] (立项) 自定义预设的预检豁免在 3-Stove Agent 的 `ui_locate` 路径是否生效 | 选项: A (推荐) 不生效, Agent 路径始终预检 / B 与脚本路径一致 | 影响 P7.1 | 不阻塞批次 1 - 3. 改选返工: 宿主桥里一个条件, 约 15 分钟
-- Q20 [待决] (立项) 3-Stove Agent 的版本号 (1.4.1 开发中, 尚未发布) | 选项: A (推荐) `ui_locate` 并入后把开发中的版本改为 1.5.0 一并发 / B 先发 1.4.1, `ui_locate` 另发 1.5.0 | 影响 P7.4, P8.6 | 不阻塞批次 1 - 3. 改选返工: changelog 版本键与一张发布卡
+- Q17 [未决, 不再拍板] (立项) Doubao Seed 预设用什么实测 | 选项: A (推荐) 维护者在测试机的 3-Stone AI 里配置一个火山方舟服务, 评测时发约 22 次请求 / B 不实测, 按官方文档实现, 预设说明里标 "未经实测" / C 首版不放 Doubao Seed 预设 | 影响 P5.4, P6.2 | 不阻塞批次 1 - 2; 批次 3 开工前要定. 改选返工: A -> B 无, B -> C 删一个预设与文案
+- Q18 [未决, 不再拍板] (立项) 预设复测的模型环境 | 选项: A (推荐) 本机 CPU + llama.cpp, 重新下载 GGUF (MAI-UI-2B 2.28 GB, Qwen3.5-4B 3.41 GB, UI-TARS-1.5-7B 5.54 GB, 另加 GUI-Owl-1.5 与 UI-Venus-1.5 的小规格, 合计约 15 - 20 GB), 放 `E:/.cache/gui-grounding-eval/`, 主题结束时删除; 下载前逐项列出文件并经同意 / B 维护者提供带显卡的机器或可用的推理端点 / C 只实测云端能调到的模型, 其余标 "未经实测" | 影响 P5.4, P6 | 不阻塞批次 1 - 2. 改选返工: 只影响评测耗时与覆盖面
+- Q19 [未决, 不再拍板; 本文件按 A 写] (立项) 自定义预设的预检豁免在 3-Stove Agent 的 `ui_locate` 路径是否生效 | 选项: A (推荐) 不生效, Agent 路径始终预检 / B 与脚本路径一致 | 影响 P7.1 | 不阻塞批次 1 - 3. 改选返工: 宿主桥里一个条件, 约 15 分钟
+- Q20 [未决, 不再拍板] (立项) 3-Stove Agent 的版本号 (1.4.1 开发中, 尚未发布) | 选项: A (推荐) `ui_locate` 并入后把开发中的版本改为 1.5.0 一并发 / B 先发 1.4.1, `ui_locate` 另发 1.5.0 | 影响 P7.4, P8.6 | 不阻塞批次 1 - 3. 改选返工: changelog 版本键与一张发布卡
 
 ## 附录 B 设备与数字 (各阶段回填)
 
@@ -225,9 +227,9 @@
 | 立项前 spike: Qwen3.5-4B | 同上 | - | 17/20, 中位 24.2 s; 拒绝指令 2/2 | research-05 |
 | 立项前 spike: UI-TARS-1.5-7B | 同上 | - | 17/20, 中位 35.4 s | research-05 |
 
-## 附录 C changelog 草稿 (简体中文; 各阶段写入时按各仓库的更新日志规范定稿并同时写全 10 种语言)
+## 附录 C changelog 草稿 (简体中文; 原定各阶段写入时按各仓库的更新日志规范定稿并同时写全 10 种语言; 没有写入任何仓库的 changelog)
 
-宿主 v6.8.1:
+宿主 v6.8.1 (原定):
 
 - feature: ai.locate 方法, 用于把图片与一段描述交给已开启 "GUI 定位" 的视觉模型并取得目标在图片中的坐标 (需要 3-Stone AI 插件; 仅返回坐标, 不执行点击; 打包应用中不可用) (参阅 项目文档 > ai.locate)
 - improvement: ai.catalog 返回的目标信息增加 GUI 定位与明文连接的标记
