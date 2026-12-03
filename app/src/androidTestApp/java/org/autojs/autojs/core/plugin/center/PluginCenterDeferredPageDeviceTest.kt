@@ -91,6 +91,7 @@ class PluginCenterDeferredPageDeviceTest {
             }
             val listed = page.rows().map { it.packageName }.toSet()
             assertEquals("Deferred-only packages in the main list: $listed", emptySet<String>(), (DEFERRED.toSet() - CHIME) intersect listed)
+            page.onMain { assertFalse("The empty hint over ${page.rows().size} rows", page.emptyHintShown()) }
         }
     }
 
@@ -110,6 +111,9 @@ class PluginCenterDeferredPageDeviceTest {
                 val notice = page.fragment.requireView().findViewById<TextView>(R.id.plugin_center_deferred_notice)
                 assertTrue(notice.isVisible)
                 assertEquals(context.getString(R.string.text_plugin_deferred_notice_with_published_host, "6.8.0", 6640L), notice.text.toString())
+                // The cached index loads before the first rows are in the list; the empty hint shown then stayed over them.
+                // zh-CN: 缓存索引在首批行进入列表之前就加载完成; 当时显示的空状态提示曾一直压在这些行上.
+                assertFalse("The empty hint over ${page.rows().size} rows", page.emptyHintShown())
             }
             assertEquals(DEFERRED.toSet(), page.rows().map { it.packageName }.toSet())
             // The row of a package in both lists shows the deferred release. zh-CN: 两个列表都有的包, 行显示暂缓的发行版.
@@ -341,6 +345,9 @@ class PluginCenterDeferredPageDeviceTest {
         fun visibleMenuItems(): List<MenuItem> = toolbar().menu.let { menu -> (0 until menu.size()).map(menu::getItem).filter { it.isVisible } }
 
         private fun list(): RecyclerView = fragment.requireView().findViewById(R.id.plugin_center_recycler_view)
+
+        /** Whether the empty hint shows, on the main thread. zh-CN: 空状态提示是否显示, 在主线程调用. */
+        fun emptyHintShown(): Boolean = fragment.requireView().findViewById<View>(R.id.plugin_center_empty_hint).isVisible
 
         /** The rows of the adapter, read on the main thread from any thread. zh-CN: 适配器中的行, 可从任意线程调用, 在主线程读取. */
         fun rows(): List<PluginCenterItem> {

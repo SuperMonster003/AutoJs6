@@ -525,7 +525,7 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
                 if (loaded) {
                     stopSwipeRefreshIndicator()
                 }
-                panes.forEach { pane -> pane.updateEmptyHint(pane.items(), loaded, latestFullItems) }
+                panes.forEach { pane -> pane.refreshEmptyHint(loaded) }
             }
         }
 

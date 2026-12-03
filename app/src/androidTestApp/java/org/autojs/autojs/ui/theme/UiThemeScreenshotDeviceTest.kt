@@ -262,10 +262,12 @@ class UiThemeScreenshotDeviceTest {
      * `pluginCenterEmptyHint`: Plugin Center (and the Plugins tab of the main page) shows "No plugins currently installed"
      * over a list that has items. PluginCenterFragment shows the hint when the index finishes loading while the first list
      * is still waiting for the initial viewport (the adapter is empty then), and nothing hides it after the list is
-     * submitted; a fast (cached) index makes this likely (ui-theme board Q50).
+     * submitted; a fast (cached) index makes this likely (ui-theme board Q50). Fixed since: the pane decides the hint by the
+     * rows it took ([PluginCenterPane.refreshEmptyHint]); the guard stays, so a regression shows in `guardHits`.
      * zh-CN: 页面已知的瞬时缺陷, 页面稳定后在主线程检查; 存在时返回其描述.
      * `pluginCenterEmptyHint`: 插件中心 (以及主页的插件标签页) 在有条目的列表上显示 "当前没有已安装的插件". PluginCenterFragment 在索引加载完成时,
      * 若第一份列表仍在等待初始视口 (此时适配器为空) 就显示该提示, 列表提交后没有任何地方再隐藏它; 索引很快 (有缓存) 时容易出现 (ui-theme 看板 Q50).
+     * 现已修复: 栏按其接收的行决定提示 ([PluginCenterPane.refreshEmptyHint]); 检查保留, 回归时会出现在 `guardHits` 中.
      */
     private fun guard(name: String, activity: Activity): String? = when (name) {
         GUARD_PLUGIN_CENTER_EMPTY_HINT -> {

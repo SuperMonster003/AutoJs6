@@ -112,6 +112,10 @@ internal class PluginCenterPane(
     private var restoringScroll = state.scrollPosition != RecyclerView.NO_POSITION
     private var shownCount = 0
 
+    // The rows [show] took last, submitted or still waiting for the preloaded first rows; the empty hint follows them.
+    // zh-CN: [show] 最近接收的行, 已提交或仍在等待首批预加载的行; 空状态提示以它们为准.
+    private var shown = Rendered(emptyList(), emptyList())
+
     init {
         val context = recyclerView.context
         recyclerView.apply {
@@ -253,6 +257,7 @@ internal class PluginCenterPane(
      * zh-CN: 把 [rendered] 提交给列表 (首批预加载的行就绪之后), 并更新空状态提示.
      */
     fun show(rendered: Rendered) {
+        shown = rendered
         val sorted = rendered.sorted
         // The list got shorter than the saved position once the index loaded: the last row is the closest place.
         // zh-CN: 索引加载后列表短于保存的位置: 最后一行是最接近的位置.
@@ -359,11 +364,21 @@ internal class PluginCenterPane(
     val isActiveMarkShown: Boolean get() = binding.pluginCenterPaneActiveMark.isVisible
 
     /**
+     * Updates the empty hint after the loading state changed to [indexLoaded], for the rows [show] took last. Not for the
+     * rows of the adapter: it is still empty while the first rows wait for the preloaded viewport or arrive a few per frame,
+     * and the hint shown then stayed over the list once its rows came (the "Deferred plugins" page and a fast cached index,
+     * ui-theme board Q50).
+     * zh-CN: 加载状态变为 [indexLoaded] 后, 按 [show] 最近接收的行更新空状态提示. 不按适配器中的行: 首批行等待预加载视口或逐帧加入期间适配器
+     * 仍为空, 此时显示的提示在行到来后仍留在列表上 ("暂缓的插件" 页面与很快的缓存索引, ui-theme 看板 Q50).
+     */
+    fun refreshEmptyHint(indexLoaded: Boolean) = updateEmptyHint(shown.sorted, indexLoaded, shown.visible)
+
+    /**
      * Updates the empty hint for [filteredItems] (the rows of the pane), [indexLoaded] and [fullItems] (the rows before the
      * query, the filter and the category).
      * zh-CN: 根据 [filteredItems] (本栏的行), [indexLoaded] 与 [fullItems] (搜索词, 筛选与分类之前的行) 更新空状态提示.
      */
-    fun updateEmptyHint(filteredItems: List<PluginCenterItem>, indexLoaded: Boolean, fullItems: List<PluginCenterItem>) {
+    private fun updateEmptyHint(filteredItems: List<PluginCenterItem>, indexLoaded: Boolean, fullItems: List<PluginCenterItem>) {
         val hintView = binding.pluginCenterEmptyHint
 
         // A category narrows the list like a search does. zh-CN: 分类与搜索一样会缩小列表.
@@ -411,7 +426,7 @@ internal class PluginCenterPane(
                         emptyHintJob = host.fragment.viewLifecycleOwner.lifecycleScope.launch {
                             delay(500L)
                             if (host.isViewAlive()) {
-                                if (adapter.items().isEmpty() && !host.isIndexLoaded()) {
+                                if (shown.sorted.isEmpty() && !host.isIndexLoaded()) {
                                     hintView.visibility = View.VISIBLE
                                     hintView.setText(R.string.text_retrieving_plugin_list_data)
                                 }
