@@ -84,7 +84,7 @@
 ### 1.4 并发与设备 (2026-11-12 12:20)
 
 - 宿主工作区由多个会话共用. screen-capture 主题的 capture-p1 (占用 XQ-DQ72) 与 capture-p3 (占用小米平板 968e9f18) 正在运行, capture-p4 待启动 (会改 strings 与 `.changelog/lang_*.json`). 本主题不改截图相关文件, 语言文件只暂存自己的 hunk.
-- 设备 (`../COMMON_AGENTS.md`): XQ-AT72 `QV710AF65F` (API 31, 与 #594 报告环境一致, 立项时空闲), G8441 `BH900ASK9E` (API 28), 22120RN86C `bek749scrwv4wo8h` (API 33), OPD2413 `63751f63` (API 35 ColorOS); 可临时建 AVD (自建自删). 占用登记在 `C:/Users/wu2du/AppData/Roaming/Claude/side-session-notes/local_8ab23cdc-d795-4973-9379-2554a76c2967/locks.md` (文件很大, 只读尾部并追加).
+- 设备 (`../COMMON_AGENTS.md`): XQ-AT72 `QV710AF65F` (API 31, 与 #594 报告环境一致, 立项时空闲), G8441 `BH900ASK9E` (API 28), 22120RN86C `bek749scrwv4wo8h` (API 33), OPD2413 `63751f63` (API 35 ColorOS); 可临时建 AVD (自建自删). 占用登记在 `<side-session-notes>/local_8ab23cdc-d795-4973-9379-2554a76c2967/locks.md` (文件很大, 只读尾部并追加).
 
 ### 1.5 Q8 各入口在发布构建中能否缺权限 (2026-11-12 issues-q8 读码, P7 的依据)
 
@@ -204,7 +204,7 @@
 | T43 | P12.1 检索到的其他旧键一并改为规范键: "协程" 2 个样例的 `ignore` 改为 `excludeDirs`, `assets-inrt/project/project.json` 的 `build_id` / `build_number` / `build_time` 改为 `id` / `number` / `time`; 这两处不是 PR #599 的内容, 不写 changelog (内置文件, 用户不可见的写法变化) | 维护者要求另写 changelog |
 | T44 | 测试分工: `ProjectConfigCanonicalKeysTest` (androidTest, 参数化 99 例, 理由同 T2) 并入往返驱动 `tools/issue594/issue596_roundtrip_check.py` 的 u 组, 只在 `--expect fixed` 时运行; `Issue598ProjectConfigPageDeviceTest` 与驱动 `tools/issue594/issue598_page_check.py` 测样例读取, 菜单可见性, 页面改写 (截图, 确认按钮以编程方式点击: 这是本应用自己的对话框, 不是系统或权限对话框) 与打包对比 (`--package`, 需要官方签名的 release 模板插件, 用克隆中 `:plugins:apk-builder-template:assembleRelease` 的产物; 模板发布目录的 1.2.26 (为 6.8.0 构建) 打包返回状态 100) | 改为 JVM 测试时 |
 | T45 | 署名与贡献表 (D17): P12.1 的提交带 Co-authored-by; 宿主 changelog 的两条 improvement (样例, 稳定模式复选框) 带 `(by X-SCI-TECH)` 与 issue #598 / pr #599 引用, 新入口的 feature 只带 issue #598 (入口不是 PR 的内容); README 贡献表通过 `CREDITED_PULL_REQUESTS` 计入 #599 (1 笔提交, 2026-11-14T04:37:45Z, gh 只读核实), 不依赖 PR 在 GitHub 上的状态 | 维护者改为合并 PR 时去掉该项 |
-| T46 | 回复草稿放第二期共享笔记目录 `C:/Users/wu2du/AppData/Roaming/MultiDeskClaude-Profiles/by-z425-gmail/side-session-notes/local_d691762c-8df5-4842-9742-f2486e696ca0/` (T51 所指的第一期目录在本机找不到); 2026-11-26 起草稿统一在 `.claude/boards/notes/issues/replies/` (工作区根目录下, 从本仓库看是 `../.claude/boards/notes/issues/replies/`), 索引 `README.md` 汇总每份草稿的对象, 建议动作与发出前要完成的事 | - |
+| T46 | 回复草稿放第二期共享笔记目录 `<side-session-notes>/local_d691762c-8df5-4842-9742-f2486e696ca0/` (T51 所指的第一期目录在本机找不到); 2026-11-26 起草稿统一在 `.claude/boards/notes/issues/replies/` (工作区根目录下, 从本仓库看是 `../.claude/boards/notes/issues/replies/`), 索引 `README.md` 汇总每份草稿的对象, 建议动作与发出前要完成的事 | - |
 | T50 | P13 的打包对照不经界面: 6.8.0 由宿主脚本调用 `RemoteApkBuildClient.buildBlocking` (`@JvmStatic`, 与 issue594 的生产者同一入口), 6.7.0 照 `BuildActivity.callApkBuilder` 直接调 `ApkBuilder`; 宿主与插件一律用 GitHub 发布版, 在本会话新建的临时 AVD 上做, 不动维护者的真机. 脚本与结果留在本主题共享笔记目录 (看板头部) 的 `issues-triage-probes/`, 供后续修复卡片复用 | 后续卡片需要真机或 ColorOS 实测时 |
 | T51 | P13 的回复草稿按卡片放本主题共享笔记目录 (`AppData/Local/Claude-Data/claude_pzs8sxrjxfjjc/side-session-notes/local_0497c609-.../`, 看板头部), 与 P14 / P16 / P17 的草稿同处. 该目录 2026-11-15 14:30 由 issues-stone-headers 重新建立, 第一期的 `issue-594-reply.md`, `issue-596-reply.md` 与 `docs-flow.md` 已不在其中, 本机其他位置也没有找到 | 调度会话另定目录时 |
 | T65 | #575 的问题在两个插件仓库已于 2026-09-15 修复 (v3 `f43de3d`, v6 `aef1f8c`, "fix(jni): bound local references and release UTF-8 conversion resources"): `OcrResultUtils.cpp` 的全部局部引用经 `include/JniUtils.h` 的 RAII `ocr::jni::LocalRef` 管理 (析构时 `DeleteLocalRef`, 异常路径也释放), ArrayList / Point / TextBlock 三个类与构造方法, `add` 每次转换只查一次 (`initJavaTypes`, 不做全局引用以免延长类加载器的生命周期), 返回给 Java 的结果经 `release()` 交给调用方. 调研笔记的 "0 处 `DeleteLocalRef`" 只 grep 了 `OcrResultUtils.cpp`, 释放在头文件里. 因此 P14.2 不再改代码, 验收改为对现行代码 (v3 `617d1c7` / v6 `e4bd546`, 均与 origin/master 同步) 取证. 修复首次公开于 1.0.5 (2026-09-20, GitHub Release 与官方索引 versionCode v3 30 / v6 32); 更新日志把它记在未单独发布的 v1.0.4 下, 已引用 `issue #575` | P14.1 核实时 |
@@ -509,7 +509,7 @@
 - [x] P14.2 修复与验收. 不改代码 (T65). 验收: 同一输入的结果摘要修前修后逐字节一致 (API 24 上 1 / 10 / 35 块, API 27 上 1 - 5000 块, API 35 上 100 - 20000 块); 现行代码在 API 24 / 25 / 27 / 35 上 20000 块不溢出; 端到端 API 24 + 宿主 6.8.0 + 插件 1.0.6 发布包识别 180 个文本块 (v3 / v6 各 180 / 180) 正常; 两个仓库的 `tools/jni` 测试在 API 24 (x86), 25 / 35 (x86_64) 都通过, 峰值 9 个引用; `prepush_check.py --no-gradle` 两个仓库都是 5 / 5. (同上)
 - [x] P14.3 审计其他 OCR 插件. 只有 Paddle-Lite 版 (`AutoJs6-Plugin-Paddle-OCR-PP-OCRv3-Paddle-Lite`) 有自写 JNI: `forward` 把全部结果序列化为一个 `float[]` 返回, 引用数与文本块数无关, 初始化路径的临时引用已于 2026-09-15 修复 (`60cb756`), 无同类问题. Paddle v3 (ONNX Runtime 版 2.0.0), v4, v5, v6 与 ML Kit OCR 没有自写 JNI 代码 (结果在 Kotlin 中组装, 原生部分只有 OpenCV / ONNX Runtime 的官方 Java 绑定). 无需修复, 不登记 "是否一并修"; 非 OCR 的 10 个带自写 JNI 的插件是否做同类审计登记为 Q61. (同上)
 - [x] P14.4 版本与 changelog: 不适用 (T66, Q60). 两个仓库的 HEAD 与 origin/master 同步, 本期无本地提交; 已公开的 1.0.5 / 1.0.6 都含修复. (同上)
-- [x] P14.5 回复草稿 `issue-575-reply.md` (第二期共享笔记目录 `C:/Users/wu2du/AppData/Local/Claude-Data/claude_pzs8sxrjxfjjc/side-session-notes/local_0497c609-cfc6-4890-a7ce-1304adda2870/`): 结论, 各 Android 版本的影响, 修复做法与所在版本 (1.0.5 起), 验证. (同上)
+- [x] P14.5 回复草稿 `issue-575-reply.md` (第二期共享笔记目录 `<side-session-notes>/local_0497c609-cfc6-4890-a7ce-1304adda2870/`): 结论, 各 Android 版本的影响, 修复做法与所在版本 (1.0.5 起), 验证. (同上)
 
 ### P16 3-Stone AI issue #1 在线服务自定义请求头: 调研与设计 (第二期; T70-T74; 只读插件仓库, 不写代码)
 
