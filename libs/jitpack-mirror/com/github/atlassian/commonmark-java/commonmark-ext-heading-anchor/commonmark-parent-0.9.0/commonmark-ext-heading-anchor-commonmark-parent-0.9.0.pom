@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd" xmlns="http://maven.apache.org/POM/4.0.0"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>com.github.atlassian.commonmark-java</groupId>
+    <artifactId>commonmark-parent</artifactId>
+    <version>commonmark-parent-0.9.0</version>
+  </parent>
+  <groupId>com.github.atlassian.commonmark-java</groupId>
+  <artifactId>commonmark-ext-heading-anchor</artifactId>
+  <version>commonmark-parent-0.9.0</version>
+  <name>commonmark-java extension for adding id attributes to h tags</name>
+  <description>commonmark-java extension for adding unique id attributes to header tags</description>
+  <dependencies>
+    <dependency>
+      <groupId>com.github.atlassian.commonmark-java</groupId>
+      <artifactId>commonmark</artifactId>
+      <version>commonmark-parent-0.9.0</version>
+    </dependency>
+    <dependency>
+      <groupId>com.github.atlassian.commonmark-java</groupId>
+      <artifactId>commonmark-test-util</artifactId>
+      <version>commonmark-parent-0.9.0</version>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+</project>

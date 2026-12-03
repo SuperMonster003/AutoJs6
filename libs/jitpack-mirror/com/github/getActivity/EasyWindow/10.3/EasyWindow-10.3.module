@@ -1,0 +1,52 @@
+{
+  "formatVersion" : "1.1",
+  "createdBy" : {
+    "gradle" : {
+      "version" : "6.5",
+      "buildId" : "74lhq5zv3zhorlx5jv57o3wqee"
+    }
+  },
+  "component" : {
+    "group" : "com.github.getActivity",
+    "module" : "EasyWindow",
+    "version" : "10.3",
+    "attributes" : {
+      "org.gradle.status" : "release"
+    }
+  },
+  "variants" : [ {
+    "name" : "releaseApiPublication",
+    "attributes" : {
+      "org.gradle.category" : "library",
+      "org.gradle.dependency.bundling" : "external",
+      "org.gradle.libraryelements" : "aar",
+      "org.gradle.usage" : "java-api"
+    },
+    "files" : [ {
+      "name" : "EasyWindow-10.3.aar",
+      "url" : "EasyWindow-10.3.aar",
+      "size" : 24435,
+      "sha512" : "c5eb0251df91068c8401ba2e48aa0b8b87c025a8f5a8acbaf392ff18fe3eb9297dbef03ed76811b2714d6674a2dbfd4eadf29b19261aff391fd8050b4c1877b9",
+      "sha256" : "aca4853a8044c7ac87cc09a70a9004d279f4e87a337403792adb554171ad0fc4",
+      "sha1" : "84fc2254a2f4b2005670e9b0fafdd7c6ddab429d",
+      "md5" : "74da8c1a92a1ac94d34359f6716590da"
+    } ]
+  }, {
+    "name" : "releaseRuntimePublication",
+    "attributes" : {
+      "org.gradle.category" : "library",
+      "org.gradle.dependency.bundling" : "external",
+      "org.gradle.libraryelements" : "aar",
+      "org.gradle.usage" : "java-runtime"
+    },
+    "files" : [ {
+      "name" : "EasyWindow-10.3.aar",
+      "url" : "EasyWindow-10.3.aar",
+      "size" : 24435,
+      "sha512" : "c5eb0251df91068c8401ba2e48aa0b8b87c025a8f5a8acbaf392ff18fe3eb9297dbef03ed76811b2714d6674a2dbfd4eadf29b19261aff391fd8050b4c1877b9",
+      "sha256" : "aca4853a8044c7ac87cc09a70a9004d279f4e87a337403792adb554171ad0fc4",
+      "sha1" : "84fc2254a2f4b2005670e9b0fafdd7c6ddab429d",
+      "md5" : "74da8c1a92a1ac94d34359f6716590da"
+    } ]
+  } ]
+}

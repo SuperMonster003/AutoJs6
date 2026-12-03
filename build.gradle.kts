@@ -158,10 +158,26 @@ project(":plugin-api:python-runtime-api").tasks.configureEach {
 
 allprojects {
     repositories {
+        // The dependencies that were published only on JitPack are kept in the repository in Maven layout, with the same
+        // coordinates, versions and metadata, and are resolved only from there, so the project builds without JitPack.
+        // zh-CN: 只在 JitPack 上发布的依赖按 Maven 仓库布局随仓库提供, 坐标, 版本与元数据不变, 只从这里解析, 构建不再需要 JitPack.
+        //  ! libs/jitpack-mirror/README.md
+        exclusiveContent {
+            forRepository {
+                maven(rootDir.resolve("libs/jitpack-mirror")) { name = "jitpackMirror" }
+            }
+            filter {
+                includeModule("com.github.ozodrukh", "CircularReveal")
+                includeModule("com.github.getActivity", "Toaster")
+                includeModule("com.github.getActivity", "EasyWindow")
+                includeModule("com.github.atlassian.commonmark-java", "commonmark")
+                includeModule("com.github.atlassian.commonmark-java", "commonmark-ext-heading-anchor")
+                includeModule("com.github.atlassian.commonmark-java", "commonmark-parent")
+            }
+        }
         mavenCentral()
         google()
         gradlePluginPortal()
-        maven("https://jitpack.io")
         maven("https://maven.aliyun.com/repository/central")
         maven("https://maven.aliyun.com/repository/google")
         maven("https://maven.aliyun.com/repository/gradle-plugin")

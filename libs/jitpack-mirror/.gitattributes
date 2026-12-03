@@ -1,0 +1,2 @@
+# Keep the archived artifacts, POMs, Gradle module files and license texts byte-for-byte as JitPack and upstream served them.
+* -text

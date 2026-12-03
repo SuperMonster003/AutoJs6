@@ -1,0 +1,52 @@
+{
+  "formatVersion" : "1.1",
+  "createdBy" : {
+    "gradle" : {
+      "version" : "6.5",
+      "buildId" : "3w5c5aw3ujawvadneooepc77lu"
+    }
+  },
+  "component" : {
+    "group" : "com.github.getActivity",
+    "module" : "Toaster",
+    "version" : "12.6",
+    "attributes" : {
+      "org.gradle.status" : "release"
+    }
+  },
+  "variants" : [ {
+    "name" : "releaseApiPublication",
+    "attributes" : {
+      "org.gradle.category" : "library",
+      "org.gradle.dependency.bundling" : "external",
+      "org.gradle.libraryelements" : "aar",
+      "org.gradle.usage" : "java-api"
+    },
+    "files" : [ {
+      "name" : "Toaster-12.6.aar",
+      "url" : "Toaster-12.6.aar",
+      "size" : 31219,
+      "sha512" : "03b209c7e8ca1ab76d542b624eb68464dcadcdf053cde9ba461fa75ace11656c09bfc9725e2d7723d915c32c3459a5df453c2b98b352f3d6b749c208aac8c258",
+      "sha256" : "e2882cbfdef62a9cad84162b98b9393a42c85fd7c5dc4fab4afdaef9d92765e3",
+      "sha1" : "5c7a91edc0cd60f0013e62411429a7a4f73069c1",
+      "md5" : "cb1dcbc05027cd5e856576d42bb53df4"
+    } ]
+  }, {
+    "name" : "releaseRuntimePublication",
+    "attributes" : {
+      "org.gradle.category" : "library",
+      "org.gradle.dependency.bundling" : "external",
+      "org.gradle.libraryelements" : "aar",
+      "org.gradle.usage" : "java-runtime"
+    },
+    "files" : [ {
+      "name" : "Toaster-12.6.aar",
+      "url" : "Toaster-12.6.aar",
+      "size" : 31219,
+      "sha512" : "03b209c7e8ca1ab76d542b624eb68464dcadcdf053cde9ba461fa75ace11656c09bfc9725e2d7723d915c32c3459a5df453c2b98b352f3d6b749c208aac8c258",
+      "sha256" : "e2882cbfdef62a9cad84162b98b9393a42c85fd7c5dc4fab4afdaef9d92765e3",
+      "sha1" : "5c7a91edc0cd60f0013e62411429a7a4f73069c1",
+      "md5" : "cb1dcbc05027cd5e856576d42bb53df4"
+    } ]
+  } ]
+}
