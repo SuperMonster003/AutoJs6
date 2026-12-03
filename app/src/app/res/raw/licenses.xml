@@ -73,7 +73,7 @@
     </notice>
     <notice>
         <name>event-bus</name>
-        <copyright>2016 (C) Copyright Open-RnD Sp. z o.o.</copyright>
+        <copyright>Copyright (C) 2012-2021 Markus Junginger, greenrobot (https://greenrobot.org)</copyright>
         <url>https://github.com/greenrobot/EventBus</url>
         <license>Apache Software License 2.0</license>
     </notice>
@@ -123,6 +123,264 @@
         <name>OpenCV 4.8.0</name>
         <copyright>Copyright OpenCV contributors</copyright>
         <url>https://github.com/opencv/opencv/tree/4.8.0</url>
+        <license>Apache Software License 2.0</license>
+    </notice>
+    <notice>
+        <name>AndroidX (Android Jetpack)</name>
+        <url>https://github.com/androidx/androidx</url>
+        <copyright>Copyright The Android Open Source Project</copyright>
+        <license>Apache Software License 2.0</license>
+    </notice>
+    <notice>
+        <name>Android dx</name>
+        <url>https://android.googlesource.com/platform/dalvik/+/refs/heads/main/dx/</url>
+        <copyright>Copyright (C) 2007 The Android Open Source Project</copyright>
+        <license>Apache Software License 2.0</license>
+    </notice>
+    <notice>
+        <name>AnimatedSvgView</name>
+        <url>https://github.com/jaredrummler/AnimatedSvgView</url>
+        <copyright>Copyright 2016 Jared Rummler</copyright>
+        <license>Apache Software License 2.0</license>
+    </notice>
+    <notice>
+        <name>apksig</name>
+        <url>https://android.googlesource.com/platform/tools/apksig/</url>
+        <copyright>Copyright (C) 2016 The Android Open Source Project</copyright>
+        <license>Apache Software License 2.0</license>
+    </notice>
+    <notice>
+        <name>android-job</name>
+        <url>https://github.com/evernote/android-job</url>
+        <copyright>Copyright (c) 2007-2017 by Evernote Corporation, All rights reserved.</copyright>
+        <license>Apache Software License 2.0</license>
+    </notice>
+    <notice>
+        <name>CircleImageView</name>
+        <url>https://github.com/hdodenhof/CircleImageView</url>
+        <copyright>Copyright 2014 - 2020 Henning Dodenhof</copyright>
+        <license>Apache Software License 2.0</license>
+    </notice>
+    <notice>
+        <name>CircularReveal</name>
+        <url>https://github.com/ozodrukh/CircularReveal</url>
+        <copyright>Copyright (c) 2014 Ozodrukh</copyright>
+        <license>MIT License</license>
+    </notice>
+    <notice>
+        <name>ColorPicker</name>
+        <url>https://github.com/jaredrummler/ColorPicker</url>
+        <copyright>Copyright 2016 Jared Rummler, Copyright 2015 Daniel Nilsson</copyright>
+        <license>Apache Software License 2.0</license>
+    </notice>
+    <notice>
+        <name>EasyWindow</name>
+        <url>https://github.com/getActivity/EasyWindow</url>
+        <copyright>Copyright 2019 Huang JinQun</copyright>
+        <license>Apache Software License 2.0</license>
+    </notice>
+    <notice>
+        <name>Eclipse Paho MQTT Java Client and Android Service (Eclipse Distribution License 1.0)</name>
+        <url>https://github.com/eclipse/paho.mqtt.java</url>
+        <copyright>Copyright (c) 2007, Eclipse Foundation, Inc. and its licensors.</copyright>
+        <license>BSD 3-Clause License</license>
+    </notice>
+    <notice>
+        <name>ExpandableLayout</name>
+        <url>https://github.com/aakira/ExpandableLayout</url>
+        <copyright>Copyright 2015 A.Akira</copyright>
+        <license>Apache Software License 2.0</license>
+    </notice>
+    <notice>
+        <name>FlexboxLayout</name>
+        <url>https://github.com/google/flexbox-layout</url>
+        <copyright>Copyright 2018 Google LLC</copyright>
+        <license>Apache Software License 2.0</license>
+    </notice>
+    <notice>
+        <name>Glide</name>
+        <url>https://github.com/bumptech/glide</url>
+        <copyright>Copyright 2014 Google, Inc. All rights reserved.</copyright>
+        <license>BSD 2-Clause License</license>
+    </notice>
+    <notice>
+        <name>Glide DiskLruCache</name>
+        <url>https://github.com/bumptech/glide/tree/master/third_party/disklrucache</url>
+        <copyright>Copyright 2012 Jake Wharton, Copyright 2011 The Android Open Source Project</copyright>
+        <license>Apache Software License 2.0</license>
+    </notice>
+    <notice>
+        <name>Glide GIF Decoder</name>
+        <url>https://github.com/bumptech/glide/tree/master/third_party/gif_decoder</url>
+        <copyright>Copyright (c) 2013 Xcellent Creations, Inc.</copyright>
+        <license>MIT License</license>
+    </notice>
+    <notice>
+        <name>JDeferred</name>
+        <url>https://github.com/jdeferred/jdeferred</url>
+        <copyright>Copyright 2013-2018 Ray Tsang</copyright>
+        <license>Apache Software License 2.0</license>
+    </notice>
+    <notice>
+        <name>Joda-Time</name>
+        <url>https://github.com/JodaOrg/joda-time</url>
+        <copyright>This product includes software developed by Joda.org (https://www.joda.org/).</copyright>
+        <license>Apache Software License 2.0</license>
+    </notice>
+    <notice>
+        <name>jsoup</name>
+        <url>https://jsoup.org/</url>
+        <copyright>Copyright (c) 2009-2026 Jonathan Hedley</copyright>
+        <license>MIT License</license>
+    </notice>
+    <notice>
+        <name>Kotlin</name>
+        <url>https://github.com/JetBrains/kotlin</url>
+        <copyright>Copyright JetBrains s.r.o. and Kotlin Programming Language contributors</copyright>
+        <license>Apache Software License 2.0</license>
+    </notice>
+    <notice>
+        <name>kotlinx.coroutines</name>
+        <url>https://github.com/Kotlin/kotlinx.coroutines</url>
+        <copyright>Copyright 2000-2020 JetBrains s.r.o. and Kotlin Programming Language contributors.</copyright>
+        <license>Apache Software License 2.0</license>
+    </notice>
+    <notice>
+        <name>kotlinx.serialization</name>
+        <url>https://github.com/Kotlin/kotlinx.serialization</url>
+        <copyright>Copyright JetBrains s.r.o. and contributors</copyright>
+        <license>Apache Software License 2.0</license>
+    </notice>
+    <notice>
+        <name>Locale Plug-in SDK for Android (android-plugin-client-sdk-for-locale, android-spackle, android-assertion)</name>
+        <url>https://github.com/twofortyfouram/android-plugin-client-sdk-for-locale</url>
+        <copyright>Copyright 2009-2016 two forty four a.m. LLC</copyright>
+        <license>Apache Software License 2.0</license>
+    </notice>
+    <notice>
+        <name>Markwon</name>
+        <url>https://github.com/noties/Markwon</url>
+        <copyright>Copyright 2019 Dimitry Ivanov</copyright>
+        <license>Apache Software License 2.0</license>
+    </notice>
+    <notice>
+        <name>Material Components for Android</name>
+        <url>https://github.com/material-components/material-components-android</url>
+        <copyright>Copyright The Android Open Source Project</copyright>
+        <license>Apache Software License 2.0</license>
+    </notice>
+    <notice>
+        <name>MaterialDateTimePicker</name>
+        <url>https://github.com/wdullaer/MaterialDateTimePicker</url>
+        <copyright>Copyright (c) 2015 Wouter Dullaert</copyright>
+        <license>Apache Software License 2.0</license>
+    </notice>
+    <notice>
+        <name>MaterialProgressBar</name>
+        <url>https://github.com/zhanghai/MaterialProgressBar</url>
+        <copyright>Copyright 2015 Hai Zhang</copyright>
+        <license>Apache Software License 2.0</license>
+    </notice>
+    <notice>
+        <name>Mime Detection Utility (mime-util)</name>
+        <url>https://sourceforge.net/projects/mime-util/</url>
+        <copyright>Copyright Medsea Business Solutions S.L.</copyright>
+        <license>Apache Software License 2.0</license>
+    </notice>
+    <notice>
+        <name>OkHttp</name>
+        <url>https://github.com/square/okhttp</url>
+        <copyright>Copyright 2019 Square, Inc.</copyright>
+        <license>Apache Software License 2.0</license>
+    </notice>
+    <notice>
+        <name>Okio</name>
+        <url>https://github.com/square/okio</url>
+        <copyright>Copyright 2013 Square, Inc.</copyright>
+        <license>Apache Software License 2.0</license>
+    </notice>
+    <notice>
+        <name>ONNX Runtime</name>
+        <url>https://github.com/microsoft/onnxruntime</url>
+        <copyright>Copyright (c) Microsoft Corporation</copyright>
+        <license>MIT License</license>
+    </notice>
+    <notice>
+        <name>Prism4j</name>
+        <url>https://github.com/noties/Prism4j</url>
+        <copyright>Copyright 2019 Dimitry Ivanov</copyright>
+        <license>Apache Software License 2.0</license>
+    </notice>
+    <notice>
+        <name>R8</name>
+        <url>https://r8.googlesource.com/r8</url>
+        <copyright>Copyright (c) 2016, the R8 project authors</copyright>
+        <license>BSD 3-Clause License</license>
+    </notice>
+    <notice>
+        <name>Retrofit</name>
+        <url>https://github.com/square/retrofit</url>
+        <copyright>Copyright 2013 Square, Inc.</copyright>
+        <license>Apache Software License 2.0</license>
+    </notice>
+    <notice>
+        <name>RootShell</name>
+        <url>https://github.com/Stericson/RootShell</url>
+        <copyright>Copyright (c) 2014 Stephen Erickson, Chris Ravenscroft</copyright>
+        <license>Apache Software License 2.0</license>
+    </notice>
+    <notice>
+        <name>RoundedImageView</name>
+        <url>https://github.com/vinc3m1/RoundedImageView</url>
+        <copyright>Copyright (c) 2017, Vincent Mi</copyright>
+        <license>Apache Software License 2.0</license>
+    </notice>
+    <notice>
+        <name>RxAndroid</name>
+        <url>https://github.com/ReactiveX/RxAndroid</url>
+        <copyright>Copyright 2015 The RxAndroid authors</copyright>
+        <license>Apache Software License 2.0</license>
+    </notice>
+    <notice>
+        <name>RxJava</name>
+        <url>https://github.com/ReactiveX/RxJava</url>
+        <copyright>Copyright (c) 2016-present, RxJava Contributors.</copyright>
+        <license>Apache Software License 2.0</license>
+    </notice>
+    <notice>
+        <name>Shizuku API</name>
+        <url>https://github.com/RikkaApps/Shizuku-API</url>
+        <copyright>Copyright (c) 2021 RikkaW</copyright>
+        <license>MIT License</license>
+    </notice>
+    <notice>
+        <name>SLF4J</name>
+        <url>https://www.slf4j.org/</url>
+        <copyright>Copyright (c) 2004-2022 QOS.ch Sarl (Switzerland)</copyright>
+        <license>MIT License</license>
+    </notice>
+    <notice>
+        <name>Toaster</name>
+        <url>https://github.com/getActivity/Toaster</url>
+        <copyright>Copyright 2018 Huang JinQun</copyright>
+        <license>Apache Software License 2.0</license>
+    </notice>
+    <notice>
+        <name>version-compare</name>
+        <url>https://github.com/G00fY2/version-compare</url>
+        <copyright>Copyright (C) 2018 Thomas Wirth</copyright>
+        <license>Apache Software License 2.0</license>
+    </notice>
+    <notice>
+        <name>ZXing</name>
+        <url>https://github.com/zxing/zxing</url>
+        <copyright>Copyright ZXing authors</copyright>
+        <license>Apache Software License 2.0</license>
+    </notice>
+    <notice>
+        <name>ZXing Android Embedded</name>
+        <url>https://github.com/journeyapps/zxing-android-embedded</url>
+        <copyright>Copyright (C) 2012-2022 ZXing authors, Journey Mobile</copyright>
         <license>Apache Software License 2.0</license>
     </notice>
 </notices>
