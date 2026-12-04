@@ -14,4 +14,15 @@
             <certificates src="@raw/isrg_root_x1" />
         </trust-anchors>
     </domain-config>
+
+    <!-- The documentation site: github.io redirects to autojs6.com until the custom domain is removed from GitHub Pages. -->
+    <!-- Android 7.0 lacks ISRG Root X1 (both chains end there). Cleartext stays as in base-config, for http:// short links. -->
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="true">github.io</domain>
+        <domain includeSubdomains="true">autojs6.com</domain>
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="@raw/isrg_root_x1" />
+        </trust-anchors>
+    </domain-config>
 </network-security-config>
