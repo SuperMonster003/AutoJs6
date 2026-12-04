@@ -95,6 +95,7 @@
 * `修復` 與 VSCode 或 JetBrains 外掛之間傳輸較大的資料時誤判對方失去回應而中斷連線, 透過 VSCode 外掛執行時未填寫 packageName 等的專案無法執行, 以及執行結束後 runtime 無法被回收的問題 (解壓縮專案失敗的原因現在顯示在 VSCode 的輸出中) _[`issue #597`](https://github.com/SuperMonster003/AutoJs6/issues/597)_
 * `修復` 多語言介面部分文案誤譯與缺少翻譯的問題
 * `修復` 文件源設為 "線上文件" 時, 開啟首頁以外的文件頁面顯示 404 的問題
+* `修復` Android 7.0 上線上文件無法載入, 以及指令碼存取 github.io 與 autojs6.com 的 HTTPS 網址時證書校驗失敗的問題
 * `修復` project.json 中用 hideLogs, hideSplash 等寫的啟動選項在打包出的應用中與設定相反, 且每儲存一次專案配置值就反轉一次的問題; 已被反轉的值不會自動改回, 請核對一次, 或改用 logsVisible 等寫法 _[`issue #596`](https://github.com/SuperMonster003/AutoJs6/issues/596)_
 * `修復` project.json 存在無法自動修復的格式錯誤時, 用部分鍵名, 單引號, 轉義, 未加引號的值, 註解或多餘逗號寫的選項被忽略而按預設值處理, 以及 node, bun 或 agent 中的同名鍵被誤當作專案配置讀取的問題 (參閱 專案文件 > [鍵名與讀取規則](https://supermonster003.github.io/AutoJs6-Documentation/#/projectConfig?id=%e9%94%ae%e5%90%8d%e4%b8%8e%e8%af%bb%e5%8f%96%e8%a7%84%e5%88%99))
 * `修復` 在專案配置頁儲存後, 檔案管理器回到專案的上層目錄時, 該專案資料夾顯示為未知類型的檔案 (問號圖示, 顯示大小, 沒有執行與編輯按鈕) 的問題
