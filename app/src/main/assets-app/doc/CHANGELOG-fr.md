@@ -6,7 +6,7 @@
 
 # v6.8.1
 
-###### 2026/12/23 - Version finale, le projet n'est plus maintenu
+###### 2026/12/05 - Version finale, le projet n'est plus maintenu
 
 * `Astuce` AutoJs6 a annoncé l'arrêt définitif de sa maintenance le 2/12/2026, et 6.8.1 est la dernière version; le code source, la documentation et les discussions passées restent sur GitHub, et les dépôts seront archivés en lecture seule en 12/2026
 * `Astuce` Le domaine autojs6.com n'appartiendra plus au projet après son expiration le 23/3/2027, et la documentation en ligne et les liens courts des anciennes versions cesseront alors de fonctionner; fiez-vous aux adresses sur GitHub, la nouvelle adresse de la documentation est https://supermonster003.github.io/AutoJs6-Documentation/

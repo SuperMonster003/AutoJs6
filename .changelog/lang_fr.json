@@ -1,7 +1,7 @@
 {
   "$data": {
     "v6.8.1": {
-      "released_date": "2026/12/23",
+      "released_date": "2026/12/05",
       "released_hint": "Version finale, le projet n'est plus maintenu",
       "hint": [
         "AutoJs6 a annoncé l'arrêt définitif de sa maintenance le 2/12/2026, et 6.8.1 est la dernière version; le code source, la documentation et les discussions passées restent sur GitHub, et les dépôts seront archivés en lecture seule en 12/2026",

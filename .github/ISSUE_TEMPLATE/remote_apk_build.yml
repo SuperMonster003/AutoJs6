@@ -11,7 +11,7 @@ body:
     attributes:
       label: AutoJs6 host version
       description: Include version name, versionCode, package name, and release channel.
-      placeholder: 6.8.1 / 6642 / org.autojs.autojs6 / release
+      placeholder: 6.8.1 / 7732 / org.autojs.autojs6 / release
     validations:
       required: true
   - type: input
@@ -19,7 +19,7 @@ body:
     attributes:
       label: APK Builder plugin identity
       description: Include plugin version name/code, ABI variant, and APK SHA-256 when available.
-      placeholder: 1.3.0+autojs6-6.8.1 / 664200 / inrt-arm64-v8a / sha256
+      placeholder: 1.3.0+autojs6-6.8.1 / 773200 / inrt-arm64-v8a / sha256
     validations:
       required: true
   - type: input
@@ -27,7 +27,7 @@ body:
     attributes:
       label: Runtime Kit and protocol
       description: Include Runtime Kit ID, built-for/min/max host versionCode, and remote protocol version.
-      placeholder: runtimeKitId / 6642..6642 / protocol v3
+      placeholder: runtimeKitId / 7732..7732 / protocol v3
     validations:
       required: true
   - type: input

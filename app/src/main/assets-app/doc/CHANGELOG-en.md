@@ -6,7 +6,7 @@
 
 # v6.8.1
 
-###### 2026/12/23 - Final version; the project is no longer maintained
+###### 2026/12/05 - Final version; the project is no longer maintained
 
 * `Hint` AutoJs6 announced its permanent end of maintenance on 2026/12/2, and 6.8.1 is the final version; the source code, documentation and past discussions remain on GitHub, and the repositories will be archived as read-only in 2026/12
 * `Hint` The domain autojs6.com no longer belongs to this project after it expires on 2027/3/23, and the online documentation and short links in older versions stop working then; please rely on the addresses on GitHub, and the documentation now lives at https://supermonster003.github.io/AutoJs6-Documentation/
